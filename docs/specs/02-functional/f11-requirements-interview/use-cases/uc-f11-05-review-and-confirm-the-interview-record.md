@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-05 Review and confirm the interview record
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The record is `confirmed`: every topic has a state, no proposal is left unconfir
 
 ## ⚡ Trigger
 
-The coverage shown at the end of the interview, or `hscaffold interview --review` (Proposed option), or `/interview` and the choice "Review".
+The coverage shown at the end of the interview, or `hscaffold interview --review`, or `/interview` and the choice "Review".
 
 ## ⏰ Frequency
 
@@ -39,7 +39,7 @@ Once when the first interview ends, then after each revisit ([UC-F11-06](../../.
 1. The person asks for the review.
 2. The tool refuses to go on if a topic is `pending` or `in-progress`, and lists them. Otherwise it shows the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)): the number of topics per state, the technical coverage of the catalogue and the keys written to `harness.yaml`.
 3. The tool sets the record's status to `in-review`.
-4. The tool lists each proposal, with its source, and asks for each: confirm, change, or reject ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)). It offers "confirm all proposals from the adoption scan" for an existing project, after showing them (Proposed).
+4. The tool lists each proposal, with its source, and asks for each: confirm, change, or reject ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)). It offers "confirm all proposals from the adoption scan" for an existing project, after showing them.
 5. The tool lists each open topic with its reason and asks whether to answer it now, keep it open or mark it not applicable.
 6. The tool lists each `not-applicable` topic with its reason, in one view, for a last look.
 7. The tool shows the decisions table of the record, one line per decision, and asks the person to confirm the record.
@@ -71,8 +71,8 @@ Once when the first interview ends, then after each revisit ([UC-F11-06](../../.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview --review` (Proposed) and the skill.
-- `harness.yaml`: `specs.interview.record` (Proposed).
+- `hscaffold interview --review` and the skill.
+- `harness.yaml`: `specs.interview.record`.
 
 ## 📁 Files written
 
@@ -154,7 +154,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The review of 200 topics fits in 10 screens of 80 columns, and the lists page through (Proposed).
+- The review of 200 topics fits in 10 screens of 80 columns, and the lists page through.
 - Confirming is a person's act: it works only in an attached terminal or a tool session, never from a script ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 - The decisions table is sorted by topic ID so that a Git diff of two reviews is small.
 

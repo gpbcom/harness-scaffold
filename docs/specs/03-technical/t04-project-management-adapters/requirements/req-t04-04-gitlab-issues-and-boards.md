@@ -2,7 +2,7 @@
 
 # 📌 REQ-T04-04 GitLab issues and boards
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

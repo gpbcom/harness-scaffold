@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F8-01 | [QA run report](s-f8-01-qa-run-report.md) | 🔄 |
+| 🖥️ | S-F8-01 | [QA run report](s-f8-01-qa-run-report.md) | ✅ |
 
 ---
 

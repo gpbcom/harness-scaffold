@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-08 Add a rule from the chat
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A convention of the team, in any language, enforced in minutes and without writi
 
 ## ⚡ Trigger
 
-The skill `rule-add` in the chat ([D40](../../../06-decisions/product/d40-every-harness-command-is-a-skill.md)), which calls `hscaffold rule add` (Proposed name).
+The skill `rule-add` in the chat ([D40](../../../06-decisions/product/d40-every-harness-command-is-a-skill.md)), which calls `hscaffold rule add`.
 
 ## ⏰ Frequency
 
@@ -72,12 +72,12 @@ A few times a month on a young project, less on a mature one.
 
 ## 🎛️ Commands and configuration
 
-- The skill `rule-add`, and `hscaffold rule add` (Proposed).
-- `harness.yaml`: `rules.dir` (where the rule files live, Proposed).
+- The skill `rule-add`, and `hscaffold rule add`.
+- `harness.yaml`: `rules.dir` (where the rule files live).
 
 ## 📁 Files written
 
-- The rule file (for example `rules/no-direct-sql-in-controllers.yaml`, format Proposed), its page, its index entry, the registry entry of its enforcer, and the two examples (`rules/examples/<ID>/broken/` and `clean/`, Proposed).
+- The rule file (for example `rules/no-direct-sql-in-controllers.yaml`), its page, its index entry, the registry entry of its enforcer, and the two examples (`rules/examples/<ID>/broken/` and `clean/`).
 
 ## 🪛 Adapters involved
 

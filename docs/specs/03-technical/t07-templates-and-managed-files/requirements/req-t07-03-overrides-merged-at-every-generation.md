@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-03 Overrides merged at every generation
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,11 +14,11 @@ A team's changes must live in an overrides folder that is merged into the render
 
 ## ☑️ Acceptance criteria
 
-1. Given a file at the same relative path in the overrides folder (`.hscaffold/overrides/` at project scope, `~/.hscaffold/overrides/` at global scope, Proposed), when the file is generated, then the override replaces the generated content, or extends it when the override asks for it ([I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
+1. Given a file at the same relative path in the overrides folder (`.hscaffold/overrides/` at project scope, `~/.hscaffold/overrides/` at global scope), when the file is generated, then the override replaces the generated content, or extends it when the override asks for it ([I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
 2. Given the override, when the generation runs again or a newer template is installed, then the merged file is rewritten and the override file is byte-identical.
 3. Given an override whose path leaves the overrides folder, whose encoding is not valid UTF-8 or whose merged result is not valid for a structured target (JSON, YAML), when it is read, then that file's render is skipped and the error names the file and the problem.
 4. Given an override whose target is no longer generated, when the generation runs, then it is kept and listed as an orphan, never deleted.
-5. Given an `extend` override whose anchor is not in a newer template, when `upgrade` runs, then the file is marked as needing review and the merged render is not written (Proposed).
+5. Given an `extend` override whose anchor is not in a newer template, when `upgrade` runs, then the file is marked as needing review and the merged render is not written.
 6. Given the manifest, when an override is merged, then the manifest entry holds the override's path and the hash of the merged content.
 7. Given the overrides folder is set by `project.overrides-dir` (Proposed), when it is not the default, then every command reads that one.
 

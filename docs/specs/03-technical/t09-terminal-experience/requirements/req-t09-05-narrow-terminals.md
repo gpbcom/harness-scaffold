@@ -2,7 +2,7 @@
 
 # 📌 REQ-T09-05 Narrow terminals
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,7 +17,7 @@ Developers work in split panes and small windows, and CI logs have their own wid
 1. Given a terminal of 120 columns, when a screen is drawn, then it uses the layout of its mock-up.
 2. Given a terminal of 79 columns or fewer, when a screen is drawn, then the rule line shortens, a progress bar shortens to its count (`22/38 files`), and a long title wraps under its own start.
 3. Given a terminal of 40 columns, when any screen of F1 to F11 is drawn, then no line is longer than 40 characters, no word is cut in the middle, and no table row is broken in two unreadable halves (a table becomes a list of `name: value` lines).
-4. Given a width below 40 or an unknown width (no terminal), when a screen is drawn, then plain lines are printed at 80 columns, with no wrapping added to a line a script will read (Proposed).
+4. Given a width below 40 or an unknown width (no terminal), when a screen is drawn, then plain lines are printed at 80 columns, with no wrapping added to a line a script will read.
 5. Given the terminal is resized while a command runs, when the next line is drawn, then the new width is used.
 6. Given a command, a path or a URL longer than the width, when it is printed, then it is not cut: it is printed on its own line, whole, so that it can be copied.
 7. Given a wide character (an emoji, a letter of an East Asian script), when a line is padded or wrapped, then its width is counted as two columns where the terminal draws it so.

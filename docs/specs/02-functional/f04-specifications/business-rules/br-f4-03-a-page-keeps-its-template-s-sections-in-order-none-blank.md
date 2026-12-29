@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-03 A page keeps its template's sections, in order, none blank
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A page with a missing or blank section hides a point nobody thought about. The c
 | `## Error flows` left empty | Fails: blank section |
 | `## Error flows` reads "None: the command makes no network call." | Passes |
 | `## Main flow` placed before `## Preconditions` | Fails: out of order |
-| A `## Notes` section added after the last template section | Passes only if the template allows it (Proposed: extra sections are refused, as the generator writes the template's sections only) |
+| A `## Notes` section added after the last template section | Passes only if the template allows it (extra sections are refused, as the generator writes the template's sections only) |
 | A page whose kind has no template | Not checked for sections, and reported |
 
 ## 📍 Applies to

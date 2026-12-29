@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-01 Specification page
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -13,7 +13,7 @@ A specification page is the unit of the specifications: one item of a project (a
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | `id` | Text | Yes | The ID of the page ([E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md)), also the start of its file name | `BR-F4-07` |
-| `kind` | One of `UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D`, `Q`, `U` (Proposed list) | Yes | Fixes the template and the folder | `BR` |
+| `kind` | One of `UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D`, `Q`, `U` | Yes | Fixes the template and the folder | `BR` |
 | `title` | Text | Yes | One line, starts with the kind's icon in the heading | `Every use case and every flow has its flowchart` |
 | `path` | Path | Yes | Under `specs.folder`, in the folder of its kind and owner, named from the ID and the title | `02-functional/f04-specifications/business-rules/br-f4-07-...md` |
 | `status` | Status | Yes | One of the statuses below | `🔄 proposed` |

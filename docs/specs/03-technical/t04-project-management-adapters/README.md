@@ -23,7 +23,7 @@ One interface for the board: create the items of the phases, epics and tickets, 
 | | ID | Page | Status |
 |---|---|---|---|
 | 📌 |  | [Requirements](requirements/README.md) | 🔄 |
-| 🔌 |  | [Interfaces](interfaces/README.md) | 🔄 |
+| 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T04-02 GitHub Projects
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,14 +17,14 @@ GitHub Projects is the board of SimpleERP's harness. It is the first tool of [D6
 1. Given a recorded GitHub GraphQL API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given the roadmap, when the board is created, then a project exists with one issue per phase, epic and ticket, each added to it, titled with its roadmap ID, with its labels (`phase:<id>`) and its milestone.
 3. Given a ticket, when it is moved, then the project's status field gets the column of `project-management.columns` for its state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
-4. Given an epic and its tickets, when they are linked, then the parent link is the tool's own (a sub-issue link where the repository has it, else a task list, Proposed), and each prerequisite is a "blocked by" mention (Proposed).
+4. Given an epic and its tickets, when they are linked, then the parent link is the tool's own (a sub-issue link where the repository has it, else a task list), and each prerequisite is a "blocked by" mention.
 5. Given a column that the project's status field lacks, when `doctor` runs, then it names the state and the column ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 6. Given the board is created twice, when the second run ends, then no issue or project item is duplicated.
 7. Given the adapter, when it reads its token, then it uses the store of [T8](../../../03-technical/t08-credentials-and-safety/README.md), and its scopes (including the project scope) are listed in `docs/technical/` and checked by `doctor` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 
 ## 📊 Measure
 
-Contract tests passed: all. Items duplicated by two runs: 0. Calls made per move: at most 3 (Proposed).
+Contract tests passed: all. Items duplicated by two runs: 0. Calls made per move: at most 3.
 
 ## 🚦 Priority
 
@@ -36,7 +36,7 @@ Must.
 
 ## 🧪 Tests
 
-`tests/contract/` and `tests/extension/adapter/pm/github/project/` against a recorded GraphQL API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.09). A live smoke test on a throw-away project is run by hand (Proposed).
+`tests/contract/` and `tests/extension/adapter/pm/github/project/` against a recorded GraphQL API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.09). A live smoke test on a throw-away project is run by hand.
 
 ## ❓ Open questions
 

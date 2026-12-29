@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-07 One release pipeline for every channel
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,10 +18,11 @@ Five channels built by hand drift: a version on PyPI that the Homebrew formula d
 2. Given the built artefacts, when every build succeeded, then a verification step installs each channel's artefact on a clean machine of each system and runs `hscaffold --version`, before any publishing step starts.
 3. Given a build or a verification that fails, when the workflow runs, then it stops, publishes nothing, and names the step and the system.
 4. Given a tag that is not a release tag, or a run started as a dry run, when the workflow runs, then it builds and verifies everything and publishes nothing: no release, no upload, no commit to the tap.
-5. Given a real release tag, when the workflow publishes, then the GitHub release, PyPI, the tap, the winget and Scoop manifests and the site of [REQ-T11-02](../../../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md) are published, in one fixed order that puts PyPI and the release first (Proposed).
+5. Given a real release tag, when the workflow publishes, then the GitHub release, PyPI, the tap, the winget and Scoop manifests and the site of [REQ-T11-02](../../../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md) are published, in one fixed order that puts PyPI and the release first.
 6. Given a workflow run again on the same tag, when it finishes, then nothing is published twice and a half-published release is completed, not duplicated ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 7. Given the workflow, when it runs, then the credentials it needs come from the secret store of the Git host and are never printed in a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 8. Given the workflow, when it ends, then its summary lists each channel and the URL or the command that installs it.
+9. Given a release, when the workflow runs, then it renders the screencast of [REQ-T11-09](../../t11-documentation/requirements/req-t11-09-a-promotional-screencast-rendered-from-a-script.md) and attaches its MP4 and GIF to the GitHub release, puts the MP4 in the site before the site is built, stops before publishing if the published benchmark fails its release check ([REQ-T11-10](../../t11-documentation/requirements/req-t11-10-the-published-benchmark.md), criterion 21), and checks the README's links to the site and the release once they are published ([REQ-T11-08](../../t11-documentation/requirements/req-t11-08-the-readme-links-the-user-manual.md), criterion 8) (Proposed).
 
 ## 📊 Measure
 

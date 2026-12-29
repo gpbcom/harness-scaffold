@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-07 Every use case and every flow has its flowchart
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -37,7 +37,7 @@ No: the owner decided it ([D29](../../../06-decisions/product/d29-flowcharts-are
 
 ## ❓ Open questions
 
-None. What the check proves is the presence and the opening keyword of each block; that every error has its node is judged by a reviewer, which the reviewer agents' brief names (Proposed).
+None. What the check proves is the presence and the opening keyword of each block; that every error has its node is judged by a reviewer, which the reviewer agents' brief names.
 
 ---
 

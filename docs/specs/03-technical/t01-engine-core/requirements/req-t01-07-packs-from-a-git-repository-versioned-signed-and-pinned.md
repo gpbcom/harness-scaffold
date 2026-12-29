@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-07 Packs from a Git repository, versioned, signed and pinned
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,11 +14,11 @@ The owner's request of 2026-12-11 asks for packs a team can share and a project 
 
 ## ☑️ Acceptance criteria
 
-1. Given `packs` in `harness.yaml` (Proposed) that names a Git repository, a tag or version and the kind of the pack (`workflow`, `agent`, `rule`, `language` or `catalogue`, Proposed names), when the pack is fetched, then it is listed in a preview with its name, kind, version, source and the files it adds or changes, and nothing is written until the person confirms ([BR-F3-08](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
-2. Given a fetched pack, when its signature is checked, then a signature that does not verify is refused and named, and an unsigned pack is installed only if the person confirms it by name in the preview (Proposed).
+1. Given `packs` in `harness.yaml` that names a Git repository, a tag or version and the kind of the pack (`workflow`, `agent`, `rule`, `language` or `catalogue`), when the pack is fetched, then it is listed in a preview with its name, kind, version, source and the files it adds or changes, and nothing is written until the person confirms ([BR-F3-08](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
+2. Given a fetched pack, when its signature is checked, then a signature that does not verify is refused and named, and an unsigned pack is installed only if the person confirms it by name in the preview.
 3. Given a pack that declares an `engine` range, when the engine is outside it, then the pack is not installed and the message names the range and the engine's version.
 4. Given an installed pack, when the lock file is read, then it holds for each pack its kind, name, source, version, signature and content hash ([E-F3-04](../../../02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)), and a second install of the same pin gives bytes with the same hash.
-5. Given a pack from a Git repository, when it is loaded, then it is data only: no code of the pack is imported or run by the engine, and the Python code of a registry entry point stays the business of [I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) (Proposed).
+5. Given a pack from a Git repository, when it is loaded, then it is data only: no code of the pack is imported or run by the engine, and the Python code of a registry entry point stays the business of [I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md).
 6. Given a pin changed back to the previous version, when the update is confirmed, then the previous content is restored, which is the rollback.
 7. Given a Git source that needs credentials, when it is fetched, then it uses the person's own Git credentials and no token is written to `harness.yaml`, the lock file or a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 8. Given a package installed beside the engine that declares an entry point, when the registry loads, then it is found as before ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).

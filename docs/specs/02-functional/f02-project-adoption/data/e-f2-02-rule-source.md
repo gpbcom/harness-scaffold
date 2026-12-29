@@ -2,7 +2,7 @@
 
 # 🗃️ E-F2-02 Rule source
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 

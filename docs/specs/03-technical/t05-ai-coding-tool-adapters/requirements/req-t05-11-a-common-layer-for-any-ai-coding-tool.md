@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-11 A common layer for any AI coding tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ The benchmark of BMAD and OpenSpec (2026-12-03) found the harness reaching five 
 
 ## ☑️ Acceptance criteria
 
-1. Given `ai-tools` names a tool with no adapter (an id such as `agents-md`, Proposed), when `hscaffold upgrade` runs, then `AGENTS.md` and the skills are written for it from the same rules and commands as the full adapters' files, and listed in the manifest.
+1. Given `ai-tools` names a tool with no adapter (an id such as `agents-md`), when `hscaffold upgrade` runs, then `AGENTS.md` and the skills are written for it from the same rules and commands as the full adapters' files, and listed in the manifest.
 2. Given the rules index, when the common layer is rendered, then it stays within the byte budget of [BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md).
 3. Given a tool that has no adapter, when the common layer is rendered, then each capability the layer cannot give (hooks, permissions, headless runs) is listed as a lack with what replaces it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 4. Given the commands of [REQ-T13-10](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md), when the skills are rendered, then each is an Agent Skill that calls `hscaffold`, never a copied script.

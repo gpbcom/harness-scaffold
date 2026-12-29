@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-01 Create the specifications folder
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A `docs/specs/` folder exists with its root `README.md`, one `README.md` per sec
 
 ## ⚡ Trigger
 
-The command `hscaffold spec init`, or the step of `hscaffold init` that writes the skeleton when the `specs` module is on ([UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)). (Proposed name for the command, as in the phase P3.)
+The command `hscaffold spec init`, or the step of `hscaffold init` that writes the skeleton when the `specs` module is on ([UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)).
 
 ## ⏰ Frequency
 
@@ -26,9 +26,9 @@ Once per project. It runs again after `hscaffold upgrade` brings new templates, 
 
 ## 🛫 Preconditions
 
-- `harness.yaml` exists and lists the `specs` module under `modules` (Proposed key).
+- `harness.yaml` exists and lists the `specs` module under `modules`.
 - The working folder is a Git repository, or a folder `hscaffold` may write to.
-- The path of the folder, `specs.folder` (Proposed key, default `docs/specs`), is empty, absent, or already a specifications folder made by this command.
+- The path of the folder, `specs.folder` (default `docs/specs`), is empty, absent, or already a specifications folder made by this command.
 
 ## 🛬 Postconditions
 
@@ -54,7 +54,7 @@ Once per project. It runs again after `hscaffold upgrade` brings new templates, 
 
 ## 🚨 Error flows
 
-- **2b. `harness.yaml` is missing or invalid.** `hscaffold` prints the file, the key and the fix ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)), and writes nothing. Exit code 2 (Proposed).
+- **2b. `harness.yaml` is missing or invalid.** `hscaffold` prints the file, the key and the fix ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)), and writes nothing. Exit code 2.
 - **3b. `specs.folder` holds files that are not specifications.** The run stops before writing, names the first foreign file and keeps the folder as it was. The persona picks another folder or empties this one.
 - **6b. A write fails (permission, disk full, read-only folder).** The run stops, keeps the manifest of what was written, prints the path and the reason, and a second run resumes.
 - **6c. A managed file was edited by hand.** It is reported as drift and is not overwritten silently ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
@@ -69,8 +69,8 @@ Once per project. It runs again after `hscaffold upgrade` brings new templates, 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec init [--folder <path>] [--yes]` (Proposed).
-- `harness.yaml`: `modules.specs` (on or off), `specs.folder` (default `docs/specs`), `specs.templates` (the overrides folder of the templates, laid out as in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)), all Proposed keys.
+- `hscaffold spec init [--folder <path>] [--yes]`.
+- `harness.yaml`: `modules.specs` (on or off), `specs.folder` (default `docs/specs`), `specs.templates` (the overrides folder of the templates, laid out as in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
 
 ## 📁 Files written
 
@@ -79,7 +79,7 @@ Once per project. It runs again after `hscaffold upgrade` brings new templates, 
 
 ## 🪛 Adapters involved
 
-- The language packs: none, the folder is the same for every language. A pack may add a section or a template of its own (Proposed).
+- The language packs: none, the folder is the same for every language. A pack may add a section or a template of its own.
 - The Git host, project-management and AI coding tool adapters: none.
 
 ## 🤖 AI involvement
@@ -151,7 +151,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Under 5 seconds for the shipped templates on a laptop (Proposed).
+- Under 5 seconds for the shipped templates on a laptop.
 - Line endings and encodings are right on each system ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)).
 - No network call, no credential read.
 

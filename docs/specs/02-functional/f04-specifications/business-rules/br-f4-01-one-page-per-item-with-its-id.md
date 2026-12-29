@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-01 One page per item, with its ID
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

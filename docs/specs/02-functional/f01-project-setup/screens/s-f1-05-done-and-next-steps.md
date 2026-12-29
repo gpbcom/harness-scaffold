@@ -2,7 +2,7 @@
 
 # 🖥️ S-F1-05 Done and next steps
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 

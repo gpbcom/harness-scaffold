@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T02-01 | [Language pack interface](i-t02-01-language-pack-interface.md) | 🔄 |
+| 🔌 | I-T02-01 | [Language pack interface](i-t02-01-language-pack-interface.md) | ✅ |
 
 ---
 

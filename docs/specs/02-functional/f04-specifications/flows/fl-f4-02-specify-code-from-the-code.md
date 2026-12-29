@@ -2,7 +2,7 @@
 
 # 🔀 FL-F4-02 Specify code from the code
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -65,7 +65,7 @@ sequenceDiagram
 
 ## 👣 Steps
 
-1. **Name the owners.** A person maps each code folder to the capability that owns it (`specs.owners`, Proposed), as no agent guesses an owner.
+1. **Name the owners.** A person maps each code folder to the capability that owns it (`specs.owners`), as no agent guesses an owner.
 2. **Inventory.** `hscaffold spec retro inventory --owner <owner>` lists the items ([UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
 3. **Coverage skeleton.** `skeleton` writes the coverage file once ([E-F4-03](../../../02-functional/f04-specifications/data/e-f4-03-coverage-row.md)).
 4. **Pages.** The missing pages are created with `hscaffold spec new` ([UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)) and drawn from the code, a fact only the code shows being "(Proposed)" ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)); every use case and flow has its flowcharts ([BR-F4-07](../../../02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)).

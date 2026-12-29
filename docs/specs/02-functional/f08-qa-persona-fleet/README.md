@@ -2,7 +2,7 @@
 
 # 🧩 F8 QA persona fleet
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P8 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -38,11 +38,11 @@ A QA lead runs a fleet of AI agents that test the product black-box as its perso
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
-| 🔀 |  | [Flows](flows/README.md) | 🔄 |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
-| 🗃️ |  | [Data](data/README.md) | 🔄 |
-| 🖥️ |  | [Terminal screens](screens/README.md) | 🔄 |
+| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
+| 🔀 |  | [Flows](flows/README.md) | ✅ |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
+| 🗃️ |  | [Data](data/README.md) | ✅ |
+| 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F7-01 | [From a gap to an enforced rule](fl-f7-01-from-a-gap-to-an-enforced-rule.md) | 🔄 |
+| 🔀 | FL-F7-01 | [From a gap to an enforced rule](fl-f7-01-from-a-gap-to-an-enforced-rule.md) | ✅ |
 
 ---
 

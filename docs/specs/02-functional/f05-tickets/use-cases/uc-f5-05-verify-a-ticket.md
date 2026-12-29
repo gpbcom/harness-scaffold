@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-05 Verify a ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The ticket is done only when the checks CI will run pass, decided by exit codes 
 
 ## ⚡ Trigger
 
-The last wave is integrated ([UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)), or the developer runs `hscaffold ticket check <ID>` (Proposed).
+The last wave is integrated ([UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)), or the developer runs `hscaffold ticket check <ID>`.
 
 ## ⏰ Frequency
 
@@ -48,7 +48,7 @@ At least once per run, and once more after each fix round and after the person's
 1. At step 1, the clean tree cannot merge onto the development branch: the check `onto the development branch` fails on each conflicting file, and no code check runs on the old base.
 2. At step 1, there is no remote or no merge base: the checks run on the shared branch and say that the merge check is not applicable, with the reason.
 3. At step 3, the code is unchanged since the last passing run: the engine reuses that verdict and checks only the documents. One changed byte runs every check.
-4. A ticket with a front end lists its screens and runs their Playwright tests (Proposed, see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
+4. A ticket with a front end lists its screens and runs their Playwright tests (see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
 
 ## 🚨 Error flows
 
@@ -71,8 +71,8 @@ At least once per run, and once more after each fix round and after the person's
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket run <ID>` (the step is part of the run), `hscaffold ticket check <ID>` (Proposed).
-- `harness.yaml`: `languages` and their packs, `orchestrator.heavy-slots` (heavy runs at once, default 2, Proposed), `git.development-branch`.
+- `hscaffold ticket run <ID>` (the step is part of the run), `hscaffold ticket check <ID>`.
+- `harness.yaml`: `languages` and their packs, `orchestrator.heavy-slots` (heavy runs at once, default 2), `git.development-branch`.
 
 ## 📁 Files written
 

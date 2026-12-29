@@ -2,7 +2,7 @@
 
 # 🔌 I-T06-01 Agent run contract
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -14,10 +14,11 @@ The agent run contract is what the orchestrator needs to run one task of a plan:
 | --- | --- | --- | --- |
 | `start_worktree(ticket, task)` | A ticket id, a task of the plan | A `Worktree`: its path beside the main checkout, the tree it starts from | `SEWorktreeCreateFailed` |
 | `AgentRun(adapter, request)`, awaited with `execute()` | An `AgentRequest` | An `AgentResult`, in its `result` | `SEAgentUnavailable`, `SEAgentTimeout`, `SEAgentOutputUnreadable` |
+| `OneShotAgent[AnswerT](kind, task, brief, answer, config)`, awaited with `execute()` | An agent kind, a task id, a brief, the Pydantic model of the answer | The validated answer in its `answer`, the call's record in its `record` ([REQ-T06-20](../../../03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md), [REQ-T06-22](../../../03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md)) | `SEAgentUnavailable`, `SEAgentTimeout`, `SEAgentOutputUnreadable`, `SEAgentAnswerInvalid`, `SEAgentNotDone`, `SEAgentWriteRefused` |
 | `handoff(task)` | A task id | A `HandOff` ([E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)): the patch of the task's changes and its record | `SEHandOffOutsideTask` |
 | `integrate(wave)` | The task ids of a wave, in task order | The integrated ids, or the first conflict with its files | `SEIntegrationConflict` |
 | `run_fixed(command)` | A `FixedCommand`: the argument list, the folder, the timeout in seconds | A `FixedResult`: the exit code, the captured output, the duration | `SEFixedCommandTimeout` |
-| `step_kinds()` (Proposed) | None | The registry of the step kinds the code knows: run an agent, run a fixed command, integrate hand-offs, run a gate, stop for a person, commit and publish ([REQ-T06-14](../../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | A kind that a workflow pack names and the registry lacks: named |
+| `step_kinds()` | None | The registry of the step kinds the code knows: run an agent, run a fixed command, integrate hand-offs, run a gate, stop for a person, commit and publish ([REQ-T06-14](../../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | A kind that a workflow pack names and the registry lacks: named |
 | `record(event)` | A task state change, a timing, a token count | Nothing: the journal ([E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)) is written | `SEJournalUnwritable` |
 | `report()` | none | The progress report of [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) as data | none |
 | `cleanup(run)` | A run | Nothing: every worktree and process of the run is removed | none |
@@ -42,6 +43,9 @@ A request without `reasoning` or `max_turns` is run as today ([D47](../../../06-
 | `SEFixedCommandTimeout` | A fixed command runs past its timeout | The command's process group is stopped, the task is `failed` |
 | `SEWorktreeCreateFailed` | A worktree cannot be made | Nothing is left behind ([REQ-T06-04](../../../03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)) |
 | `SEJournalUnwritable` | The journal cannot be written | The run stops; the next run resumes |
+| `SEAgentAnswerInvalid` | A one-off call's answer is refused by its model | Retried by the kind's policy, then mapped by the module to its own family ([REQ-T06-20](../../../03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md)) |
+| `SEAgentNotDone` | A one-off call's run ends blocked or failed, or with no structured result | As `SEAgentAnswerInvalid` |
+| `SEAgentWriteRefused` | A read-only agent changed its throwaway worktree | Not retried; nothing reaches the project ([REQ-T06-23](../../../03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md)) |
 
 ## 🪛 Implementations
 
@@ -49,7 +53,7 @@ One: the orchestrator of `src/hscaffold/engine/orchestrator/`, used by the ticke
 
 ## 🔖 Versioning
 
-The contract is internal to the engine and versioned with it. A field added to a request or a result has a default, so a stand-in written earlier keeps working. The journal and the hand-off records carry a schema version (Proposed) so that a run started by an older engine can be resumed or refused with both versions named.
+The contract is internal to the engine and versioned with it. A field added to a request or a result has a default, so a stand-in written earlier keeps working. The journal and the hand-off records carry a schema version so that a run started by an older engine can be resumed or refused with both versions named.
 
 ## 🧪 Tests
 

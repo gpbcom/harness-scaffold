@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-09 Install a pack from a Git repository
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The pack is installed at a version the person chose, its signature and its hash 
 
 ## ⚡ Trigger
 
-The command `hscaffold pack add <git-url>[@<version>]` (Proposed name), or the same by name from the registry. Phase P3 (T3.27). It follows [REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md).
+The command `hscaffold pack add <git-url>[@<version>]`, or the same by name from the registry. Phase P3 (T3.27). It follows [REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md).
 
 ## ⏰ Frequency
 
@@ -58,7 +58,7 @@ When a project adds a pack: a few times per project.
 ## 🚨 Error flows
 
 - **E1, step 2: the repository is unreachable or the version does not exist.** The command names both, changes nothing and exits with `1`.
-- **E2, step 4: the signature is missing or does not verify.** The pack is not installed. A person who trusts the source may install it unsigned by confirming it by name, which the lock records as "unsigned" (Proposed).
+- **E2, step 4: the signature is missing or does not verify.** The pack is not installed. A person who trusts the source may install it unsigned by confirming it by name, which the lock records as "unsigned".
 - **E3, step 4: the engine range excludes the installed engine.** The pack is refused with the range it needs.
 - **E4, step 3: the pack names a provider, a tool or a model.** A workflow pack is refused ([BR-F5-13](../../f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
 - **E5, step 8: a write fails.** The failing file is named, the lock is not left half written, and the exit code is `1`.
@@ -73,8 +73,8 @@ When a project adds a pack: a few times per project.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold pack add <source>[@<version>] [--dry-run] [--yes]`, `hscaffold pack remove <name>` (Proposed names).
-- `harness.yaml`: `packs` (sources and pins), `rules.packs`, `orchestrator.workflow` (Proposed keys, all optional).
+- `hscaffold pack add <source>[@<version>] [--dry-run] [--yes]`, `hscaffold pack remove <name>`.
+- `harness.yaml`: `packs` (sources and pins), `rules.packs`, `orchestrator.workflow` (all optional).
 
 ## 📁 Files written
 
@@ -164,4 +164,4 @@ None.
 
 ---
 
-⬅️ [UC-F3-08 Update the workflow packs and model catalogues](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F3-08 Update the workflow packs and model catalogues](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) · ⬆️ [Up](README.md) · ➡️ [UC-F3-10 Propose an override upwards](uc-f3-10-propose-an-override-upwards.md)

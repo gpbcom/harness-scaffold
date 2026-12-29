@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-09 The machine is never saturated
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -34,7 +34,7 @@ None.
 
 ## 🎛️ Configurable
 
-Yes: `orchestrator.max-agents` (default 8, Proposed), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`, `orchestrator.heavy-slots` (default 2). See [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
+Yes: `orchestrator.max-agents` (default 8), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`, `orchestrator.heavy-slots` (default 2). See [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
 
 ## ❓ Open questions
 

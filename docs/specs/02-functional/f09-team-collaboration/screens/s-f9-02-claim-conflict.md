@@ -2,7 +2,7 @@
 
 # 🖥️ S-F9-02 Claim conflict
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -58,7 +58,7 @@ The screen takes no key. It ends with a non-zero exit code. The commands it prin
 
 ## ⌨️ Non-interactive mode
 
-The same text, with no colour. In CI, nothing is asked. `--json` prints `{"ticket", "holder", "since", "state"}` (Proposed).
+The same text, with no colour. In CI, nothing is asked. `--json` prints `{"ticket", "holder", "since", "state"}`.
 
 ## 📟 Narrow terminals and plain output
 

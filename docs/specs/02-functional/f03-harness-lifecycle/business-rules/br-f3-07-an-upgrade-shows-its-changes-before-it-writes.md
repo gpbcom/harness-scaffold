@@ -2,11 +2,11 @@
 
 # 📏 BR-F3-07 An upgrade shows its changes before it writes
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-`hscaffold upgrade` shows every change it would make before it writes anything, and writes only after the person confirms, or with `--yes` (or the CI way to confirm). With no terminal and no `--yes`, it prints the preview, writes nothing and exits with `1` (Proposed).
+`hscaffold upgrade` shows every change it would make before it writes anything, and writes only after the person confirms, or with `--yes` (or the CI way to confirm). With no terminal and no `--yes`, it prints the preview, writes nothing and exits with `1`.
 
 ## 💭 Why
 
@@ -19,7 +19,7 @@ Files the tool owns can change a team's agents and rules. The preview is the mit
 | `hscaffold upgrade` in a terminal | Preview, then a question |
 | `hscaffold upgrade --dry-run` | Preview, no question, no write |
 | `hscaffold upgrade --yes` | Preview printed, then written without a question ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)) |
-| No terminal and no `--yes` (Proposed) | Preview printed, naming `--yes`, nothing written, exit `1` |
+| No terminal and no `--yes` | Preview printed, naming `--yes`, nothing written, exit `1` |
 | Nothing changed | "Already up to date.", nothing written |
 | The person declines | Nothing written, exit `0` |
 
@@ -35,7 +35,7 @@ None. The first generation of a project by `init` is a creation, and shows its s
 
 ## 🎛️ Configurable
 
-Whether to ask: `--yes` (Proposed spelling) on the command line. The preview itself cannot be turned off.
+Whether to ask: `--yes` on the command line. The preview itself cannot be turned off.
 
 ## ❓ Open questions
 

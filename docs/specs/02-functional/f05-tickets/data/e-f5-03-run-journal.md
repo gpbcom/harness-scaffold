@@ -2,7 +2,7 @@
 
 # 🗃️ E-F5-03 Run journal
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -19,6 +19,7 @@ The run journal records, as a run goes, each task's state, its timings and its h
 | `tasks[].started`, `ended` | UTC timestamps | once known | ISO 8601 | `2026-12-03T09:12:00Z` |
 | `tasks[].tokens` | per model counts | once known | Each API call counted once, or `not known` | `{"model": "...", "in": 1200}` |
 | `tasks[].handoff` | path | once handed off | The patch of [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md) | `pending/K03.patch` |
+| `tasks[].definition` | digest | yes | The SHA-256 of the task's material fields when it was approved: agent, files, interface, depends-on, done-when, the code in its brief ([REQ-T06-30](../../../03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md), Proposed) | `9f2c...` |
 | `events` | list | no | Time, event, by, result: the table of `PROGRESS.md` | `Wave 1: 5 of 5 done` |
 
 ## 🧬 Relations
@@ -36,7 +37,7 @@ The run journal records, as a run goes, each task's state, its timings and its h
 
 ## 📍 Where it is stored
 
-In the Git directory of the main checkout, `.git/hscaffold/<ID>/state.json` and `pending/` (Proposed), so that it is never committed. The events and timings are mirrored in `docs/tickets/<ID>/PROGRESS.md`, which is committed.
+In the Git directory of the main checkout, `.git/hscaffold/<ID>/state.json` and `pending/`, so that it is never committed. The events and timings are mirrored in `docs/tickets/<ID>/PROGRESS.md`, which is committed.
 
 ## 🛂 Format and validation
 

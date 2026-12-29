@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-05 Give each branch its verdict and prune
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A repository where branches live as long as their work, and where nothing is del
 
 ## ⚡ Trigger
 
-The person types `hscaffold board branches` to list the verdicts, or `hscaffold board prune` to delete (both names Proposed). The ticket commands call the same code when a ticket is merged.
+The person types `hscaffold board branches` to list the verdicts, or `hscaffold board prune` to delete. The ticket commands call the same code when a ticket is merged.
 
 ## ⏰ Frequency
 
@@ -44,7 +44,7 @@ After each merge, and weekly on an active repository.
 6. The engine writes one backup bundle holding every branch it will delete, and, under a reserved reference namespace, the uncommitted work of every worktree and folder it will remove ([BR-F6-04](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)).
 7. It deletes each branch whose verdict allows it, locally and on the host, with its worktree.
 8. It prints the deleted branches and the one command that restores them from the bundle.
-9. It rebases the live branches onto the development branch, and only those (Proposed: with `--rebase-live`).
+9. It rebases the live branches onto the development branch, and only those (with `--rebase-live`).
 
 ## 🛤️ Alternative flows
 
@@ -75,8 +75,8 @@ After each merge, and weekly on an active repository.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board branches` and `hscaffold board prune [--dry-run] [--rebase-live]` (names and the option Proposed).
-- `git.main-branch`, `git.development-branch`, `git.branch-prefixes` (Proposed).
+- `hscaffold board branches` and `hscaffold board prune [--dry-run] [--rebase-live]`.
+- `git.main-branch`, `git.development-branch`, `git.branch-prefixes`.
 - `board.backup-dir`: where the bundle is written, `.git/hscaffold/backups/` by default (Proposed).
 
 ## 📁 Files written
@@ -170,7 +170,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None: the verdict names are Proposed and wait for the owner's confirmation.
+None.
 
 ---
 

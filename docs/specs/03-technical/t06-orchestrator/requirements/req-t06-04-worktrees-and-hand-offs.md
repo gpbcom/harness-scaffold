@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-04 Worktrees and hand-offs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,8 +14,8 @@ The orchestrator must run each worker in its own worktree, beside the main check
 
 ## ☑️ Acceptance criteria
 
-1. Given a wave of two workers, when it runs on a sample repository, then each works in its own worktree under a folder beside the main checkout (Proposed: `<parent>/.<repository>-hscaffold/`), none in the system's temporary folder.
-2. Given a worker ends, when its hand-off is saved, then the patch holds only its changes since its starting tree, in `.git/hscaffold/<ID>/pending/<task>.patch` (Proposed, [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)).
+1. Given a wave of two workers, when it runs on a sample repository, then each works in its own worktree under a folder beside the main checkout (`<parent>/.<repository>-hscaffold/`), none in the system's temporary folder.
+2. Given a worker ends, when its hand-off is saved, then the patch holds only its changes since its starting tree, in `.git/hscaffold/<ID>/pending/<task>.patch` ([E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)).
 3. Given a patch touches a file the task does not own, when the engine integrates, then it is refused and the task goes back to its owner ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
 4. Given the patches of a wave apply, when the engine integrates them, then it applies them in task order and a conflict stops the wave for the integrator, still without a commit.
 5. Given an agent runs `git commit`, `merge`, `rebase`, `stash`, `reset` or `push`, when it tries, then the engine refuses it and records the attempt as an event ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).

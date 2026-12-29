@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-05 What belongs to one repository never goes to the global scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,7 +18,7 @@ The owner's decision ([D24](../../../06-decisions/product/d24-project-or-global-
 | --- | --- |
 | Agent instructions (planner, reviewer...) | Yes |
 | Skills | Yes |
-| Generic instructions (the file read by every session) | Yes, with no project rules in it (Proposed) |
+| Generic instructions (the file read by every session) | Yes, with no project rules in it |
 | Rule index and `enforcement.json` | No |
 | Hooks that call a repository script | No |
 | CI pipeline files, the specifications folder | No |

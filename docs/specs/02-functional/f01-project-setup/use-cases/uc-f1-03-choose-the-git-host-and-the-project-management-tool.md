@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-03 Choose the Git host and the project-management tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -31,27 +31,27 @@ Once per project.
 
 ## 🛬 Postconditions
 
-- **Success:** `git.host` holds `github`, `gitlab`, `bitbucket` or `plain`, and `project-management.tool` holds `github-projects`, `jira`, `gitlab` or `none` (Proposed). Nothing is written.
+- **Success:** `git.host` holds `github`, `gitlab`, `bitbucket` or `plain`, and `project-management.tool` holds `github-projects`, `jira`, `gitlab` or `none`. Nothing is written.
 - **Failure:** the answer is not kept and the persona stays on the step.
 
 ## 👣 Main flow
 
-1. The tool lists the Git hosts of the registry: GitHub, GitLab, Bitbucket, and plain Git (no hosting features) ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)). The default is GitHub (Proposed).
+1. The tool lists the Git hosts of the registry: GitHub, GitLab, Bitbucket, and plain Git (no hosting features) ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)). The default is GitHub.
 2. The persona picks one.
-3. The tool asks the names of the main branch and the development branch, with `main` and `develop` as defaults (Proposed), saved as `git.main-branch` and `git.development-branch`.
-4. The tool lists the project-management tools: GitHub Projects, Jira, GitLab issues and boards, and none. The default follows the host: GitHub Projects for GitHub, GitLab for GitLab, Jira for Bitbucket, none for plain Git (Proposed).
+3. The tool asks the names of the main branch and the development branch, with `main` and `develop` as defaults, saved as `git.main-branch` and `git.development-branch`.
+4. The tool lists the project-management tools: GitHub Projects, Jira, GitLab issues and boards, and none. The default follows the host: GitHub Projects for GitHub, GitLab for GitLab, Jira for Bitbucket, none for plain Git.
 5. The persona picks one.
-6. If the tool needs a site or a project, the tool asks it: for Jira, the site address and the project key (Proposed keys `project-management.site` and `project-management.project`). The tool never asks for a token ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+6. If the tool needs a site or a project, the tool asks it: for Jira, the site address and the project key (keys `project-management.site` and `project-management.project`). The tool never asks for a token ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 7. The tool says that credentials are stored in the operating system's keyring or read from environment variables when the adapters first need them ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 8. The wizard moves to [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md).
 
 ## 🛤️ Alternative flows
 
-- **2a. Plain Git is chosen.** The project-management step offers only "none" and the tools that do not need the host (Jira) (Proposed).
+- **2a. Plain Git is chosen.** The project-management step offers only "none" and the tools that do not need the host (Jira).
 - **4a. "None" is chosen.** The board and tickets are kept in the repository only, and step 6 is skipped.
-- **Adapter not built yet.** The step says that the adapter and its CI file arrive in a later release, saves the choice, and the generation reports the step as skipped (Proposed, see the roadmap phase P2).
+- **Adapter not built yet.** The step says that the adapter and its CI file arrive in a later release, saves the choice, and the generation reports the step as skipped (see the roadmap phase P2).
 
-- **2d. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `git` and `project-management`. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **2d. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `git` and `project-management`. The step shows it pre-filled with the mark "from the interview" and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
 ## 🚨 Error flows
 
@@ -70,7 +70,7 @@ Once per project.
 
 ## 🎛️ Commands and configuration
 
-- `harness.yaml` keys: `git.host`, `git.main-branch`, `git.development-branch`, `project-management.tool`, `project-management.site`, `project-management.project` (Proposed).
+- `harness.yaml` keys: `git.host`, `git.main-branch`, `git.development-branch`, `project-management.tool`, `project-management.site`, `project-management.project`.
 
 ## 📁 Files written
 

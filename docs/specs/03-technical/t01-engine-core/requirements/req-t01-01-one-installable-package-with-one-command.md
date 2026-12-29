@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-01 One installable package with one command
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,12 +18,12 @@ Every functional capability starts from a command ([F1](../../../02-functional/f
 2. Given the frozen binary of [D17](../../../06-decisions/distribution/d17-install-channels.md) and no Python on the path, when `hscaffold --version` runs, then it prints the same text and exits 0.
 3. Given the package, when it is installed, then it declares one console script, `hscaffold`, and no other ([I-T01-01](../../../03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
 4. When `hscaffold --help` runs, then it lists the commands built so far, each with one line of help, and exits 0.
-5. When a command that does not exist is typed, then `hscaffold` prints its usage with the nearest command name (Proposed) and exits 2.
+5. When a command that does not exist is typed, then `hscaffold` prints its usage with the nearest command name and exits 2.
 6. Given the source, when the layout is read, then each command is one class in `src/hscaffold/command/` that holds no logic and calls a module ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 
 ## 📊 Measure
 
-Time to print `--version` from a cold start: under 1 second on a CI runner of each system (Proposed). Number of console scripts the package installs: exactly 1.
+Time to print `--version` from a cold start: under 1 second on a CI runner of each system. Number of console scripts the package installs: exactly 1.
 
 ## 🚦 Priority
 

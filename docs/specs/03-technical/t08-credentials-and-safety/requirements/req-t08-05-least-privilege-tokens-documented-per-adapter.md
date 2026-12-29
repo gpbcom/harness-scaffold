@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-05 Least-privilege tokens documented per adapter
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ A team that gives an adapter an all-powerful token turns every leak into a disas
 ## ☑️ Acceptance criteria
 
 1. Given an adapter, when it is asked, then it declares the token scopes each of its features needs (for example reading branch protection, setting a label, moving a card).
-2. Given the adapters' declarations, when the documentation is built, then `docs/technical/` lists, for each adapter, each feature and the least-privilege token scopes (Proposed path), and a test fails when the page is not current.
+2. Given the adapters' declarations, when the documentation is built, then `docs/technical/` lists, for each adapter, each feature and the least-privilege token scopes, and a test fails when the page is not current.
 3. Given a token and a host that lets a client read its scopes, when `hscaffold doctor` runs, then it reports the scopes that are missing for the features in use and the ones in excess.
 4. Given a host that does not let a client read the scopes, or plain Git, or no credential, when `hscaffold doctor` runs, then the feature is listed as "not read" with the least-privilege token to give, and nothing is guessed.
 5. Given a feature is refused by the host for lack of a scope, when the adapter fails, then the message names the credential, the feature and the scope to add, and no token value ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).

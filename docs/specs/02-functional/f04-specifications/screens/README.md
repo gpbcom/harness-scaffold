@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F4-01 | [Specification check report](s-f4-01-specification-check-report.md) | 🔄 |
-| 🖥️ | S-F4-02 | [Clarification questions](s-f4-02-clarification-questions.md) | 🔄 |
+| 🖥️ | S-F4-01 | [Specification check report](s-f4-01-specification-check-report.md) | ✅ |
+| 🖥️ | S-F4-02 | [Clarification questions](s-f4-02-clarification-questions.md) | ✅ |
 
 ---
 

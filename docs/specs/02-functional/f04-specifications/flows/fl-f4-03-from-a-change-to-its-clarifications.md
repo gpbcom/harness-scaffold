@@ -2,7 +2,7 @@
 
 # 🔀 FL-F4-03 From a change to its clarifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-07 See everyone's work in progress
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The person knows, in one screen, who is on which ticket, who waits for whom, and
 
 ## ⚡ Trigger
 
-`hscaffold board --team` (Proposed name, a view of `hscaffold board`, [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)), or the `board` skill of the AI coding tool.
+`hscaffold board --team` (a view of `hscaffold board`, [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)), or the `board` skill of the AI coding tool.
 
 ## ⏰ Frequency
 
@@ -67,7 +67,7 @@ Several times a day, at the start of a working day and before choosing a ticket.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board --team [--person <id>] [--sync] [--plain] [--json]` (Proposed).
+- `hscaffold board --team [--person <id>] [--sync] [--plain] [--json]`.
 - `harness.yaml`: `team.people`, `project-management.columns`, `board.cache-file`.
 
 ## 📁 Files written

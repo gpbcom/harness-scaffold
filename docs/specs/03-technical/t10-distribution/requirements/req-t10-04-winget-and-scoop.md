@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-04 winget and Scoop
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ Windows teams install tools with winget or Scoop ([D17](../../../06-decisions/di
 3. Given a Windows runner, when `scoop install` runs from the local bucket, then `hscaffold --version` prints the version.
 4. Given a Windows runner, when `winget install` runs from the local manifest (`winget install --manifest`), then `hscaffold --version` prints the version.
 5. Given a changed archive, when the manifest installs it, then the install is refused because the hash differs.
-6. Given a new release, when the pipeline runs, then the Scoop manifest carries the means to update (Proposed: an `autoupdate` block), and the winget manifest is prepared for submission to the community repository by a pull request opened by the pipeline (Proposed), never by hand.
+6. Given a new release, when the pipeline runs, then the Scoop manifest carries the means to update (an `autoupdate` block), and the winget manifest is prepared for submission to the community repository by a pull request opened by the pipeline, never by hand.
 7. Given a dry run, when the pipeline runs, then it builds the manifests and publishes nothing ([REQ-T10-07](../../../03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)).
 
 ## 📊 Measure

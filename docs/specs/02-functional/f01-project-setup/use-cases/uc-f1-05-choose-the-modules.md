@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-05 Choose the modules
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -31,25 +31,25 @@ Once per project. A module can be added later ([UC-F3-07](../../../02-functional
 
 ## 🛬 Postconditions
 
-- **Success:** `modules` holds each of `tickets`, `specs`, `board`, `rules`, `qa` with `true` or `false` (Proposed).
+- **Success:** `modules` holds each of `tickets`, `specs`, `board`, `rules`, `qa` with `true` or `false`.
 - **Failure:** the answer is not kept and the persona stays on the step.
 
 ## 👣 Main flow
 
 1. The tool lists the five modules ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)): tickets, plan and run ([F5](../../../02-functional/f05-tickets/README.md)); specifications and retro-specs ([F4](../../../02-functional/f04-specifications/README.md)); board, GitFlow and release ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)); rules and enforcement ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)); QA persona fleet ([F8](../../../02-functional/f08-qa-persona-fleet/README.md)). Each has one line of help.
-2. The tool preselects the defaults: tickets, specs, board and rules on, QA off (Proposed).
+2. The tool preselects the defaults: tickets, specs, board and rules on, QA off.
 3. The persona toggles the modules and confirms.
-4. The tool applies the dependencies between modules and tells the persona what it switched (Proposed): the board needs tickets, and tickets need rules, because the done check reads the rules.
+4. The tool applies the dependencies between modules and tells the persona what it switched: the board needs tickets, and tickets need rules, because the done check reads the rules.
 5. If the project-management tool is "none", the tool says the board keeps its state in the repository only.
 6. The wizard moves to the summary of [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md).
 
 ## 🛤️ Alternative flows
 
-- **1a. A module is not built yet.** It is shown as "not available" with the release that brings it, and cannot be selected (Proposed, see the roadmap phase P2). Its key stays `false`.
+- **1a. A module is not built yet.** It is shown as "not available" with the release that brings it, and cannot be selected (see the roadmap phase P2). Its key stays `false`.
 - **3a. The persona turns off every module.** Allowed: only the skeleton and the AI tool instructions are generated.
 - **4a. A module needs an adapter the project did not choose.** For example the board with no project-management tool: the tool offers to go back to [UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md) or to continue with the repository-only board.
 
-- **3b. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `modules`. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **3b. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `modules`. The step shows it pre-filled with the mark "from the interview" and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
 ## 🚨 Error flows
 
@@ -66,7 +66,7 @@ Once per project. A module can be added later ([UC-F3-07](../../../02-functional
 
 ## 🎛️ Commands and configuration
 
-- `harness.yaml` key `modules`, a map from module name to a boolean (Proposed).
+- `harness.yaml` key `modules`, a map from module name to a boolean.
 
 ## 📁 Files written
 

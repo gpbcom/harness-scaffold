@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-14 The plan check asks about what a plan seems to miss
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -37,7 +37,7 @@ None: the check never refuses. The refusals that exist today (a cycle, an unknow
 
 ## 🎛️ Configurable
 
-Yes. A project may switch a question off in `tickets.plan-questions` (Proposed). All are on by default, since a question changes nothing but what the person is asked.
+Yes. A project may switch a question off in `tickets.plan-questions`. All are on by default, since a question changes nothing but what the person is asked.
 
 ## ❓ Open questions
 
@@ -45,4 +45,4 @@ None.
 
 ---
 
-⬅️ [BR-F5-13 A workflow pack names no provider, tool or model](br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F5-13 A workflow pack names no provider, tool or model](br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) · ⬆️ [Up](README.md) · ➡️ [BR-F5-15 A blocker claim is proved before a file changes hands](br-f5-15-a-blocker-claim-is-proved-before-a-file-changes-hands.md)

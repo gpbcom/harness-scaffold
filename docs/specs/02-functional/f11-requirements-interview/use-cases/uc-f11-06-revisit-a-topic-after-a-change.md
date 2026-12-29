@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-06 Revisit a topic after a change
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The record and `harness.yaml` reflect the project as it now is, the old answer i
 
 ## ⚡ Trigger
 
-`hscaffold interview --topic <id>` (Proposed), or `/interview` and the choice "Revisit a topic". An answer is always given in the conversation, never as an option of the command ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
+`hscaffold interview --topic <id>`, or `/interview` and the choice "Revisit a topic". An answer is always given in the conversation, never as an option of the command ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 
 ## ⏰ Frequency
 
@@ -38,7 +38,7 @@ A few times a year per project, usually after a decision or a release.
 
 1. The person names the topic, or chooses it from the coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)).
 2. The tool shows the topic with its current answers, their dates and who gave them.
-3. The tool asks the topic's questions again, with the current answer shown and offered as the first option, "Keep" (Proposed).
+3. The tool asks the topic's questions again, with the current answer shown and offered as the first option, "Keep".
 4. The person gives a new answer to one or more questions.
 5. The tool writes the new answer. It moves the previous one to the answer's history with the date of the change ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)).
 6. The tool finds the topics that depend on this answer (the catalogue's `depends-on`, [E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md)) and sets them `to-review`. When a condition turns true, the topics it gates become `pending`, for example the screens topics when a graphical interface is added ([BR-F11-05](../../../02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md)).
@@ -57,7 +57,7 @@ A few times a year per project, usually after a decision or a release.
 
 - **1. The topic does not exist.** The tool lists the nearest IDs and titles, and writes nothing.
 - **5. The new value is invalid for its key.** As in [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md): field, value and expected values, no change.
-- **5. The topic was changed by another person in the meantime.** The tool shows the other answer and asks which stands (Proposed).
+- **5. The topic was changed by another person in the meantime.** The tool shows the other answer and asks which stands.
 - **8. The record cannot be written.** The tool names the file. The old answer stands.
 
 ## 📏 Business rules
@@ -70,8 +70,8 @@ A few times a year per project, usually after a decision or a release.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview --topic <id>` (Proposed) and the skill.
-- `harness.yaml`: the key of the topic changed, and `specs.interview.record` (Proposed).
+- `hscaffold interview --topic <id>` and the skill.
+- `harness.yaml`: the key of the topic changed, and `specs.interview.record`.
 
 ## 📁 Files written
 
@@ -148,8 +148,8 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The history keeps every previous answer, so the record grows; it is text and stays under 1 MB for a normal project (Proposed).
-- Dates are ISO 8601 in UTC (Proposed), the same on every platform.
+- The history keeps every previous answer, so the record grows; it is text and stays under 1 MB for a normal project.
+- Dates are ISO 8601 in UTC, the same on every platform.
 
 ## 📝 Related use cases
 

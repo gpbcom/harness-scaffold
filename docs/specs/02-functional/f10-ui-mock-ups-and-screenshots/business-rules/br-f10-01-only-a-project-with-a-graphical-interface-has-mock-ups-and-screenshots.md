@@ -2,7 +2,7 @@
 
 # 📏 BR-F10-01 Only a project with a graphical interface has mock-ups and screenshots
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,9 +18,9 @@ The owner decided on 2026-12-03 that the capability is for projects with a graph
 | --- | --- |
 | `gui.interfaces` lists one interface of kind `web` | The capability is on: templates, generation, capture and checks work |
 | `harness.yaml` has no `gui` key, or `gui.interfaces` is empty | The capability is off: `hscaffold spec init` installs no screen template, and `hscaffold spec gui check` exits 0 reporting "off" |
-| `gui.interfaces` lists a kind `terminal` | Refused: the kinds are `web`, `mobile` and `desktop` (Proposed list) |
+| `gui.interfaces` lists a kind `terminal` | Refused: the kinds are `web`, `mobile` and `desktop` |
 | `hscaffold adopt` on a command-line project | Reports "no graphical interface" and writes nothing for screens |
-| An interface is removed from `harness.yaml` later | Its mock-ups and screenshots are kept and no longer checked, and `hscaffold doctor` lists them as orphaned (Proposed) |
+| An interface is removed from `harness.yaml` later | Its mock-ups and screenshots are kept and no longer checked, and `hscaffold doctor` lists them as orphaned |
 
 ## 📍 Applies to
 

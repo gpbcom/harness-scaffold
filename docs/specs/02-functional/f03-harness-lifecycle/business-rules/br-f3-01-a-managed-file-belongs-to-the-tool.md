@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-01 A managed file belongs to the tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ The tool can promise "the upgrade never loses your changes" ([D15](../../../06-d
 | `.claude/agents/planner.md` is in the manifest, the template changed | `upgrade` rewrites it, after the preview |
 | `.claude/agents/my-agent.md` was written by the team and is not in the manifest | `upgrade`, `uninstall` and the drift check ignore it |
 | A file at global scope has the same name as a template but is not in the global manifest | Reported as a conflict, not overwritten |
-| A file is removed from the manifest by the team (Proposed: `hscaffold unmanage <path>`) | It becomes the team's file |
+| A file is removed from the manifest by the team (`hscaffold unmanage <path>`) | It becomes the team's file |
 
 ## 📍 Applies to
 

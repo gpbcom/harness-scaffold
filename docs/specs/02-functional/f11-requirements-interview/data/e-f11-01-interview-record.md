@@ -2,7 +2,7 @@
 
 # 🗃️ E-F11-01 Interview record
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -28,9 +28,9 @@ The file has one header, one section per topic and a closing group of sections. 
 | `## Not applicable` | table | yes | Every `not-applicable` topic with its reason | |
 | `## Next step` | text | yes | The generation of [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md) and `hscaffold init` ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)) | |
 | `Done on` | line | when `confirmed` | `Done on <date>:` and what was generated | |
-| `## Machine-readable record` | fenced YAML block `interview-record` | yes | See below. This block is what the generation reads (Proposed) | |
+| `## Machine-readable record` | fenced YAML block `interview-record` | yes | See below. This block is what the generation reads | |
 
-A topic section in the record (a Proposed shape):
+A topic section in the record:
 
 ```markdown
 ## TT-02 Git host
@@ -38,10 +38,10 @@ A topic section in the record (a Proposed shape):
 | Question | Answer | State | Given by | On | Key |
 | --- | --- | --- | --- | --- | --- |
 | TT-02.1 Which Git host? | GitLab | answered | Ana | 2026-12-03 | `git.host` |
-| TT-02.2 Branch names? | main, develop (Proposed) | proposed | scan: `.git/HEAD` | 2026-12-03 | `git.main-branch` |
+| TT-02.2 Branch names? | main, develop | proposed | scan: `.git/HEAD` | 2026-12-03 | `git.main-branch` |
 ```
 
-The machine-readable block, with the same facts as the sections (Proposed: a fenced YAML block, not front matter, so that the file stays one readable page; the choice is the owner's to confirm):
+The machine-readable block, with the same facts as the sections (a fenced YAML block, not front matter, so that the file stays one readable page; the choice is the owner's to confirm):
 
 ```yaml
 interview-record:
@@ -72,19 +72,19 @@ interview-record:
 - **draft:** created at [UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), filled by [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) and [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md).
 - **in-review:** while [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) runs, and after any change to a confirmed record ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
 - **confirmed:** when the person confirms it. Only this state is generated from ([BR-F11-06](../../../02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)).
-- A record is never deleted by the tool. A new interview moves the old file to a backup beside it (Proposed).
+- A record is never deleted by the tool. A new interview moves the old file to a backup beside it.
 
 ## 📍 Where it is stored
 
-At `specs.interview.record` of `harness.yaml` (Proposed key, default `docs/INTERVIEW.md`), in the project, versioned with the code. It is a project file in every scope: a global scope never holds an interview ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)). It is not a managed file, so an upgrade never rewrites it.
+At `specs.interview.record` of `harness.yaml` (default `docs/INTERVIEW.md`), in the project, versioned with the code. It is a project file in every scope: a global scope never holds an interview ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)). It is not a managed file, so an upgrade never rewrites it.
 
 ## 🛂 Format and validation
 
 - Markdown, UTF-8, `\n` line endings on write ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)), with the answers in the tables and the machine-readable block as a fenced `yaml` block named `interview-record`.
-- The sections and the block hold the same facts. When they differ, the tool names the topic and asks which stands, and never repairs the file on its own (Proposed).
+- The sections and the block hold the same facts. When they differ, the tool names the topic and asks which stands, and never repairs the file on its own.
 - A parse error names the line and the reason. A state outside the list, a topic ID absent from the catalogue (other than `retired`), an answer with no author or no date, and an `answered` answer with no text are refused.
 - A text that looks like a secret is refused ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
-- Written atomically (Proposed), so a stop leaves the old or the new file.
+- Written atomically, so a stop leaves the old or the new file.
 
 ## 🔗 Used by
 

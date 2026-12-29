@@ -2,7 +2,7 @@
 
 # 🖥️ S-F5-02 Plan view
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -17,7 +17,7 @@ Lets the person read a plan in one sitting before approving it: the waves, each 
 ## 📍 Entry points
 
 - `hscaffold ticket plan <ID>` prints it after writing `PLAN.md`.
-- `hscaffold ticket show <ID>` prints it again (Proposed).
+- `hscaffold ticket show <ID>` prints it again.
 
 ## 🖼️ Mock-up
 
@@ -48,7 +48,7 @@ Lets the person read a plan in one sitting before approving it: the waves, each 
 
 ## 🕹️ Actions
 
-None: the screen is output only. The person approves by editing the line, or with `hscaffold ticket approve <ID>` (Proposed), which asks to confirm.
+None: the screen is output only. The person approves by editing the line, or with `hscaffold ticket approve <ID>`, which asks to confirm.
 
 ## ♻️ States
 
@@ -60,7 +60,7 @@ None: the screen is output only. The person approves by editing the line, or wit
 
 ## ⌨️ Non-interactive mode
 
-The same text prints without colour. `--format json` prints the task graph (Proposed).
+The same text prints without colour. `--format json` prints the task graph.
 
 ## 📟 Narrow terminals and plain output
 

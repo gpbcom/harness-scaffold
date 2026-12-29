@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-10 An overridden managed file is merged three ways
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
@@ -41,4 +41,4 @@ None.
 
 ---
 
-⬅️ [BR-F3-09 The engine never manages its own repository unless told to](br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F3-09 The engine never manages its own repository unless told to](br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) · ⬆️ [Up](README.md) · ➡️ [BR-F3-11 No level weakens a control, and a locked key stays locked](br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md)

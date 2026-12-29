@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-01 Name the people of the project and their roles
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The team lead names the people of the project, matches each to their Git host ac
 
 ## ⚡ Trigger
 
-The lead runs `hscaffold team add <id>` (Proposed), or edits `team.people` by hand and publishes it ([UC-F9-08](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
+The lead runs `hscaffold team add <id>`, or edits `team.people` by hand and publishes it ([UC-F9-08](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
 
 ## ⏰ Frequency
 
@@ -48,7 +48,7 @@ Once at set-up, then each time someone joins, leaves or changes role. Rarely mor
 
 ## 🛤️ Alternative flows
 
-- **1a. First person.** On a project with no `team` section, `hscaffold team init` (Proposed) writes the lead with every role and the default approvers.
+- **1a. First person.** On a project with no `team` section, `hscaffold team init` writes the lead with every role and the default approvers.
 - **1b. Several people from a file.** `hscaffold team add --from people.yaml` (Proposed) adds many at once.
 - **3a. Plain Git.** There is no account to look up, so the engine asks for the commit email, and says the match is by email.
 - **5a. A person who leaves.** `hscaffold team remove ben` sets `active: false`, and refuses while Ben holds a claim ([E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md)).
@@ -71,8 +71,8 @@ Once at set-up, then each time someone joins, leaves or changes role. Rarely mor
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold team add <id>`, `hscaffold team remove <id>`, `hscaffold team list`, `hscaffold team init` (all Proposed).
-- `harness.yaml`: `team.people`, `team.roles`, `team.approvers` (Proposed; `team.approvers` is already named in [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)), `git.host`.
+- `hscaffold team add <id>`, `hscaffold team remove <id>`, `hscaffold team list`, `hscaffold team init`.
+- `harness.yaml`: `team.people`, `team.roles`, `team.approvers` (`team.approvers` is already named in [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)), `git.host`.
 
 ## 📁 Files written
 
@@ -84,7 +84,7 @@ The Git host adapter (look up an account, [REQ-T03-07](../../../03-technical/t03
 
 ## 🤖 AI involvement
 
-An agent may draft the people list from the repository's code owners file and the commit history (Proposed). It never publishes the change and never approves it ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+An agent may draft the people list from the repository's code owners file and the commit history. It never publishes the change and never approves it ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
 ## 🖥️ Terminal screens
 

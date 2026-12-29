@@ -2,7 +2,7 @@
 
 # 🖥️ S-F1-03 Summary
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -43,7 +43,7 @@ After the modules step of [UC-F1-05](../../../02-functional/f01-project-setup/us
  Write these files? [y/N/e]  y yes   n no   e edit an answer
 ```
 
-An answer that the interview wrote ends with the mark `[from the interview]` (Proposed), for example `Languages      Python (uv, ruff, mypy, pytest)   [from the interview]`.
+An answer that the interview wrote ends with the mark `[from the interview]`, for example `Languages      Python (uv, ruff, mypy, pytest)   [from the interview]`.
 
 ## 🏷️ Prompts and fields
 
@@ -60,7 +60,7 @@ An answer that the interview wrote ends with the mark `[from the interview]` (Pr
 - **y:** confirm. `harness.yaml` is written, then generation starts ([S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md)).
 - **n or Enter:** cancel with "Nothing was written." and exit code 0.
 - **e:** ask which step to change, go back to it, and show this screen again.
-- **l:** list every file, one per line, paged (Proposed).
+- **l:** list every file, one per line, paged.
 
 ## ♻️ States
 
@@ -71,7 +71,7 @@ An answer that the interview wrote ends with the mark `[from the interview]` (Pr
 
 ## ⌨️ Non-interactive mode
 
-With `--config`, the screen prints in full with no question line, and the generation follows ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)). With `--dry-run`, the screen prints and the command ends with code 0 (Proposed).
+With `--config`, the screen prints in full with no question line, and the generation follows ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)). With `--dry-run`, the screen prints and the command ends with code 0.
 
 ## 📟 Narrow terminals and plain output
 

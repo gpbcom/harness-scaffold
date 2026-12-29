@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-02 Customise a managed file through an override
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -29,7 +29,7 @@ Per project, a few times in its life; more often in the first weeks.
 ## 🛫 Preconditions
 
 - The harness is installed, so the manifest lists the file to customise ([E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)).
-- The file is managed. A file that is not in the manifest is the team's own and needs no override.
+- The file is managed. A file the manifest lists as team-owned ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)) is the team's own: it is edited directly and takes no override. Any other file of a tool's folder that is not managed fails the drift check until it is marked team-owned or, when it changes a managed file, moved into the overrides folder.
 
 ## 🛬 Postconditions
 
@@ -39,7 +39,7 @@ Per project, a few times in its life; more often in the first weeks.
 ## 👣 Main flow
 
 1. The person identifies the managed file to change, with `hscaffold doctor` or the manifest.
-2. The person creates a file with the same relative path in the overrides folder (Proposed: `.hscaffold/overrides/`, [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)), or runs `hscaffold override add <path>` (Proposed), which copies the current managed file there.
+2. The person creates a file with the same relative path in the overrides folder (`.hscaffold/overrides/`, [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)), or runs `hscaffold override add <path>`, which copies the current managed file there.
 3. The person edits the override file.
 4. The person runs `hscaffold upgrade`.
 5. The engine merges the override into the render of that file ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
@@ -48,16 +48,16 @@ Per project, a few times in its life; more often in the first weeks.
 
 ## 🛤️ Alternative flows
 
-- **A1, step 2: extend instead of replace.** The override declares the mode `extend` (Proposed), so its text is added to the generated one instead of replacing it.
+- **A1, step 2: extend instead of replace.** The override declares the mode `extend`, so its text is added to the generated one instead of replacing it.
 - **A2, step 2: customise through the configuration.** When `harness.yaml` already offers a key for the change, the person uses the key and writes no override ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).
 - **A3: remove an override.** The person deletes the override file and runs `hscaffold upgrade`. The next render is the plain template again.
-- **A4: global scope.** The same flow with the overrides folder of the global scope (Proposed: `~/.hscaffold/overrides/`).
+- **A4: global scope.** The same flow with the overrides folder of the global scope (`~/.hscaffold/overrides/`).
 
 ## 🚨 Error flows
 
 - **E1, step 2: the override matches no managed file.** `hscaffold doctor` and `upgrade` list it as an orphan override, with the closest managed path, and write nothing for it.
 - **E2, step 5: the override is not valid for its mode** (unreadable, wrong encoding, `extend` on a binary file). The error names the file and the problem, and the render of that file is skipped.
-- **E3, step 5: the template changed so much that the override no longer applies** (the `extend` anchor is gone, Proposed). The upgrade keeps the override, reports the file as "override needs review" and exits with `1`.
+- **E3, step 5: the template changed so much that the override no longer applies** (the `extend` anchor is gone). The upgrade keeps the override, reports the file as "override needs review" and exits with `1`.
 - **E4, step 7: the person edited the managed file itself instead of the override.** The drift check finds it ([UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)); the person moves the change into an override.
 
 ## 📏 Business rules
@@ -73,7 +73,7 @@ Per project, a few times in its life; more often in the first weeks.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold override add <path>` (Proposed) and `hscaffold upgrade`.
+- `hscaffold override add <path>` and `hscaffold upgrade`.
 - `harness.yaml`: `project.overrides-dir` (Proposed), the folder, `.hscaffold/overrides` by default.
 
 ## 📁 Files written
@@ -153,7 +153,7 @@ sequenceDiagram
 
 - The overrides folder is plain text and versioned with the project, so the team reviews a customisation as any change.
 - Paths in the overrides folder use `/` in the manifest and work with `\` on Windows.
-- An override is never read from a path outside the overrides folder (no `..`, Proposed).
+- An override is never read from a path outside the overrides folder (no `..`).
 
 ## 📝 Related use cases
 

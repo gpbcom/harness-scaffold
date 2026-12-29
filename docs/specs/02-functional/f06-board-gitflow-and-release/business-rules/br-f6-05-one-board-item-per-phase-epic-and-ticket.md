@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-05 One board item per phase, epic and ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

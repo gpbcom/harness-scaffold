@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T05-01 | [AI coding tool adapter interface](i-t05-01-ai-coding-tool-adapter-interface.md) | 🔄 |
+| 🔌 | I-T05-01 | [AI coding tool adapter interface](i-t05-01-ai-coding-tool-adapter-interface.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-07 Three-way merge of an overridden managed file
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
@@ -14,7 +14,7 @@ The engine must merge, at upgrade, an overridden managed file in three ways, fro
 
 ## ☑️ Acceptance criteria
 
-1. Given an override that opts in to the merge (`merge: three-way`, Proposed), when `hscaffold upgrade` runs, then the file is rendered from the previous template, the new template and the override, and the result holds both changes where they do not overlap.
+1. Given an override that opts in to the merge (`merge: three-way`), when `hscaffold upgrade` runs, then the file is rendered from the previous template, the new template and the override, and the result holds both changes where they do not overlap.
 2. Given a change of the engine and a change of the team on the same lines, when the merge runs, then it is not resolved: the overlap is shown with both sides and the recommended one first as a clarification question, and the file is left as it was until the person answers ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 3. Given the preview, when it is shown, then it lists each merged file with its merged and its overlapping hunks ([S-F3-01](../../../02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md), [REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)).
 4. Given `--yes` and an overlap, when the command runs, then the file is skipped, named, and the exit code is `1`, as for a drifted file.

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-06 The head-to-head against BMAD and OpenSpec
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,10 +17,11 @@ The project must keep a scripted head-to-head that takes the same two sample pro
 1. Given the two sample projects and the scripts, when the head-to-head runs, then each contender is taken through the same steps, with its version recorded in the result.
 2. Given the run, when it ends, then it measures tokens, time, the person's minutes, defects found after the merge and ambiguities found, for each contender.
 3. Given the benchmark's matrices, when the result is written, then each criterion that can be built is re-scored on what was measured, and each one Harness-Scaffold does not win is listed as a gap with its next step.
-4. Given a release of 1.0, when it is published, then the result is published with it (Proposed: `docs/head-to-head/`) and no page claims to beat a contender on a criterion the result does not show.
+4. Given a release of 1.0, when it is published, then the result is published with it (Proposed: `docs/head-to-head/`) and no page claims to beat a contender on a criterion the result does not show; the claim check covers every contender that the published benchmark of [REQ-T11-10](req-t11-10-the-published-benchmark.md) names (Proposed).
 5. Given the scripts, when they run twice on the same versions, then the measures that do not depend on a model are the same, and those that do are reported with their spread.
 6. Given community and maturity, when the result is written, then they are tracked beside it and not scored.
 7. Given the cost of the paid runs, when the head-to-head runs, then its tokens and cost are reported ([REQ-T06-18](../../../03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)).
+8. Given the contenders, when the head-to-head runs, then one plain session of the same AI tool is one of them, measured on the same criteria ([REQ-T11-07](req-t11-07-a-replay-suite-and-a-plain-session-baseline.md)).
 
 ## 📊 Measure
 
@@ -44,4 +45,4 @@ None.
 
 ---
 
-⬅️ [REQ-T11-05 Guides to write a language pack or an adapter](req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T11-05 Guides to write a language pack or an adapter](req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T11-07 A replay suite and a plain-session baseline](req-t11-07-a-replay-suite-and-a-plain-session-baseline.md)

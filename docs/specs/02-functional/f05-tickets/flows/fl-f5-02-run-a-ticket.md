@@ -2,7 +2,7 @@
 
 # 🔀 FL-F5-02 Run a ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

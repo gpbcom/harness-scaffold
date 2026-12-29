@@ -2,7 +2,7 @@
 
 # 🗃️ E-F8-04 Bug report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -51,7 +51,7 @@ The surface of a fingerprint is `ui:<screen>#<role>:<name>`, `api:<METHOD> <path
 
 ## 📍 Where it is stored
 
-The ledger: `<qa.ledger-dir>/<fingerprint>.json` in the project, written only by the engine and committed with the project (Proposed path). The item's text in the tool is a rendering of it.
+The ledger: `<qa.ledger-dir>/<fingerprint>.json` in the project, written only by the engine and committed with the project. The item's text in the tool is a rendering of it.
 
 ## 🛂 Format and validation
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-05 Report bugs and usability issues
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ The product team finds, in its own project-management tool, one item per distinc
 
 ## ⚡ Trigger
 
-The end of the judging ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)), or `hscaffold qa report --run <run-id> [--dry-run]` (Proposed, named as in the design this module is drawn from).
+The end of the judging ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)), or `hscaffold qa report --run <run-id> [--dry-run]` (named as in the design this module is drawn from).
 
 ## ⏰ Frequency
 
@@ -52,7 +52,7 @@ Once per run.
 1. At step 2, no project-management adapter is configured: the engine files to the file sink, a folder of Markdown and JSON files in the run folder, and says so.
 2. `--dry-run`: the engine files to the file sink and the project-management tool is not called.
 3. At step 3, the item was closed by the team as "won't fix": the finding is not reopened and the report lists it.
-4. At step 4, the finding is a test defect: it is listed in the report and never filed on the product's board (Proposed).
+4. At step 4, the finding is a test defect: it is listed in the report and never filed on the product's board.
 5. At step 4, the finding is an ambiguity: it is filed for the product owner, as a question, not as a bug.
 
 ## 🚨 Error flows
@@ -74,18 +74,18 @@ Once per run.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold qa report --run <run-id> [--dry-run]` (Proposed).
-- `harness.yaml`: `project-management` (the adapter and its project), `qa.sink` (Proposed: `adapter` or `file`), `qa.max-new-items` (Proposed, default 50), `qa.labels` (Proposed, a prefix for the fingerprint label or field, default `qa-fp-`).
+- `hscaffold qa report --run <run-id> [--dry-run]`.
+- `harness.yaml`: `project-management` (the adapter and its project), `qa.sink` (`adapter` or `file`), `qa.max-new-items` (Proposed, default 50), `qa.labels` (a prefix for the fingerprint label or field, default `qa-fp-`).
 
 ## 📁 Files written
 
-- `<qa.runs-dir>/<run-id>/REPORT.md` and, for the file sink, `<qa.runs-dir>/<run-id>/sink/` (Proposed paths).
-- `<qa.ledger-dir>/<fingerprint>.json`, committed with the project (Proposed).
+- `<qa.runs-dir>/<run-id>/REPORT.md` and, for the file sink, `<qa.runs-dir>/<run-id>/sink/`.
+- `<qa.ledger-dir>/<fingerprint>.json`, committed with the project.
 - Items in the project-management tool.
 
 ## 🪛 Adapters involved
 
-- The project-management adapter: [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md). The fleet needs find by fingerprint, create, add an occurrence, propose a close, reopen and read the status of an item. Which of them the interface already has is for T4 to state (Proposed).
+- The project-management adapter: [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md). The fleet needs find by fingerprint, create, add an occurrence, propose a close, reopen and read the status of an item. Which of them the interface already has is for T4 to state.
 - The Git host adapter only if the file sink is committed by a person.
 
 ## 🤖 AI involvement
@@ -167,7 +167,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The filing is resumable and does nothing twice, so it is safe to run again after a network failure.
-- The token for the tool should only create and update the fleet's items (Proposed, the write-only credential of the design). No credential is written to the configuration, the ledger or a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- The token for the tool should only create and update the fleet's items (the write-only credential of the design). No credential is written to the configuration, the ledger or a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - Filing speed follows the tool's rate limits, which the adapter respects.
 
 ## 📝 Related use cases

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F5-01 Progress report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -66,7 +66,7 @@ None: the screen is output only. `Ctrl+C` stops the run, which the next run resu
 
 ## ⌨️ Non-interactive mode
 
-The same report prints without colour at the same interval, one block per report, so that a CI log is readable. `--quiet` prints only the machine line and the stops (Proposed).
+The same report prints without colour at the same interval, one block per report, so that a CI log is readable. `--quiet` prints only the machine line and the stops.
 
 ## 📟 Narrow terminals and plain output
 

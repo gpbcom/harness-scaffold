@@ -2,7 +2,7 @@
 
 # 📏 BR-F9-03 Every approval records who gave it and when
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,10 +18,10 @@ In a team, "who approved this plan" is a question people ask in a review or afte
 |---|---|
 | Ana approves the plan of `T6.09` at 10:42 UTC | `PROGRESS.md` gets the event `plan approved by ana (lead) at 2026-12-03T10:42:00Z` and the approval record is written |
 | The person is found by the Git host account of the adapter | The record holds the person's id, and the account used |
-| The host is unreachable | The identity falls back to the configured Git user, and the record says `identity: git config` (Proposed) |
+| The host is unreachable | The identity falls back to the configured Git user, and the record says `identity: git config` |
 | A second approval of the same plan | A second record. The first is kept |
 | The plan changes after approval | The approval no longer covers it: the plan's hash differs, so it must be approved again |
-| Someone edits a past record by hand | The ticket check reports it, because the record's hash no longer matches (Proposed) |
+| Someone edits a past record by hand | The ticket check reports it, because the record's hash no longer matches |
 
 ## 📍 Applies to
 

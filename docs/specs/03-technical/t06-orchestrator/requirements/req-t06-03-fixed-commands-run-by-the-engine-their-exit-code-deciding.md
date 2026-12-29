@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-03 Fixed commands run by the engine, their exit code deciding
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ The orchestrator must run every fixed command (a check, a test run, a format, a 
 ## ☑️ Acceptance criteria
 
 1. Given a fixed command that exits with `0`, when the engine runs it, then its task is done, and with a non-zero code its task is `failed` with the code and the captured output kept as evidence.
-2. Given the commands of one gate, when they are batched, then each one's exit code is recorded on its own and a failure of one does not hide the others (Proposed).
+2. Given the commands of one gate, when they are batched, then each one's exit code is recorded on its own and a failure of one does not hide the others.
 3. Given a fixed command runs past its timeout, when the time passes, then the engine stops its whole process group, so that no child outlives the run, and the task is `failed` with the reason.
 4. Given the engine itself is stopped, when it ends, then every process it started is stopped too.
 5. Given a fixed command is run on Windows, macOS and Linux, when it is given as an argument list, then it runs without a shell, with paths that hold spaces.

@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F3-01 | [Upgrade a project](fl-f3-01-upgrade-a-project.md) | 🔄 |
-| 🔀 | FL-F3-02 | [Install the harness at global scope](fl-f3-02-install-the-harness-at-global-scope.md) | 🔄 |
+| 🔀 | FL-F3-01 | [Upgrade a project](fl-f3-01-upgrade-a-project.md) | ✅ |
+| 🔀 | FL-F3-02 | [Install the harness at global scope](fl-f3-02-install-the-harness-at-global-scope.md) | ✅ |
 
 ---
 

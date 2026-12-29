@@ -2,11 +2,11 @@
 
 # 📌 REQ-T02-05 Variants of a pack for other tools
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
-Each language pack must offer its toolchains by name, its default first, and the engine must use the one chosen for each pack, asked by the wizard and saved in `harness.yaml` ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)). The first release builds the variants of D39: `poetry` for Python, `npm` and `jest` for TypeScript (Proposed).
+Each language pack must offer its toolchains by name, its default first, and the engine must use the one chosen for each pack, asked by the wizard and saved in `harness.yaml` ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)). The first release builds the variants of D39: `poetry` for Python, `npm` and `jest` for TypeScript.
 
 ## 💭 Why
 
@@ -24,7 +24,7 @@ Each language pack must offer its toolchains by name, its default first, and the
 
 ## 📊 Measure
 
-Toolchains of the first-party packs whose generated project passes its five commands: all of them (5, Proposed). Contract tests for the declaration of a variant: 1 fake pack with two toolchains.
+Toolchains of the first-party packs whose generated project passes its five commands: all of them (5). Contract tests for the declaration of a variant: 1 fake pack with two toolchains.
 
 ## 🚦 Priority
 

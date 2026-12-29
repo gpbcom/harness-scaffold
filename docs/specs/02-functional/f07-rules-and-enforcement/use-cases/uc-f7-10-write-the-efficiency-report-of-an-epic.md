@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-10 Write the efficiency report of an epic
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The team learns what the harness cost during an epic, and changes it before the 
 
 ## ⚡ Trigger
 
-An epic is done: every ticket of the epic in the ticket graph is done. The person runs `hscaffold rule efficiency collect --epic <E>` (Proposed), or the group run starts it ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
+An epic is done: every ticket of the epic in the ticket graph is done. The person runs `hscaffold rule efficiency collect --epic <E>`, or the group run starts it ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
 
 ## ⏰ Frequency
 
@@ -31,14 +31,14 @@ Once for each finished epic.
 
 ## 🛬 Postconditions
 
-- **Succeeded:** `<rules.efficiency.dir>/EFFICIENCY-E<n>.<m>.md` (Proposed path) exists, passes `hscaffold rule efficiency check`, and is published like any harness change.
+- **Succeeded:** `<rules.efficiency.dir>/EFFICIENCY-E<n>.<m>.md` exists, passes `hscaffold rule efficiency check`, and is published like any harness change.
 - **Failed:** no report is written. Nothing else is held, since the start rule keeps holding a later phase only for the phase report ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 
 ## 👣 Main flow
 
 1. The engine collects the facts of the epic's tickets, deterministically, in the way [UC-F7-06](uc-f7-06-write-the-efficiency-report-of-a-phase.md) does for a phase.
 2. The analyst agent reads the facts, the previous epic's report and the phase report of the phase before, and writes the report from the template ([E-F7-03](../data/e-f7-03-efficiency-report.md)).
-3. Each lever gets an ID `LV-E<n>.<m>-<nn>` (Proposed), its evidence, its expected gain, its cost and its priority.
+3. Each lever gets an ID `LV-E<n>.<m>-<nn>`, its evidence, its expected gain, its cost and its priority.
 4. The engine checks the report as it checks a phase report.
 5. The report is published on a harness branch with its pull request ([UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md)).
 6. The levers become the first input of the next epic: the person turns them into harness changes ([UC-F7-05](uc-f7-05-close-a-harness-gap.md)), and the next epic's report says what each lever changed.
@@ -67,8 +67,8 @@ Once for each finished epic.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule efficiency collect --epic <E>` and `hscaffold rule efficiency check --epic <E>` (Proposed).
-- `harness.yaml`: `rules.efficiency.dir` (Proposed).
+- `hscaffold rule efficiency collect --epic <E>` and `hscaffold rule efficiency check --epic <E>`.
+- `harness.yaml`: `rules.efficiency.dir`.
 
 ## 📁 Files written
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-05 Cursor
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ Cursor is the fourth tool of the first release ([D7](../../../06-decisions/produ
 ## ☑️ Acceptance criteria
 
 1. Given `ai-tools` holds `cursor` at project scope, when `hscaffold upgrade` runs, then `AGENTS.md`, `.cursor/` (rules, agents, skills, commands, `hooks.json` with the guards refusing on failure, `mcp.json`) and `.grok/` (rules, skills, hooks, `config.toml` with its permissions and MCP servers) are written in the repository and listed in the project's manifest.
-2. Given `cursor` at global scope, when the adapter declares its scopes, then it declares none beyond the project (Proposed in [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)), and the request is refused with the supported scope named.
+2. Given `cursor` at global scope, when the adapter declares its scopes, then it declares none beyond the project (as in [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)), and the request is refused with the supported scope named.
 3. Given Cursor's command-line agent is installed, when a run is requested, then the adapter builds its command line and the orchestrator starts the agent through it (Proposed, [Q9](../../../07-questions/q9-cursor-headless-runs.md)).
 4. Given Cursor's command-line agent is not installed, when `hscaffold doctor` runs, then it reports that agent runs with Cursor are not available while every surface of the tool stays configured, and a ticket run that names Cursor as its tool refuses to start and says why ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 5. Given the page is read, then it states nothing about the command line of Cursor's agent: its arguments are written when [Q9](../../../07-questions/q9-cursor-headless-runs.md) is answered.

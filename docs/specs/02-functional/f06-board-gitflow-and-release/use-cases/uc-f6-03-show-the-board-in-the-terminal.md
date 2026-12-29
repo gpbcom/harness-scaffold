@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-03 Show the board in the terminal
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -46,7 +46,7 @@ Several times a day, per person.
 ## 🛤️ Alternative flows
 
 - **A1. `--plain`, no TTY or `NO_COLOR`.** The same lines print with no colour code, no box drawing and no cursor control.
-- **A2. `--phase <id>` or `--json`.** The screen is limited to one phase, or printed as JSON for a script (Proposed).
+- **A2. `--phase <id>` or `--json`.** The screen is limited to one phase, or printed as JSON for a script.
 - **A3. No project-management tool.** The columns come from the files and the repository, and the screen says that no tool is configured.
 - **A4. Several people.** Each ticket shows its assignee, and the start rule counts every person's open tickets ([UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
 - **A5. Plain Git.** The pull request column shows "no pull request on plain Git" and the branch instead.
@@ -68,7 +68,7 @@ Several times a day, per person.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board [--sync] [--plain] [--phase <id>] [--json]` (the options are Proposed).
+- `hscaffold board [--sync] [--plain] [--phase <id>] [--json]`.
 - `project-management.columns`, `project-management.tool`. The terminal theme is that of [T9](../../../03-technical/t09-terminal-experience/README.md).
 
 ## 📁 Files written
@@ -144,7 +144,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Without `--sync`, the screen prints within one second on a roadmap of 500 tickets, because it never waits for the tool (Proposed, as SimpleERP's status line reads a local cache).
+- Without `--sync`, the screen prints within one second on a roadmap of 500 tickets, because it never waits for the tool (as SimpleERP's status line reads a local cache).
 - Meaning is never carried by colour alone: each column has a name and a symbol ([S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)).
 
 ## 📝 Related use cases

@@ -2,7 +2,7 @@
 
 # 🔀 FL-F7-01 From a gap to an enforced rule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

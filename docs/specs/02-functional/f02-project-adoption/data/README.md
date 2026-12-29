@@ -2,7 +2,7 @@
 
 # 🗃️ Data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,9 +10,9 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🗃️ | E-F2-01 | [Extracted rule](e-f2-01-extracted-rule.md) | 🔄 |
-| 🗃️ | E-F2-02 | [Rule source](e-f2-02-rule-source.md) | 🔄 |
-| 🗃️ | E-F2-03 | [Adoption report](e-f2-03-adoption-report.md) | 🔄 |
+| 🗃️ | E-F2-01 | [Extracted rule](e-f2-01-extracted-rule.md) | ✅ |
+| 🗃️ | E-F2-02 | [Rule source](e-f2-02-rule-source.md) | ✅ |
+| 🗃️ | E-F2-03 | [Adoption report](e-f2-03-adoption-report.md) | ✅ |
 
 ---
 

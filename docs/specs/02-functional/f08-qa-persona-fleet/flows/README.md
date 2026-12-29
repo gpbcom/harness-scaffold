@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F8-01 | [QA run of a release](fl-f8-01-qa-run-of-a-release.md) | 🔄 |
+| 🔀 | FL-F8-01 | [QA run of a release](fl-f8-01-qa-run-of-a-release.md) | ✅ |
 
 ---
 

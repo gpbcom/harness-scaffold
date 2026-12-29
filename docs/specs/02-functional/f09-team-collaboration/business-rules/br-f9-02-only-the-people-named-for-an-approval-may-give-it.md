@@ -2,7 +2,7 @@
 
 # 📏 BR-F9-02 Only the people named for an approval may give it
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,7 +21,7 @@ SimpleERP's person approves everything, because there is one. In a team, the one
 | A hand-written `**Plan:** 🟢 Approved` by Ben | The next run reads the identity of the machine, finds Ben, and refuses |
 | The release asks `team.approvers.release` | Only a `release-manager` approves it |
 | An agent writes the approval line | Refused ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)) |
-| `team.approvers.push` names a role nobody holds | `hscaffold doctor` reports it, and the push waits (Proposed) |
+| `team.approvers.push` names a role nobody holds | `hscaffold doctor` reports it, and the push waits |
 | A one-person project | The one person holds every role, so nothing changes from F5 |
 
 ## 📍 Applies to
@@ -36,11 +36,11 @@ SimpleERP's person approves everything, because there is one. In a team, the one
 
 ## 🚧 Exceptions
 
-None for the approval itself. A project may name the author of a ticket as an approver of its own plan, which is the default for a one-person project; a team that wants a second pair of eyes names different roles for planning and for review (Proposed).
+None for the approval itself. A project may name the author of a ticket as an approver of its own plan, which is the default for a one-person project; a team that wants a second pair of eyes names different roles for planning and for review.
 
 ## 🎛️ Configurable
 
-Yes: who holds which role is `team.people`, and which roles approve what is `team.approvers`, both in `harness.yaml` and changed by pull request ([BR-F9-05](../../../02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)). The three kinds (`plan`, `push`, `release`) are fixed. The key names are Proposed.
+Yes: who holds which role is `team.people`, and which roles approve what is `team.approvers`, both in `harness.yaml` and changed by pull request ([BR-F9-05](../../../02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)). The three kinds (`plan`, `push`, `release`) are fixed.
 
 ## ❓ Open questions
 

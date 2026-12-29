@@ -2,7 +2,7 @@
 
 # 🔀 FL-F10-01 From specifications to screenshots
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

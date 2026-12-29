@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-07 Add or remove a language, an adapter or a module
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ The installed files match the new choice: files the new language, adapter or mod
 
 ## ⚡ Trigger
 
-The person runs `hscaffold add <kind> <name>` or `hscaffold remove <kind> <name>` (Proposed), or edits `harness.yaml` and runs `hscaffold upgrade`.
+The person runs `hscaffold add <kind> <name>` or `hscaffold remove <kind> <name>`, or edits `harness.yaml` and runs `hscaffold upgrade`.
 
 ## ⏰ Frequency
 
@@ -37,7 +37,7 @@ Occasional: when a project adds a language, switches AI coding tool or turns a m
 
 ## 👣 Main flow
 
-1. The person runs `hscaffold add adapter gemini --scope project` (Proposed form) or edits `harness.yaml`.
+1. The person runs `hscaffold add adapter gemini --scope project` or edits `harness.yaml`.
 2. `hscaffold` validates the new configuration ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)), and rewrites `harness.yaml` when it ran the command.
 3. The engine renders the files of the new set and compares them with the manifest.
 4. `hscaffold` shows the preview ([S-F3-01](../../../02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md)): files added, and files that only the removed item needed.
@@ -56,7 +56,7 @@ Occasional: when a project adds a language, switches AI coding tool or turns a m
 
 - **E1, step 2: the name is unknown.** The error lists the known names and the registry's third-party ones, and changes nothing.
 - **E2, step 2: the adapter does not support the scope.** Refused with the scope named ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
-- **E3, step 2: removal of the only AI coding tool, or of a language a module needs.** Refused with the reason, or accepted only with `--force` (Proposed).
+- **E3, step 2: removal of the only AI coding tool, or of a language a module needs.** Refused with the reason, or accepted only with `--force`.
 - **E4, step 6: a file to remove was edited by hand.** It is kept, and listed so the person decides ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
 - **E5, step 6: a write fails.** The files written stay in the manifest, the failure is named, and re-running finishes the work.
 
@@ -77,7 +77,7 @@ Occasional: when a project adds a language, switches AI coding tool or turns a m
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold add language|adapter|module <name>` and `hscaffold remove language|adapter|module <name>` (Proposed).
+- `hscaffold add language|adapter|module <name>` and `hscaffold remove language|adapter|module <name>`.
 - `harness.yaml`: `languages`, `ai-tools` and `modules`.
 
 ## 📁 Files written
@@ -150,8 +150,8 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- `harness.yaml` is written back with its comments and key order preserved where the library allows (Proposed).
-- The preview is the safeguard: a removal never deletes without it, except with `--yes`. With no terminal and no `--yes`, the preview is printed, nothing is written and the exit code is `1` (Proposed).
+- `harness.yaml` is written back with its comments and key order preserved where the library allows.
+- The preview is the safeguard: a removal never deletes without it, except with `--yes`. With no terminal and no `--yes`, the preview is printed, nothing is written and the exit code is `1`.
 - Works on Windows, macOS and Linux with the same result.
 
 ## 📝 Related use cases

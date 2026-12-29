@@ -2,7 +2,7 @@
 
 # 🖥️ S-F6-01 Board in the terminal
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -48,8 +48,8 @@ P6 Board, GitFlow and release                                                   
 | Column line | Group | Symbol, name, count, tickets | A column with no ticket is left out |
 | Ticket line | Text | ID, title, assignee, worktree or pull request | The assignee shows when a person claimed it ([UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md)) |
 | Next | Text | At most three lines | Ready tickets the start rule accepts, failed reviews, merged worktrees |
-| `--phase <id>` | Option | All phases | Proposed |
-| `--plain`, `--json` | Options | Off | Proposed |
+| `--phase <id>` | Option | All phases | |
+| `--plain`, `--json` | Options | Off | |
 
 ## 🕹️ Actions
 

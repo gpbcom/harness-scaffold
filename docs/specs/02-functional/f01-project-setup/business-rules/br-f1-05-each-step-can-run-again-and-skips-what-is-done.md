@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-05 Each step can run again and skips what is done
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

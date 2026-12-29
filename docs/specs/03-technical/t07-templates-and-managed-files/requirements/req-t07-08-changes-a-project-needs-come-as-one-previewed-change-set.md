@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-08 Changes a project needs come as one previewed change set
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

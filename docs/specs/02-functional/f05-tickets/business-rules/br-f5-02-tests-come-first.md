@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-02 Tests come first
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

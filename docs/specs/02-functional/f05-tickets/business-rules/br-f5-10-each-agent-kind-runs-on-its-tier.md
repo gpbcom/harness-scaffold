@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-10 Each agent kind runs on its tier
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,9 +16,9 @@ Errors in a plan or a review cost whole waves, while most coding work does not n
 
 | Case | Result |
 |---|---|
-| `planner`, `reviewer`, `efficiency-analyst` | Strongest tier |
-| `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` | Mid tier |
-| `doc-writer`, `scribe`, `verifier`, `runner` | Lightest tier |
+| `planner`, `reviewer`, `efficiency-analyst`, `spec-reviewer` | Strongest tier |
+| `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer`, `screen-drawer`, `mockup-drawer`, `data-modeller`, `interviewer`, `persona-writer`, `scenario-writer`, `qa-triager`, `convention-analyst` | Mid tier |
+| `doc-writer`, `scribe`, `verifier`, `runner`, `spec-writer`, `spec-judge` | Lightest tier |
 | A fixed command | Run by the engine, no agent |
 | A reasoning level `high` | The provider's own setting for it: an effort, a reasoning effort or a thinking budget. A provider with none is a lack, reported ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) |
 | A project that sets nothing | Today's tiers and today's models: the first catalogue of each provider is today's mapping |
@@ -38,7 +38,7 @@ A tool that cannot choose a model.
 
 ## 🎛️ Configurable
 
-Yes, per AI tool, in `ai-tools.<tool>.tiers` (Proposed). The default mapping comes from each adapter, as the first catalogue of its provider, which a project may pin and update apart from the engine ([UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)).
+Yes, per AI tool, in `ai-tools.<tool>.tiers`. The default mapping comes from each adapter, as the first catalogue of its provider, which a project may pin and update apart from the engine ([UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)).
 
 ## ❓ Open questions
 

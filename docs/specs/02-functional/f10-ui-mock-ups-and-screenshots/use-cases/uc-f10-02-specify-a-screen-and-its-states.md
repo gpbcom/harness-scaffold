@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-02 Specify a screen and its states
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A screen page exists with its next free ID, its template's sections in order and
 
 ## ⚡ Trigger
 
-The command `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]` (Proposed: with `gui` declared, kind `s` uses the GUI screen template instead of the terminal one, and `--variant list` the list-view template; the kinds are those of [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)), run by a person or an agent.
+The command `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]` (with `gui` declared, kind `s` uses the GUI screen template instead of the terminal one, and `--variant list` the list-view template; the kinds are those of [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)), run by a person or an agent.
 
 ## ⏰ Frequency
 
@@ -46,7 +46,7 @@ Once per screen, then whenever its states, fields or personas change. Many times
 
 ## 🛤️ Alternative flows
 
-- **1a. A list view.** `--variant list` (Proposed) gives the list-view template, with its columns, filters, sorting and bulk actions sections (Proposed).
+- **1a. A list view.** `--variant list` gives the list-view template, with its columns, filters, sorting and bulk actions sections.
 - **1b. Several pages at once.** `--batch <file.json>` as in [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md).
 - **5a. A state a person never sees.** The row says `images: none: <reason>` and gets no mock-up.
 - **5b. A screen shared by several personas.** The page lists each persona with what they see differently; one mock-up is drawn per persona who differs ([BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md)).
@@ -69,8 +69,8 @@ Once per screen, then whenever its states, fields or personas change. Many times
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]` (Proposed).
-- `harness.yaml`: `gui.interfaces`, `gui.states`, `specs.folder`, `specs.templates` (Proposed).
+- `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]`.
+- `harness.yaml`: `gui.interfaces`, `gui.states`, `specs.folder`, `specs.templates`.
 
 ## 📁 Files written
 
@@ -154,7 +154,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None. The choice of the GUI template by `gui` and the `--variant` option are (Proposed): the phase P3 only names `hscaffold spec new`.
+None. The choice of the GUI template by `gui` and the `--variant` option are: the phase P3 only names `hscaffold spec new`.
 
 ---
 

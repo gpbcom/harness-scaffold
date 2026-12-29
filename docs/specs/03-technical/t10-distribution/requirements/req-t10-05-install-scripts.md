@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-05 Install scripts
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,8 +14,8 @@ The one-line install is the shortest path for [U04](../../../01-users/personas/u
 
 ## ☑️ Acceptance criteria
 
-1. Given a Linux or macOS machine, when `install.sh` runs, then it detects the system and the architecture, downloads the matching archive of the latest release (or the version of `HSCAFFOLD_VERSION`, Proposed) from the GitHub release over HTTPS, and installs the binary in `$HOME/.local/bin` or in the folder of `HSCAFFOLD_INSTALL_DIR` (Proposed).
-2. Given a Windows machine, when `install.ps1` runs in PowerShell, then it does the same for Windows and installs in `%LOCALAPPDATA%\Programs\hscaffold` or in `HSCAFFOLD_INSTALL_DIR` (Proposed), and offers no change of the machine-wide path without an option.
+1. Given a Linux or macOS machine, when `install.sh` runs, then it detects the system and the architecture, downloads the matching archive of the latest release (or the version of `HSCAFFOLD_VERSION`) from the GitHub release over HTTPS, and installs the binary in `$HOME/.local/bin` or in the folder of `HSCAFFOLD_INSTALL_DIR`.
+2. Given a Windows machine, when `install.ps1` runs in PowerShell, then it does the same for Windows and installs in `%LOCALAPPDATA%\Programs\hscaffold` or in `HSCAFFOLD_INSTALL_DIR`, and offers no change of the machine-wide path without an option.
 3. Given a downloaded archive, when its SHA-256 differs from the one in `SHA256SUMS` of the same release, then the script stops with a message that names the checksum, installs nothing and leaves no partial file ([REQ-T10-06](../../../03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md), [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
 4. Given a system or an architecture with no archive, when the script runs, then it names them, lists the supported ones and exits non-zero.
 5. Given a folder that is not on the path, when the install ends, then the script prints the line to add to the path, for the shell in use.
@@ -26,7 +26,7 @@ The one-line install is the shortest path for [U04](../../../01-users/personas/u
 
 ## 📊 Measure
 
-Install by script works on 3 systems of 3 from a test release, and a tampered archive is refused 100 % of the time. A script is no longer than 200 lines (Proposed) so that a person can read it.
+Install by script works on 3 systems of 3 from a test release, and a tampered archive is refused 100 % of the time. A script is no longer than 200 lines so that a person can read it.
 
 ## 🚦 Priority
 
@@ -40,7 +40,7 @@ Must.
 
 - End-to-end tests on a Linux, a macOS and a Windows runner against a test release served locally, in `tests/e2e/`.
 - A tampered-archive test on each system that expects the refusal and an unchanged install folder.
-- A `shellcheck` run on `install.sh` and a PSScriptAnalyzer run on `install.ps1` (Proposed).
+- A `shellcheck` run on `install.sh` and a PSScriptAnalyzer run on `install.ps1`.
 
 ## ❓ Open questions
 

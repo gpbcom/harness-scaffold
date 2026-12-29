@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-01 Start the requirements interview
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,8 +18,8 @@ The interview is running in the person's AI coding tool, its record exists, and 
 
 ## ⚡ Trigger
 
-- `/interview` typed in an AI coding tool whose `interview` skill is installed (the name of the command differs per tool and follows its adapter, Proposed).
-- `hscaffold interview [FOLDER]` in a terminal (Proposed name, the one of the [F11 README](../README.md)). It renders the skill if needed and starts the tool's interactive session on it (Proposed).
+- `/interview` typed in an AI coding tool whose `interview` skill is installed (the name of the command differs per tool and follows its adapter).
+- `hscaffold interview [FOLDER]` in a terminal (the one of the [F11 README](../README.md)). It renders the skill if needed and starts the tool's interactive session on it.
 
 ## ⏰ Frequency
 
@@ -34,7 +34,7 @@ Once at the start of a project, and again whenever the person wants to extend or
 
 ## 🛬 Postconditions
 
-- **Success:** `INTERVIEW.md` exists at the path of `specs.interview.record` (Proposed key, default `docs/INTERVIEW.md`) with its header and every topic of the [question catalogue](../question-catalogue.md) in state `pending`. The skill is rendered for the chosen tool at the chosen scope, as a managed file ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)). The first question is shown ([S-F11-01](../../../02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)). `harness.yaml` is unchanged until a technical answer is given.
+- **Success:** `INTERVIEW.md` exists at the path of `specs.interview.record` (default `docs/INTERVIEW.md`) with its header and every topic of the [question catalogue](../question-catalogue.md) in state `pending`. The skill is rendered for the chosen tool at the chosen scope, as a managed file ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)). The first question is shown ([S-F11-01](../../../02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)). `harness.yaml` is unchanged until a technical answer is given.
 - **Failure:** no record is created, the files already present are unchanged, and the message says what to do.
 
 ## 👣 Main flow
@@ -42,28 +42,28 @@ Once at the start of a project, and again whenever the person wants to extend or
 1. The person types `/interview` in their tool, or runs `hscaffold interview`.
 2. The tool reads the project: `harness.yaml` if it exists, the folder's content and any existing record.
 3. The tool decides the situation: an empty project, an existing project ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)) or an interview to resume ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)). For an empty folder it goes on.
-4. The tool finds the AI coding tool to use: the one that started it, or, for the command, the tools of `ai-tools` in `harness.yaml`, or the tools found on the path (Proposed). With several, it asks which one to start.
+4. The tool finds the AI coding tool to use: the one that started it, or, for the command, the tools of `ai-tools` in `harness.yaml`, or the tools found on the path. With several, it asks which one to start.
 5. The tool checks that the `interview` skill is installed for that tool. If not, it renders it from its template ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)) at the scope the adapter supports ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md), [D24](../../../06-decisions/product/d24-project-or-global-scope.md)), and lists the files it wrote.
-6. The tool creates `INTERVIEW.md` with its header (project name if known, date, the tool used, status `draft`) and the list of topics, functional first, then technical, each `pending` (Proposed order).
+6. The tool creates `INTERVIEW.md` with its header (project name if known, date, the tool used, status `draft`) and the list of topics, functional first, then technical, each `pending`.
 7. The tool tells the person how the interview works in three lines: one question at a time, the recommended option first, a free answer always possible, and "later" or "not applicable" for a topic they cannot or need not answer ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
-8. The tool asks whether to begin with the functional part or the technical part, defaulting to the functional one (Proposed), and shows the first question ([S-F11-01](../../../02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)). The person goes on with [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) or [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md).
+8. The tool asks whether to begin with the functional part or the technical part, defaulting to the functional one, and shows the first question ([S-F11-01](../../../02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)). The person goes on with [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) or [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md).
 
 ## 🛤️ Alternative flows
 
-- **2a. A record already exists.** The tool shows its coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)) and asks whether to resume it, review it ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)) or start a new one. A new one first moves the old file to a backup beside it and never overwrites it (Proposed).
+- **2a. A record already exists.** The tool shows its coverage ([S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)) and asks whether to resume it, review it ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)) or start a new one. A new one first moves the old file to a backup beside it and never overwrites it.
 - **3a. The folder holds a project.** The tool offers the adoption scan so that answers are proposed from it ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)).
-- **4a. The person names a tool.** `hscaffold interview --tool codex` (Proposed option) starts that tool.
+- **4a. The person names a tool.** `hscaffold interview --tool codex` starts that tool.
 - **5a. The skill is installed but out of date.** The tool says so and offers `hscaffold upgrade` ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)). The interview goes on with the installed one.
-- **5b. The tool has no skill mechanism.** The adapter degrades and reports it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)): the instructions go in the tool's rules file and the questions are asked as numbered options in plain text (Proposed).
-- **8a. The person starts on a given topic.** `hscaffold interview --topic TT-04` (Proposed option) opens that topic and leaves the others `pending`.
+- **5b. The tool has no skill mechanism.** The adapter degrades and reports it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)): the instructions go in the tool's rules file and the questions are asked as numbered options in plain text.
+- **8a. The person starts on a given topic.** `hscaffold interview --topic TT-04` opens that topic and leaves the others `pending`.
 
 ## 🚨 Error flows
 
-- **1. No AI coding tool is installed.** The tool names the supported tools and how to install them, then stops. It never asks the questions itself, because the interview needs an agent that can propose options (Proposed).
+- **1. No AI coding tool is installed.** The tool names the supported tools and how to install them, then stops. It never asks the questions itself, because the interview needs an agent that can propose options.
 - **1. There is no terminal.** The command stops before any question and says that the interview needs a person ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). Exit code 2.
 - **4. The chosen tool is not signed in.** The tool says so and shows the sign-in step of that tool. Nothing is written.
 - **5. The skill cannot be written.** The folder or the global scope is not writable: the tool names the path and the permission to change. No record is created.
-- **6. `INTERVIEW.md` cannot be created.** The tool names the path and stops. A path outside the project is refused (Proposed).
+- **6. `INTERVIEW.md` cannot be created.** The tool names the path and stops. A path outside the project is refused.
 - **Any step. The person presses Ctrl+C or closes the tool.** The record is kept as it is, and the next start offers to resume it ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 
 ## 📏 Business rules
@@ -76,9 +76,9 @@ Once at the start of a project, and again whenever the person wants to extend or
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview [FOLDER] [--tool <id>] [--topic <id>]` (Proposed). `--resume`, `--review` and `--report` are in [UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) and [S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md) (Proposed).
-- The skill `interview`, started as `/interview` in Claude Code (Proposed).
-- `harness.yaml`: `ai-tools` (read), `specs.interview.record` (Proposed, default `docs/INTERVIEW.md`).
+- `hscaffold interview [FOLDER] [--tool <id>] [--topic <id>]`. `--resume`, `--review` and `--report` are in [UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md), [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) and [S-F11-02](../../../02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md).
+- The skill `interview`, started as `/interview` in Claude Code.
+- `harness.yaml`: `ai-tools` (read), `specs.interview.record` (default `docs/INTERVIEW.md`).
 
 ## 📁 Files written
 
@@ -158,7 +158,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Starting takes less than 3 seconds before the first question, without counting the tool's own start (Proposed).
+- Starting takes less than 3 seconds before the first question, without counting the tool's own start.
 - Paths are written with the platform's separators on screen and with `/` in the record. The record is UTF-8 with `\n` line endings ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)).
 - No secret is asked or written ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 

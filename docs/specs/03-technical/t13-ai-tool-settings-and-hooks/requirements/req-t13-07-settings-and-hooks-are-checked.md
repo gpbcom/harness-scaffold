@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-07 Settings and hooks are checked
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 🗃️ Data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,10 +10,10 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🗃️ | E-F8-01 | [QA persona](e-f8-01-qa-persona.md) | 🔄 |
-| 🗃️ | E-F8-02 | [Scenario](e-f8-02-scenario.md) | 🔄 |
-| 🗃️ | E-F8-03 | [Verdict](e-f8-03-verdict.md) | 🔄 |
-| 🗃️ | E-F8-04 | [Bug report](e-f8-04-bug-report.md) | 🔄 |
+| 🗃️ | E-F8-01 | [QA persona](e-f8-01-qa-persona.md) | ✅ |
+| 🗃️ | E-F8-02 | [Scenario](e-f8-02-scenario.md) | ✅ |
+| 🗃️ | E-F8-03 | [Verdict](e-f8-03-verdict.md) | ✅ |
+| 🗃️ | E-F8-04 | [Bug report](e-f8-04-bug-report.md) | ✅ |
 
 ---
 

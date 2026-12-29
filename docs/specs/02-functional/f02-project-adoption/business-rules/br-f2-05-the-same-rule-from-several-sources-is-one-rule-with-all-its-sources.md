@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-05 The same rule from several sources is one rule with all its sources
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,7 +21,7 @@ A line length written in `CLAUDE.md`, set in `pyproject.toml` and checked in CI 
 | `AGENTS.md` and `CLAUDE.md` with the same paragraph | One rule, two sources |
 | An inferred convention that restates an extracted rule | The evidence files join that rule as sources |
 | `CLAUDE.md` says 100 and ruff says 120 | Two rules marked as a conflict, never merged: the maintainer decides |
-| Two rules that look similar but differ | Kept apart; the maintainer may merge them by hand (Proposed) |
+| Two rules that look similar but differ | Kept apart; the maintainer may merge them by hand |
 
 ## 📍 Applies to
 
@@ -33,7 +33,7 @@ A conflict of values is not a same rule.
 
 ## 🎛️ Configurable
 
-No. The matching key is the enforcer's identity (tool and setting) or the normalised statement (Proposed); the maintainer may merge or split by hand.
+No. The matching key is the enforcer's identity (tool and setting) or the normalised statement; the maintainer may merge or split by hand.
 
 ## ❓ Open questions
 

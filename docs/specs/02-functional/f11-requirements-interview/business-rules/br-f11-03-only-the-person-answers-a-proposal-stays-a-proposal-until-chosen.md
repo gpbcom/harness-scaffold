@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-03 Only the person answers: a proposal stays a proposal until chosen
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

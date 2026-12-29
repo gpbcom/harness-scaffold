@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-01 Open a ticket from the roadmap
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -50,7 +50,7 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 
 1. At step 1, `TICKET.md` already exists and passes the check: the engine prints it and writes nothing.
 2. At step 4, the project has no specifications folder (the `specs` module is off): the ticket links the roadmap row only, and the engine reports it as an assumption in `PROGRESS.md` ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
-3. At step 5, the ticket changes a screen of a project with a graphical interface: the template adds a `Screens touched` list of screen pages (Proposed, from TKT-21; see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
+3. At step 5, the ticket changes a screen of a project with a graphical interface: the template adds a `Screens touched` list of screen pages (from TKT-21; see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
 
 ## 🚨 Error flows
 
@@ -58,7 +58,7 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 2. The ticket is done or finished (step 2): the engine refuses with the reason, even with `--force`.
 3. The row cites an item the specifications do not hold (step 3): the engine exits non-zero and names the item. Nothing is written.
 4. No specification section settles the ticket (step 4): the ticket is not opened. The specification is written first ([F4](../../../02-functional/f04-specifications/README.md)).
-5. The check fails (step 6): the engine keeps the draft as `TICKET.md.rejected` beside the folder, prints each failing link, and exits non-zero (Proposed).
+5. The check fails (step 6): the engine keeps the draft as `TICKET.md.rejected` beside the folder, prints each failing link, and exits non-zero.
 6. The AI tool call fails (step 5): the error of the adapter is printed, and a second run starts again from step 2 ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
 ## 📏 Business rules
@@ -73,7 +73,7 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 ## 🎛️ Commands and configuration
 
 - `hscaffold ticket open <ID>`.
-- `harness.yaml`: `tickets.folder` (default `docs/tickets`, Proposed), `modules.tickets`, `ai-tools` for the agent's tool and tier.
+- `harness.yaml`: `tickets.folder` (default `docs/tickets`), `modules.tickets`, `ai-tools` for the agent's tool and tier.
 
 ## 📁 Files written
 

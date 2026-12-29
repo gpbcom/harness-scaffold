@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-10 One model catalogue per provider
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,7 +17,7 @@ Each adapter hard-codes its models in `TIER_MODELS`, and a model name in the eng
 1. Given a provider, when its catalogue is read, then it maps each tier (`strong`, `mid`, `light`) to a model and each reasoning level (`low`, `medium`, `high`) to the provider's own setting: an effort for Anthropic, a reasoning effort for OpenAI, a thinking budget for Google.
 2. Given a catalogue, when it is read, then it also holds each model's turn limit, its context and its price per token, and a figure it does not know is `not known`.
 3. Given the adapters of today, when the first catalogues are built, then each adapter's `TIER_MODELS` becomes the first catalogue of its provider with the same models, so that a project that sets nothing runs on the same models as today.
-4. Given `catalogues` in `harness.yaml` (Proposed), when a pin is set, then the catalogue of that version is read, and `ai-tools[].tiers` of [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) still overrides one tier for one tool.
+4. Given `catalogues` in `harness.yaml`, when a pin is set, then the catalogue of that version is read, and `ai-tools[].tiers` of [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) still overrides one tier for one tool.
 5. Given a provider with no reasoning setting or a tool with no turn limit, when the level or the limit is asked for, then it is a lack, degraded and reported, and the engine's time limit stands in for the turns ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 6. Given a newer catalogue, when `hscaffold workflow update` fetches it, then it is shown in the preview (models, settings, limits, prices) and nothing changes until the person confirms ([UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), [REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)).
 7. Given the contract suite, when it runs, then it builds the headless command of each adapter for every tier and every level of its catalogue, against its stand-in executable.

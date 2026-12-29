@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-06 Review and confirm the proposed rules
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Only the rules the team agrees with enter the harness, each with its source and 
 
 ## ⚡ Trigger
 
-The step after the extractions ([UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) to [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md)), in the same `hscaffold adopt` run, or `hscaffold adopt --review` to reopen a saved review (Proposed flag).
+The step after the extractions ([UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) to [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md)), in the same `hscaffold adopt` run, or `hscaffold adopt --review` to reopen a saved review.
 
 ## ⏰ Frequency
 
@@ -31,7 +31,7 @@ Once per adoption, and again when new rules are proposed by a later run.
 
 ## 🛬 Postconditions
 
-- On success: every rule has a decision (`confirmed`, `edited` or `rejected`) saved in the review file `.hscaffold/adoption/review.yaml` (Proposed), so an interrupted review resumes. Rules the maintainer leaves undecided stay `proposed` and are not installed.
+- On success: every rule has a decision (`confirmed`, `edited` or `rejected`) saved in the review file `.hscaffold/adoption/review.yaml`, so an interrupted review resumes. Rules the maintainer leaves undecided stay `proposed` and are not installed.
 - On failure: nothing is installed; the decisions already made are kept.
 
 ## 👣 Main flow
@@ -47,9 +47,9 @@ Once per adoption, and again when new rules are proposed by a later run.
 
 ## 🛤️ Alternative flows
 
-1. **Non-interactive mode (step 2).** With no TTY, or `--non-interactive` (Proposed, [REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)), nothing is asked. The engine reads the decisions from the review file; a rule with no decision stays `proposed` and is kept out of the installation. The run exits with a message naming how many rules wait for review ([BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
+1. **Non-interactive mode (step 2).** With no TTY, or `--non-interactive` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)), nothing is asked. The engine reads the decisions from the review file; a rule with no decision stays `proposed` and is kept out of the installation. The run exits with a message naming how many rules wait for review ([BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
 2. **Merge by hand (step 4).** The maintainer marks two listed rules as the same rule; they become one with all sources.
-3. **Split (step 4).** The maintainer splits a rule that holds two instructions into two (Proposed).
+3. **Split (step 4).** The maintainer splits a rule that holds two instructions into two.
 4. **Resume (step 2).** A review file exists. The tool shows the saved decisions and asks only about the rest.
 5. **Leave for later (step 4).** The maintainer skips a rule; it stays `proposed` and is asked about again at the next run.
 6. **Conflict (step 3).** Two rules with different values (line length 100 and 120) are flagged; the maintainer must pick one or reject both before continuing.
@@ -71,11 +71,11 @@ Changes the `status` and `statement` of [E-F2-01](../../../02-functional/f02-pro
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`, `hscaffold adopt --review` (Proposed), `--non-interactive` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). File: `.hscaffold/adoption/review.yaml` (Proposed).
+`hscaffold adopt`, `hscaffold adopt --review`, `--non-interactive` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). File: `.hscaffold/adoption/review.yaml`.
 
 ## 📁 Files written
 
-`.hscaffold/adoption/review.yaml` (Proposed): the decisions, one entry per rule. It holds no secret and is not a managed file until [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) lists it.
+`.hscaffold/adoption/review.yaml`: the decisions, one entry per rule. It holds no secret and is not a managed file until [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) lists it.
 
 ## 🪛 Adapters involved
 
@@ -160,7 +160,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Review of 200 rules stays usable: groups collapse, bulk actions exist, and the screen paginates (Proposed).
+- Review of 200 rules stays usable: groups collapse, bulk actions exist, and the screen paginates.
 - Keyboard only, on every terminal of Windows, macOS and Linux ([REQ-T09-04](../../../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)).
 - The review file is plain YAML with `\n` line endings, readable in a pull request.
 

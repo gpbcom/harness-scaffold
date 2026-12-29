@@ -2,7 +2,7 @@
 
 # 🗃️ E-F11-02 Question catalogue
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -16,7 +16,7 @@ covers ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)
 
 ## 🏷️ Fields
 
-One entry per topic (Proposed):
+One entry per topic:
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -46,7 +46,7 @@ One entry per topic (Proposed):
 - Its `sets` keys are keys of `harness.yaml`,
   [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - A language pack ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md))
-  adds questions and options to its topics through a fragment (Proposed).
+  adds questions and options to its topics through a fragment.
 
 ## ♻️ Lifecycle
 
@@ -62,17 +62,17 @@ coverage test fails first ([BR-F11-02](../../../02-functional/f11-requirements-i
 ## 📍 Where it is stored
 
 - **The catalogue:** data files of the engine's interview module, `src/hscaffold/module/interview/catalogue/`, one
-  YAML file for the functional part and one for the technical part (Proposed). It is the same for both scopes
+  YAML file for the functional part and one for the technical part. It is the same for both scopes
   ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)): it ships with the tool, never in the project
   or the user's configuration.
 - **A pack's fragment:** `interview.yaml` in the pack's folder, `src/hscaffold/extension/pack/<pack>/` for a first-party pack, or
-  in a third-party pack's own package (Proposed).
+  in a third-party pack's own package.
 - **In the project:** nothing but the record, which names the catalogue version, and `specs.interview.topics` in
-  `harness.yaml` (Proposed key), the topics or parts a run asks, by default every topic whose condition holds.
+  `harness.yaml`, the topics or parts a run asks, by default every topic whose condition holds.
 
 ## 🛂 Format and validation
 
-YAML, validated when the engine loads it (Proposed):
+YAML, validated when the engine loads it:
 
 - An ID that does not match its part, a duplicate ID or title, a question with no option, two recommended options or a
   recommended option that is not first, an unknown condition, an `answer:` naming a later or unknown topic, a `sets`

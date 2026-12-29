@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-05 Approve as the person named for it
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -72,11 +72,11 @@ Once per plan, once per push, once per release. A few times a day on an active p
 ## 🎛️ Commands and configuration
 
 - `hscaffold ticket approve <ID>|<refs>`.
-- `harness.yaml`: `team.approvers.plan`, `team.approvers.push`, `team.approvers.release` (Proposed keys; `team.approvers` is named in [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)), `team.people`.
+- `harness.yaml`: `team.approvers.plan`, `team.approvers.push`, `team.approvers.release` (`team.approvers` is named in [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)), `team.people`.
 
 ## 📁 Files written
 
-`docs/tickets/<ID>/PLAN.md` (the status line), `docs/tickets/<ID>/approvals.json` (Proposed), `docs/tickets/<ID>/PROGRESS.md` (the event).
+`docs/tickets/<ID>/PLAN.md` (the status line), `docs/tickets/<ID>/approvals.json`, `docs/tickets/<ID>/PROGRESS.md` (the event).
 
 ## 🪛 Adapters involved
 

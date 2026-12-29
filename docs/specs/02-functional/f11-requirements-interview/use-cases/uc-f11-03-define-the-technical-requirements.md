@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-03 Define the technical requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every technical topic is `answered`, `open` or `not-applicable` with its reason,
 
 ## ⚡ Trigger
 
-The person goes on from the functional part ([UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)), starts with the technical part, or runs `hscaffold interview --topic TT-02` (Proposed option).
+The person goes on from the functional part ([UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)), starts with the technical part, or runs `hscaffold interview --topic TT-02`.
 
 ## ⏰ Frequency
 
@@ -36,7 +36,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 
 ## 👣 Main flow
 
-1. The tool takes the next technical topic. It asks first the harness topics, in this order (Proposed): languages, Git host and branches, project management, AI coding tools and scope, modules, team, graphical interface.
+1. The tool takes the next technical topic. It asks first the harness topics, in this order: languages, Git host and branches, project management, AI coding tools and scope, modules, team, graphical interface.
 2. The tool asks one question with its options, the recommended one first. A language topic lists the packs of the registry, with the default toolchain of each ([D3](../../../06-decisions/product/d3-language-packs.md)).
 3. The person answers.
 4. The tool checks the answer against the model of `harness.yaml` when the topic has a key. A valid one is written to the record and to `harness.yaml` with the same value ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
@@ -47,7 +47,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 
 ## 🛤️ Alternative flows
 
-- **2a. An option of the catalogue is not available yet.** A tool, a Git host or a pack that no adapter provides is shown as `(not available yet)` and cannot be chosen (the way [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md) shows it). The person may still answer freely, and the answer is recorded without a key (Proposed).
+- **2a. An option of the catalogue is not available yet.** A tool, a Git host or a pack that no adapter provides is shown as `(not available yet)` and cannot be chosen (the way [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md) shows it). The person may still answer freely, and the answer is recorded without a key.
 - **3a. "Propose".** On an existing project the proposal comes from the adoption scan ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)). On an empty one it is the recommended option, marked "(Proposed)". It is written to `harness.yaml` only when the person chooses it.
 - **3b. "Later" or "not applicable".** As in [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md). A harness topic left open writes no key, and `hscaffold init` will ask it.
 - **4a. The key already holds a value.** The tool shows it as the current answer and asks to keep it or change it ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
@@ -58,7 +58,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 
 - **4. The value is invalid.** The tool prints the field, the value and the expected values, and asks again, as [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) says. Neither the record nor `harness.yaml` changes.
 - **4. The answer would hold a secret.** A token, a password or a key is refused, and the tool asks for the name of the environment variable or the keyring entry instead ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
-- **4. `harness.yaml` cannot be written, or holds a key no model knows.** The tool names the file and the line, keeps the answer in the record marked "not yet in harness.yaml" and says to fix the file (Proposed).
+- **4. `harness.yaml` cannot be written, or holds a key no model knows.** The tool names the file and the line, keeps the answer in the record marked "not yet in harness.yaml" and says to fix the file.
 - **4. `harness.yaml` is invalid before the interview.** The tool prints the model's error and does not touch the file. The interview goes on with the record only.
 - **Any step. The session ends.** The record and the file keep what was answered ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 
@@ -72,8 +72,8 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 
 ## 🎛️ Commands and configuration
 
-- The skill `interview`, or `hscaffold interview [--topic <id>]` (Proposed).
-- `harness.yaml`, written by the interview (every key Proposed except those a phase page already names): `languages`, `git.host`, `git.main-branch`, `git.development-branch`, `project-management.tool`, `ai-tools`, `modules.*`, `team.*`, `gui.*` (Proposed: `gui.interfaces[]` with each interface's `name` and `kind`, web, mobile or desktop, absent for none).
+- The skill `interview`, or `hscaffold interview [--topic <id>]`.
+- `harness.yaml`, written by the interview: `languages`, `git.host`, `git.main-branch`, `git.development-branch`, `project-management.tool`, `ai-tools`, `modules.*`, `team.*`, `gui.*` (`gui.interfaces[]` with each interface's `name` and `kind`, web, mobile or desktop, absent for none).
 
 ## 📁 Files written
 
@@ -161,7 +161,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- `harness.yaml` is written atomically, so that a stop never leaves a half-written file (Proposed).
+- `harness.yaml` is written atomically, so that a stop never leaves a half-written file.
 - No answer is sent to a network service by the tool. Only the AI coding tool the person chose sees the conversation.
 - On Windows, macOS and Linux the files have the same content, and paths in answers are stored with `/`.
 

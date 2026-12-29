@@ -22,11 +22,11 @@ Every command the person runs while working with the harness is a skill called f
 
 The bootstrap harness of this repository ([D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md)) gets the same skills now, for its own commands, so that its person does not use the terminal either.
 
-`hscaffold init`, `hscaffold adopt` and the install of `hscaffold` itself run before any skill exists, so they stay terminal commands (Proposed).
+`hscaffold init`, `hscaffold adopt` and the install of `hscaffold` itself run before the project has its skills: the setup skill of the plugin reaches them from the chat, and they stay terminal commands for CI, scripts and closed networks ([D60](d60-claude-desktop-and-chatgpt-desktop.md)).
 
 ## 🖋️ Decided by
 
-The owner, on 2026-12-08, in `IDEAS.md` and in the answer "Both" to the question of whether the engine, the bootstrap harness or both get the skills.
+The owner, on 2026-12-08, in their notes and in the answer "Both" to the question of whether the engine, the bootstrap harness or both get the skills.
 
 ## 🌱 Consequences
 

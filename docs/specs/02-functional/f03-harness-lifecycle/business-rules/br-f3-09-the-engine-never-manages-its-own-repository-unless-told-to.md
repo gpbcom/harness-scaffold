@@ -2,11 +2,11 @@
 
 # 📏 BR-F3-09 The engine never manages its own repository unless told to
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-The engine refuses to generate, upgrade or remove managed files in its own repository, Harness-Scaffold's, unless a maintainer has turned dogfooding on in the project's `harness.yaml` (Proposed key `dogfooding: true`), which is allowed only once P5 has replaced the bootstrap harness.
+The engine refuses to generate, upgrade or remove managed files in its own repository, Harness-Scaffold's, unless a maintainer has turned dogfooding on in the project's `harness.yaml` (key `dogfooding: true`), which is allowed only once P5 has replaced the bootstrap harness.
 
 ## 💭 Why
 
@@ -27,11 +27,11 @@ The owner decided it on 2026-12-11 ([D49](../../../06-decisions/product/d49-noth
 
 ## 🚧 Exceptions
 
-None. How the engine recognises its own repository is Proposed: the project name in `pyproject.toml` and the `origin` remote.
+None. The engine recognises its own repository by the project name in `pyproject.toml` and the `origin` remote.
 
 ## 🎛️ Configurable
 
-Yes, only by a maintainer, only after P5: `dogfooding` (Proposed), default `false`.
+Yes, only by a maintainer, only after P5: `dogfooding`, default `false`.
 
 ## ❓ Open questions
 

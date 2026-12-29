@@ -2,7 +2,7 @@
 
 # 🖥️ S-F2-02 Rule review
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -14,7 +14,7 @@ Let the maintainer see each proposed rule with its sources and enforcers and con
 
 ## 📍 Entry points
 
-`hscaffold adopt` after the extractions, and `hscaffold adopt --review` (Proposed flag). Shown by [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md).
+`hscaffold adopt` after the extractions, and `hscaffold adopt --review`. Shown by [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md).
 
 ## 🖼️ Mock-up
 
@@ -31,8 +31,8 @@ Group: Linter and formatter (12)
   [ ] AR-15  Python code passes mypy in strict mode.           pyproject.toml:61      enforced
 Group: CI, hooks, owners (7)
   [ ] AR-27  Changes under docs/ are reviewed by docs team.    .github/CODEOWNERS:3   enforced
-Group: Inferred (Proposed) (9)
-  [ ] AR-35  (Proposed) Services have one class per file.      src/service/customers/customer.py
+Group: Inferred (9)
+  [ ] AR-35  Services have one class per file.      src/service/customers/customer.py
                                                                and 4 more files        [unenforced]
 ⚠️ Conflict: AR-09 line length 100 (CLAUDE.md:7) and AR-02 line length 120.
    Decide before continuing.
@@ -66,11 +66,11 @@ Group: Inferred (Proposed) (9)
 
 ## ⌨️ Non-interactive mode
 
-Nothing is asked. The decisions are read from `.hscaffold/adoption/review.yaml` (Proposed). Undecided rules are not installed, and the output names how many wait: `18 rules confirmed, 24 waiting for review. Run "hscaffold adopt --review".` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md))
+Nothing is asked. The decisions are read from `.hscaffold/adoption/review.yaml`. Undecided rules are not installed, and the output names how many wait: `18 rules confirmed, 24 waiting for review. Run "hscaffold adopt --review".` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md))
 
 ## 📟 Narrow terminals and plain output
 
-Under 80 columns each rule takes two lines: statement, then citation and state. Without a TTY the screen is a numbered list in plain text. `NO_COLOR` keeps `[x]`, `[unenforced]` and `(Proposed)` as text ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)). In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
+Under 80 columns each rule takes two lines: statement, then citation and state. Without a TTY the screen is a numbered list in plain text. `NO_COLOR` keeps `[x]`, `[unenforced]` and `` as text ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)). In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
 ## ♿ Accessibility
 

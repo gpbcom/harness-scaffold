@@ -2,18 +2,18 @@
 
 # 🎚️ Reliability and repeatability
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
 1. **NFR-REL-01.** Every command must be able to run again on the same input and do nothing twice: the second run changes no file, creates no second item and gives the same output.
-2. **NFR-REL-02.** The output of the tool must be repeatable: the same input and the same engine version give the same bytes, in files and on stdout, with no timestamp, user name or absolute path in a generated file (Proposed) and every list sorted.
-3. **NFR-REL-03.** A file must be written whole or not at all: to a temporary name, then renamed (Proposed). Backups come before writes, so that an interrupted run never leaves a half-written managed file.
+2. **NFR-REL-02.** The output of the tool must be repeatable: the same input and the same engine version give the same bytes, in files and on stdout, with no timestamp, user name or absolute path in a generated file and every list sorted.
+3. **NFR-REL-03.** A file must be written whole or not at all: to a temporary name, then renamed. Backups come before writes, so that an interrupted run never leaves a half-written managed file.
 4. **NFR-REL-04.** A long operation must be resumable: its state is written after each step, and a power cut or a stop loses at most the step in progress (for a run, at most the task being integrated).
 5. **NFR-REL-05.** stdout must be stable and parsable and hold only what the command prints by design; logs go to stderr at a level the environment chooses; the exit code says why a command ended (0 success, 1 failure, 2 refused input).
-6. **NFR-REL-06.** Every call to another system (Git host, project-management tool, AI coding tool) must have a time limit (Proposed: 10 seconds per call), fail with a clear message, and be retried at most once after a fetch, never in a loop. A rate limit is respected.
+6. **NFR-REL-06.** Every call to another system (Git host, project-management tool, AI coding tool) must have a time limit (10 seconds per call), fail with a clear message, and be retried at most once after a fetch, never in a loop. A rate limit is respected.
 7. **NFR-REL-07.** A refusal must write nothing, and a failure must never be silent: a capability a tool lacks is degraded and reported, and a failed step is a value the report shows, never dropped.
-8. **NFR-REL-08.** The tool must remove the temporary files, folders and worktrees that it makes, even when it fails, and a later run removes what a killed one left (Proposed, generalised from the rule of SimpleERP's harness on cleaning up).
+8. **NFR-REL-08.** The tool must remove the temporary files, folders and worktrees that it makes, even when it fails, and a later run removes what a killed one left (generalised from the rule of SimpleERP's harness on cleaning up).
 9. **NFR-REL-09.** A shared board or host state is eventually consistent, and `sync` makes it exact and is safe to run again at any time.
 
 ## 💭 Why
@@ -38,7 +38,7 @@ A team starts a command twice, a CI job is retried, a laptop sleeps in the middl
 14. (NFR-REL-06) Given a roadmap of several hundred items, when a board is created, then the adapter stays within the tool's rate limits and the run ends with a complete board ([UC-F6-01](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 15. (NFR-REL-07) Given an invalid `harness.yaml`, when any command loads it, then nothing is written to the project ([REQ-T01-02](../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 16. (NFR-REL-07) Given an AI coding tool that lacks a capability, when a run starts, then the lack is named to the person and in the doctor report, and nothing is dropped silently ([REQ-T05-07](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
-17. (NFR-REL-08) Given a ticket run that fails, when it ends, then its worktrees and temporary files are removed, and the next run removes what a killed one left (Proposed, [UC-F5-04](../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md), [UC-F5-05](../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
+17. (NFR-REL-08) Given a ticket run that fails, when it ends, then its worktrees and temporary files are removed, and the next run removes what a killed one left ([UC-F5-04](../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md), [UC-F5-05](../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 18. (NFR-REL-09) Given a board that was edited by hand, when `hscaffold board sync` runs twice, then the first run corrects it and the second changes nothing ([UC-F6-02](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 
 ## <a id="measure"></a>📊 Measure

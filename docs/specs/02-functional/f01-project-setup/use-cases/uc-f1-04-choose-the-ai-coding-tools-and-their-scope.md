@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-04 Choose the AI coding tools and their scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -31,31 +31,31 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## 🛬 Postconditions
 
-- **Success:** `ai-tools` holds one entry per chosen tool with its scope, for example `claude-code` at `project` and `gemini` at `global` (Proposed).
+- **Success:** `ai-tools` holds one entry per chosen tool with its scope, for example `claude-code` at `project` and `gemini` at `global`.
 - **Failure:** the answer is not kept and the persona stays on the step.
 
 ## 👣 Main flow
 
 1. The tool lists the adapters of the registry, Claude Code and Codex first ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)), each with the scopes it supports ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)).
 2. The persona selects one or more tools.
-3. For each selected tool that supports both scopes, the tool asks "Install for this project, or for every project of your user?". The default is the project scope (Proposed).
+3. For each selected tool that supports both scopes, the tool asks "Install for this project, or for every project of your user?". The default is the project scope.
 4. For a global choice, the tool prints the target folder (`~/.claude/`, `~/.gemini/`) and the list of files that always stay in the project: the specifications, the rule index, the hooks that call the project's scripts and the CI ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
 5. For each selected tool, the tool prints what that tool lacks of the harness, if anything, and how it is degraded ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 6. The wizard moves to [UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
 
 ## 🛤️ Alternative flows
 
-- **2a. The tool is detected on the machine.** The tool preselects the AI coding tools whose command (`claude`, `codex`, `gemini`) is found on the path (Proposed).
+- **2a. The tool is detected on the machine.** The tool preselects the AI coding tools whose command (`claude`, `codex`, `gemini`) is found on the path.
 - **3a. The tool supports only the project scope.** The question is skipped and the scope is `project`.
-- **2b. No tool is selected.** Allowed after a confirmation: only `harness.yaml`, the skeleton and the project-level files are generated (Proposed).
+- **2b. No tool is selected.** Allowed after a confirmation: only `harness.yaml`, the skeleton and the project-level files are generated.
 
-- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `ai-tools`, with their scope. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `ai-tools`, with their scope. The step shows it pre-filled with the mark "from the interview" and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
 ## 🚨 Error flows
 
 - **2. No adapter is registered.** The tool stops and says how to install one.
 - **3. The global folder is not writable.** The tool names the folder and offers the project scope instead.
-- **4. A global file of the same name exists.** The tool says that the project file wins over the global one ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)) and that the global file is left alone until the generation, where an existing file not in a manifest is never overwritten (Proposed).
+- **4. A global file of the same name exists.** The tool says that the project file wins over the global one ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)) and that the global file is left alone until the generation, where an existing file not in a manifest is never overwritten.
 - **Any. Ctrl+C.** Nothing was written, so nothing is undone.
 
 ## 📏 Business rules
@@ -68,7 +68,7 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## 🎛️ Commands and configuration
 
-- `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global` (Proposed).
+- `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global`.
 - The interface [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 
 ## 📁 Files written

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F4-02 Clarification questions
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -35,8 +35,6 @@ Result  ok. 2 questions about your change. They do not change this result.
    + The board SHALL update within 5 seconds.
    Write this edit? [y/N]
 ```
-
-The wording is Proposed.
 
 ## 🏷️ Prompts and fields
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-01 Templates rendered with the project's configuration
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ Every file the tool writes must come from a template rendered with the project's
 
 1. Given a template and a `harness.yaml`, when the file is rendered on Windows, macOS and Linux, then the bytes are the same.
 2. Given a template that uses a variable the configuration does not hold, when it is rendered, then rendering stops, the error names the variable and the template, and no file is written.
-3. Given a template, when it is rendered, then it can read the configuration and nothing else: no file, no environment variable, no clock and no command (Proposed).
+3. Given a template, when it is rendered, then it can read the configuration and nothing else: no file, no environment variable, no clock and no command.
 4. Given each template has an id and a version, when a file is rendered, then the id and version are returned for the manifest ([E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)).
 5. Given a language pack, a Git host adapter or an AI coding tool adapter holds templates, when the engine looks for them, then it finds the shipped ones in `src/hscaffold/conf/templates/<owner>/` ([D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)) and a third party's in a `templates/` folder beside its module, and nowhere else ([I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
 6. Given rendering the same input twice, when the second render is compared with the first, then they are identical.

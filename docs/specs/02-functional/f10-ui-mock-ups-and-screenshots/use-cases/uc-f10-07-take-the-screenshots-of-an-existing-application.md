@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-07 Take the screenshots of an existing application
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every screen and state of the inventory ([UC-F10-06](../../../02-functional/f10-
 
 ## ⚡ Trigger
 
-`hscaffold adopt` after the screens are found, or `hscaffold spec gui capture [--screen <route>] [--device <name>] [--theme <name>]` (Proposed name).
+`hscaffold adopt` after the screens are found, or `hscaffold spec gui capture [--screen <route>] [--device <name>] [--theme <name>]`.
 
 ## ⏰ Frequency
 
@@ -72,7 +72,7 @@ Once when the project adopts the harness, then when the persona wants fresh pict
 ## 🎛️ Commands and configuration
 
 - `hscaffold spec gui capture [--screen <route>] [--device <name>] [--theme <name>] [--base-url <url>] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.adopt.*` as in [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), `gui.interfaces[].devices[]`, `gui.interfaces[].themes`, `gui.capture.*`, `gui.privacy` (Proposed).
+- `harness.yaml`: `gui.adopt.*` as in [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), `gui.interfaces[].devices[]`, `gui.interfaces[].themes`, `gui.capture.*`, `gui.privacy`.
 
 ## 📁 Files written
 

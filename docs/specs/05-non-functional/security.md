@@ -2,7 +2,7 @@
 
 # 🎚️ Security
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
@@ -13,9 +13,9 @@
 5. **NFR-SEC-05.** The tool must write and remove only inside the root it was given: no path with `..`, no symbolic link followed outside the project or the scope's root, no removal of a folder that holds a file the tool did not write.
 6. **NFR-SEC-06.** What reads must not run: scans, parsers, the doctor and the hook readers read files and never run project code or hook files; the planner and the reviewer have read-only tools.
 7. **NFR-SEC-07.** A black-box QA runner must be isolated: non-root, ephemeral, with an egress allowlist, and holding no credential for the code's repository or registry.
-8. **NFR-SEC-08.** Files that match known secret files (`.env`, key files) must be excluded from what an agent reads (Proposed, [REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+8. **NFR-SEC-08.** Files that match known secret files (`.env`, key files) must be excluded from what an agent reads ([REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 9. **NFR-SEC-09.** What the tool downloads must be verified: the install scripts and package manifests check the checksum of every binary and refuse a mismatch; the artefacts are signed as far as [Q4](../07-questions/q4-code-signing-of-the-binaries.md) allows (Proposed: checksums and Sigstore signatures first).
-10. **NFR-SEC-10.** YAML and other data files must be parsed with safe loaders only (Proposed), and the dependencies are pinned in a lock file and scanned for known vulnerabilities in CI (Proposed).
+10. **NFR-SEC-10.** YAML and other data files must be parsed with safe loaders only, and the dependencies are pinned in a lock file and scanned for known vulnerabilities in CI.
 
 ## 💭 Why
 
@@ -27,7 +27,7 @@
 2. (NFR-SEC-01) Given a token in the keyring and the same one in an environment variable, when a command runs in CI, then the variable wins ([REQ-T08-02](../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 3. (NFR-SEC-01) Given a `harness.yaml` that holds a field named like a credential, when it is loaded or written, then it is refused, and the value is never printed ([REQ-T01-02](../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [BR-F1-06](../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 4. (NFR-SEC-02) Given a DEBUG run of every command with a known token set, when the stdout, the stderr, the log and the written files are searched, then the token appears nowhere ([REQ-T01-04](../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md), [REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
-5. (NFR-SEC-02) Given a failure whose message might quote a typed value, when it is logged, then the line holds the exception type name only (Proposed, [REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+5. (NFR-SEC-02) Given a failure whose message might quote a typed value, when it is logged, then the line holds the exception type name only ([REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 6. (NFR-SEC-02) Given the setup wizard, when it asks for a host, then it asks for no token and points to the credentials command ([UC-F1-03](../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)).
 7. (NFR-SEC-03) Given an agent's credential, when it tries to merge, to push to the main or development branch, to release or to remove the approval label, then the adapter refuses and logs the refusal ([REQ-T08-04](../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md), [UC-F6-07](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)).
 8. (NFR-SEC-03) Given a plan, when no person has written the approval line, then nothing is built ([BR-F5-01](../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
@@ -37,17 +37,17 @@
 12. (NFR-SEC-06) Given a repository whose hook file would do harm if run, when adoption reads it, then it is read as text and never executed ([UC-F2-04](../02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md), [UC-F2-03](../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)).
 13. (NFR-SEC-06) Given the reviewer agent, when its tools are listed, then it has no write tool ([UC-F5-06](../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md), [UC-F5-02](../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
 14. (NFR-SEC-07) Given a QA run, when its runner starts, then it is non-root, ephemeral, limited to its allowlist, and holds no credential for the code's repository ([UC-F8-03](../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)).
-15. (NFR-SEC-08) Given a project with a `.env` file, when an agent brief is built, then the file is excluded from the agent's reading (Proposed, [UC-F2-05](../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md)).
+15. (NFR-SEC-08) Given a project with a `.env` file, when an agent brief is built, then the file is excluded from the agent's reading ([UC-F2-05](../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md)).
 16. (NFR-SEC-09) Given a binary whose checksum does not match, when an install script runs, then it stops and says so, and installs nothing ([REQ-T10-05](../03-technical/t10-distribution/requirements/req-t10-05-install-scripts.md), [REQ-T10-06](../03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
-17. (NFR-SEC-10) Given a dependency with a known vulnerability, when CI runs, then the job fails and names the package (Proposed).
+17. (NFR-SEC-10) Given a dependency with a known vulnerability, when CI runs, then the job fails and names the package.
 
 ## <a id="measure"></a>📊 Measure
 
-Secrets found in the output, the logs and the files of a DEBUG run of every command: 0. Actions reserved to a person that an agent credential can take: 0. Files written or removed outside the given root: 0. Artefacts of a release without a checksum: 0. Known high or critical vulnerabilities in the locked dependencies at release (Proposed): 0.
+Secrets found in the output, the logs and the files of a DEBUG run of every command: 0. Actions reserved to a person that an agent credential can take: 0. Files written or removed outside the given root: 0. Artefacts of a release without a checksum: 0. Known high or critical vulnerabilities in the locked dependencies at release: 0.
 
 ## 🚦 Priority
 
-Must for NFR-SEC-01 to NFR-SEC-06 and NFR-SEC-09. Must for NFR-SEC-07 in the QA module. Should for NFR-SEC-08 and NFR-SEC-10 (Proposed).
+Must for NFR-SEC-01 to NFR-SEC-06 and NFR-SEC-09. Must for NFR-SEC-07 in the QA module. Should for NFR-SEC-08 and NFR-SEC-10.
 
 ## 🔗 Capabilities served
 

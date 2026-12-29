@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-08 Pipelines of projects with images, an API or front ends
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,9 +14,9 @@ SimpleERP's pipelines learned these four lessons the hard way, and a project the
 
 ## ☑️ Acceptance criteria
 
-1. Given a project whose files hold an image build, when its pipeline is rendered, then each run tags the images it builds with one tag of its own (Proposed: the commit identifier and the run number) and the signing step is retried (Proposed: up to three times) before the run fails.
+1. Given a project whose files hold an image build, when its pipeline is rendered, then each run tags the images it builds with one tag of its own (the commit identifier and the run number) and the signing step is retried (up to three times) before the run fails.
 2. Given a project with front ends and an API document, when a change touches none of a front end, an API document or the stack's files, then the Playwright job does not run, as [D42](../../../06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md) does for this repository.
-3. Given an `openapi.json` committed in the project, when the pipeline runs, then it exports the document twice under two different hash seeds (`PYTHONHASHSEED` for Python projects, Proposed) and fails when the two exports differ by a byte, naming the file.
+3. Given an `openapi.json` committed in the project, when the pipeline runs, then it exports the document twice under two different hash seeds (`PYTHONHASHSEED` for Python projects) and fails when the two exports differ by a byte, naming the file.
 4. Given a project that scans its images locally, when the scan step runs, then it builds the package layer afresh so that a cached layer never hides a vulnerable package.
 5. Given a project with no image, no API document and no front end, when its pipeline is rendered, then the file is byte for byte the one rendered today ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 6. Given each of GitHub, GitLab and Bitbucket, when a pipeline with these steps is rendered, then it passes the host's own syntax check, and plain Git has none.
@@ -45,4 +45,4 @@ None.
 
 ---
 
-⬅️ [REQ-T03-07 The person behind each account](req-t03-07-the-person-behind-each-account.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T03-07 The person behind each account](req-t03-07-the-person-behind-each-account.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T03-09 Every Git call runs untranslated and never prompts](req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)

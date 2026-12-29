@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-01 Frozen binaries for every platform
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,18 +14,18 @@ Harness-Scaffold must publish, with every release, one frozen binary of `hscaffo
 
 ## ☑️ Acceptance criteria
 
-1. Given a release tag, when the pipeline runs, then it attaches to the GitHub release one archive for each of: Windows x86_64, macOS arm64, macOS x86_64 and Linux x86_64 (Proposed: Linux arm64 too), named `hscaffold-<version>-<os>-<arch>.<zip or tar.gz>` (Proposed).
+1. Given a release tag, when the pipeline runs, then it attaches to the GitHub release one archive for each of: Windows x86_64, macOS arm64, macOS x86_64 and Linux x86_64 (Proposed: Linux arm64 too), named `hscaffold-<version>-<os>-<arch>.<zip or tar.gz>`.
 2. Given a clean machine of each system with no Python on the path, when the archive is unpacked and `hscaffold --version` runs, then it prints the version and exits 0.
 3. Given the same machine, when `hscaffold init --config sample.yaml` runs on an empty folder, then it generates the project the Python package generates.
 4. Given the frozen binary, when the registry lists the packs and adapters, then the first-party ones are found through their entry points ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)) and their templates are found next to the binary.
-5. Given the binary, when a third-party pack is installed in a folder given by the configuration (Proposed), then the registry finds it, or says that the frozen binary cannot load third-party packs and that the PyPI package can.
+5. Given the binary, when a third-party pack is installed in a folder given by the configuration, then the registry finds it, or says that the frozen binary cannot load third-party packs and that the PyPI package can.
 6. Given the binary run twice, when `--version` is asked, then the outputs are the same ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 7. Given the archive, when it is unpacked, then it holds the binary, the `LICENSE` of Apache-2.0 ([D8](../../../06-decisions/vision/d8-apache-2-licence.md)) and the licences of its bundled libraries.
 8. Given the binary, when it runs, then it writes nothing outside the folder it was told to write in, and the user's configuration folder.
 
 ## 📊 Measure
 
-`hscaffold --version` exits 0 on each system in under 2 seconds on the CI runner (Proposed target). Number of systems with a working binary: 3 of 3. Size of an archive is recorded in the release notes and watched, with no target (Proposed).
+`hscaffold --version` exits 0 on each system in under 2 seconds on the CI runner. Number of systems with a working binary: 3 of 3. Size of an archive is recorded in the release notes and watched, with no target.
 
 ## 🚦 Priority
 

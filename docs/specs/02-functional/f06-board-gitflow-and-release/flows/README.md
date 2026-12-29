@@ -10,8 +10,9 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F6-01 | [A ticket from Backlog to Done](fl-f6-01-a-ticket-from-backlog-to-done.md) | 🔄 |
-| 🔀 | FL-F6-02 | [Release a version](fl-f6-02-release-a-version.md) | 🔄 |
+| 🔀 | FL-F6-01 | [A ticket from Backlog to Done](fl-f6-01-a-ticket-from-backlog-to-done.md) | ✅ |
+| 🔀 | FL-F6-02 | [Release a version](fl-f6-02-release-a-version.md) | ✅ |
+| 🔀 | FL-F6-03 | [From a reached step to a published release](fl-f6-03-from-a-reached-step-to-a-published-release.md) | 🔄 |
 
 ---
 

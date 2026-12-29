@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-01 Every topic is answered, left open or not applicable with its reason
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -31,7 +31,7 @@ An interview whose silences are not recorded looks complete when it is not. A to
 
 ## 🚧 Exceptions
 
-None for the confirmation. A project may mark a whole group of topics `not-applicable` in one answer, and each topic then holds the reason (Proposed).
+None for the confirmation. A project may mark a whole group of topics `not-applicable` in one answer, and each topic then holds the reason.
 
 ## 🎛️ Configurable
 

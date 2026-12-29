@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-02 Choose the languages
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -39,7 +39,7 @@ Once per project.
 1. The tool lists the packs the registry holds ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)), each with its name, its default toolchain and its help line: Python (uv, ruff, mypy, pytest) and TypeScript (pnpm, Vite, ESLint, Prettier, Vitest, Playwright).
 2. The persona selects one or more packs with the space key and confirms with Enter.
 3. For each chosen pack that declares more than one toolchain, the tool asks which to use, lists each with its tools and preselects `default` ([REQ-T02-05](../../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md), [D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)). The persona picks one and confirms with Enter.
-4. The tool checks that the tools of each chosen toolchain exist on the machine (`uv`, `node`, `pnpm`) and prints a warning line for each missing one (Proposed).
+4. The tool checks that the tools of each chosen toolchain exist on the machine (`uv`, `node`, `pnpm`) and prints a warning line for each missing one.
 5. For several packs, the tool shows the folders each will own ([REQ-T02-04](../../../03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)).
 6. The wizard moves to [UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md).
 
@@ -48,9 +48,9 @@ Once per project.
 - **2a. A third-party pack is installed.** The registry lists it beside the first-party ones, and it is chosen the same way ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 - **3a. A chosen pack declares one toolchain.** It is not asked about, and its entry is its id.
 - **5a. Only one pack is chosen.** The folders step is skipped.
-- **2b. The persona picks no language.** Allowed only after confirming "Set up the harness without a skeleton" (Proposed).
+- **2b. The persona picks no language.** Allowed only after confirming "Set up the harness without a skeleton".
 
-- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `languages`. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
+- **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `languages`. The step shows it pre-filled with the mark "from the interview" and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
 ## 🚨 Error flows
 
@@ -68,7 +68,7 @@ Once per project.
 
 ## 🎛️ Commands and configuration
 
-- The `harness.yaml` key `languages`, a list of pack identifiers, `python` and `typescript`, or `{id, toolchain}` entries for a toolchain other than the default (Proposed).
+- The `harness.yaml` key `languages`, a list of pack identifiers, `python` and `typescript`, or `{id, toolchain}` entries for a toolchain other than the default.
 - The pack interface [I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
 
 ## 📁 Files written

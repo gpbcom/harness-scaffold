@@ -2,7 +2,7 @@
 
 # 🔀 FL-F6-02 Release a version
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -92,4 +92,4 @@ None.
 
 ---
 
-⬅️ [FL-F6-01 A ticket from Backlog to Done](fl-f6-01-a-ticket-from-backlog-to-done.md) · ⬆️ [Up](README.md)
+⬅️ [FL-F6-01 A ticket from Backlog to Done](fl-f6-01-a-ticket-from-backlog-to-done.md) · ⬆️ [Up](README.md) · ➡️ [FL-F6-03 From a reached step to a published release](fl-f6-03-from-a-reached-step-to-a-published-release.md)

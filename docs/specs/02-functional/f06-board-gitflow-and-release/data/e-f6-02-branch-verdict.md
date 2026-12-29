@@ -2,7 +2,7 @@
 
 # 🗃️ E-F6-02 Branch verdict
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -14,7 +14,7 @@ A branch verdict is the single judgement the engine gives each branch, local and
 | --- | --- | --- | --- | --- |
 | `branch` | string | yes | A local or remote branch name | `feature/billing` |
 | `location` | `local`, `remote` or `both` | yes | Where the branch exists | `both` |
-| `verdict` | `live`, `merged`, `abandoned` or `keep` | yes | One only. The names are Proposed | `merged` |
+| `verdict` | `live`, `merged`, `abandoned` or `keep` | yes | One only | `merged` |
 | `reason` | string | yes | `protected` or `open` for keep; `ancestor` or `integrated` for merged; `superseded` for abandoned; `own commits` for live | `integrated` |
 | `base` | string | yes | The branch judged against: the development branch, else the main branch | `develop` |
 | `worktree` | path | no | The worktree to remove with it | `../repo-tickets/T6.03` |
@@ -40,11 +40,11 @@ A verdict is not stored: it is recomputed each time. A branch moves between verd
 
 ## 📍 Where it is stored
 
-Nowhere. It is printed by `hscaffold board branches` and acted on by `prune`. The backup bundle, with the branches deleted, is in the backup folder (Proposed `.git/hscaffold/backups/`).
+Nowhere. It is printed by `hscaffold board branches` and acted on by `prune`. The backup bundle, with the branches deleted, is in the backup folder (`.git/hscaffold/backups/`).
 
 ## 🛂 Format and validation
 
-An in-memory model of the engine, printed as a table or, with `--json`, as JSON (Proposed). A branch that cannot be compared is `live` with its reason, and a branch name outside the allowed characters is reported and skipped.
+An in-memory model of the engine, printed as a table or, with `--json`, as JSON. A branch that cannot be compared is `live` with its reason, and a branch name outside the allowed characters is reported and skipped.
 
 ## 🔗 Used by
 
@@ -52,7 +52,7 @@ An in-memory model of the engine, printed as a table or, with `--json`, as JSON 
 
 ## ❓ Open questions
 
-None: the names of the verdicts are Proposed.
+None.
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-04 Technical documentation
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ Harness-Scaffold must have technical documentation in `docs/technical/` that des
 
 1. Given `docs/technical/`, when it is read, then it holds: the architecture (the engine, the packs, the adapters, the managed files and the orchestrator, with a Mermaid diagram), the layout of the repository, the configuration `harness.yaml`, and the coding rules the code follows ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 2. Given each interface ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md), [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), [I-T12-01](../../../03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)), when the documentation is read, then each has a page with its operations, its models, its errors and its contract tests, and the page's text agrees with the code's signatures.
-3. Given the code of an interface, when its signature changes, then a test fails until the page is updated (Proposed: the page lists the signatures and a test compares them).
+3. Given the code of an interface, when its signature changes, then a test fails until the page is updated (the page lists the signatures and a test compares them).
 4. Given the documentation, when it names a file or a class, then it exists, and every relative link resolves.
 5. Given the documentation, when it describes how a pack or an adapter registers, then it names the entry-point group and shows a working example ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 6. Given the documentation, when it is published, then it is part of the site of [REQ-T11-02](../../../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md).

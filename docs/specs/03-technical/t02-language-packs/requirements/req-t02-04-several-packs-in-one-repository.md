@@ -2,7 +2,7 @@
 
 # 📌 REQ-T02-04 Several packs in one repository
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,10 +14,10 @@ SimpleERP, which moves onto the tool ([D26](../../../06-decisions/vision/d26-sim
 
 ## ☑️ Acceptance criteria
 
-1. Given a `harness.yaml` with `languages: [python, typescript]`, when `hscaffold init` runs, then both skeletons are generated, each in its own folders (Proposed: `backend/` and `frontend/`), and each passes its own commands.
+1. Given a `harness.yaml` with `languages: [python, typescript]`, when `hscaffold init` runs, then both skeletons are generated, each in its own folders (`backend/` and `frontend/`), and each passes its own commands.
 2. Given two packs that claim the same file, when the generation plans its files, then it stops before writing, names both packs and the file, and exits 2.
 3. Given the generated files of both packs, when the manifest is read, then it lists every file once with the pack that owns it ([E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)).
-4. Given a pull request that changes files of one pack only, when the done check runs, then only that pack's checks run (Proposed, [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
+4. Given a pull request that changes files of one pack only, when the done check runs, then only that pack's checks run ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 5. Given `hscaffold adopt` on a mixed repository, when it scans, then each pack that recognises a folder is listed with the folders it owns ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)).
 6. Given a project that lists one pack, when it runs, then nothing of this requirement changes its behaviour.
 

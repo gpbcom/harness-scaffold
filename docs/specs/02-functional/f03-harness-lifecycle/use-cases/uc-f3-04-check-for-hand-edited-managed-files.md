@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-04 Check for hand-edited managed files
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -20,7 +20,7 @@ Every managed file still holds the hash of the manifest, or the person is told w
 
 ## ⚡ Trigger
 
-A CI job, a pre-commit hook (Proposed) or a person runs `hscaffold doctor --drift-only` (Proposed spelling), or `hscaffold doctor`, which includes the drift check.
+A CI job, a pre-commit hook or a person runs `hscaffold doctor --drift-only`, or `hscaffold doctor`, which includes the drift check.
 
 ## ⏰ Frequency
 
@@ -49,7 +49,7 @@ On every pull request in CI, and by hand when `doctor` reports a problem.
 
 - **A1, step 3: an override changed.** A change in the overrides folder is not drift: the check hashes the managed file, which an upgrade regenerates ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)).
 - **A2, step 5: the person moves the change to an override.** The person copies the edited content into an override ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)), restores the file with `hscaffold upgrade`, and runs the check again.
-- **A3, step 5: the person accepts the edit.** Accepting an edited file as the new managed version is not offered. A file the team owns outright is removed from the manifest by the team (Proposed: `hscaffold unmanage <path>`).
+- **A3, step 5: the person accepts the edit.** Accepting an edited file as the new managed version is not offered. A file the team owns outright is removed from the manifest by the team (`hscaffold unmanage <path>`).
 - **A4: a file differs only in line endings.** It is not drift ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)).
 
 ## 🚨 Error flows
@@ -72,8 +72,8 @@ On every pull request in CI, and by hand when `doctor` reports a problem.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold doctor --drift-only` (Proposed spelling); `hscaffold doctor` runs it with the other checks ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
-- Exit codes (Proposed): `0` clean, `1` drift or missing files, `2` not installed or a manifest error.
+- `hscaffold doctor --drift-only`; `hscaffold doctor` runs it with the other checks ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
+- Exit codes: `0` clean, `1` drift or missing files, `2` not installed or a manifest error.
 
 ## 📁 Files written
 
@@ -85,7 +85,7 @@ The AI coding tool adapters name each scope's root so that the check finds the m
 
 ## 🤖 AI involvement
 
-An agent may run the check. It never "fixes" drift by rewriting the manifest hash to match its edit: the check compares against the manifest written by the tool, and the hooks refuse edits to the manifest (Proposed).
+An agent may run the check. It never "fixes" drift by rewriting the manifest hash to match its edit: the check compares against the manifest written by the tool, and the hooks refuse edits to the manifest.
 
 ## 🖥️ Terminal screens
 
@@ -141,7 +141,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The check hashes files in chunks and finishes in about a second for a few hundred files (Proposed target).
+- The check hashes files in chunks and finishes in about a second for a few hundred files.
 - It makes no network call and needs no credential.
 - Its stdout is the list of files, stable and parsable, and its logs go to stderr ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-03 Install the AI coding tool files at project or global scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -75,7 +75,7 @@ Once per tool per scope, then again at each upgrade.
 ## 🎛️ Commands and configuration
 
 - `hscaffold upgrade --scope project|global`.
-- `harness.yaml`: `ai-tools` as a list whose entries hold `name` and `scope` (`project` or `global`, `project` by default, Proposed spelling).
+- `harness.yaml`: `ai-tools` as a list whose entries hold `name` and `scope` (`project` or `global`, `project` by default).
 
 ## 📁 Files written
 
@@ -83,10 +83,10 @@ Once per tool per scope, then again at each upgrade.
 | --- | --- | --- |
 | Claude Code | `.claude/`, `CLAUDE.md` | `~/.claude/` |
 | Gemini CLI | `.gemini/`, `GEMINI.md` | `~/.gemini/` |
-| Codex | its instructions and agent files in the repository | `~/.codex/` (Proposed) |
-| Cursor | its rules in the repository | not declared in the first release (Proposed) |
+| Codex | its instructions and agent files in the repository | `~/.codex/` |
+| Cursor | its rules in the repository | not declared in the first release |
 
-The manifest of each scope sits beside its files (Proposed: `.hscaffold/manifest.json` and `~/.hscaffold/manifest.json`).
+The manifest of each scope sits beside its files (`.hscaffold/manifest.json` and `~/.hscaffold/manifest.json`).
 
 ## 🪛 Adapters involved
 
@@ -145,7 +145,7 @@ sequenceDiagram
 
 ## ☑️ Acceptance criteria
 
-1. Given Claude Code at project scope, when `hscaffold upgrade` runs, then `.claude/` and `CLAUDE.md` are in the repository and listed in `.hscaffold/manifest.json` (Proposed path).
+1. Given Claude Code at project scope, when `hscaffold upgrade` runs, then `.claude/` and `CLAUDE.md` are in the repository and listed in `.hscaffold/manifest.json`.
 2. Given Gemini CLI at global scope and a temporary home folder, when the upgrade runs, then the files are under `~/.gemini/` of that folder, and the repository holds only its repository-only files.
 3. Given any tool at global scope, when the upgrade runs, then the rule index, `enforcement.json`, the hooks that call the repository's scripts and the CI files are not written to the global scope.
 4. Given an adapter that does not declare `global`, when it is configured with `scope: global`, then the upgrade is refused for it and the message names `global`.

@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-07 Keep what every session loads under its byte budget
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every agent session, the main one and each step of a run, loads a bounded amount
 
 ## ⚡ Trigger
 
-`hscaffold rule check` or `hscaffold rule budget` (Proposed name), in the done check, in CI, and after each rule is added ([UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)).
+`hscaffold rule check` or `hscaffold rule budget`, in the done check, in CI, and after each rule is added ([UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)).
 
 ## ⏰ Frequency
 
@@ -45,8 +45,8 @@ On every change to a file a session loads.
 ## 🛤️ Alternative flows
 
 - **1a. A tool the project does not use.** Its file is not counted.
-- **3a. A raised budget.** The person raises a limit and records the reason in `rules.budget.reason` (Proposed); the check prints the reason with the measure.
-- **3b. A budget kept per tool.** A file loaded by one tool only counts for that tool's session (Proposed).
+- **3a. A raised budget.** The person raises a limit and records the reason in `rules.budget.reason`; the check prints the reason with the measure.
+- **3b. A budget kept per tool.** A file loaded by one tool only counts for that tool's session.
 
 ## 🚨 Error flows
 
@@ -64,8 +64,8 @@ On every change to a file a session loads.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule check`, and `hscaffold rule budget` for the measure alone (Proposed).
-- `harness.yaml`: `rules.budget.session-bytes`, `rules.budget.index-bytes`, `rules.budget.reason` (Proposed). The default values are recorded as an assumption in ticket T3.04; SimpleERP's are 48,500 and 12,000 bytes.
+- `hscaffold rule check`, and `hscaffold rule budget` for the measure alone.
+- `harness.yaml`: `rules.budget.session-bytes`, `rules.budget.index-bytes`, `rules.budget.reason`. The default values are recorded as an assumption in ticket T3.04; SimpleERP's are 48,500 and 12,000 bytes.
 
 ## 📁 Files written
 

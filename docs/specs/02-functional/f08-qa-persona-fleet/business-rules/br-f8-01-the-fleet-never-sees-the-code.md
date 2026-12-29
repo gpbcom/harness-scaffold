@@ -2,7 +2,7 @@
 
 # 📏 BR-F8-01 The fleet never sees the code
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

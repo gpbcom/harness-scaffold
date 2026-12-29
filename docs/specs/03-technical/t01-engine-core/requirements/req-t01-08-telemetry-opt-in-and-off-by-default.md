@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-08 Telemetry, opt-in and off by default
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,10 +15,10 @@ The engine must send nothing about its use unless the person turns telemetry on,
 ## ☑️ Acceptance criteria
 
 1. Given a project and a machine that never turned it on, when any command runs, then no network call is made for telemetry and nothing is queued.
-2. Given `telemetry` (Proposed key of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)) or the command that turns it on, when the person turns it on, then the engine first prints every field it would send, with an example, and asks for a confirmation.
-3. Given telemetry on, when a command ends, then the event holds only the command name, an outcome class (`ok`, `refused`, `failed`), the engine's version and the operating system family (Proposed).
+2. Given `telemetry` (key of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)) or the command that turns it on, when the person turns it on, then the engine first prints every field it would send, with an example, and asks for a confirmation.
+3. Given telemetry on, when a command ends, then the event holds only the command name, an outcome class (`ok`, `refused`, `failed`), the engine's version and the operating system family.
 4. Given any event, when it is built, then it holds no code, no path, no repository or person name, no file content and no error text, and a test with a deliberately sensitive project proves it.
-5. Given the environment variable `HSCAFFOLD_TELEMETRY=off` (Proposed) or a CI run with no terminal, when a command runs, then nothing is sent, whatever the file says.
+5. Given the environment variable `HSCAFFOLD_TELEMETRY=off` or a CI run with no terminal, when a command runs, then nothing is sent, whatever the file says.
 6. Given the collector is unreachable or slow, when an event is sent, then the command's duration, output and exit code are unchanged.
 7. Given the person turns telemetry off, when the next command runs, then nothing is sent and the queued events are deleted.
 8. Given a project that sets none of the new keys, when it runs, then it behaves as today and its existing tests pass unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
@@ -45,4 +45,4 @@ None.
 
 ---
 
-⬅️ [REQ-T01-07 Packs from a Git repository, versioned, signed and pinned](req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T01-07 Packs from a Git repository, versioned, signed and pinned](req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-09 Errors and retries through ParamSpec decorators of `core`](req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md)

@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-09 Choose the rule packs of a project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The team shares its own rules across its repositories and keeps the pack rules i
 
 ## ⚡ Trigger
 
-`hscaffold rule pack add <source>`, `hscaffold rule pack off <rule> --reason "<text>"` (Proposed names), or the choice offered by `init` and `adopt`.
+`hscaffold rule pack add <source>`, `hscaffold rule pack off <rule> --reason "<text>"`, or the choice offered by `init` and `adopt`.
 
 ## ⏰ Frequency
 
@@ -71,8 +71,8 @@ Once per pack, and again when a rule is turned off or a pack is updated.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule pack add|off|update|remove` (Proposed).
-- `harness.yaml`: `rules.packs` (the packs and the pack rules switched on or off, with their sources and pins, Proposed).
+- `hscaffold rule pack add|off|update|remove`.
+- `harness.yaml`: `rules.packs` (the packs and the pack rules switched on or off, with their sources and pins).
 
 ## 📁 Files written
 

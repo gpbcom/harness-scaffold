@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F1-01 | [Set up an empty project](fl-f1-01-set-up-an-empty-project.md) | 🔄 |
-| 🔀 | FL-F1-02 | [Replay a setup in CI](fl-f1-02-replay-a-setup-in-ci.md) | 🔄 |
+| 🔀 | FL-F1-01 | [Set up an empty project](fl-f1-01-set-up-an-empty-project.md) | ✅ |
+| 🔀 | FL-F1-02 | [Replay a setup in CI](fl-f1-02-replay-a-setup-in-ci.md) | ✅ |
 
 ---
 

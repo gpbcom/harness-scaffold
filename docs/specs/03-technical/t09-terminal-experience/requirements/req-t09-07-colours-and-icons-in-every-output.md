@@ -2,11 +2,11 @@
 
 # 📌 REQ-T09-07 Colours and icons in every output
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-Harness-Scaffold must colourise every output of `hscaffold` from one theme and give every command and every kind of line an icon that always goes with its word, as [D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md) decides, and must fall back to no colour and ASCII markers wherever colour or emoji cannot be shown (Proposed: the exact roles, icons and markers below).
+Harness-Scaffold must colourise every output of `hscaffold` from one theme and give every command and every kind of line an icon that always goes with its word, as [D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md) decides, and must fall back to no colour and ASCII markers wherever colour or emoji cannot be shown (the exact roles, icons and markers below).
 
 ## 💭 Why
 
@@ -14,13 +14,13 @@ Harness-Scaffold must colourise every output of `hscaffold` from one theme and g
 
 ## ☑️ Acceptance criteria
 
-1. Given the theme (Proposed), when any output is printed in rich mode, then each colour has one meaning only: success green, warning yellow, error red, information cyan, running blue, muted grey (paths, times, hints) and accent (headings and command names, bold).
-2. Given a dark and a light terminal background, when the theme is shown, then every role keeps a contrast of at least 4.5 to 1 (Proposed, as in the [accessibility page](../../../05-non-functional/accessibility.md)), and the theme uses the 16 base ANSI colours so that the terminal's own palette adapts it.
-3. Given a command, when it prints its header, then the header starts with the command's icon (Proposed): 🧰 `init`, 🔍 `adopt`, ♻️ `upgrade`, 🩺 `doctor`, 🗑️ `uninstall`, 🎤 `interview`, 📚 `spec`, 📏 `rule`, 🪝 `hook`, 🎫 `ticket`, 🗂️ `board`, 🚀 `release`, 🕵️ `qa`, 🔐 `credentials`, 👥 `team`. The other commands (`config`, `add`, `remove`, `override`, `unmanage`) use ⚙️ for `config` and ♻️ for the rest, because they change managed files (Proposed).
+1. Given the theme, when any output is printed in rich mode, then each colour has one meaning only: success green, warning yellow, error red, information cyan, running blue, muted grey (paths, times, hints) and accent (headings and command names, bold).
+2. Given a dark and a light terminal background, when the theme is shown, then every role keeps a contrast of at least 4.5 to 1 (as in the [accessibility page](../../../05-non-functional/accessibility.md)), and the theme uses the 16 base ANSI colours so that the terminal's own palette adapts it.
+3. Given a command, when it prints its header, then the header starts with the command's icon: 🧰 `init`, 🔍 `adopt`, ♻️ `upgrade`, 🩺 `doctor`, 🗑️ `uninstall`, 🎤 `interview`, 📚 `spec`, 📏 `rule`, 🪝 `hook`, 🎫 `ticket`, 🗂️ `board`, 🚀 `release`, 🕵️ `qa`, 🔐 `credentials`, 👥 `team`. The other commands (`config`, `add`, `remove`, `override`, `unmanage`) use ⚙️ for `config` and ♻️ for the rest, because they change managed files.
 4. Given a line that reports a state, when it is printed, then it starts with the icon of its kind and the word of that kind, never the icon alone: ✅ done, ❌ failed, ⚠️ warning, ℹ️ information, ⏳ waiting, 🔄 running, ⏭️ skipped, 🔒 refused, 💡 next step.
-5. Given a ticket or a board card, when its state is printed, then the state icon is the one of the F5 and F6 pages with its word: 🟡 awaiting approval or awaiting code review and 🟢 approved ([BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md), [BR-F5-07](../../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)), and for a board column (Proposed, SimpleERP's board columns) 📥 backlog, 🟢 ready, 📋 planned, 🔄 running, 👀 in review and 🏁 done ([S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)).
+5. Given a ticket or a board card, when its state is printed, then the state icon is the one of the F5 and F6 pages with its word: 🟡 awaiting approval or awaiting code review and 🟢 approved ([BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md), [BR-F5-07](../../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)), and for a board column (SimpleERP's board columns) 📥 backlog, 🟢 ready, 📋 planned, 🔄 running, 👀 in review and 🏁 done ([S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)).
 6. Given no TTY, the variable `NO_COLOR` set, the option `--plain`, `TERM=dumb`, an output encoding that is not UTF-8 or a legacy Windows console code page, when a command prints, then it prints no colour code and each icon is replaced by its ASCII marker followed by its word: `[ok]` done, `[x]` failed, `[!]` warning, `[i]` information, `[..]` waiting, `[>]` running, `[skip]` skipped, `[lock]` refused, `[next]` next step.
-7. Given a personal setting `icons: auto|always|never` (Proposed), when it is `never`, then the markers of criterion 6 are used even in a rich terminal, when it is `always`, then icons are printed even when the encoding is not detected as UTF-8, and when it is `auto`, then the kit decides from the terminal, as `colour` does. The setting is personal, beside `colour` in [E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md), and is not a `harness.yaml` key. `NO_COLOR` and `--plain` win over `always`.
+7. Given a personal setting `icons: auto|always|never`, when it is `never`, then the markers of criterion 6 are used even in a rich terminal, when it is `always`, then icons are printed even when the encoding is not detected as UTF-8, and when it is `auto`, then the kit decides from the terminal, as `colour` does. The setting is personal, beside `colour` in [E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md), and is not a `harness.yaml` key. `NO_COLOR` and `--plain` win over `always`.
 8. Given a table or a column with an icon, when it is aligned, then every icon counts as two columns, so that the columns stay aligned and no line is wider than 100 columns, and at 40 columns the icon and its word wrap together ([REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)).
 9. Given any output, when the colour is stripped and the icons are replaced by their words, then no meaning is lost: each icon has its word on the same line, and a screen reader reads the word ([NFR-ACC-01](../../../05-non-functional/accessibility.md)).
 10. Given the source of the commands, when it is read, then the theme and the terminal's icon set exist only in `src/hscaffold/core/terminal/` and no command defines its own colour, icon or marker. The documents the engine writes take their icons from a list of their own ([REQ-T07-09](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)), and a state shown in both has the same icon and the same word.
@@ -32,7 +32,7 @@ Snapshots of the 21 terminal screens (S-F1-01 to S-F11-02) match in rich and in 
 
 ## 🚦 Priority
 
-Must: the owner decided it in [D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md), and the roles, icons and markers are Proposed until the owner confirms them.
+Must: the owner decided it in [D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md).
 
 ## 🔗 Capabilities served
 
@@ -47,7 +47,7 @@ Must: the owner decided it in [D32](../../../06-decisions/product/d32-colourised
 
 ## ❓ Open questions
 
-None: the roles, icons, markers and the `icons` setting are Proposed items of this page for the owner to confirm.
+None.
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F11-01 | [Interview question](s-f11-01-interview-question.md) | 🔄 |
-| 🖥️ | S-F11-02 | [Interview coverage report](s-f11-02-interview-coverage-report.md) | 🔄 |
+| 🖥️ | S-F11-01 | [Interview question](s-f11-01-interview-question.md) | ✅ |
+| 🖥️ | S-F11-02 | [Interview coverage report](s-f11-02-interview-coverage-report.md) | ✅ |
 
 ---
 

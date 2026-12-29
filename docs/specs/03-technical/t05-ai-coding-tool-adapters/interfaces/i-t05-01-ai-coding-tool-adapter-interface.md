@@ -2,11 +2,11 @@
 
 # 🔌 I-T05-01 AI coding tool adapter interface
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
-The interface lets the engine do four things with an AI coding tool without knowing which one it is: say where each kind of file goes in each scope, say which files the tool's harness holds and from which templates, read the instruction files the tool already has (for adoption), and build the command line of a headless agent run. Every first-party adapter (Claude Code, Codex, Gemini CLI, Cursor) and every third-party one implements it ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)). The names below are Proposed.
+The interface lets the engine do four things with an AI coding tool without knowing which one it is: say where each kind of file goes in each scope, say which files the tool's harness holds and from which templates, read the instruction files the tool already has (for adoption), and build the command line of a headless agent run. Every first-party adapter (Claude Code, Codex, Gemini CLI, Cursor) and every third-party one implements it ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
 ## 🕹️ Operations
 
@@ -18,9 +18,10 @@ The interface lets the engine do four things with an AI coding tool without know
 | `files(config, scope)` | The validated `harness.yaml` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)), a scope | The `FileSpec` list the adapter wants installed: `kind`, `path`, `template` id and version, `repository-only`. The agents' files are rendered from the tool-neutral agent pack ([REQ-T05-09](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md)) | `SEAdapterScopeUnsupported` |
 | `instruction_files(root)` | A project or home folder | The paths of the instruction and agent files the tool already holds there (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.claude/`, `.codex/`), read-only, for [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) | none |
 | `lacks()` | none | The `Lack` list: capability, what replaces it, message ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) | none |
+| `desktop_profile()` (Proposed) | none | The `DesktopProfile`: for each of `plugin-bundle`, `mcp-client`, `notify`, `scheduled-run` and `conversation` the adapter has, the plugin layout, the MCP file and key, the tool event mapped to `hscaffold hook notify`, the scheduler's steps, the conversation commands ([REQ-T05-13](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)). The default lacks all five | none: a lack is an answer, not an error |
 | `check_available()` | none | Whether the tool's executable is installed, its version and whether the headless mode is usable | none: a missing tool is an answer, not an error |
 | `model_for_tier(tier)` | `strong`, `mid` or `light` ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)) | The model name of the tool's provider, from the catalogue pinned for that provider ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)), or from `ai-tools[].tiers` | `SEAdapterTierUnknown` |
-| `setting_for_reasoning(level)` (Proposed) | `low`, `medium` or `high` ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) | The provider's own setting for that level, from the same catalogue: an effort, a reasoning effort or a thinking budget. A tool with none returns no setting, and `lacks()` lists `reasoning-levels` ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) | none: a lack is an answer, not an error |
+| `setting_for_reasoning(level)` | `low`, `medium` or `high` ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) | The provider's own setting for that level, from the same catalogue: an effort, a reasoning effort or a thinking budget. A tool with none returns no setting, and `lacks()` lists `reasoning-levels` ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) | none: a lack is an answer, not an error |
 | `headless_command(request)` | An `AgentRequest` ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) | A `HeadlessCommand`: the argument list, the environment to add, the working folder, the text to send on the standard input | `SEAdapterHeadlessUnavailable` |
 | `read_output(stdout, stderr, exit_code)` | What the process printed and its exit code | An `AgentOutput`: the answer text, the structured result when asked, the tokens per model or `not known` | `SEAdapterOutputUnreadable` |
 | `forbidden_actions()` | none | The generic actions the generated permissions and guard refuse for every agent: the git writes and the person-only calls ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)) | none |
@@ -51,7 +52,7 @@ The first version has four, under `src/hscaffold/extension/adapter/ai/`: `claude
 
 ## 🔖 Versioning
 
-The interface carries an integer `interface-version` (Proposed). An adapter declares the version it was written for, and the engine accepts the versions it supports and refuses the others with both numbers named. A new operation is added with a default the engine supplies, so an older adapter keeps working, and its absence is listed by `lacks()`. `setting_for_reasoning` is one of these: an adapter without it has no reasoning setting and lists `reasoning-levels`. Removing or changing an operation raises the major version of `hscaffold` and is announced in the changelog.
+The interface carries an integer `interface-version`. An adapter declares the version it was written for, and the engine accepts the versions it supports and refuses the others with both numbers named. A new operation is added with a default the engine supplies, so an older adapter keeps working, and its absence is listed by `lacks()`. `setting_for_reasoning` is one of these: an adapter without it has no reasoning setting and lists `reasoning-levels`. Removing or changing an operation raises the major version of `hscaffold` and is announced in the changelog.
 
 ## 🧪 Tests
 

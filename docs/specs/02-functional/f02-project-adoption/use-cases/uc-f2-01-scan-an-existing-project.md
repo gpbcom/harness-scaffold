@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-01 Scan an existing project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The maintainer knows what `hscaffold adopt` found, and what it will read for rul
 
 ## ⚡ Trigger
 
-`hscaffold adopt` in a project folder, or `hscaffold adopt --scan-only` (Proposed flag, named in the P7 roadmap page) to stop after the scan.
+`hscaffold adopt` in a project folder, or `hscaffold adopt --scan-only` (named in the P7 roadmap page) to stop after the scan.
 
 ## ⏰ Frequency
 
@@ -71,8 +71,8 @@ Creates, in memory, the scan section of [E-F2-03](../../../02-functional/f02-pro
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold adopt` and `hscaffold adopt --scan-only` (Proposed flag).
-- `harness.yaml` is not read, as it does not exist yet. The `languages`, `git` and `ai-tools` keys are filled from the scan only by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) (Proposed).
+- `hscaffold adopt` and `hscaffold adopt --scan-only`.
+- `harness.yaml` is not read, as it does not exist yet. The `languages`, `git` and `ai-tools` keys are filled from the scan only by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md).
 
 ## 📁 Files written
 
@@ -142,7 +142,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- A scan of a repository of 10,000 files ends in a few seconds and reads file names and the few known configuration files only (Proposed).
+- A scan of a repository of 10,000 files ends in a few seconds and reads file names and the few known configuration files only.
 - Paths print with forward slashes on every system.
 - The scan follows no link outside the project root.
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-13 The progress report tells every agent state apart
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,7 +21,7 @@ The report is how the person sees a run move ([REQ-T06-06](../../../03-technical
 5. Given a run stopped by hand, when the person records it (`hscaffold ticket status --stopped`, Proposed), then the journal holds the stop and the next report shows it.
 6. Given a ticket with no pull request number, when the report is printed, then the pull request line is not shown.
 7. Given an agent with a turn limit, when the report is printed, then its turns are counted against the limit and shown as capped when it reached it ([REQ-T06-18](../../../03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)).
-8. Given agents that block each other or that have not written for longer than a set time (Proposed: `orchestrator.silent-after-s`), when the report is printed, then they are shown as deadlocked or silent ([REQ-T06-10](../../../03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)).
+8. Given agents that block each other or that have not written for longer than a set time (`orchestrator.silent-after-s`), when the report is printed, then they are shown as deadlocked or silent ([REQ-T06-10](../../../03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)).
 9. Given a run that shows none of these states, when the report is printed, then it is the report of [REQ-T06-06](../../../03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md), unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 📊 Measure

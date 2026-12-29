@@ -2,7 +2,7 @@
 
 # 📏 BR-F10-02 Every state of every screen has its mock-up
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,7 +18,7 @@ SimpleERP specifies every screen state with an HTML mock-up, because the empty, 
 | --- | --- |
 | A screen page lists `normal`, `empty` and `error`, and three mock-ups exist | Passes the mock-up check |
 | A screen page lists `loading` and no mock-up has that state | Fails: `screen CUSTOMERS-LIST state loading has no mock-up` |
-| A mock-up exists for a state the page no longer lists | Reported as orphaned, not as a failure (Proposed) |
+| A mock-up exists for a state the page no longer lists | Reported as orphaned, not as a failure |
 | A mock-up has screenshots for `desktop` and `mobile` in light, and none in dark | Fails: the missing device and theme are named |
 | A state marked `none: <reason>` in the page (a system state the user never sees) | Needs no mock-up |
 
@@ -32,7 +32,7 @@ A state the screen page marks `none: <reason>` has no mock-up. Nothing else is e
 
 ## 🎛️ Configurable
 
-The set of state names a page may list is a list of the project, `gui.states` (Proposed), with the SimpleERP set as its default: normal, empty, loading, error, read-only and offline (Proposed). Whether a screen needs a state is the page's choice, never the check's.
+The set of state names a page may list is a list of the project, `gui.states`, with the SimpleERP set as its default: normal, empty, loading, error, read-only and offline. Whether a screen needs a state is the page's choice, never the check's.
 
 ## ❓ Open questions
 

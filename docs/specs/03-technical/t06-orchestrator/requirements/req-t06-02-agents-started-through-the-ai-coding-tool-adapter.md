@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-02 Agents started through the AI coding tool adapter
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,9 +16,9 @@ The orchestrator must start every agent through the adapter of the project's AI 
 
 1. Given a task of agent kind `implementer`, when it starts, then the orchestrator builds an `AgentRequest` ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) and asks the adapter for the command line, and no orchestrator code names a tool.
 2. Given the planner and the reviewer, when their requests are built, then their tier is the strongest, and the workers' is the mid tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
-3. Given a read-only agent kind, when its command is built, then its tool limits allow only reading, searching and listing.
+3. Given a read-only agent kind, when its command is built, then its tool limits allow only reading, searching and listing, and a one-off call runs it in a throwaway worktree ([REQ-T06-23](../../../03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md)).
 4. Given the tool is not installed or not signed in, when a run starts, then it does not start, and the message names the tool and the way to fix it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
-5. Given an agent returns no result, or output the adapter cannot read, when the run reads it, then the task is retried once, and if it is silent again it is `failed`, never read as a pass (Proposed, as the retry of SimpleERP's runner).
+5. Given an agent returns no result, or output the adapter cannot read, when the run reads it, then the task is retried once, and if it is silent again it is `failed`, never read as a pass (as the retry of SimpleERP's runner).
 6. Given an agent runs longer than `orchestrator.agent-timeout-s` (Proposed), when the time passes, then its process group is stopped and the task is `failed` with the reason.
 
 ## 📊 Measure

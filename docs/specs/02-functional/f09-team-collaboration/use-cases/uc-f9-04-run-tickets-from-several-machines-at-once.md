@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-04 Run tickets from several machines at once
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -44,19 +44,19 @@ At every start of a ticket: a few times a day per person.
 5. For each other person's ticket, it reads the areas and plan files they published (see step 8) and the files of their pull request.
 6. It compares them with this ticket's areas and plan files, the mergeable files left out ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)), and its prerequisites.
 7. It finds no overlap and every prerequisite done.
-8. It publishes this ticket's areas and plan files on its item, as a comment (Proposed), and the run starts.
+8. It publishes this ticket's areas and plan files on its item, as a comment, and the run starts.
 
 ## 🛤️ Alternative flows
 
 - **3a. Plain Git, no tool.** Only the pull requests are read, and the line says that other people's local work is not visible.
 - **6a. A prerequisite is another person's ticket.** The ticket waits, and the line names the person ([FL-F9-01](../../../02-functional/f09-team-collaboration/flows/fl-f9-01-two-people-work-the-same-phase.md)).
-- **7a. `--force`.** The person starts on their word. The problems are logged, and the other person's item gets a comment (Proposed).
+- **7a. `--force`.** The person starts on their word. The problems are logged, and the other person's item gets a comment.
 - **8a. A group.** `hscaffold ticket next <refs>` returns only the tickets that the start rule allows across all people ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
 
 ## 🚨 Error flows
 
 - **6b. Overlap with another person's open ticket.** The start is refused, naming the person, their ticket and the shared area or file.
-- **3b. The tool or the host is unreachable.** The start is refused with the reason, never allowed by guess (Proposed).
+- **3b. The tool or the host is unreachable.** The start is refused with the reason, never allowed by guess.
 - **5a. A published record is stale.** A record of a ticket that is Done or released is ignored, and the line says so.
 - **8b. The comment cannot be written.** The start is refused, since others could not see the lock.
 
@@ -144,7 +144,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - At most two calls per adapter at each start, with a page of 100 items.
-- The result is cached for 30 seconds in a clone (Proposed).
+- The result is cached for 30 seconds in a clone.
 - The refusal names only people and tickets, never emails.
 
 ## 📝 Related use cases

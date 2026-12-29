@@ -2,7 +2,7 @@
 
 # 🖥️ S-F8-01 QA run report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -16,7 +16,7 @@ Shows the result of one fleet run on one release: the status, each persona's ver
 ## 📍 Entry points
 
 - The end of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md)).
-- `hscaffold qa report --run <run-id>` (Proposed), which prints it again from a recorded run.
+- `hscaffold qa report --run <run-id>`, which prints it again from a recorded run.
 
 ## 🖼️ Mock-up
 
@@ -82,7 +82,7 @@ None interactive. The person copies a replay command and runs it ([UC-F8-06](../
 
 ## ⌨️ Non-interactive mode
 
-The same text is printed with no colour and no progress bars when there is no TTY or `CI` is set. `--format json` (Proposed) prints [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and the findings as JSON for a pipeline, and the exit code is 0 for `PASS` and `PASS WITH FINDINGS`, 1 for `BLOCKED` and 2 for `ABORTED` (Proposed).
+The same text is printed with no colour and no progress bars when there is no TTY or `CI` is set. `--format json` prints [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and the findings as JSON for a pipeline, and the exit code is 0 for `PASS` and `PASS WITH FINDINGS`, 1 for `BLOCKED` and 2 for `ABORTED`.
 
 ## 📟 Narrow terminals and plain output
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-05 Guides to write a language pack or an adapter
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,7 +18,7 @@ Packs and adapters for Go, Rust, other Git hosts, other trackers and other AI co
 2. Given the adapter guide, when it is followed, then it covers the interface of the kind chosen ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) or [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)), the scopes and the degradations that [REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) requires, the credentials through the keyring ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)), and the contract tests.
 3. Given a clean environment, when a test follows each guide step by step, then the pack or the adapter it builds is found by the registry and passes the contract tests of its interface, on the three systems.
 4. Given each step of a guide, when it shows a command, then the command runs and its output matches the page ([REQ-T11-03](../../../03-technical/t11-documentation/requirements/req-t11-03-user-manual.md)).
-5. Given a guide, when it ends, then it says how to publish the pack (PyPI) and how to propose it for the first-party set (Proposed).
+5. Given a guide, when it ends, then it says how to publish the pack (PyPI) and how to propose it for the first-party set.
 6. Given the guides, when the interface changes, then the test of criterion 3 fails until the guide is updated.
 
 ## 📊 Measure
@@ -36,7 +36,7 @@ Must for the two guides; the guides for the later languages (Go, Rust) are not p
 ## 🧪 Tests
 
 - A test that follows the guide with a script (the commands of the guide are in fenced blocks) and runs the contract tests of the interface on the result (T9.09).
-- A review by a person who has not written a pack, who follows each guide and notes where they were stuck (Proposed).
+- A review by a person who has not written a pack, who follows each guide and notes where they were stuck.
 
 ## ❓ Open questions
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-02 Claude Code
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -36,7 +36,7 @@ Must.
 
 ## 🧪 Tests
 
-The contract suite, and the adapter's own tests: files written and listed at both scopes in a temporary project and a temporary home folder, the command line checked against a stand-in executable, on Windows, macOS and Linux. A run with the real Claude Code that answers a fixed prompt is kept out of the default CI (Proposed).
+The contract suite, and the adapter's own tests: files written and listed at both scopes in a temporary project and a temporary home folder, the command line checked against a stand-in executable, on Windows, macOS and Linux. A run with the real Claude Code that answers a fixed prompt is kept out of the default CI.
 
 ## ❓ Open questions
 

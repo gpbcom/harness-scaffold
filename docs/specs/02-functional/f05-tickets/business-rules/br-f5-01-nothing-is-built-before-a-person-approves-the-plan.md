@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-01 Nothing is built before a person approves the plan
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

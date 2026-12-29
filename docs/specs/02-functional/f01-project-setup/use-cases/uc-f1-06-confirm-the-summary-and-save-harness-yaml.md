@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-06 Confirm the summary and save `harness.yaml`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -46,15 +46,15 @@ Once per project, and again on each retry after a change of answers.
 ## <a id="alternative-flows"></a>🛤️ Alternative flows
 
 - **4a. The persona answers "edit".** The tool asks which step to change, returns to it, and shows the summary again.
-- **4b. The persona answers no.** The tool prints "Nothing was written." and exits with code 0, after offering to save the answers to a file of the persona's choice, outside the folder (Proposed).
-- **3a. The option `--dry-run` is given.** The tool prints the summary and the answers as they would be saved, and exits with code 0 without asking (Proposed).
+- **4b. The persona answers no.** The tool prints "Nothing was written." and exits with code 0, after offering to save the answers to a file of the persona's choice, outside the folder.
+- **3a. The option `--dry-run` is given.** The tool prints the summary and the answers as they would be saved, and exits with code 0 without asking.
 
-- **1a. Some answers came from the interview.** The summary marks each with "from the interview" (Proposed), so the persona confirms them with the rest ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
+- **1a. Some answers came from the interview.** The summary marks each with "from the interview", so the persona confirms them with the rest ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 
 ## <a id="error-flows"></a>🚨 Error flows
 
 - **1. A pack and an adapter claim the same file.** The tool names the file and both, and returns to the step that chose them. Nothing is written.
-- **5. `harness.yaml` cannot be written.** The tool names the file and the cause, creates no setup state, and exits with a non-zero code. A partly written `harness.yaml` is never left: the file is written to a temporary name and renamed (Proposed).
+- **5. `harness.yaml` cannot be written.** The tool names the file and the cause, creates no setup state, and exits with a non-zero code. A partly written `harness.yaml` is never left: the file is written to a temporary name and renamed.
 - **5. The folder changed while the persona read.** If a file now exists where one is planned, the tool re-checks [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) and stops.
 - **Any. Ctrl+C before the answer.** Nothing is written.
 
@@ -68,12 +68,12 @@ Once per project, and again on each retry after a change of answers.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold init --dry-run` (Proposed).
+- `hscaffold init --dry-run`.
 - The whole `harness.yaml`: `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`.
 
 ## 📁 Files written
 
-`harness.yaml` in the project folder, and the setup state in `.hscaffold/setup.json` (Proposed). Everything else is written by [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+`harness.yaml` in the project folder, and the setup state in `.hscaffold/setup.json`. Everything else is written by [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
 
 ## 🪛 Adapters involved
 
@@ -141,7 +141,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The summary is built in memory in under two seconds for the four AI coding tools and two packs (Proposed).
+- The summary is built in memory in under two seconds for the four AI coding tools and two packs.
 - The default answer is "no", so a stray Enter writes nothing.
 
 ## 📝 Related use cases

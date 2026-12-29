@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-03 Check the specifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The persona knows in one command, with the page and the line of each breach, whe
 
 ## ⚡ Trigger
 
-The command `hscaffold spec check` (Proposed name, as in the phase P3), run by hand, by a hook, by CI or by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
+The command `hscaffold spec check`, run by hand, by a hook, by CI or by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 
 ## ⏰ Frequency
 
@@ -47,9 +47,9 @@ After every page edit, in every pull request, and in every ticket's done check.
 
 ## 🛤️ Alternative flows
 
-- **2a. One folder only.** `--path <folder>` checks that folder (Proposed).
-- **2b. Changed pages only.** `--changed --base <ref>` checks the pages the change touches, still resolving IDs and links against the whole tree (Proposed).
-- **8a. Machine-readable output.** `--format json` prints the findings as a list of objects, for CI and hooks (Proposed).
+- **2a. One folder only.** `--path <folder>` checks that folder.
+- **2b. Changed pages only.** `--changed --base <ref>` checks the pages the change touches, still resolving IDs and links against the whole tree.
+- **8a. Machine-readable output.** `--format json` prints the findings as a list of objects, for CI and hooks.
 - **8c. Questions.** In a terminal the questions are asked after the report ([S-F4-02](../screens/s-f4-02-clarification-questions.md)). With no terminal, each is a warning line. `--format json` lists them apart from the findings.
 - **8b. Summary.** `--summary` prints the count per check and the first 30 findings.
 
@@ -70,8 +70,8 @@ After every page edit, in every pull request, and in every ticket's done check.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec check [--path <folder>] [--changed --base <ref>] [--format text|json] [--summary]` (Proposed).
-- `harness.yaml`: `specs.folder`, `specs.templates`, `specs.checks` (the checks switched on, all by default, Proposed).
+- `hscaffold spec check [--path <folder>] [--changed --base <ref>] [--format text|json] [--summary]`.
+- `harness.yaml`: `specs.folder`, `specs.templates`, `specs.checks` (the checks switched on, all by default).
 
 ## 📁 Files written
 
@@ -145,7 +145,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Reads only: about 1 000 pages in under 10 seconds (Proposed).
+- Reads only: about 1 000 pages in under 10 seconds.
 - The report never colours alone: each line starts with a word ([S-F4-01](../../../02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)).
 - Findings are sorted by page then line, so two runs print the same text.
 

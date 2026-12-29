@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-15 The `quick` and `thorough` packs beside the default
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F1-04 Generation progress
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -43,7 +43,7 @@ After the confirmation of [S-F1-03](../../../02-functional/f01-project-setup/scr
 
 ## 🕹️ Actions
 
-- **Ctrl+C:** stops after the current file is written or removed. The step stays `running` for the next run, which restarts it ([BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)). Exit code 130 (Proposed).
+- **Ctrl+C:** stops after the current file is written or removed. The step stays `running` for the next run, which restarts it ([BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)). Exit code 130.
 - No other key: the screen takes no input.
 
 ## ♻️ States

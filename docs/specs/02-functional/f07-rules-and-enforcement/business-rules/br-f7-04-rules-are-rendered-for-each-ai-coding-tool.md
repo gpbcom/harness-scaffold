@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-04 Rules are rendered for each AI coding tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A team uses several AI coding tools ([D7](../../../06-decisions/product/d7-ai-co
 
 ## 🔎 Examples
 
-| Tool | Rendered into (Proposed) | Note |
+| Tool | Rendered into | Note |
 | --- | --- | --- |
 | Claude Code | `CLAUDE.md` and `.claude/rules/` | Project or global scope ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)) |
 | Codex | `AGENTS.md` | |
@@ -33,7 +33,7 @@ A file the team keeps by hand in the overrides folder ([REQ-T07-03](../../../03-
 
 ## 🎛️ Configurable
 
-Which tools: the `ai-tools` key. The scope of the files for a tool that supports both: `ai-tools.<tool>.scope` (Proposed key, [D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
+Which tools: the `ai-tools` key. The scope of the files for a tool that supports both: `ai-tools.<tool>.scope` ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
 
 ## ❓ Open questions
 

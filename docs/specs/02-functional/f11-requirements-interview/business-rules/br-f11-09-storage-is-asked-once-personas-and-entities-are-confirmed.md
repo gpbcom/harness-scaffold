@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-09 Storage is asked once personas and entities are confirmed
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

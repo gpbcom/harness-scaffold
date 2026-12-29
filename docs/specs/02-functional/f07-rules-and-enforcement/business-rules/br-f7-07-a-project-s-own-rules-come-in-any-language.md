@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-07 A project's own rules come in any language
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

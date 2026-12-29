@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-06 No credential is ever written to `harness.yaml`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,8 +20,8 @@ Credentials live in the operating system's keyring, overridden by environment va
 | `project-management.project: PRJ` | Passes: a project key of the tool is not a secret |
 | A `harness.yaml` with `project-management.token: ...` | Refused: unknown key, exit code 2 |
 | A site field whose value looks like a token | Refused at the prompt: the field is named and the value is not echoed |
-| A key ending `-key` that names a keyring entry | Allowed: it holds a name, never the secret (Proposed) |
-| A log line at the debug level prints the typed answers | Fails: logs show field names and exception type names, not typed values (Proposed) |
+| A key ending `-key` that names a keyring entry | Allowed: it holds a name, never the secret |
+| A log line at the debug level prints the typed answers | Fails: logs show field names and exception type names, not typed values |
 
 ## 📍 Applies to
 

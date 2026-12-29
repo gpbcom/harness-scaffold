@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-07 A card move updates the tickets that waited on it
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -44,4 +44,4 @@ None.
 
 ---
 
-⬅️ [BR-F6-06 Columns map to each tool's own states](br-f6-06-columns-map-to-each-tool-s-own-states.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F6-06 Columns map to each tool's own states](br-f6-06-columns-map-to-each-tool-s-own-states.md) · ⬆️ [Up](README.md) · ➡️ [BR-F6-08 Only the comments of the team's people are acted on](br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)

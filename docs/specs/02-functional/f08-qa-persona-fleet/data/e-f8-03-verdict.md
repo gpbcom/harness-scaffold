@@ -2,7 +2,7 @@
 
 # 🗃️ E-F8-03 Verdict
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -25,7 +25,7 @@ A verdict is what the fleet concludes: a script result, a persona's verdict and 
 
 The rules:
 
-| Verdict | Rule (Proposed defaults, from the design) |
+| Verdict | Rule (defaults from the design) |
 | --- | --- |
 | `usable` | The persona's day-in-the-life mission succeeded and no S1 or S2 bug is open on its delivered items |
 | `usable-with-workarounds` | The mission succeeded or partly, with workaround friction or S2 bugs, and no S1 |
@@ -39,7 +39,7 @@ The rules:
 ## 🧬 Relations
 
 - Computed from [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) results and [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) findings, for the personas of [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md).
-- Sent to the release pipeline as a small event: its status, the persona verdicts, the counts and a link to the report (Proposed).
+- Sent to the release pipeline as a small event: its status, the persona verdicts, the counts and a link to the report.
 
 ## ♻️ Lifecycle
 
@@ -47,7 +47,7 @@ Written once at the end of a run and never edited. A run again with `--force` wr
 
 ## 📍 Where it is stored
 
-`<qa.runs-dir>/<run-id>/verdicts.json` in the project, with the run folder (Proposed). Whether `blocked` stops a release is the project's decision, taken in its release rules, not the fleet's.
+`<qa.runs-dir>/<run-id>/verdicts.json` in the project, with the run folder. Whether `blocked` stops a release is the project's decision, taken in its release rules, not the fleet's.
 
 ## 🛂 Format and validation
 

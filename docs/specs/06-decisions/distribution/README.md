@@ -15,6 +15,8 @@ One file per decision.
 | 📜 | D23 | [The logo is provided by the owner](d23-logo-provided-by-the-owner.md) | ✅ |
 | 📜 | D31 | [Repository description and topics, battle tested on SimpleERP](d31-repository-description-and-topics.md) | ✅ |
 | 📜 | D51 | [The repository goes public once P5 is done](d51-the-repository-goes-public-once-p5-is-done.md) | ✅ |
+| 📜 | D64 | [Promotion](d64-promotion.md) | ✅ |
+| 📜 | D65 | [The first published release is 1.0.0, with every P9 epic](d65-the-first-published-release-is-1-0-0-with-every-p9-epic.md) | ✅ |
 
 ---
 

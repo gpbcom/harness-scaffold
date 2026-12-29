@@ -2,7 +2,7 @@
 
 # 🗃️ E-F3-01 Manifest of managed files
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -19,13 +19,12 @@ The manifest lists every file the tool generated in one scope, with the template
 | `files` | list | yes | One entry per managed file, sorted by `path` | |
 | `files[].path` | string | yes | Relative to `root`, with `/` on every system, inside the scope's root | `.claude/agents/planner.md` |
 | `files[].tool` | string | yes | The adapter or pack that generated it | `claude-code` |
-| `files[].kind` | enum | yes | `instructions`, `agent`, `skill`, `command`, `hook`, `permissions`, `rule`, `ci`, `skeleton` (Proposed list, [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)) | `agent` |
+| `files[].kind` | enum | yes | `instructions`, `agent`, `skill`, `command`, `hook`, `permissions`, `rule`, `ci`, `skeleton` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)) | `agent` |
 | `files[].template` | string | yes | The template id and its version | `claude-code/agents/planner@0.3.0` |
 | `files[].hash` | string | yes | `sha256` of the content after the normalisation of [REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md) | `sha256:9f2c...` |
 | `files[].pack` | string | no | The pack and its version that generated it, with its hash, when a pack did ([E-F3-04](e-f3-04-pack-pin-and-lock.md)) | `rules-pack@1.2.0 sha256:ab12...` |
 | `files[].override` | string | no | The path of the override merged into it, when there is one | `.hscaffold/overrides/.claude/agents/planner.md` |
-
-The field names are Proposed. The content is Proposed except what T7 states: each file with its hash ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).
+| `files[].owner` | enum | no | `engine` (the default) or `team`: a team-owned file is listed with `tool: team` and `template: none`, never written or removed by the engine, and never drift ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)); Proposed | `team` |
 
 ## 🧬 Relations
 
@@ -47,13 +46,13 @@ An entry's file is: clean (hash equal), drifted (hash differs), missing, or remo
 
 ## 📍 Where it is stored
 
-- Project scope: beside the project's harness files, committed with them (Proposed: `.hscaffold/manifest.json`).
-- Global scope: in the user's folder (Proposed: `~/.hscaffold/manifest.json`).
+- Project scope: beside the project's harness files, committed with them (`.hscaffold/manifest.json`).
+- Global scope: in the user's folder (`~/.hscaffold/manifest.json`).
 - It is never stored in `harness.yaml`, and holds no credential.
 
 ## 🛂 Format and validation
 
-JSON (Proposed), written with sorted keys and `\n` line endings, UTF-8 without a byte order mark, so that the same input gives the same bytes on every system. The engine validates it when it reads it: an unknown `manifest-version`, a path outside `root`, a duplicate path or a malformed hash makes the commands refuse it, name the file and the field, and write nothing ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) E5).
+JSON, written with sorted keys and `\n` line endings, UTF-8 without a byte order mark, so that the same input gives the same bytes on every system. The engine validates it when it reads it: an unknown `manifest-version`, a path outside `root`, a duplicate path or a malformed hash makes the commands refuse it, name the file and the field, and write nothing ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) E5).
 
 ## 🔗 Used by
 

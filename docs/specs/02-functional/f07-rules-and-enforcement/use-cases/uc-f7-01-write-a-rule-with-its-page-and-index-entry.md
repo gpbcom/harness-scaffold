@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-01 Write a rule with its page and index entry
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The rule exists in the index and as a page, in the shape every other rule has, s
 
 ## ⚡ Trigger
 
-The person runs `hscaffold rule new "<title>"` (Proposed name, set in ticket T3.01), or an agent proposes the rule while closing a gap ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
+The person runs `hscaffold rule new "<title>"` (set in ticket T3.01), or an agent proposes the rule while closing a gap ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
 
 ## ⏰ Frequency
 
@@ -28,7 +28,7 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 
 - The `rules` module is switched on in `harness.yaml` ([D9](../../../06-decisions/product/d9-modules-of-the-first-release.md)).
 - The project is a Git repository with the harness installed ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)).
-- The rule index and the pages folder exist: `rules.index-path` and `rules.pages-dir` (Proposed keys).
+- The rule index and the pages folder exist: `rules.index-path` and `rules.pages-dir`.
 
 ## 🛬 Postconditions
 
@@ -38,7 +38,7 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 ## 👣 Main flow
 
 1. The person runs `hscaffold rule new "<title>"` with `--statement`, `--why` and `--check`, or answers the prompts of the command.
-2. The engine reads the index and finds the highest ID of the project's prefix (`rules.id-prefix`, default `RULE`, Proposed). The new rule takes the next one. An ID is never reused, even after a rule is retired.
+2. The engine reads the index and finds the highest ID of the project's prefix (`rules.id-prefix`, default `RULE`). The new rule takes the next one. An ID is never reused, even after a rule is retired.
 3. The engine checks that the statement fits in at most `rules.statement-lines-max` lines (default 3, from SimpleERP's TKT-22).
 4. The engine writes the page from its template, a managed template that the project may override ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)), with the heading `# <a id="<id>"></a><ID>: <title>` and the three parts **Rule**, **Why** and **Check**.
 5. The engine adds the entry to the index, at the end, with its anchor and its link to the page.
@@ -47,7 +47,7 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 
 ## 🛤️ Alternative flows
 
-- **4a. A rule from a language pack.** The rule comes from a pack ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)): the pack's template writes its page, and its entry carries the pack's prefix (Proposed).
+- **4a. A rule from a language pack.** The rule comes from a pack ([BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)): the pack's template writes its page, and its entry carries the pack's prefix.
 - **4b. A rule from adoption.** [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) confirms a proposed rule: the same page and entry are written, and its sources are copied into **Why**.
 - **1a. No terminal.** With `--non-interactive`, every field comes from options, and a missing one is an error, never a prompt.
 - **2a. A retired rule.** A rule is retired by marking its page and its entry "retired", never by deleting the page: its ID stays taken.
@@ -70,8 +70,8 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule new "<title>" [--statement ...] [--why ...] [--check ...] [--non-interactive]` (Proposed).
-- `harness.yaml`: `rules.index-path`, `rules.pages-dir`, `rules.id-prefix`, `rules.statement-lines-max` (all Proposed keys of `rules`).
+- `hscaffold rule new "<title>" [--statement ...] [--why ...] [--check ...] [--non-interactive]`.
+- `harness.yaml`: `rules.index-path`, `rules.pages-dir`, `rules.id-prefix`, `rules.statement-lines-max`.
 
 ## 📁 Files written
 
@@ -85,7 +85,7 @@ The AI coding tool adapters render the index into their instruction file ([REQ-T
 
 ## 🤖 AI involvement
 
-An agent may draft the statement, the reason and the check from a gap it met, and run the command. It never marks a rule as enforced: the enforcer must exist and pass `hscaffold rule check`. A rule an agent proposes is created for a person to confirm (Proposed).
+An agent may draft the statement, the reason and the check from a gap it met, and run the command. It never marks a rule as enforced: the enforcer must exist and pass `hscaffold rule check`. A rule an agent proposes is created for a person to confirm.
 
 ## 🖥️ Terminal screens
 
@@ -155,7 +155,7 @@ Before: [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-0
 
 ## ❓ Open questions
 
-None: the shape of the index and of the pages is SimpleERP's; the names of the subcommands are Proposed in T3.01.
+None: the shape of the index and of the pages is SimpleERP's.
 
 ---
 

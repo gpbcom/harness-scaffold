@@ -2,7 +2,7 @@
 
 # 🗃️ E-F7-03 Efficiency report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -23,7 +23,7 @@ The efficiency report of one finished phase: where the harness spent time and to
 | `levers` | table | yes | One row for each lever: `LV-P<n>-<nn>`, evidence, expected gain, cost (S, M or L), the rule or file to change, priority | `LV-P3-01` |
 | `sources` | section | yes | The files and queries the figures come from | |
 
-The sections are in this order (Proposed, from SimpleERP's report). Money is not computed: cost is given in tokens by model and tier, as the repository holds no price list.
+The sections are in this order (from SimpleERP's report). Money is not computed: cost is given in tokens by model and tier, as the repository holds no price list.
 
 ## 🧬 Relations
 
@@ -35,11 +35,11 @@ Collected, written, checked, published. A lever is open until a harness change c
 
 ## 📍 Where it is stored
 
-`<rules.efficiency.dir>/EFFICIENCY-P<n>.md` (Proposed), one for each phase, in the project scope. The collected facts are printed, and kept only as a `--json` output on request.
+`<rules.efficiency.dir>/EFFICIENCY-P<n>.md`, one for each phase, in the project scope. The collected facts are printed, and kept only as a `--json` output on request.
 
 ## 🛂 Format and validation
 
-- Markdown, with the sections above in order, a status callout and at least one Mermaid chart (Proposed).
+- Markdown, with the sections above in order, a status callout and at least one Mermaid chart.
 - Every number is found in the collected facts; what the facts do not hold is written "not known"; no placeholder is left.
 - Every lever has an ID of its phase and a priority: before the next phase, during it, or when convenient.
 - `hscaffold rule efficiency check --phase <P>` prints each finding with its section and line.

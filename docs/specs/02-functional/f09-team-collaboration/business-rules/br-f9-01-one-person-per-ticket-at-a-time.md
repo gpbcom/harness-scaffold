@@ -2,7 +2,7 @@
 
 # 📏 BR-F9-01 One person per ticket at a time
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,7 +21,7 @@ Two people on one ticket would build the same plan twice and meet in a merge con
 | Ana claims `T6.09` again | Nothing changes and the command exits zero, as it can run again |
 | Ben runs `T6.09`, Ana holds it | The run is refused: only the claimant runs a ticket |
 | Ana hands `T6.09` over to Ben | The item names Ben, and Ana no longer runs it ([UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)) |
-| Ana claims a ticket on a tool with no assignee | A warning says the claim cannot be shared (Proposed) |
+| Ana claims a ticket on a tool with no assignee | A warning says the claim cannot be shared |
 | Ana claims a ticket that is Done | Refused: nothing is left to claim |
 
 ## 📍 Applies to
@@ -34,11 +34,11 @@ Two people on one ticket would build the same plan twice and meet in a merge con
 
 ## 🚧 Exceptions
 
-A claim left idle is released after a set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A person with the lead role may take a ticket over from a claimant who is away, with `hscaffold ticket claim <ID> --take-over` (Proposed), which records the previous claimant.
+A claim left idle is released after a set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A person with the lead role may take a ticket over from a claimant who is away, with `hscaffold ticket claim <ID> --take-over`, which records the previous claimant.
 
 ## 🎛️ Configurable
 
-No: the rule holds for every project. Only the idle time is a setting ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A project that works alone (one person in `team.people`) is never asked to claim: the claim is made at the first plan (Proposed).
+No: the rule holds for every project. Only the idle time is a setting ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A project that works alone (one person in `team.people`) is never asked to claim: the claim is made at the first plan.
 
 ## ❓ Open questions
 

@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F10-01 | [Mock-up and screenshot report](s-f10-01-mock-up-and-screenshot-report.md) | 🔄 |
+| 🖥️ | S-F10-01 | [Mock-up and screenshot report](s-f10-01-mock-up-and-screenshot-report.md) | ✅ |
 
 ---
 

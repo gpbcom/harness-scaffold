@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-01 Nothing is written before the summary is confirmed
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

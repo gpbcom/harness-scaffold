@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-09 Find contradictions across the specifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The person learns, before a change is merged, that two pages disagree, sees both
 
 ## ⚡ Trigger
 
-`hscaffold spec check`, which runs the contradiction search on the pages a change touches, or `hscaffold spec contradictions` (Proposed) over the whole corpus. Phase P3 (T3.36).
+`hscaffold spec check`, which runs the contradiction search on the pages a change touches, or `hscaffold spec contradictions` over the whole corpus. Phase P3 (T3.36).
 
 ## ⏰ Frequency
 
@@ -67,12 +67,12 @@ On every change of the specifications, and over the whole corpus before a releas
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec contradictions [--format json]` (Proposed), and the contradiction check of `hscaffold spec check`, listed in `specs.checks` (Proposed).
+- `hscaffold spec contradictions [--format json]`, and the contradiction check of `hscaffold spec check`, listed in `specs.checks`.
 - `harness.yaml`: `ai-tools`, to confirm candidates ([E-F1-01](../../f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 
 ## 📁 Files written
 
-None by the search. The record of the questions: `.hscaffold/clarifications/` (Proposed).
+None by the search. The record of the questions: `.hscaffold/clarifications/`.
 
 ## 🪛 Adapters involved
 
@@ -148,7 +148,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - Candidates come from the graph, so the cost grows with the pages that share IDs, not with the square of the corpus (Proposed target: under 30 seconds for 1 000 pages without an agent).
-- The agent receives only the two statements, never the rest of the corpus (Proposed).
+- The agent receives only the two statements, never the rest of the corpus.
 
 ## 📝 Related use cases
 

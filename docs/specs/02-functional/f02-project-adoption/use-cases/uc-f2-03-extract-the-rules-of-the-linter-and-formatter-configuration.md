@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-03 Extract the rules of the linter and formatter configuration
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -48,14 +48,14 @@ Once per adoption, per language pack found.
 
 1. **Settings in several places (step 1).** `pyproject.toml` and an `.editorconfig` both set line length. Both are sources of one rule ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)); if the values differ, both appear and the review marks the conflict.
 2. **A tool with no reader (step 1).** The tool's file is listed as "found, not read", with the pack that could add a reader. Adding a reader needs no change to the engine ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
-3. **Per-file overrides (step 3).** A `per-file-ignores` entry becomes a rule exception on the rule it relaxes, not a rule of its own (Proposed). A project may also have a large "backlog" of ignored files; they are counted in the report.
+3. **Per-file overrides (step 3).** A `per-file-ignores` entry becomes a rule exception on the rule it relaxes, not a rule of its own. A project may also have a large "backlog" of ignored files; they are counted in the report.
 4. **A mixed repository (step 1).** Each pack reads the folders it owns ([Q7](../../../07-questions/q7-several-language-packs-in-one-project.md), [REQ-T02-04](../../../03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)).
 
 ## 🚨 Error flows
 
 1. **Syntax error in a configuration file (step 2).** The file is listed as not read with its line and error, and the settings of other files are kept.
 2. **Unknown configuration format (step 1).** Listed as "found, not read".
-3. **Setting names a tool that is not installed (step 4).** The rule is kept, with the enforcer marked "tool not installed" (Proposed) so the maintainer sees that the check cannot run yet.
+3. **Setting names a tool that is not installed (step 4).** The rule is kept, with the enforcer marked "tool not installed" so the maintainer sees that the check cannot run yet.
 4. **Secret in a configuration file.** A token in a configuration value is replaced in the rule by its key name ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## 📏 Business rules
@@ -68,7 +68,7 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`. The toolchain commands come from the pack. Once installed, they are in `harness.yaml` under `languages` (Proposed).
+`hscaffold adopt`. The toolchain commands come from the pack. Once installed, they are in `harness.yaml` under `languages`.
 
 ## 📁 Files written
 
@@ -80,7 +80,7 @@ The language packs found, through [I-T02-01](../../../03-technical/t02-language-
 
 ## 🤖 AI involvement
 
-None: the reading is deterministic. A setting the reader cannot map is left to the inference of [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) only if it shows up in the code (Proposed).
+None: the reading is deterministic. A setting the reader cannot map is left to the inference of [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) only if it shows up in the code.
 
 ## 🖥️ Terminal screens
 

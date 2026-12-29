@@ -2,7 +2,7 @@
 
 # 🔀 FL-F6-01 A ticket from Backlog to Done
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -75,7 +75,7 @@ sequenceDiagram
 - **A column named in `harness.yaml` does not exist on the tool.** The move is not made, and `hscaffold doctor` names the state and column.
 - **The board and the repository disagree** (a card moved by hand). `sync` restores the column the repository gives.
 - **The host closed no issue on merge.** The engine closes it, since a merge by the automation's own token may close none.
-- **A ticket is merged but a prerequisite was not** (a graph changed). The card is Done, and `sync` reports the inconsistency without reopening it (Proposed).
+- **A ticket is merged but a prerequisite was not** (a graph changed). The card is Done, and `sync` reports the inconsistency without reopening it.
 - **Plain Git or no tool.** No card exists. The states are still computed from the files and shown by [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md).
 
 ## ❓ Open questions

@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-04 Workers hand off uncommitted patches from their own worktrees
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

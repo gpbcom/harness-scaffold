@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-03 An inferred convention stays "(Proposed)" until confirmed
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -34,7 +34,7 @@ None. Rules extracted deterministically from a file are also reviewed before ins
 
 ## 🎛️ Configurable
 
-No. The inference itself can be switched off (`rules.adoption.inference.enabled`, Proposed), the confirmation cannot.
+No. The inference itself can be switched off (`rules.adoption.inference.enabled`), the confirmation cannot.
 
 ## ❓ Open questions
 

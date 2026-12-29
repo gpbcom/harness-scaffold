@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-03 Claim a ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The ticket's item names the person, and no one else can claim or run it ([BR-F9-
 
 ## ⚡ Trigger
 
-`hscaffold ticket claim <ID>` (Proposed). `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+`hscaffold ticket claim <ID>`. `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
 ## ⏰ Frequency
 
@@ -26,7 +26,7 @@ Once per ticket, a few times a day per person on an active project.
 
 ## 🛫 Preconditions
 
-- The person's account is verified: the host's own credential, or a handle they stated once with `hscaffold whoami --set <handle>` (Proposed). It is never read from `git config` ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+- The person's account is verified: the host's own credential, or a handle they stated once with `hscaffold whoami --set <handle>`. It is never read from `git config` ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - The person is in `team.people` and active, and `team.me` is set ([UC-F9-02](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)).
 - The ticket exists in the roadmap and its board item exists ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 - The ticket is not Done.
@@ -58,7 +58,7 @@ Once per ticket, a few times a day per person on an active project.
 - **3a. The item has a claimant.** The command shows the claim conflict screen ([S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)) and exits non-zero.
 - **3b. The tool is unreachable.** The command stops with the reason. It never claims by guess, because a second person could do the same.
 - **3c. The tool has no assignee field, or there is no tool.** The assignee is written in the ticket's `TICKET.md` (`**Assignee:** @login`) and on the files-only board, instead of refusing ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
-- **2b. The account cannot be verified.** The command asks the person to state who they are once, with `hscaffold whoami --set <handle>` (Proposed), and writes nothing until they do.
+- **2b. The account cannot be verified.** The command asks the person to state who they are once, with `hscaffold whoami --set <handle>`, and writes nothing until they do.
 - **7a. Two people claimed at once.** The item's assignee shows the other person: the command prints the conflict screen, and its own write is undone.
 - **1b. The ticket is Done.** Refused: nothing is left to claim.
 - **2a. The person is not in the team or has left.** Refused, with the way to ask the lead ([UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)).
@@ -73,12 +73,12 @@ Once per ticket, a few times a day per person on an active project.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket claim <ID>|<refs>`, `hscaffold ticket release <ID>` (Proposed).
+- `hscaffold ticket claim <ID>|<refs>`, `hscaffold ticket release <ID>`.
 - `harness.yaml`: `project-management.tool`, `team.claim-idle-days` (Proposed), `team.people`.
 
 ## 📁 Files written
 
-The board cache (`.git/hscaffold/board-items.json`, Proposed). On the tool, the assignee and a comment. No tracked file.
+The board cache (`.git/hscaffold/board-items.json`). On the tool, the assignee and a comment. No tracked file.
 
 ## 🪛 Adapters involved
 

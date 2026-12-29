@@ -2,7 +2,7 @@
 
 # 🗃️ E-F5-02 Plan and task
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -42,7 +42,7 @@ A plan is a ticket's task graph, written in the json block of `PLAN.md`. A task 
 
 ## 🛂 Format and validation
 
-Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends-on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current (Proposed). An invalid plan is reported with the task and the field. The plan check also raises the plan questions of [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md): a requirement no task covers, a change of storage without the data model page, a change of an image or a chart without the Compose file. A question is shown with the plan, never refuses it, and leaves the check's exit code as it is.
+Markdown holding a json block. The engine validates the graph (known agents, no cycle, every `depends-on` a known task, a test task before each code task, a file owned by one task per wave) and `hscaffold ticket plan --check <ID>` prints nothing when the view is current. An invalid plan is reported with the task and the field. The plan check also raises the plan questions of [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md): a requirement no task covers, a change of storage without the data model page, a change of an image or a chart without the Compose file. A question is shown with the plan, never refuses it, and leaves the check's exit code as it is.
 
 ## 🔗 Used by
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T09-01 Rich prompts, summaries and progress bars
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,14 +20,14 @@ The wizard of [UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f
 4. Given a multiple-choice prompt, when it is shown, then each choice has its number or its letter and an indication of what is selected that is a word or a symbol, never a colour alone.
 5. Given a confirm prompt, when the person answers, then `y`, `yes`, `n` and `no` are accepted in any case, and Enter takes the capital letter of `[Y/n]` or `[y/N]`.
 6. Given a command with several steps, when it runs in an interactive terminal, then each step shows a state word (`pending`, `running`, `done`, `failed`, `skipped`), a bar with a count when the total is known, and its time, as in [S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md).
-7. Given Ctrl+C at a prompt or during a step, when it is pressed, then the command stops after the current file is written or removed, says what was kept, and exits with code 130 (Proposed), on Windows, macOS and Linux.
+7. Given Ctrl+C at a prompt or during a step, when it is pressed, then the command stops after the current file is written or removed, says what was kept, and exits with code 130, on Windows, macOS and Linux.
 8. Given a summary, when it is shown, then it lists every answer with its `harness.yaml` key and every file group that will be written, and nothing is written until the person confirms ([BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
 9. Given the kit, when its source is read, then no command draws its own prompt or bar: every command calls the classes of `src/hscaffold/core/terminal/`.
 10. Given a prompt, a summary or a progress step, when it is printed in rich mode, then it uses the theme and the icons of [REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md) ([D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md)), each icon with its word.
 
 ## 📊 Measure
 
-A test drives each prompt kind with a scripted terminal and counts the cases above that pass: 9 of 9. A prompt answers in under 50 ms on the test machine, and a progress bar redraws at most 10 times per second so that it does not slow the step (Proposed targets).
+A test drives each prompt kind with a scripted terminal and counts the cases above that pass: 9 of 9. A prompt answers in under 50 ms on the test machine, and a progress bar redraws at most 10 times per second so that it does not slow the step.
 
 ## 🚦 Priority
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-04 Generate the specifications from the interview record
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,11 +18,11 @@ The pages of the project (decisions, open questions, personas, capabilities, use
 
 ## ⚡ Trigger
 
-The command `hscaffold spec generate --from INTERVIEW.md` (Proposed name), once the record is confirmed ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
+The command `hscaffold spec generate --from INTERVIEW.md`, once the record is confirmed ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
 
 ## ⏰ Frequency
 
-Once after the first interview, then once after each revisited topic ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)): pages already generated are kept and only the new or changed answers are written (Proposed).
+Once after the first interview, then once after each revisited topic ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)): pages already generated are kept and only the new or changed answers are written.
 
 ## 🛫 Preconditions
 
@@ -56,7 +56,7 @@ Once after the first interview, then once after each revisited topic ([UC-F11-06
 
 ## 🚨 Error flows
 
-- **2b. `INTERVIEW.md` is missing, unreadable or not confirmed.** The command names the file and the step that confirms it ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)), and writes nothing. Exit code 2 (Proposed).
+- **2b. `INTERVIEW.md` is missing, unreadable or not confirmed.** The command names the file and the step that confirms it ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)), and writes nothing. Exit code 2.
 - **3a. No AI coding tool is available.** The command names the tool it needs and stops.
 - **5a. A writer states a fact the record does not.** The reviewer flags it, and it is rewritten "(Proposed)" or removed; the findings list it as unsourced ([UC-F4-07](../../../02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)).
 - **3b. The agents run out of budget.** The orchestrator stops the run and keeps the pages written ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
@@ -71,8 +71,8 @@ Once after the first interview, then once after each revisited topic ([UC-F11-06
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec generate --from <record> [--owner <owner>]` (Proposed). It calls `hscaffold spec new` and `hscaffold spec check`.
-- `harness.yaml`: `specs.folder`, `specs.interview.record` (the record's path, default `docs/INTERVIEW.md`, Proposed key).
+- `hscaffold spec generate --from <record> [--owner <owner>]`. It calls `hscaffold spec new` and `hscaffold spec check`.
+- `harness.yaml`: `specs.folder`, `specs.interview.record` (the record's path, default `docs/INTERVIEW.md`).
 
 ## 📁 Files written
 

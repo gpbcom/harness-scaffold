@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T06-01 | [Agent run contract](i-t06-01-agent-run-contract.md) | 🔄 |
+| 🔌 | I-T06-01 | [Agent run contract](i-t06-01-agent-run-contract.md) | ✅ |
 
 ---
 

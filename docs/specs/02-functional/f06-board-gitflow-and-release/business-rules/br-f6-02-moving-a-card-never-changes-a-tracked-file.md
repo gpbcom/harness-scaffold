@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-02 Moving a card never changes a tracked file
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

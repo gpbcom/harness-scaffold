@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-12 The data model is enforced
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -32,7 +32,7 @@ A project with no data model pages is not asked. The check starts when the first
 
 ## 🎛️ Configurable
 
-The checks can be switched off in `specs.checks` (Proposed). Phase P5 (T5.29).
+The checks can be switched off in `specs.checks`. Phase P5 (T5.29).
 
 ## ❓ Open questions
 

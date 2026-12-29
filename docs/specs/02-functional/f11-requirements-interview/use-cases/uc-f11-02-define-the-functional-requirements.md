@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-02 Define the functional requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,11 +18,11 @@ Every functional topic is `answered`, `open` or `not-applicable` with its reason
 
 ## ⚡ Trigger
 
-The interview is started ([UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)) and the person begins with the functional part, or `hscaffold interview --topic FT-03` (Proposed option) opens one functional topic.
+The interview is started ([UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)) and the person begins with the functional part, or `hscaffold interview --topic FT-03` opens one functional topic.
 
 ## ⏰ Frequency
 
-Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)). The functional part takes about 30 to 90 minutes for a small product (Proposed).
+Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)). The functional part takes about 30 to 90 minutes for a small product.
 
 ## 🛫 Preconditions
 
@@ -51,8 +51,8 @@ Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/
 - **4b. The person answers "later".** The tool asks for a reason in one line, or writes "to be decided" when none is given. The topic becomes `open`, and the review will list it as an open question ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 - **4c. The person answers "not applicable".** The tool asks why and records the reason. The topic becomes `not-applicable`.
 - **4d. The person asks for help.** The tool explains the question with an example and asks it again. It adds no option of its own to the record.
-- **4e. The person gives several answers in one message.** The tool splits them across the questions they answer, shows the split and asks to confirm it (Proposed).
-- **5a. The person goes back.** "Back" (Proposed) re-opens the previous answer. Changing it keeps the old one in the topic's history ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)).
+- **4e. The person gives several answers in one message.** The tool splits them across the questions they answer, shows the split and asks to confirm it.
+- **5a. The person goes back.** "Back" re-opens the previous answer. Changing it keeps the old one in the topic's history ([E-F11-04](../../../02-functional/f11-requirements-interview/data/e-f11-04-answer.md)).
 - **6a. Independent questions.** Two to four questions that do not depend on each other may be shown together ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
 
 ## 🚨 Error flows
@@ -73,8 +73,8 @@ Once per project, in one sitting or several ([UC-F11-04](../../../02-functional/
 
 ## 🎛️ Commands and configuration
 
-- The skill `interview`, or `hscaffold interview [--topic <id>]` (Proposed).
-- `harness.yaml`: `specs.interview.record` (Proposed). The functional answers set no other key.
+- The skill `interview`, or `hscaffold interview [--topic <id>]`.
+- `harness.yaml`: `specs.interview.record`. The functional answers set no other key.
 
 ## 📁 Files written
 
@@ -158,8 +158,8 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Writing an answer takes under 200 ms on a record of 200 topics (Proposed), so the interview never waits on the file.
-- The record is UTF-8, `\n` line endings, on every system ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)). Questions are in English in the first release (Proposed).
+- Writing an answer takes under 200 ms on a record of 200 topics, so the interview never waits on the file.
+- The record is UTF-8, `\n` line endings, on every system ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)). Questions are in English in the first release.
 - The conversation holds the person's words. No answer is sent anywhere but to the AI coding tool the person chose.
 
 ## 📝 Related use cases

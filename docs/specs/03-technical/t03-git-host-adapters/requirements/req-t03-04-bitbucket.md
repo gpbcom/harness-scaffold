@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-04 Bitbucket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,10 +16,10 @@ The Bitbucket adapter must implement [I-T03-01](../../../03-technical/t03-git-ho
 
 1. Given a recorded Bitbucket API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given a branch, when a pull request is asked for, then one is opened from it to the base GitFlow gives, and is not opened twice.
-3. Given automerge, when the host has a native way, then the adapter uses it; when it has none, then the adapter returns a degradation that names the mechanism left (the project's pipeline, or a person) and the engine tells the person once (Proposed).
+3. Given automerge, when the host has a native way, then the adapter uses it; when it has none, then the adapter returns a degradation that names the mechanism left (the project's pipeline, or a person) and the engine tells the person once.
 4. Given a call Bitbucket cannot do (a label on a pull request, an issue form), when the engine makes it, then the adapter returns a degradation a test can read, and nothing is silently skipped.
 5. Given build statuses, when checks are read, then the latest status of each build is the check.
-6. Given branch restrictions, when branch protection is read, then they map to the fields of the interface, and a restriction with no field is listed in a `notes` field (Proposed).
+6. Given branch restrictions, when branch protection is read, then they map to the fields of the interface, and a restriction with no field is listed in a `notes` field.
 7. Given the adapter, when `doctor` runs, then it reports the token (or app password) scopes it needs against the ones it has ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 
 ## 📊 Measure

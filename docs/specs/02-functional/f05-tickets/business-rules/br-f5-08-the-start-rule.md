@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-08 The start rule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | A ticket whose plan shares `src/hscaffold/extension/adapter/pm/tool.py` with an open ticket | Held by the file lock |
 | A ticket whose plan shares only `pyproject.toml` and a README with an open ticket | Starts in its own worktree, on its own branch |
 | A ticket whose plan shares `pyproject.toml` and a source file with an open ticket | Held by the source file |
-| A ticket that shares a mergeable file, with a prerequisite finished but not merged yet | Held until the prerequisite is merged, since its own worktree starts from the development branch (Proposed) |
+| A ticket that shares a mergeable file, with a prerequisite finished but not merged yet | Held until the prerequisite is merged, since its own worktree starts from the development branch |
 | Two tickets each added a line to `pyproject.toml` at the same place | Both lines are kept, those already on the development branch first |
 | One ticket changed the line of `pyproject.toml` that another removed | A conflict, resolved at the rebuild before the commit |
 | `uv.lock` changed by two tickets | The development branch's version, then written again by its command |
@@ -31,6 +31,7 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | A ticket whose own prerequisites are merged, while another ticket of the previous sprint is not | Starts: a sprint groups tickets for reading only |
 | A ticket with no verified assignee, or assigned to someone else | Held until the person confirms the claim or the ticket is reassigned |
 | `--force` | Starts on the person's word and logs the problems, but never skips the assignee |
+| A ticket whose area names a file at the repository root (`mkdocs.yml`) | Locks that file only, never the folders of the area's other paths ([BR-F5-16](br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md)) |
 
 ## 📍 Applies to
 

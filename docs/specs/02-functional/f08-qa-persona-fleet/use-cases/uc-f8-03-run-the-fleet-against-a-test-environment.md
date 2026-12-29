@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-03 Run the fleet against a test environment
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every scenario of the release is executed against the product, with no agent abl
 
 ## ⚡ Trigger
 
-`hscaffold qa run --release <id>` (Proposed), or the arrival of a release event (Proposed: a CI job calls the same command).
+`hscaffold qa run --release <id>`, or the arrival of a release event (a CI job calls the same command).
 
 ## ⏰ Frequency
 
@@ -27,9 +27,9 @@ Once per release, and again on a new build of the same release.
 ## 🛫 Preconditions
 
 - The personas and the scenarios of the release exist ([UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)).
-- `hscaffold qa doctor` (Proposed) passes: the isolation checks of [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) are green.
+- `hscaffold qa doctor` passes: the isolation checks of [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) are green.
 - The product runs in a test environment reachable at a public address, and its build is known by an image digest or another build identifier.
-- A container runtime for the runner is installed (Proposed: the runner is an ephemeral container).
+- A container runtime for the runner is installed (the runner is an ephemeral container).
 - For a product with a graphical interface, the interface is declared in the `gui` key ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md)).
 
 ## 🛬 Postconditions
@@ -45,7 +45,7 @@ Once per release, and again on a new build of the same release.
 4. The engine starts the runner: an ephemeral non-root container with an egress allowlist, a planted canary file outside the exported folders, and the AI tool's deny rules.
 5. The engine puts the test environment in its starting state, by the test-environment contract when the product offers one, and sets its clock.
 6. The engine runs the scripts of the earlier releases (regression), then the scripts of this release's scenarios, each on a fresh restore, and records every result.
-7. For each persona, the engine starts a persona agent through the AI tool adapter with its mission. The agent uses the product only through its interface: the browser, the emulator or the desktop driver for a graphical product, the HTTP API for a service, the command line for a command-line product (Proposed, see Non-functional notes). It writes its actions, its think-aloud log and its friction events.
+7. For each persona, the engine starts a persona agent through the AI tool adapter with its mission. The agent uses the product only through its interface: the browser, the emulator or the desktop driver for a graphical product, the HTTP API for a service, the command line for a command-line product (see Non-functional notes). It writes its actions, its think-aloud log and its friction events.
 8. The engine collects the evidence: screenshots, traces, response logs, files the product produced.
 9. The engine scans the output of the run for the canary and for forbidden files, then hands over to the judging of [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md).
 
@@ -55,8 +55,8 @@ Once per release, and again on a new build of the same release.
 2. At step 5, the product has no test-environment contract: the run goes on in degraded mode, labelled so, with no upgrade test, no clock control and a fresh data set per run, and it can never pass ([BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
 3. At step 7, the project has no graphical interface: persona agents drive the API or the command line, and no screenshot is taken.
 4. The QA lead passes `--force`: the same run key is run again as the next attempt and the findings still deduplicate.
-5. A second release run starts while one is running: it waits in a first-in first-out queue, because one test environment runs one release at a time (Proposed).
-6. A persona has no approved record yet (Proposed status): its verdict is marked provisional.
+5. A second release run starts while one is running: it waits in a first-in first-out queue, because one test environment runs one release at a time.
+6. A persona has no approved record yet: its verdict is marked provisional.
 
 ## 🚨 Error flows
 
@@ -66,7 +66,7 @@ Once per release, and again on a new build of the same release.
 4. Step 7: an agent crashes. The engine retries it once, then records `explore-incomplete` for that persona and goes on.
 5. Step 7: an agent tries to reach a host that is not allowed. The proxy refuses it and the attempt is logged.
 6. Step 9: the canary is found in any output. The run aborts as `aborted-isolation` and the incident procedure of [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) starts.
-7. Any step: the spend passes the configured hard limit ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)). The run stops the agent steps and finishes the judging and the report from what exists (Proposed).
+7. Any step: the spend passes the configured hard limit ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)). The run stops the agent steps and finishes the judging and the report from what exists.
 
 ## 📏 Business rules
 
@@ -78,19 +78,19 @@ Once per release, and again on a new build of the same release.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold qa run --release <id> [--force] [--dry-run]` (Proposed), `hscaffold qa doctor` (Proposed).
-- `harness.yaml`: `qa.surfaces` (Proposed: a list of `gui`, `api`, `cli`, default drawn from `gui` and the project's interfaces), `qa.target.url` and `qa.target.build` (Proposed: the product's public address and build identifier), `qa.runner.image` (Proposed), `qa.egress-allowlist` (Proposed), `qa.max-agents` through `orchestrator.max-agents`, `qa.cost-hard-limit` (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
+- `hscaffold qa run --release <id> [--force] [--dry-run]`, `hscaffold qa doctor`.
+- `harness.yaml`: `qa.surfaces` (a list of `gui`, `api`, `cli`, default drawn from `gui` and the project's interfaces), `qa.target.url` and `qa.target.build` (the product's public address and build identifier), `qa.runner.image`, `qa.egress-allowlist`, `qa.max-agents` through `orchestrator.max-agents`, `qa.cost-hard-limit` (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
 
 ## 📁 Files written
 
-- `<qa.runs-dir>/<run-id>/`: the run record, the step files with timings and tokens by model, the results, the evidence, the agents' folders (Proposed paths).
+- `<qa.runs-dir>/<run-id>/`: the run record, the step files with timings and tokens by model, the results, the evidence, the agents' folders.
 - `<qa.runs-dir>/<run-id>/ISOLATION_INCIDENT.md` only on an incident.
 
 ## 🪛 Adapters involved
 
 - The AI coding tool adapter for the persona and helper agents ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [REQ-T06-02](../../../03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
 - The orchestrator for agent limits, journal and progress ([REQ-T06-05](../../../03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md), [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
-- For a graphical product, the capture drivers of [REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md) to drive the running application (Proposed reuse).
+- For a graphical product, the capture drivers of [REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md) to drive the running application.
 
 ## 🤖 AI involvement
 
@@ -171,7 +171,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - **Isolation first:** the runner is non-root, ephemeral, with an allowlist, and it never holds a credential for the code's repository or registry.
-- The surface used follows the product (Proposed): graphical interface, then the GUI; a service, then its API from the specification's contract; a command-line product, then the command line in the runner. The sources state a user interface and a public API only.
+- The surface used follows the product: graphical interface, then the GUI; a service, then its API from the specification's contract; a command-line product, then the command line in the runner. The sources state a user interface and a public API only.
 - A run's duration depends on the number of scenarios and personas. Progress is reported every two minutes by the orchestrator ([REQ-T06-06](../../../03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
 - Credentials for the product and the AI tool come from the keyring or environment variables ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)) and are never written to a run file.
 

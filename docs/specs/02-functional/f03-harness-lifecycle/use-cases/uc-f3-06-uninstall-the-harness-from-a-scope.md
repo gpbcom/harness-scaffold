@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-06 Uninstall the harness from a scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -49,17 +49,17 @@ Rare: when a project leaves the harness, or when a person moves from global to p
 ## 🛤️ Alternative flows
 
 - **A1: preview only.** With `--dry-run`, the list is printed and nothing is removed.
-- **A2, step 3: drifted files.** A managed file edited by hand is listed as edited. It is removed only when the person confirms, after a backup copy is saved (Proposed: `.hscaffold/backups/<timestamp>/`).
-- **A3: keep the overrides.** The overrides folder is kept by default, because it holds the team's work; `--purge-overrides` (Proposed) removes it too.
-- **A4, step 4: non-interactive.** With `--yes` the list is printed and the removal follows with no question. With no terminal and no `--yes`, the list is printed, nothing is removed and the exit code is `1` (Proposed) ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+- **A2, step 3: drifted files.** A managed file edited by hand is listed as edited. It is removed only when the person confirms, after a backup copy is saved (`.hscaffold/backups/<timestamp>/`).
+- **A3: keep the overrides.** The overrides folder is kept by default, because it holds the team's work; `--purge-overrides` removes it too.
+- **A4, step 4: non-interactive.** With `--yes` the list is printed and the removal follows with no question. With no terminal and no `--yes`, the list is printed, nothing is removed and the exit code is `1` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
 - **A5: run again.** A second `uninstall` finds no manifest and does nothing.
 
 ## 🚨 Error flows
 
 - **E1, step 1: no scope given.** The command refuses with the scopes found and exits with `2`.
-- **E2, step 2: no manifest in the scope.** The command says nothing is installed there and removes nothing, exit `0` as a repeat, or `2` if the scope was never installed (Proposed).
+- **E2, step 2: no manifest in the scope.** The command says nothing is installed there and removes nothing, exit `0` as a repeat, or `2` if the scope was never installed.
 - **E3, step 6: a file cannot be removed.** It is named and stays in the manifest, and the exit code is `1`.
-- **E4, step 6: a listed file is outside the scope's root** (a corrupted manifest). The engine refuses to remove it and stops, so that a bad manifest never deletes outside the harness's folders (Proposed).
+- **E4, step 6: a listed file is outside the scope's root** (a corrupted manifest). The engine refuses to remove it and stops, so that a bad manifest never deletes outside the harness's folders.
 
 ## 📏 Business rules
 
@@ -76,13 +76,13 @@ Rare: when a project leaves the harness, or when a person moves from global to p
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold uninstall --scope project|global [--dry-run] [--yes] [--purge-overrides]`. `--purge-overrides` is Proposed.
-- `harness.yaml` is not changed: the person removes the tool from `ai-tools` when they want it gone for good (Proposed).
+- `hscaffold uninstall --scope project|global [--dry-run] [--yes] [--purge-overrides]`.
+- `harness.yaml` is not changed: the person removes the tool from `ai-tools` when they want it gone for good.
 
 ## 📁 Files written
 
 - Removed: the managed files of the scope and its manifest.
-- Written: only the backup of an edited file, when the person confirms its removal (Proposed).
+- Written: only the backup of an edited file, when the person confirms its removal.
 - Never touched: a file that is not in the manifest, the overrides folder by default, `harness.yaml`, the other scope.
 
 ## 🪛 Adapters involved
@@ -156,7 +156,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - No network call, no credential.
-- The command removes only paths it can prove are inside the scope's root, on every system, with symbolic links not followed outside it (Proposed).
+- The command removes only paths it can prove are inside the scope's root, on every system, with symbolic links not followed outside it.
 - It never removes a folder that still holds a file the tool did not write.
 
 ## 📝 Related use cases

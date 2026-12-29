@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-08 Replay a setup from `harness.yaml`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -42,19 +42,19 @@ Per new project of a team that shares a configuration, and on each CI run that r
 3. The tool checks that each language, Git host, project-management tool, AI coding tool and module named in the file is in the registry.
 4. The tool checks the folder against [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md).
 5. The tool prints the summary of [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) without asking to confirm: the file is the confirmation ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
-6. If the file is not the folder's own `harness.yaml`, the tool saves a copy there (Proposed).
+6. If the file is not the folder's own `harness.yaml`, the tool saves a copy there.
 7. The tool runs the generation of [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
 8. The tool prints the done screen and exits with code 0.
 
 ## 🛤️ Alternative flows
 
 - **4a. An interrupted setup of the same file.** The tool resumes it ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
-- **5a. `--dry-run`.** The summary is printed and nothing is written (Proposed).
-- **1a. Another option is given on the command line.** An option that sets an answer, such as `--languages`, is not offered: the file is the only source (Proposed).
+- **5a. `--dry-run`.** The summary is printed and nothing is written.
+- **1a. Another option is given on the command line.** An option that sets an answer, such as `--languages`, is not offered: the file is the only source.
 
 ## <a id="error-flows"></a>🚨 Error flows
 
-- **2. The file does not exist or is not YAML.** The tool names the path and the line, and exits with code 2 (Proposed).
+- **2. The file does not exist or is not YAML.** The tool names the path and the line, and exits with code 2.
 - **2. An unknown key or an invalid value.** The tool names the field, the value, and the expected values ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)), and exits with code 2.
 - **2. A field would hold a secret.** The tool refuses the file and names the field ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 - **3. A name is not in the registry.** For example a pack not installed: the tool names it and says which package to install. Exit code 2.
@@ -71,8 +71,8 @@ Per new project of a team that shares a configuration, and on each CI run that r
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold init --config <file>`; `--dry-run` (Proposed).
-- Environment: `NO_COLOR`; `CI` is read only to choose plain output (Proposed).
+- `hscaffold init --config <file>`; `--dry-run`.
+- Environment: `NO_COLOR`; `CI` is read only to choose plain output.
 
 ## 📁 Files written
 
@@ -145,7 +145,7 @@ sequenceDiagram
 
 ## <a id="non-functional-notes"></a>🎚️ Non-functional notes
 
-- The replay is deterministic: the same file and the same engine version give the same bytes (Proposed).
+- The replay is deterministic: the same file and the same engine version give the same bytes.
 - Output is plain without a terminal, with no colour codes and no cursor movement ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 - Logs go to stderr and stdout is stable for scripts ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 

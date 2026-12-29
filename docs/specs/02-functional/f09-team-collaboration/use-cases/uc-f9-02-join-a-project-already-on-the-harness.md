@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-02 Join a project already on the harness
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -42,7 +42,7 @@ Once per person per machine.
 4. They run it and paste their token, which is not echoed ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)).
 5. They run `hscaffold doctor` again. It finds the account, matches it to `ben` in `team.people`, and records `team.me: ben` in their personal settings ([E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
 6. `doctor` checks the same for the project-management tool, the AI coding tool and the language pack toolchain.
-7. It prints the report with the person and roles ([S-F3-02](../../../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md) with a team block, Proposed) and says `Ready. Next: hscaffold board`.
+7. It prints the report with the person and roles ([S-F3-02](../../../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md) with a team block) and says `Ready. Next: hscaffold board`.
 
 ## 🛤️ Alternative flows
 
@@ -67,7 +67,7 @@ Once per person per machine.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold credentials set <adapter>`, `hscaffold doctor`, `hscaffold team whoami` (Proposed).
+- `hscaffold credentials set <adapter>`, `hscaffold doctor`, `hscaffold team whoami`.
 - `harness.yaml`: `team.people` (read). Personal settings: `team.me`.
 
 ## 📁 Files written

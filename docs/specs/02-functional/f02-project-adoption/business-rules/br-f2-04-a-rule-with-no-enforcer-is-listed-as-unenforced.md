@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-04 A rule with no enforcer is listed as unenforced
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -29,7 +29,7 @@ A rule that nothing checks holds only while an agent remembers it. The harness r
 
 ## 🚧 Exceptions
 
-None. Adoption does not refuse an unenforced rule: it installs it flagged, and the rules check of [F7](../../../02-functional/f07-rules-and-enforcement/README.md) reports it until an enforcer is added (Proposed).
+None. Adoption does not refuse an unenforced rule: it installs it flagged, and the rules check of [F7](../../../02-functional/f07-rules-and-enforcement/README.md) reports it until an enforcer is added.
 
 ## 🎛️ Configurable
 

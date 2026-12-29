@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-11 An agent that ends without its result is retried once
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,7 +17,7 @@ An agent that runs out of context or turns ends with nothing to read, and a run 
 1. Given an agent that ends with no result, when the orchestrator notices, then it starts the same task once more with its earlier work (its worktree's changes and its notes) in the brief.
 2. Given a retry or a stop, when it is reported, then the cause is named: out of context, or the turn limit ([REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
 3. Given the retry also ends with no result, when the task is closed, then it is `failed` and never read as a pass ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)).
-4. Given a run that ends, when its worktrees are cleaned, then the last worktree of each task not integrated is kept and listed, and removed when the task is integrated or when the person prunes it (Proposed).
+4. Given a run that ends, when its worktrees are cleaned, then the last worktree of each task not integrated is kept and listed, and removed when the task is integrated or when the person prunes it.
 5. Given a task whose agent finishes with its result, when the run goes on, then there is no retry, as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 📊 Measure

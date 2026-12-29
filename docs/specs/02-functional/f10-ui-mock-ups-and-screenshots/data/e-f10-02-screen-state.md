@@ -2,7 +2,7 @@
 
 # 🗃️ E-F10-02 Screen state
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-01 Create the board from the roadmap
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,11 +18,11 @@ The whole roadmap is on the team's board, so that everyone sees what waits, what
 
 ## ⚡ Trigger
 
-The person types `hscaffold board create`, once the roadmap's phase pages exist and a project-management tool is configured. `hscaffold board refresh` (Proposed) is the same command run again after the roadmap changed.
+The person types `hscaffold board create`, once the roadmap's phase pages exist and a project-management tool is configured. `hscaffold board refresh` is the same command run again after the roadmap changed.
 
 ## ⏰ Frequency
 
-Once per project, then again whenever the roadmap's pages, the ticket graph or the specifications they cite change on the development branch (Proposed, as SimpleERP's `board.py refresh`).
+Once per project, then again whenever the roadmap's pages, the ticket graph or the specifications they cite change on the development branch (as SimpleERP's `board.py refresh`).
 
 ## 🛫 Preconditions
 
@@ -52,7 +52,7 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 - **3a. The roadmap changed since the last run.** The command creates the new items and links, updates every item whose title or body differs from the pages, and keeps the labels and assignees a person added ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
 - **5a. `--dry-run`.** Nothing is created and the exit code is zero.
 - **6a. No project-management tool (`project-management.tool: none`).** The command creates nothing, says the roadmap stays in files only, and exits zero ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)).
-- **6b. The tool has no parent and child link** (a Jira project without epics, for example). The adapter uses the closest link the tool has and the command reports which one (Proposed).
+- **6b. The tool has no parent and child link** (a Jira project without epics, for example). The adapter uses the closest link the tool has and the command reports which one.
 
 ## 🚨 Error flows
 
@@ -60,7 +60,7 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 - **3b. The roadmap has no phase page.** The command says where it looked and stops.
 - **3c. A page is malformed** (an epic with no phase, a ticket with an unknown prerequisite). The command lists each fault with its file and creates nothing.
 - **6c. The tool is unreachable or refuses a call midway.** The items created so far are recorded, the failing call is named, and the command exits non-zero. Running it again resumes.
-- **6d. The tool rate-limits the calls.** The adapter waits and retries within its limit, then stops as in 6c (Proposed).
+- **6d. The tool rate-limits the calls.** The adapter waits and retries within its limit, then stops as in 6c.
 - **8a. The tracked board file cannot be written.** The command reports the items already created, so that nothing is lost, and exits non-zero.
 
 ## 📏 Business rules
@@ -73,15 +73,15 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board create [--dry-run]`, and `hscaffold board refresh [--dry-run]` (Proposed).
-- `project-management.tool`: `github-projects`, `jira`, `gitlab` or `none` (Proposed).
-- `project-management.project`: the project, key or path on the tool (Proposed).
+- `hscaffold board create [--dry-run]`, and `hscaffold board refresh [--dry-run]`.
+- `project-management.tool`: `github-projects`, `jira`, `gitlab` or `none`.
+- `project-management.project`: the project, key or path on the tool.
 - `project-management.columns`: the column of each ticket state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 
 ## 📁 Files written
 
-- The tracked board file, which records what exists on the tool: the project, the item identifiers, the links and the milestones, and nothing that changes at each move (Proposed path `.hscaffold/board.json`, as SimpleERP's `.claude/github.json`).
-- The local cache of the columns, untracked, under the repository's own Git folder (Proposed path `.git/hscaffold/board-items.json`, as SimpleERP's `.git/erp/board-items.json`).
+- The tracked board file, which records what exists on the tool: the project, the item identifiers, the links and the milestones, and nothing that changes at each move (path `.hscaffold/board.json`, as SimpleERP's `.claude/github.json`).
+- The local cache of the columns, untracked, under the repository's own Git folder (path `.git/hscaffold/board-items.json`, as SimpleERP's `.git/erp/board-items.json`).
 - Nothing in the user's scope.
 
 ## 🪛 Adapters involved
@@ -166,7 +166,7 @@ Next: [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/
 
 ## ❓ Open questions
 
-None: the tools are decided ([D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)), and the Proposed names wait for the owner's confirmation.
+None: the tools are decided ([D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)).
 
 ---
 

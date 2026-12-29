@@ -2,7 +2,7 @@
 
 # 📏 BR-F9-07 A claim left idle is released after a set time
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,9 +16,9 @@ A person falls ill, changes project or forgets a ticket, and the claim holds it 
 
 | Case | Result |
 |---|---|
-| A claim with no activity for 7 days (Proposed default) | Released at the next board sync, with a line naming the person |
+| A claim with no activity for 7 days | Released at the next board sync, with a line naming the person |
 | Activity: a commit on the ticket's branch, a plan or run event, a pull request update | Resets the time |
-| `team.claim-idle-days` is 0 | Claims are never released by time (Proposed) |
+| `team.claim-idle-days` is 0 | Claims are never released by time |
 | A ticket In review with an open pull request | Never released: the review is the activity |
 | The released claimant comes back | Claims it again, if nobody took it |
 

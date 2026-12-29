@@ -2,7 +2,7 @@
 
 # 🗃️ E-F9-02 Role
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -10,7 +10,7 @@ A role names what a group of people may do: which approvals they may give and wh
 
 ## 🏷️ Fields
 
-Under `team.roles` and `team.approvers` in `harness.yaml`. Key names are Proposed.
+Under `team.roles` and `team.approvers` in `harness.yaml`.
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ Under `team.roles` and `team.approvers` in `harness.yaml`. Key names are Propose
 
 ## ♻️ Lifecycle
 
-Defined, used, retired. A role is retired by removing it from every person and every list of approvers in one pull request. A role that is listed in `team.approvers` and held by nobody is a `hscaffold doctor` error (Proposed).
+Defined, used, retired. A role is retired by removing it from every person and every list of approvers in one pull request. A role that is listed in `team.approvers` and held by nobody is a `hscaffold doctor` error.
 
 ## 📍 Where it is stored
 
@@ -37,7 +37,7 @@ Project scope, shared: `harness.yaml`, changed only by pull request ([BR-F9-05](
 
 ## 🛂 Format and validation
 
-YAML, validated when `harness.yaml` is read. A role name that no person holds, an unknown role in a list of approvers, or an approval kind that is not `plan`, `push` or `release` is reported with the key and the line. With no `team` section, the engine behaves as for one person: the person who runs the command holds every role (Proposed).
+YAML, validated when `harness.yaml` is read. A role name that no person holds, an unknown role in a list of approvers, or an approval kind that is not `plan`, `push` or `release` is reported with the key and the line. With no `team` section, the engine behaves as for one person: the person who runs the command holds every role.
 
 ## 🔗 Used by
 

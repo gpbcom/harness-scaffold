@@ -2,11 +2,11 @@
 
 # 🗂️ Repository layout
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
-The layout of the `harness-scaffold` repository (Proposed). One installable package, `hscaffold`, holds the engine,
+The layout of the `harness-scaffold` repository. One installable package, `hscaffold`, holds the engine,
 the first-party language packs and the adapters; first-party packs and adapters register through the same entry
 points a third-party package uses ([REQ-T01-05](t01-engine-core/README.md)), so the plugin interface is proven on them.
 The code follows SimpleERP's `AGENT.md` ([D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)):
@@ -41,11 +41,13 @@ harness-scaffold/
 │   │       ├── pm/{github,gitlab,jira,linear,notion,shortcut,trello,none}/   # T4
 │   │       └── ai/{claude,codex,gemini,cursor,antigravity}/   # T5, their templates in conf/templates/ (antigravity: Q14)
 │   ├── core/                        # the foundations
+│   │   ├── call/                    # the decorators that map errors and retry, their policies in conf/app.yaml (D59)
 │   │   ├── config/                  # reading, validating and writing harness.yaml (T1)
 │   │   ├── credential/              # keyring and environment variables (T8)
 │   │   ├── exception/               # the roots of the errors and their exit codes
 │   │   ├── file/                    # text files, atomic writes and locks
 │   │   ├── git/                     # the Git calls
+│   │   ├── http/                    # HttpExchange, the one runnable that sends an HTTP request, on httpx (D59)
 │   │   ├── runnable/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
 │   │   └── terminal/                # the rich kit: theme, prompts, progress, plain and non-interactive output (T9)
 │   ├── model/{module,engine,extension,core}/   # the Pydantic models, their enums and exceptions, in the same
@@ -55,9 +57,9 @@ harness-scaffold/
 ├── tests/                           # the same folders as src/hscaffold/, plus convention/, contract/ (every pack and adapter)
 │                                    #   e2e/ (init and adopt on temporary folders, on the three systems) and layout/
 ├── packaging/                       # cx_Freeze set-up, Homebrew formula, winget and Scoop manifests,
-│                                    #   install.sh and install.ps1 (T10)
-├── docs/                            # manual/, technical/, specs/ (these pages), tickets/<ID>/; mkdocs.yml at the root (T11)
-├── assets/                          # the owner's logo, kept on 2026-12-28 (D23)
+│                                    #   install.sh and install.ps1 (T10); demo/, the screencast's sources (REQ-T11-09)
+├── docs/                            # manual/, technical/, specs/ (these pages), tickets/<ID>/, benchmark/, demo/; mkdocs.yml at the root (T11)
+├── assets/                          # the owner's logo, kept on 2026-12-28 (D23); demo/, the screencast's GIF
 └── .github/workflows/               # CI on Windows, macOS and Linux, release pipeline (T10)
 ```
 
@@ -76,12 +78,12 @@ harness-scaffold/
 - **One entity, one folder:** the interview models of the catalogue and of a run share `model/module/setup/interview/`, with
   `record/topic/` for the topic of a record and `topic/` for the topic of the catalogue; the setup module groups its
   folders by what they do under `module/setup/{init,check,wizard,generation,interview}/`.
-- `command/` holds no logic: each command class calls a module (Proposed).
+- `command/` holds no logic: each command class calls a module.
 - **The code is in layers** ([D54](../06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)), and each one uses only the ones below it: `command/` → `module/` → `engine/` → `extension/` → `core/` → `model/`. No folder is added beside them, and `model/` and `tests/` have the same folders as the code they describe or test. The `layer-imports` test of `tests/convention/` holds both rules.
 - `model/` imports only `model/` and `core/exception/`, never logs, and no method of `src/` is a class method ([D37](../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
-- A pack or an adapter imports the engine's interfaces, never another pack or adapter (Proposed).
-- **The data is in `conf/`** ([D56](../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)) (Proposed): `src/hscaffold/conf/app.yaml` holds every catalogue, one section per catalogue, and `conf/logger.yaml` the logging. No other YAML file and no other Markdown file but `README.md` is in `src/hscaffold/`, kept by the rule `data-placement` of the harness.
-- **Templates live in `conf/templates/<owner>/`** (Proposed), where `<owner>` is the id of the pack or adapter that renders them. Template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above. A third-party pack or adapter keeps its templates in a `templates/` folder beside its module, not in `conf/`.
+- A pack or an adapter imports the engine's interfaces, never another pack or adapter.
+- **The data is in `conf/`** ([D56](../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)): `src/hscaffold/conf/app.yaml` holds every catalogue, one section per catalogue, and `conf/logger.yaml` the logging. No other YAML file and no other Markdown file but `README.md` is in `src/hscaffold/`, kept by the rule `data-placement` of the harness.
+- **Templates live in `conf/templates/<owner>/`**, where `<owner>` is the id of the pack or adapter that renders them. Template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above. A third-party pack or adapter keeps its templates in a `templates/` folder beside its module, not in `conf/`.
 - The repository's own harness, while P0 to P4 build the engine, is a copy of SimpleERP's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
 
 ## ❓ Open questions

@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-05 Infer the code conventions with an agent
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -27,8 +27,8 @@ Once per adoption. A maintainer may run it again on one area of the code.
 ## 🛫 Preconditions
 
 - At least one AI coding tool adapter is available and supports headless runs ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md), [D13](../../../06-decisions/technical/d13-engine-orchestrator.md)).
-- The inference is not switched off with `rules.adoption.inference.enabled: false` (Proposed key).
-- The maintainer accepts that code is sent to the AI coding tool the agent runs through, shown on [S-F2-01](../../../02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) before the run starts (Proposed).
+- The inference is not switched off with `rules.adoption.inference.enabled: false`.
+- The maintainer accepts that code is sent to the AI coding tool the agent runs through, shown on [S-F2-01](../../../02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) before the run starts.
 
 ## 🛬 Postconditions
 
@@ -50,7 +50,7 @@ Once per adoption. A maintainer may run it again on one area of the code.
 
 1. **Inference switched off (precondition).** The step is skipped and the report says "inference not run, by configuration".
 2. **No AI coding tool available (precondition).** The step is skipped with the reason and the way to enable one; adoption goes on with the three other sources.
-3. **A large repository (step 1).** The brief names the folders to read one area at a time (Proposed: one agent run per top-level folder, run in parallel within the orchestrator's limits, [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
+3. **A large repository (step 1).** The brief names the folders to read one area at a time (one agent run per top-level folder, run in parallel within the orchestrator's limits, [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
 4. **Non-interactive mode (step 1).** The step runs when `rules.adoption.inference.enabled` is true; its rules stay `proposed` and are not installed unless the review file confirms them ([UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)).
 
 ## 🚨 Error flows
@@ -71,11 +71,11 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`. Keys (Proposed): `rules.adoption.inference.enabled` (default `true`), `rules.adoption.inference.ai-tool` (default: the first of `ai-tools` that supports headless runs), and the limits of [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
+`hscaffold adopt`. Keys: `rules.adoption.inference.enabled` (default `true`), `rules.adoption.inference.ai-tool` (default: the first of `ai-tools` that supports headless runs), and the limits of [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 
 ## 📁 Files written
 
-None. The agent run is logged in the orchestrator's journal, kept outside the project's tracked files (Proposed).
+None. The agent run is logged in the orchestrator's journal, kept outside the project's tracked files.
 
 ## 🪛 Adapters involved
 
@@ -157,7 +157,7 @@ sequenceDiagram
 
 - Source code is sent to the AI coding tool the maintainer chose. The notice on [S-F2-01](../../../02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) says so and names the tool.
 - The cost and time limits wait for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md); until then the AI tool's own limits apply.
-- No secret from the project is put in the brief: files that match known secret files (`.env`, key files) are excluded from the agent's reading (Proposed, [REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- No secret from the project is put in the brief: files that match known secret files (`.env`, key files) are excluded from the agent's reading ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## 📝 Related use cases
 

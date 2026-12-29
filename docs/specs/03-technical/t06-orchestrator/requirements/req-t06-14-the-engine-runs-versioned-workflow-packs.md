@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-14 The engine runs versioned workflow packs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

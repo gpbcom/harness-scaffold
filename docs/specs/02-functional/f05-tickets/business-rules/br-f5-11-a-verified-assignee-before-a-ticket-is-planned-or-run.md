@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-11 A verified assignee before a ticket is planned or run
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A guessed name makes a claim that no one can trust, and two people could start o
 | Assigned to the person who starts it | It starts, with no question |
 | Assigned to someone else | The engine names the assignee and asks whether to leave the ticket to them, which is recommended. It never takes the ticket over silently. Only the assignee or the team lead reassigns (`ticket reassign`, a skill, Proposed), and the reassignment is recorded in `PROGRESS.md`. Until then the ticket does not start |
 | Several tickets at once ([UC-F5-09](../use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)) | Every ticket of the group is checked first. The unassigned ones are listed and assigned together after one confirmation. A ticket assigned to someone else is left out and named |
-| The account cannot be verified (plain Git, no host credential) | The engine asks the person once to state who they are: `hscaffold whoami --set <handle>` (Proposed), among `team.people`, kept in their personal settings. Until they do, the ticket does not start. The name is never read from `git config` |
+| The account cannot be verified (plain Git, no host credential) | The engine asks the person once to state who they are: `hscaffold whoami --set <handle>`, among `team.people`, kept in their personal settings. Until they do, the ticket does not start. The name is never read from `git config` |
 | An automation account (CI) | It never becomes an assignee. A CI run works on a ticket already assigned to a person, on their behalf, and the verified actor of the run is that person's account |
 | The tracker has no assignee field, or there is no tracker | The assignee is written in the ticket's `TICKET.md` (`**Assignee:** @login`) and on the files-only board ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)), instead of refusing |
 | A one-person team | The same confirmation once, at the first ticket. Later tickets are assigned to that person without a question, since there is no one else to choose between |

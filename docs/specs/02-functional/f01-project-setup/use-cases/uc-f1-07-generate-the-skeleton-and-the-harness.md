@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-07 Generate the skeleton and the harness
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -36,18 +36,18 @@ Once per project, and once more for each resume.
 
 ## <a id="main-flow"></a>👣 Main flow
 
-1. The tool runs the steps in this order (Proposed): `git-init`, `skeleton:<pack>` for each language, `module:<name>` for each module that is on, `harness:<tool>:<scope>` for each AI coding tool, `ci:<host>`, and `verify`.
+1. The tool runs the steps in this order: `git-init`, `skeleton:<pack>` for each language, `module:<name>` for each module that is on, `harness:<tool>:<scope>` for each AI coding tool, `ci:<host>`, and `verify`.
 2. For each step, the tool shows its progress bar with the step's title and file count ([S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md)).
 3. A step renders its templates with the answers of `harness.yaml` ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)), and merges the overrides folder if there is one ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
 4. The step writes each file to a temporary name and renames it, then adds the file and its hash to the manifest of its scope ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)).
 5. Only after all its files are written, the step is recorded `done` in the setup state ([BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
-6. At `git-init`, the tool runs `git init` when the folder is not a repository. It never commits and never adds a remote (Proposed).
+6. At `git-init`, the tool runs `git init` when the folder is not a repository. It never commits and never adds a remote.
 7. At `verify`, the tool runs the checks of `hscaffold doctor` on what was generated.
 8. The tool removes the setup state and prints the done screen with the next steps ([S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md)): the first commands to run, the toolchain commands of each pack, and where the credentials are set up.
 
 ## 🛤️ Alternative flows
 
-- **1a. An adapter is not built yet.** Its step is recorded `skipped` with the reason "adapter not available yet", and the done screen lists it (Proposed).
+- **1a. An adapter is not built yet.** Its step is recorded `skipped` with the reason "adapter not available yet", and the done screen lists it.
 - **3a. A pack ships no skeleton for a module.** The step finishes with fewer files and says so.
 - **6a. The folder is already a Git repository.** `git-init` is `skipped`.
 - **1b. The option `--dry-run` is given.** The tool prints the steps and writes nothing.
@@ -56,7 +56,7 @@ Once per project, and once more for each resume.
 
 - **3. A template fails to render.** The step is `failed`, names the template and the missing value, and removes its own files. Exit code 1.
 - **4. A disk or permission error.** The step is `failed` with the path and the cause, and the temporary file is removed.
-- **4. A target file already exists and is not in a manifest.** The tool stops the step, names the file, and never overwrites it (Proposed).
+- **4. A target file already exists and is not in a manifest.** The tool stops the step, names the file, and never overwrites it.
 - **6. `git` fails.** The step is `failed` with Git's message.
 - **7. `verify` finds a problem.** The setup is reported "finished with problems", lists them, and exits with code 1. The files stay.
 - **Any. Ctrl+C or a kill.** The running step stays `running` in the state, and the next run treats it as not done ([BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
@@ -76,12 +76,12 @@ Once per project, and once more for each resume.
 
 ## 📁 Files written
 
-- The skeleton of each pack. For Python (Proposed): `pyproject.toml` with ruff, mypy and pytest settings, `uv.lock`, a source folder, a `tests/` folder, `.gitignore`. For TypeScript (Proposed): `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, the Vite, ESLint, Prettier, Vitest and Playwright configuration, a source folder, a test folder.
-- A `README.md` in the shape of the project's template (Proposed), and the CI file of the Git host.
+- The skeleton of each pack. For Python: `pyproject.toml` with ruff, mypy and pytest settings, `uv.lock`, a source folder, a `tests/` folder, `.gitignore`. For TypeScript: `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, the Vite, ESLint, Prettier, Vitest and Playwright configuration, a source folder, a test folder.
+- A `README.md` in the shape of the project's template, and the CI file of the Git host.
 - Per AI coding tool, at its scope: the instructions file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`), the agents, skills, rules, hooks and permissions in the tool's folder (`.claude/`, `.codex/`, `.gemini/`, `.cursor/`).
 - The files of each module that is on.
 - The manifest of each scope, and, until the end, the setup state.
-- The specifications folder and its templates come with [F4](../../../02-functional/f04-specifications/README.md); until it is built, the skeleton leaves them out (Proposed, roadmap phase P2).
+- The specifications folder and its templates come with [F4](../../../02-functional/f04-specifications/README.md); until it is built, the skeleton leaves them out (roadmap phase P2).
 
 ## 🪛 Adapters involved
 
@@ -163,7 +163,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - Generation is the same on Windows, macOS and Linux: line endings and encodings follow [REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md).
-- Generated files hold no timestamp, user name or absolute path, so two runs give the same bytes (Proposed).
+- Generated files hold no timestamp, user name or absolute path, so two runs give the same bytes.
 - Skeleton versions are pinned in the pack's templates (roadmap phase P2, risks).
 - Writing is local and offline, except the install commands a person runs afterwards.
 

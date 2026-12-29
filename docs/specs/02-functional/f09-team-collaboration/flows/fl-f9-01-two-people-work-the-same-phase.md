@@ -2,7 +2,7 @@
 
 # 🔀 FL-F9-01 Two people work the same phase
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

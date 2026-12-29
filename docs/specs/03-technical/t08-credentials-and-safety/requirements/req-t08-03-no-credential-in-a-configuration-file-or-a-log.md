@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-03 No credential in a configuration file or a log
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,11 +14,11 @@ No credential may be written to `harness.yaml`, to any other file the tool write
 
 ## ☑️ Acceptance criteria
 
-1. Given `harness.yaml` holds a credential name or a variable name, when it is read, then it is accepted, and given it holds a value that looks like a token (the known prefixes of the hosts, Proposed), then it is refused and the field is named, never the value ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
+1. Given `harness.yaml` holds a credential name or a variable name, when it is read, then it is accepted, and given it holds a value that looks like a token (the known prefixes of the hosts), then it is refused and the field is named, never the value ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 2. Given the engine reads a credential, when it logs at `DEBUG`, then no line of the log, the standard output or the standard error holds the token: the store registers each value it reads with a filter that masks it in every log handler.
 3. Given an adapter fails because a token is missing or refused, when it raises, then the message names the credential and not its value.
 4. Given a scan reads a file that holds a secret (a configuration, an instruction file, a CI file), when it reports, then it prints the path and the kind of finding, never the value ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)).
-5. Given an agent is started, when its environment is built, then it holds none of the `HSCAFFOLD_*_TOKEN` variables (Proposed), and the evidence and logs of a fixed command are stored with the credential removed.
+5. Given an agent is started, when its environment is built, then it holds none of the `HSCAFFOLD_*_TOKEN` variables, and the evidence and logs of a fixed command are stored with the credential removed.
 6. Given a whole run on a temporary project, when the project folder, the log folder and the captured output are searched for the token, then it is found nowhere.
 
 ## 📊 Measure

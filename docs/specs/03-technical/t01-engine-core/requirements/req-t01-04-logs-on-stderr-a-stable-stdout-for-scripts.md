@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-04 Logs on stderr, a stable stdout for scripts
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ A hook, a workflow or a person's script reads stdout. A log line there would bre
 
 1. Given the same command and input, when it runs with the log level `DEBUG` and then `ERROR`, then stdout is byte-for-byte the same and only stderr differs.
 2. Given no setting, when a command runs, then it logs `WARNING` and above to stderr.
-3. Given the environment variable `HSCAFFOLD_LOG_LEVEL` (Proposed) set to a level name, when a command runs, then the logs follow it; given an unknown name, then the engine logs a warning and keeps `WARNING`.
+3. Given the environment variable `HSCAFFOLD_LOG_LEVEL` set to a level name, when a command runs, then the logs follow it; given an unknown name, then the engine logs a warning and keeps `WARNING`.
 4. Given a typed secret, a token or a credential, when any level logs, then the line holds no such value, only field names and exception type names ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 5. Given a failure, when the command ends, then the message the person reads is on stderr, the exit code says why (0, 1 or 2, [I-T01-01](../../../03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)), and stdout holds only what the command prints by design.
 6. Given an output that is not a terminal, when a command runs, then stderr holds no colour code ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).

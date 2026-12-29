@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-08 Finish a ticket with one commit and its pull request
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -74,7 +74,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 ## 🎛️ Commands and configuration
 
 - `hscaffold ticket run <ID>`.
-- `harness.yaml`: `git.host`, `git.development-branch`, `git.pull-request.labels` (default `automerge`, Proposed), `project-management` for the card.
+- `harness.yaml`: `git.host`, `git.development-branch`, `git.pull-request.labels` (default `automerge`), `project-management` for the card.
 
 ## 📁 Files written
 

@@ -2,11 +2,11 @@
 
 # 📌 REQ-T13-01 One catalogue of hooks, run through hscaffold
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>` ([Q10](../../../07-questions/q10-hooks-on-windows.md)) and wired by each AI coding tool adapter to that tool's own event, so that the guards, the formatting and the checks are the same whatever the tool. The hook names are Proposed:
+The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>` ([Q10](../../../07-questions/q10-hooks-on-windows.md)) and wired by each AI coding tool adapter to that tool's own event, so that the guards, the formatting and the checks are the same whatever the tool. The hook names are:
 
 | Hook | Runs | Does | Module |
 |---|---|---|---|
@@ -14,7 +14,7 @@ The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>`
 | `guard-ownership` | Before a file is written | Refuses a write to a file that another task of the wave owns ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)) | Tickets |
 | `format-edited` | After a file is written | Formats the edited file with its language pack's formatter ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)) | Rules |
 | `check-touched` | When a worker agent stops | Runs the checks of the layers it touched, at most twice, and sends the failures back to it ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)) | Rules |
-| `sync-branches` | When a session starts | Prunes and rebases the local branches in the background, and returns at once ([UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)) | Board and release |
+| `sync-branches` | When a session starts | Prunes and rebases the local branches in the background, fast-forwards the shared work branch to the development branch when it holds no commit of its own ([BR-F5-16](../../../02-functional/f05-tickets/business-rules/br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md)), and returns at once ([UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)) | Board and release |
 | `guard-role` | Before every tool call, in CI only | Refuses a tool or a command outside the agent role's list ([REQ-T13-05](req-t13-05-settings-of-the-agents-in-ci.md)) | Tickets |
 | `guard-confirm` | Before a shell command | Refuses an agent's `--yes` on any command of `hscaffold`, so that only the person confirms a write ([REQ-T08-07](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md), [D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) | Tickets |
 

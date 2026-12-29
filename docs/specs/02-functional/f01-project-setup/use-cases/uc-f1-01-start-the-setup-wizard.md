@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-01 Start the setup wizard
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The persona has a checked machine, a folder that `init` accepts, and the first a
 
 ## ⚡ Trigger
 
-The command `hscaffold init [FOLDER]`, with no `--config` option. The folder defaults to the current one (Proposed).
+The command `hscaffold init [FOLDER]`, with no `--config` option. The folder defaults to the current one.
 
 ## ⏰ Frequency
 
@@ -40,7 +40,7 @@ Once per project. A team lead sets up a few projects a year.
 1. The persona types `hscaffold init`.
 2. The tool prints the welcome screen with its version ([S-F1-01](../../../02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md)).
 3. The tool checks the machine: the operating system, the terminal, `git`, and write access to the folder. Each result is one line with a symbol and a word.
-4. The tool checks the folder against [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md). An empty folder, or one that holds only a Git repository, is accepted, and so is one that holds only the `INTERVIEW.md` and the `harness.yaml` the interview wrote (Proposed).
+4. The tool checks the folder against [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md). An empty folder, or one that holds only a Git repository, is accepted, and so is one that holds only the `INTERVIEW.md` and the `harness.yaml` the interview wrote.
 5. The tool looks for an interrupted setup in the folder. None is found.
 6. The tool asks the project name, with the folder's name as default, and a one-line description ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)). They become `project.name` and `project.description`.
 7. The wizard moves to [UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md).
@@ -48,17 +48,17 @@ Once per project. A team lead sets up a few projects a year.
 ## 🛤️ Alternative flows
 
 - **4a. An interrupted setup is found.** The tool offers to resume it and goes to [UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md).
-- **3a. A toolchain tool is missing.** Tools of a language pack (`uv`, `pnpm`) are checked once the languages are chosen. A missing one is a warning on the summary, not a stop (Proposed).
-- **1a. The folder is given.** `hscaffold init ./my-project` creates the folder at the confirmation of the summary, not before (Proposed).
+- **3a. A toolchain tool is missing.** Tools of a language pack (`uv`, `pnpm`) are checked once the languages are chosen. A missing one is a warning on the summary, not a stop.
+- **1a. The folder is given.** `hscaffold init ./my-project` creates the folder at the confirmation of the summary, not before.
 
-- **6b. The project name came from the interview.** the requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `project.name` and `project.description` to `harness.yaml`. The step shows them pre-filled and marked "from the interview" (Proposed), and asks only to keep them ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
+- **6b. The project name came from the interview.** the requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `project.name` and `project.description` to `harness.yaml`. The step shows them pre-filled and marked "from the interview", and asks only to keep them ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 
 ## 🚨 Error flows
 
-- **3. `git` is not installed.** The tool stops with the message "Git was not found. Install Git, then run `hscaffold init` again." Exit code 1 (Proposed). Nothing is written.
+- **3. `git` is not installed.** The tool stops with the message "Git was not found. Install Git, then run `hscaffold init` again." Exit code 1. Nothing is written.
 - **3. The folder is not writable.** The tool names the folder and the permission to change. Nothing is written.
 - **4. The folder holds a project.** The tool names the folder and the reason, and says to use `hscaffold adopt` for an existing project, or `hscaffold upgrade` for one set up by this tool. Exit code 1. No question is asked.
-- **6. The person presses Ctrl+C.** The tool prints "Setup cancelled. Nothing was written." and exits with code 130 (Proposed).
+- **6. The person presses Ctrl+C.** The tool prints "Setup cancelled. Nothing was written." and exits with code 130.
 - **Any step. There is no terminal.** The tool stops before any question and says to give `--config` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
 
 ## 📏 Business rules
@@ -72,7 +72,7 @@ Once per project. A team lead sets up a few projects a year.
 ## 🎛️ Commands and configuration
 
 - `hscaffold init [FOLDER]`.
-- `harness.yaml` keys: `project.name`, `project.description` (Proposed).
+- `harness.yaml` keys: `project.name`, `project.description`.
 
 ## 📁 Files written
 
@@ -140,7 +140,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The welcome screen and the checks appear in under one second on a normal machine (Proposed).
+- The welcome screen and the checks appear in under one second on a normal machine.
 - The machine check reads only: it installs nothing.
 - Windows, macOS and Linux terminals are supported ([REQ-T09-04](../../../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)).
 

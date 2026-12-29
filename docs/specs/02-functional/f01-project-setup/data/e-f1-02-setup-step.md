@@ -2,7 +2,7 @@
 
 # 🗃️ E-F1-02 Setup step
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -21,7 +21,7 @@ One step of the generation, recorded as it ends, so that an interrupted setup re
 | `ended-at` | timestamp | no | UTC, set at `done`, `failed` or `skipped` | `2026-12-03T10:00:02Z` |
 | `reason` | string | no | The cause of `failed` or `skipped`; no secret | `adapter not available yet` |
 
-The state also holds `config-hash`, the hash of `harness.yaml` at the confirmation, and the engine version (Proposed).
+The state also holds `config-hash`, the hash of `harness.yaml` at the confirmation, and the engine version.
 
 ## 🧬 Relations
 
@@ -34,7 +34,7 @@ The state also holds `config-hash`, the hash of `harness.yaml` at the confirmati
 
 ## 📍 Where it is stored
 
-`.hscaffold/setup.json` in the project folder, until the setup ends (Proposed). It is not a managed file and not in the manifest, and it is removed at the end, so two setups leave identical folders.
+`.hscaffold/setup.json` in the project folder, until the setup ends. It is not a managed file and not in the manifest, and it is removed at the end, so two setups leave identical folders.
 
 ## 🛂 Format and validation
 

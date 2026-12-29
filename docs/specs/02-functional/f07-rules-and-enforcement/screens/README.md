@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F7-01 | [Rules check report](s-f7-01-rules-check-report.md) | 🔄 |
+| 🖥️ | S-F7-01 | [Rules check report](s-f7-01-rules-check-report.md) | ✅ |
 
 ---
 

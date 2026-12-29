@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-10 Blocking findings reach the owners of their files
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

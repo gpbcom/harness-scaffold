@@ -2,11 +2,11 @@
 
 # 📌 REQ-T02-03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
-The TypeScript pack must generate a TypeScript project and give the engine its toolchain, with pnpm, Vite, ESLint, Prettier, Vitest and Playwright as its default toolchain, npm in place of pnpm as its `npm` toolchain, and Jest in place of Vitest as its `jest` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), Proposed).
+The TypeScript pack must generate a TypeScript project and give the engine its toolchain, with pnpm, Vite, ESLint, Prettier, Vitest and Playwright as its default toolchain, npm in place of pnpm as its `npm` toolchain, and Jest in place of Vitest as its `jest` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
 
 ## 💭 Why
 
@@ -16,12 +16,12 @@ The TypeScript pack must generate a TypeScript project and give the engine its t
 
 1. Given a temporary folder, when `hscaffold init` generates the TypeScript skeleton, then the project holds a Vite application, the configuration of ESLint, Prettier and Vitest, and a Playwright test.
 2. Given that project, when `pnpm install`, `pnpm run lint`, `pnpm run test` and `pnpm run build` run, then each passes, and the Playwright test passes, on Windows, macOS and Linux.
-3. Given the pack, when the engine asks for its commands, then it gets install (`pnpm install`), format (`pnpm exec prettier --write`), lint (`pnpm run lint`), type check (`pnpm run typecheck`, Proposed) and test (`pnpm run test`), with the end-to-end command (`pnpm exec playwright test`) listed apart (Proposed).
+3. Given the pack, when the engine asks for its commands, then it gets install (`pnpm install`), format (`pnpm exec prettier --write`), lint (`pnpm run lint`), type check (`pnpm run typecheck`) and test (`pnpm run test`), with the end-to-end command (`pnpm exec playwright test`) listed apart.
 4. Given `hscaffold adopt` on a TypeScript project, when the pack reads its configuration, then ESLint, Prettier and `tsconfig` settings become rules with their source file and line ([UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)).
 5. Given a file the hook formats, when `hook format` runs on a `.ts` or `.vue` file, then Prettier runs on that file only.
 6. Given the pack's CI steps, when a Git host adapter renders its pipeline, then the steps run with a Node and pnpm version the pack states ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 7. Given the `npm` or the `jest` toolchain is chosen, when the skeleton is generated, then its install, lint, test and build commands pass with npm, or with Jest in place of Vitest, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
-8. Given the pack, when the engine asks for its mergeable files, then it gets `package.json` as a list and the toolchain's lock file (`pnpm-lock.yaml`, or `package-lock.json`) as generated (Proposed, [D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
+8. Given the pack, when the engine asks for its mergeable files, then it gets `package.json` as a list and the toolchain's lock file (`pnpm-lock.yaml`, or `package-lock.json`) as generated ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 
 ## 📊 Measure
 

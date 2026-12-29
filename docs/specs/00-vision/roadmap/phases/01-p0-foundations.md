@@ -2,7 +2,7 @@
 
 # 🛣️ P0: Foundations
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 > [!NOTE]
 > P0 builds what every later ticket stands on: the repository with its layout, licence, coding rules and three-system CI, the engine's core (`hscaffold --version`, the `harness.yaml` model, the registry, the logging), the terminal kit and a first frozen binary.
@@ -56,7 +56,7 @@ At the end of P0, an [U07 Adapter contributor](../../../01-users/personas/u07-ad
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). P0 has three sprints: S01 to S03. With 11 tickets the third one holds three (Proposed).
+Sprints are ordering groups with no fixed length or dates: a ticket starts as soon as the start rule and the machine allow, as many at once as possible, under the team's cap ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). P0 has three sprints: S01 to S03. With 11 tickets the third one holds three.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
-| T0.01 Repository layout, uv workspace and Apache-2.0 licence | The folders of [Repository layout](../../../03-technical/repository-layout.md), each with a README saying what it holds, the uv project with its lock, and the `LICENSE` of Apache-2.0 ([D8](../../../06-decisions/vision/d8-apache-2-licence.md)); once the owner confirms, the GitHub repository `gpbcom/harness-scaffold` created with the description and the 20 topics of [D31](../../../06-decisions/distribution/d31-repository-description-and-topics.md), kept in `.github/repository.yaml` (Proposed); and, in the same step, the board: the GitHub project **Harness-Scaffold roadmap** with the six columns from 📥 Backlog to 🏁 Done, one milestone per phase, the `type:` and `phase:` labels, and one issue per phase, epic and ticket of the roadmap, epics and tickets as sub-issues, created from the roadmap pages by a one-off script, so that the tickets of P0 are on the board before the bootstrap harness of T0.04 moves them | `pyproject.toml`, `uv.lock`, `src/hscaffold/`, `tests/`, `packaging/`, `docs/`, `assets/`, `.github/workflows/`, `.github/repository.yaml` | `uv sync --locked` passes from a clean clone on Windows, macOS and Linux; `LICENSE` is the Apache License 2.0 text; every folder of the layout exists with its README; the repository's description and topics are those of `.github/repository.yaml` (`sdlc`, `bmad-method` and `spec-driven-development` among them); the board holds one issue per phase, epic and ticket of the roadmap, each carrying its ID, and creating it again adds nothing |
+| T0.01 Repository layout, uv workspace and Apache-2.0 licence | The folders of [Repository layout](../../../03-technical/repository-layout.md), each with a README saying what it holds, the uv project with its lock, and the `LICENSE` of Apache-2.0 ([D8](../../../06-decisions/vision/d8-apache-2-licence.md)); once the owner confirms, the GitHub repository `gpbcom/harness-scaffold` created with the description and the 20 topics of [D31](../../../06-decisions/distribution/d31-repository-description-and-topics.md), kept in `.github/repository.yaml`; and, in the same step, the board: the GitHub project **Harness-Scaffold roadmap** with the six columns from 📥 Backlog to 🏁 Done, one milestone per phase, the `type:` and `phase:` labels, and one issue per phase, epic and ticket of the roadmap, epics and tickets as sub-issues, created from the roadmap pages by a one-off script, so that the tickets of P0 are on the board before the bootstrap harness of T0.04 moves them | `pyproject.toml`, `uv.lock`, `src/hscaffold/`, `tests/`, `packaging/`, `docs/`, `assets/`, `.github/workflows/`, `.github/repository.yaml` | `uv sync --locked` passes from a clean clone on Windows, macOS and Linux; `LICENSE` is the Apache License 2.0 text; every folder of the layout exists with its README; the repository's description and topics are those of `.github/repository.yaml` (`sdlc`, `bmad-method` and `spec-driven-development` among them); the board holds one issue per phase, epic and ticket of the roadmap, each carrying its ID, and creating it again adds nothing |
 | T0.02 Coding rules of SimpleERP's AGENT.md and their convention tests | The rules of `AGENT.md` ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), REQ-T01-06): one class per file, five Python files per folder, banners and order of methods, Google docstrings, typing, `SE` exceptions, logging, as tests that read the source | `tests/convention/`, `AGENT.md` | A deliberately broken fixture fails each rule once; `uv run pytest tests/convention -n 2` passes on the repository; a new empty package passes with no change to the tests |
 | T0.03 CI on Windows, macOS and Linux | One workflow with a job per operating system running `ruff check`, `ruff format --check`, `mypy` and `pytest`, on the Python versions of [Q1](../../../07-questions/q1-minimum-python-version.md) | `.github/workflows/` | A pull request shows three green jobs; a test that fails only on one system turns that job red and blocks the merge (shown once on a throw-away branch) |
 | T0.04 Bootstrap harness to build Harness-Scaffold | A copy of SimpleERP's harness adapted to this repository: rules, agents, skills, hooks and scripts, so that tickets are written, planned, run and reviewed ([D34](../../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)) | `.claude/`, `docs/tickets/` | `/ticket-plan T0.05` writes `docs/tickets/T0.05/TICKET.md` and `PLAN.md` for approval; the checks of the harness pass on the repository; the harness lists the engine's own replacement in P5 as its end |
@@ -90,7 +90,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | --- | --- | --- | --- |
 | T0.09 Terminal kit: theme, prompts, progress bars, plain and non-interactive output | The rich kit of [T9](../../../03-technical/t09-terminal-experience/README.md): a theme, prompts with defaults and help, a summary, progress bars, and the three degraded modes (REQ-T09-01 to REQ-T09-05), and the colour theme and icon set of D32 (REQ-T09-07) | `src/hscaffold/core/terminal/`, `tests/core/terminal/` | In non-interactive mode a prompt raises instead of asking (REQ-T09-02); with no TTY or with `NO_COLOR` set the output holds no escape code (REQ-T09-03); a 40-column terminal wraps without a broken line (REQ-T09-05); the terminal kit holds the theme and the icon set of D32 and [REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), so no command defines its own; snapshot tests of each screen pass in rich and in plain modes (ASCII markers, no colour); the tests pass on the three systems |
 | T0.10 First frozen binary built by cx_Freeze on the three operating systems | The cx_Freeze set-up and a CI job that freezes `hscaffold` on each system and runs it ([D17](../../../06-decisions/distribution/d17-install-channels.md), REQ-T10-01) | `packaging/`, `.github/workflows/` | On each runner, the built `hscaffold` run with no Python on its path prints `--version` and exits 0; the build artefact is uploaded by the job; no signing yet ([Q4](../../../07-questions/q4-code-signing-of-the-binaries.md)) |
-| T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton | The README in the shape of SimpleERP's with the placeholder of the logo the owner will provide ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)), and the MkDocs Material skeleton ([D18](../../../06-decisions/distribution/d18-mkdocs-material-site.md)) | `README.md`, `assets/`, `docs/`, `mkdocs.yml` | `README.md` has the sections of the root README of SimpleERP in order and the placeholder logo; `uv run mkdocs build --strict` passes (Proposed command); the site has an empty page per section of the manual |
+| T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton | The README in the shape of SimpleERP's with the placeholder of the logo the owner will provide ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)), and the MkDocs Material skeleton ([D18](../../../06-decisions/distribution/d18-mkdocs-material-site.md)) | `README.md`, `assets/`, `docs/`, `mkdocs.yml` | `README.md` has the sections of the root README of SimpleERP in order and the placeholder logo; `uv run mkdocs build --strict` passes; the site has an empty page per section of the manual |
 
 ## <a id="demo"></a>📽️ Demo
 
@@ -109,27 +109,27 @@ An [U07 Adapter contributor](../../../01-users/personas/u07-adapter-contributor.
 
 **Repository and rules**
 
-- [ ] The layout of [Repository layout](../../../03-technical/repository-layout.md) exists, with a README in each folder, and `uv sync --locked` passes on the three systems.
-- [ ] `LICENSE` is the Apache License 2.0 ([D8](../../../06-decisions/vision/d8-apache-2-licence.md)).
-- [ ] `tests/convention/` fails on each rule of SimpleERP's `AGENT.md` it covers, shown by a broken fixture, and covers a new package with no change.
-- [ ] CI runs `ruff check`, `ruff format --check`, `mypy` and `pytest` on Windows, macOS and Linux, and a red job blocks the merge.
-- [ ] The bootstrap harness plans a ticket of P1 for approval ([D34](../../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
+- [x] The layout of [Repository layout](../../../03-technical/repository-layout.md) exists, with a README in each folder, and `uv sync --locked` passes on the three systems.
+- [x] `LICENSE` is the Apache License 2.0 ([D8](../../../06-decisions/vision/d8-apache-2-licence.md)).
+- [x] `tests/convention/` fails on each rule of SimpleERP's `AGENT.md` it covers, shown by a broken fixture, and covers a new package with no change.
+- [x] CI runs `ruff check`, `ruff format --check`, `mypy` and `pytest` on Windows, macOS and Linux, and a red job blocks the merge.
+- [x] The bootstrap harness plans a ticket of P1 for approval ([D34](../../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
 **Engine core**
 
-- [ ] `hscaffold --version` prints the version on the three systems, and a second run gives the same output.
-- [ ] `harness.yaml` is validated with clear errors, and no credential can be written to it.
-- [ ] A third-party test package is found by the registry with no change to the engine.
-- [ ] Logs go to stderr and stdout does not change with the log level.
+- [x] `hscaffold --version` prints the version on the three systems, and a second run gives the same output.
+- [x] `harness.yaml` is validated with clear errors, and no credential can be written to it.
+- [x] A third-party test package is found by the registry with no change to the engine.
+- [x] Logs go to stderr and stdout does not change with the log level.
 
 **Terminal and packaging**
 
-- [ ] The kit asks nothing in non-interactive mode, prints no escape code without a TTY or with `NO_COLOR`, and wraps on 40 columns, on the three systems.
-- [ ] The frozen binary prints its version on the three systems with no Python installed.
+- [x] The kit asks nothing in non-interactive mode, prints no escape code without a TTY or with `NO_COLOR`, and wraps on 40 columns, on the three systems.
+- [x] The frozen binary prints its version on the three systems with no Python installed.
 
 **Documentation**
 
-- [ ] The README has the shape of SimpleERP's root README with the logo placeholder, and the MkDocs Material skeleton builds.
+- [x] The README has the shape of SimpleERP's root README with the logo placeholder, and the MkDocs Material skeleton builds.
 
 ## <a id="dependencies"></a>⛓️ Dependencies
 
@@ -153,7 +153,7 @@ An [U07 Adapter contributor](../../../01-users/personas/u07-adapter-contributor.
 | --- | --- | --- |
 | The copied harness carries SimpleERP-only assumptions ([D34](../../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)) | P1 tickets fail on paths, names or GitHub settings of SimpleERP | T0.04's done-when plans a ticket of P1 on this repository; anything named after SimpleERP is renamed before S02 |
 | A rule of `AGENT.md` works on Linux only (paths, line endings, file locks) | The convention tests pass on one system and fail on another | The tests run on the three systems from T0.03, and a rule that cannot is recorded in the ticket |
-| cx_Freeze misses a plugin loaded through entry points | The frozen binary lacks a pack or an adapter the package has | T0.10 freezes with the registry of T0.07 and tests that `--version` and a registry listing work (Proposed) |
+| cx_Freeze misses a plugin loaded through entry points | The frozen binary lacks a pack or an adapter the package has | T0.10 freezes with the registry of T0.07 and tests that `--version` and a registry listing work |
 | The Python versions CI runs are not chosen ([Q1](../../../07-questions/q1-minimum-python-version.md)) | The matrix of T0.03 may change | Start with the proposed 3.11 and later, and change the one line of the workflow once the owner answers |
 | Pydantic is chosen late ([Q8](../../../07-questions/q8-pydantic-in-the-engine.md)) | The `harness.yaml` models of T0.06 are written twice | Closed by [D37](../../../06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md): the first dataclass runs of T0.06 and T0.07 were discarded and planned again on Pydantic models |
 | Terminals differ on Windows | Colours or widths break in `cmd` or PowerShell | The kit's tests run on the three systems and cover the degraded modes (REQ-T09-04) |

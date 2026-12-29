@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-04 Pause and resume an interview
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,11 +19,11 @@ The person continues at the first unanswered question, with every earlier answer
 ## ⚡ Trigger
 
 - A stop: Ctrl+C, the closing of the AI coding tool, or the person saying "pause".
-- A resume: `/interview` or `hscaffold interview --resume` (Proposed option) in a project whose record is not finished. `hscaffold interview` without the option offers it.
+- A resume: `/interview` or `hscaffold interview --resume` in a project whose record is not finished. `hscaffold interview` without the option offers it.
 
 ## ⏰ Frequency
 
-An interview of a real project is stopped and resumed several times (Proposed): a few times per project.
+An interview of a real project is stopped and resumed several times: a few times per project.
 
 ## 🛫 Preconditions
 
@@ -32,7 +32,7 @@ An interview of a real project is stopped and resumed several times (Proposed): 
 
 ## 🛬 Postconditions
 
-- **Stop:** the record holds every answer given up to the last saved one, with the topic being answered in state `in-progress` and the next question noted in the record's header (Proposed). `harness.yaml` holds the keys answered.
+- **Stop:** the record holds every answer given up to the last saved one, with the topic being answered in state `in-progress` and the next question noted in the record's header. `harness.yaml` holds the keys answered.
 - **Resume:** the interview is on the first question without an answer, and the record's header is updated with the date of the resume.
 - **Failure:** nothing is lost, and the record is not changed by the failed resume.
 
@@ -49,9 +49,9 @@ An interview of a real project is stopped and resumed several times (Proposed): 
 ## 🛤️ Alternative flows
 
 - **1a. The person says "pause" in the conversation.** The tool writes a line "Paused on <date>" in the record's header and ends the session politely.
-- **5a. The person prefers another topic.** The tool opens it (`--topic <id>`, Proposed). The paused topic stays `in-progress`.
+- **5a. The person prefers another topic.** The tool opens it (`--topic <id>`). The paused topic stays `in-progress`.
 - **5b. The person wants the review instead.** The tool goes to [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
-- **6a. The catalogue changed.** After `hscaffold upgrade`, new topics are added to the record as `pending` and listed. A topic that no longer exists is kept in the record under its old ID, marked `retired`, never deleted (Proposed).
+- **6a. The catalogue changed.** After `hscaffold upgrade`, new topics are added to the record as `pending` and listed. A topic that no longer exists is kept in the record under its old ID, marked `retired`, never deleted.
 - **6b. `harness.yaml` changed since the stop.** The tool lists the differing keys and asks, for each, which value stands. The record or the file is then updated to match ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)).
 - **6c. Another person answered meanwhile.** The record may be pulled from Git with new answers. The tool reads them as given by that person and shows them ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
@@ -73,8 +73,8 @@ An interview of a real project is stopped and resumed several times (Proposed): 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview --resume` (Proposed) and the skill.
-- `harness.yaml`: `specs.interview.record` (Proposed).
+- `hscaffold interview --resume` and the skill.
+- `harness.yaml`: `specs.interview.record`.
 
 ## 📁 Files written
 
@@ -154,9 +154,9 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The resume reads a record of 200 topics in under 500 ms (Proposed).
+- The resume reads a record of 200 topics in under 500 ms.
 - Records pulled from Git by two people can differ: the tool never merges them, it only reads the file as it is.
-- The stop is safe at any instant: a write of the record is atomic (Proposed), so a killed process leaves the old or the new file, never half of one.
+- The stop is safe at any instant: a write of the record is atomic, so a killed process leaves the old or the new file, never half of one.
 
 ## 📝 Related use cases
 

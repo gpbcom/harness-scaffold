@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-03 Homebrew tap
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

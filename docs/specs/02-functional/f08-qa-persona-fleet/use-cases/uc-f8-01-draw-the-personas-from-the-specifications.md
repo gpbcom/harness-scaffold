@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-01 Draw the personas from the specifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ A persona inventory of the product, every persona tied to existing specification
 
 ## ⚡ Trigger
 
-`hscaffold qa personas` (Proposed command name), on a project whose `qa` module is switched on.
+`hscaffold qa personas`, on a project whose `qa` module is switched on.
 
 ## ⏰ Frequency
 
@@ -42,13 +42,13 @@ Once when the fleet is first set up, then each time the user personas or the rol
 2. The engine reads `harness.yaml`, checks that the module is on, and indexes the specification IDs of the project ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) tells how the IDs are listed).
 3. The engine starts a read-only agent through the AI coding tool adapter. It can read the specification folder only and cannot write outside its output folder ([BR-F8-01](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)).
 4. The agent reads the personas and every role the specifications mention, and writes one record per kind of user: its name in the specifications, the specification items it uses, how it reaches the product, its skill, its language, its device and its vocabulary.
-5. The agent also lists the indirect personas: people or systems that never use the product's interface but receive its outputs or send it inputs. Each is marked `kind: indirect` and is played by a stand-in, not by an interface agent (Proposed).
+5. The agent also lists the indirect personas: people or systems that never use the product's interface but receive its outputs or send it inputs. Each is marked `kind: indirect` and is played by a stand-in, not by an interface agent.
 6. The engine validates every record against [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md): a persona with no specification reference, or citing an ID that does not exist, is refused.
 7. The engine writes the valid records and prints the inventory with the count of specification items each persona uses.
 
 ## 🛤️ Alternative flows
 
-1. At step 2, the project has no personas folder: the agent draws the personas from the roles named in the other specification pages, and says so in its output (Proposed).
+1. At step 2, the project has no personas folder: the agent draws the personas from the roles named in the other specification pages, and says so in its output.
 2. At step 3, the AI coding tool has no headless mode (Cursor, [Q9](../../../07-questions/q9-cursor-headless-runs.md)): the command stops with the degradation reported, and the QA lead may write the records by hand, which the same validation checks.
 3. At step 7, records already exist: the engine keeps each persona's `id`, updates its fields, and lists the added and the retired personas. An id never changes once written.
 4. The QA lead passes `--dry-run`: the engine prints the inventory and writes nothing.
@@ -57,7 +57,7 @@ Once when the fleet is first set up, then each time the user personas or the rol
 
 1. Step 2: `qa` is not in `modules`. The command prints that the module is off and the line to add, and writes nothing.
 2. Step 4: the agent returns text that is not valid YAML. The engine retries it once with the parse error, then reports `agent-output-invalid` and keeps the previous records.
-3. Step 6: a record cites a specification ID that does not exist. The engine names the persona and the ID and refuses the record (the model raises `SEQaPersonaUnknownSpecRef`, Proposed name).
+3. Step 6: a record cites a specification ID that does not exist. The engine names the persona and the ID and refuses the record (the model raises `SEQaPersonaUnknownSpecRef`).
 4. Step 6: a record cites no specification at all. The engine refuses it.
 5. Step 3: the agent tries to read outside the specification folder. The tool's deny rules stop it and the engine records the attempt in the log.
 
@@ -73,13 +73,13 @@ Once when the fleet is first set up, then each time the user personas or the rol
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold qa personas [--dry-run]` (Proposed).
-- `harness.yaml`: `modules` (the `qa` entry), `specs.root`, `qa.personas-dir` (Proposed, default `qa/personas`), `qa.surfaces` (Proposed, see [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
+- `hscaffold qa personas [--dry-run]`.
+- `harness.yaml`: `modules` (the `qa` entry), `specs.root`, `qa.personas-dir` (default `qa/personas`), `qa.surfaces` (see [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
 
 ## 📁 Files written
 
 - `<qa.personas-dir>/<persona-id>.yaml`, one per persona, in the project, versioned with it.
-- `<qa.personas-dir>/index.yaml`, the inventory with the specification bundle checksum it was drawn from (Proposed).
+- `<qa.personas-dir>/index.yaml`, the inventory with the specification bundle checksum it was drawn from.
 
 ## 🪛 Adapters involved
 
@@ -89,7 +89,7 @@ Once when the fleet is first set up, then each time the user personas or the rol
 ## 🤖 AI involvement
 
 - The agent may read the specifications, and write the persona records and the inventory.
-- It must never read the code, invent a role the specifications do not state, or search the web: web research on how such people work is left out of the first release (Proposed).
+- It must never read the code, invent a role the specifications do not state, or search the web: web research on how such people work is left out of the first release.
 - Its output is validated by the engine and never trusted as it is.
 
 ## 🖥️ Terminal screens

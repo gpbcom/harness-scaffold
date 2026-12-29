@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-06 Replay a reported bug
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ To see the bug fail the same way as reported, or to see it pass on a fixed build
 
 ## ⚡ Trigger
 
-`hscaffold qa replay <fingerprint>` (Proposed), or `hscaffold qa replay --item <reference>` (Proposed).
+`hscaffold qa replay <fingerprint>`, or `hscaffold qa replay --item <reference>`.
 
 ## ⏰ Frequency
 
@@ -28,8 +28,8 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 ## 🛫 Preconditions
 
 - The finding is in the ledger with its script, its scenario and the build it was seen on.
-- The product is running in a test environment, at the address given by `qa.target.url` or `--target <url>` (Proposed).
-- The isolation checks pass, unless the replay is allowed outside the runner (Proposed: `--local`, with a warning).
+- The product is running in a test environment, at the address given by `qa.target.url` or `--target <url>`.
+- The isolation checks pass, unless the replay is allowed outside the runner (`--local`, with a warning).
 
 ## 🛬 Postconditions
 
@@ -55,11 +55,11 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 
 ## 🚨 Error flows
 
-1. Step 2: the fingerprint is unknown. The command lists the closest fingerprints (Proposed) and exits non-zero.
+1. Step 2: the fingerprint is unknown. The command lists the closest fingerprints and exits non-zero.
 2. Step 2: the script is missing from the project. The command names the path and stops.
 3. Step 4: the environment cannot be restored. The command stops with `aborted-env`.
 4. Step 5: the script is in quarantine. The command runs it, prints that it is quarantined, and does not record a verdict on the finding.
-5. Step 5: the target answers with a build older than the one the bug was seen on. The command warns and runs on, because the person asked for that address (Proposed).
+5. Step 5: the target answers with a build older than the one the bug was seen on. The command warns and runs on, because the person asked for that address.
 
 ## 📏 Business rules
 
@@ -72,11 +72,11 @@ Each time a developer or a tester wants to reproduce or confirm a bug, often aft
 ## 🎛️ Commands and configuration
 
 - `hscaffold qa replay <fingerprint> [--item <ref>] [--target <url>] [--times <n>] [--local]` (Proposed).
-- `harness.yaml`: `qa.target.url`, `qa.ledger-dir` (Proposed).
+- `harness.yaml`: `qa.target.url`, `qa.ledger-dir`.
 
 ## 📁 Files written
 
-- The replay entry in `<qa.ledger-dir>/<fingerprint>.json` and the evidence in `<qa.runs-dir>/replay-<fingerprint>-<n>/` (Proposed paths).
+- The replay entry in `<qa.ledger-dir>/<fingerprint>.json` and the evidence in `<qa.runs-dir>/replay-<fingerprint>-<n>/`.
 
 ## 🪛 Adapters involved
 

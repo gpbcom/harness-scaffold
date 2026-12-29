@@ -2,7 +2,7 @@
 
 # 🗃️ E-F2-03 Adoption report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,7 +12,7 @@ The record of one adoption run: what was scanned, which rules were found and dec
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `run-id` | string | yes | Timestamp-based and unique (Proposed) | `2026-12-03T10-15-02Z` |
+| `run-id` | string | yes | Timestamp-based and unique | `2026-12-03T10-15-02Z` |
 | `started-at`, `finished-at` | timestamp | yes | UTC | `2026-12-03T10:15:02Z` |
 | `project-root` | string | yes | Absolute path | `/work/acme-api` |
 | `tool-version` | string | yes | The `hscaffold` version | `0.8.0` |
@@ -36,7 +36,7 @@ Created at the start of a run, updated as steps end, written at the end of [UC-F
 
 ## 📍 Where it is stored
 
-`.hscaffold/adoption/report.md` for people and `.hscaffold/adoption/report.json` for tools (Proposed), in the project. It holds no secret and is listed in the manifest.
+`.hscaffold/adoption/report.md` for people and `.hscaffold/adoption/report.json` for tools, in the project. It holds no secret and is listed in the manifest.
 
 ## 🛂 Format and validation
 

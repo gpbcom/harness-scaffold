@@ -944,6 +944,17 @@ flowchart TD
 ```
 
 
+### Reading the diff of a ticket
+
+Before the person approves the push, `hscaffold ticket diff <ID>` prints the diff of the ticket's own files, to review
+the code ([UC-F5-07](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)).
+`TicketDiff.show` prints what `TicketDiff.text` gives: the tracked changes against `HEAD` of the own files that
+`DoneCheck` lists for the ticket, then each new untracked own file in full, or the `NO_CHANGE` line of `ReviewDiff`
+when there is none. The text comes from `ReviewDiff`, the diff that the review reads too.
+
+`TicketDiff` never stages, commits or changes the tree, and never logs the content of the diff. It refuses an invalid
+ID, a ticket with no plan, or a plan that cannot be read.
+
 ### Finishing a ticket
 
 Once the push is approved and complete, the finish of a ticket makes its one commit, pushes its branch and opens its
@@ -953,19 +964,25 @@ has ended with the push approved. The steps are:
 
 1. **The gate again.** `initialize` passes `PushApprovalGate.check` with `complete=True`, reads the ticket's own files
    from `DoneCheck`, and refuses a work branch that is a long-lived branch of the host.
-2. **The one commit** ([BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
+2. **The done check.** When no commit of the ticket exists yet, and `FinishSelection` finds a changed own file,
+   `DoneCheck.check` runs on the ticket's own files. A failed check raises `SETicketFinishCheckFailed` and nothing is
+   committed. This check runs before the finish lock is taken, and it is not run again once the commit exists.
+3. **The finish lock.** `_take_lock` waits for the lock of the repository, so that two finishes of one checkout never
+   push at once. Everything from here runs under it.
+4. **The one commit** ([BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
    `FinishSelection` keeps the changed files the ticket owns and reports the others, which stay out of the commit.
    `FinishRebuild` then builds the commit on the development branch in a temporary worktree: it merges each mergeable
    file with the development text, writes each generated file again, and refuses a file that no rule merges
    ([D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
-3. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter. A failed push is retried once,
+   An existing commit of the ticket is reused instead.
+5. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter. A failed push is retried once,
    after a fetch of `origin`, and a second failure stops the finish.
-4. **The pull request.** `FinishPublish.open_pull_request` finds or opens the pull request from the branch to the
+6. **The pull request.** `FinishPublish.open_pull_request` finds or opens the pull request from the branch to the
    development branch, with the ticket's `TICKET.md` as its description. It puts the label of `git.automerge-label`
    on it when that is set, and turns automerge on
    ([I-T03-01](../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md),
    [Git host](../../../../docs/technical/interfaces/git-host.md)).
-5. **The record.** The commit, the push and the pull request are written as events in `PROGRESS.md`, each once.
+7. **The record.** The commit, the push and the pull request are written as events in `PROGRESS.md`, each once.
 
 On plain Git, where the host opens no pull request
 ([REQ-T03-05](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)),
@@ -982,8 +999,15 @@ flowchart TD
     B --> C{Work branch long-lived?}
     C -- yes --> D[Refuse: SETicketFinishBranchRefused]
     C -- no --> E{Commit of the ticket exists?}
-    E -- yes --> G[Reuse it]
-    E -- no --> F[FinishSelection, then FinishRebuild: merge, regenerate, one commit]
+    E -- yes --> L[Take the finish lock]
+    E -- no --> Q{Own file changed?}
+    Q -- no --> L
+    Q -- yes --> R[DoneCheck of the own files]
+    R -- fails --> S[Refuse: SETicketFinishCheckFailed]
+    R -- passes --> L
+    L --> M{Commit of the ticket exists now?}
+    M -- yes --> G[Reuse it]
+    M -- no --> F[FinishSelection, then FinishRebuild: merge, regenerate, one commit]
     F --> G
     G --> H[Push the branch]
     H -- fails --> I[Fetch origin, push once more]
@@ -995,6 +1019,70 @@ flowchart TD
     L --> N[Record the pull request in PROGRESS.md]
     M --> O[Remove the temporary worktree]
     N --> O
+```
+
+### Fixing up a finished ticket
+
+A person can commit a fix on the open pull request of a finished ticket with `hscaffold ticket fixup <ID> <PATHS>...
+--subject <text> [--dry-run]` ([UC-F5-13](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md)).
+`TicketFixup` runs it, through `TicketFixupFactory`. It adds one commit of exactly the named paths to the ticket's branch,
+and never rewrites what was pushed ([BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
+It refuses an agent (`PushApprovalGate.AGENT_VARIABLE` is set), a blank subject and an empty list of paths. The steps are:
+
+1. **The checkout and the branch.** `FixupCheckout.locate` finds the ticket's own worktree when Git lists it on
+   `feature/<ID>`, else the main checkout. A long-lived branch of the host is refused (`SETicketFinishBranchRefused`).
+2. **The state of the ticket.** `FixupCheckout.verify` fetches `origin`, then refuses a branch that was never pushed,
+   that is merged into the development branch, or whose remote holds commits the local one lacks
+   (`SETicketFixupNotFinished`, `SETicketFixupRemoteMoved`). The pull request must be open; when the host cannot answer,
+   a warning is printed and the fix-up goes on.
+3. **The paths.** `FixupCommit.changed` lists the named paths that differ from the tip of the branch. A path with no
+   change is refused (`SETicketFixupPathUnchanged`), and so is a path that another open ticket holds
+   (`SETicketFixupPathHeld`).
+4. **The done check.** Unless a fix-up commit is already kept or pushed, `TicketFixup._check` runs `DoneCheck.check` on the
+   ticket's own files and the named paths. A failed check raises `SETicketFixupCheckFailed`, and nothing is committed.
+5. **The finish lock.** The commit and the push run under the finish lock, taken in a thread. A dry run stops before it.
+6. **The merge of the development branch.** When the branch does not merge cleanly with the development branch,
+   `FixupCommit.merge_development` merges it in with a merge commit. A conflict that no mergeable rule resolves is
+   refused (`SETicketFixupConflict`), and the person merges by hand.
+7. **The one commit.** `FixupCommit.commit` makes one commit of exactly the named paths, with the bytes of the checkout,
+   on the tip of the branch. Its message is `<ID>: <subject>`.
+8. **The push.** `FixupCheckout.unmoved` checks again, just before the push, that the remote branch did not move since
+   the fetch (`SETicketFixupRemoteMoved`). `FinishPublish.push` then pushes the branch. A commit kept by a failed push is
+   pushed again without a second check.
+9. **The record.** `TicketFixup` writes the event `Fix-up: <subject>, pushed <head>` in `PROGRESS.md`, once, and prints
+   the commit, the branch and the pull request.
+
+Running it again does nothing twice: a fix-up that is already pushed is reported, and nothing is pushed. `close` removes
+the temporary worktree of the commit and releases the finish lock. Nothing here merges a pull request.
+
+```mermaid
+flowchart TD
+    A[Refuse an agent, a blank subject or no path] --> B[FixupCheckout.locate: own worktree or main checkout]
+    B --> C{Long-lived branch?}
+    C -- yes --> D[Refuse: SETicketFinishBranchRefused]
+    C -- no --> E[Fetch origin, check pushed, not merged, not moved, pull request open]
+    E -- not finished or moved --> F[Refuse: SETicketFixupNotFinished or SETicketFixupRemoteMoved]
+    E -- finished --> G{Kept fix-up commit?}
+    G -- yes --> L[Take the finish lock]
+    G -- no --> H{Named paths changed?}
+    H -- no --> I{Fix-up already pushed?}
+    I -- yes --> J[Print that nothing is pushed]
+    I -- no --> K[Refuse: SETicketFixupPathUnchanged]
+    H -- yes --> M{Path held by another ticket?}
+    M -- yes --> N[Refuse: SETicketFixupPathHeld]
+    M -- no --> O[Done check of the own files and the paths]
+    O -- fails --> P[Refuse: SETicketFixupCheckFailed]
+    O -- passes --> Q{Dry run?}
+    Q -- yes --> R[Print what would be committed]
+    Q -- no --> L
+    L --> S{Branch conflicts with development?}
+    S -- yes --> T[Merge development in, mergeable rules only]
+    S -- no --> U[One commit of the named paths]
+    T --> U
+    U --> V{Remote moved since fetch?}
+    V -- yes --> W[Refuse: SETicketFixupRemoteMoved]
+    V -- no --> X[Push the branch]
+    X --> Y[Record in PROGRESS.md, print the pull request]
 ```
 
 ### Icons of the ticket documents
@@ -1204,17 +1292,24 @@ ticket/
 │   └── run/
 │       ├── run.py                  # TicketGroupRun: starts each ticket as the start rule allows, until none is pending
 │       └── factory/factory.py      # TicketGroupRunFactory: builds the run of a group
-├── push/                           # The push approval gate (BR-F5-07), see Approving the push
-│   └── approval/
-│       ├── gate.py                 # PushApprovalGate: the person's approval of the push, and the awaiting line
-│       └── exception/ticket_push_errors.py # SETicketPushError and its family, each with its exit code
+├── push/                           # The push approval gate (BR-F5-07) and the diff of the push (UC-F5-07)
+│   ├── approval/
+│   │   ├── gate.py                 # PushApprovalGate: the person's approval of the push, and the awaiting line
+│   │   └── exception/ticket_push_errors.py # SETicketPushError and its family, each with its exit code
+│   └── diff/diff.py                # TicketDiff: the diff of the own files, printed before the push is approved
 ├── finish/                         # Finishing a ticket (UC-F5-08), see Finishing a ticket
-│   ├── finish.py                   # TicketFinish: the gate, the one commit, the push and the pull request
+│   ├── finish.py                   # TicketFinish: the gate, the done check, the one commit, the push and the pull request
 │   ├── exception/ticket_finish_errors.py # SETicketFinishError and its family, each with its exit code
 │   ├── factory/factory.py          # TicketFinishFactory: builds the finish of one ticket
 │   ├── publish/publish.py          # FinishPublish: pushes the branch, retries once after a fetch, opens the pull request
 │   ├── rebuild/rebuild.py          # FinishRebuild: the one commit, built on the development branch in a temporary worktree
-│   └── selection/selection.py      # FinishSelection: the changed files the ticket owns, and the foreign ones
+│   ├── selection/selection.py      # FinishSelection: the changed files the ticket owns, and the foreign ones
+│   └── fixup/                      # Fixing up a finished ticket (UC-F5-13), see Fixing up a finished ticket
+│       ├── fixup.py                # TicketFixup: the checks, the done check, the finish lock, the one commit and the push
+│       ├── checkout/checkout.py    # FixupCheckout: the checkout and the branch, the state of the pull request and the remote
+│       ├── commit/commit.py        # FixupCommit: the one commit on the branch, the merge of the development branch
+│       ├── exception/ticket_fixup_errors.py # SETicketFixupError and its family, each with its exit code
+│       └── factory/factory.py      # TicketFixupFactory: builds the fix-up of one finished ticket
 ├── review/                         # The review of the code (UC-F5-06), see Reviewing a ticket
 │   ├── review.py                   # TicketReview: the mode, the fix rounds, the stop and the approval
 │   ├── agent/agent.py              # ReviewAgent: fills the review template of the mode and asks the reviewer
@@ -1287,9 +1382,14 @@ await TicketRunFactory(root, "T5.06").create().execute()  # runs the approved pl
 await TicketGroup(root).resolve(["E5.2"])  # the tickets of the epic that are not done, prerequisites first
 await TicketGroupRunFactory(root, ["E5.2"]).create().execute()  # starts each ticket as the start rule allows
 await TicketFinishFactory(root, "T5.06").create().execute()  # one commit, its push and its pull request, once approved
+await TicketDiff(root).show("T5.06")  # prints the diff of the own files, before the push is approved
+await (
+    TicketFixupFactory(root, "T5.06", "Fix the import", ["src/a.py"]).create().execute()
+)  # one fix-up commit on its open pull request
 ```
 
 `hscaffold ticket run <ID>` runs the finish of a ticket through `TicketGroupRun`, so the finish is not called by hand.
+`hscaffold ticket fixup <ID> <PATHS>...` is run by the person from their own terminal, with the `--subject` it fixes.
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
 `await PlanApprovalGate(root, console).check("T5.06")` accepts it, once its view is current, and the run of the ticket
@@ -1341,6 +1441,10 @@ on to its waves, its integrator and its review. The routing changes no configura
 | `TicketTestLoad` | nothing written: it runs the toolchain commands of the packs in the worktree of a task |
 | `Roadmap` | the phase pages of `docs/specs/00-vision/roadmap/phases/` and the ticket graph, read only |
 | `TicketCheck` | the pages of `docs/specs/`, read only |
+| `TicketFixup` | `PROGRESS.md` (the push event, once), the commit and the branch `feature/<ID>` pushed to `origin`, and the finish lock |
+| `FixupCommit` | the temporary worktree beside the main checkout, created and removed, and the commit on the ticket's branch |
+| `FixupCheckout` | nothing written: it fetches `origin`, and reads the branch and the pull request |
+| `TicketDiff` | nothing written: it reads `PLAN.md` and the diff of the own files |
 
 ### Public methods
 
@@ -1369,6 +1473,11 @@ on to its waves, its integrator and its review. The routing changes no configura
 | `StartAssignee` | `reason(id)`, `is_reason(reason)` | Gives the reason of a ticket the person starting does not hold, or tells whether a reason is that one |
 | | `shared(own, held)` | Pairs the paths that overlap, equal or inside a folder |
 | `TicketCheckout` | `create()` | Creates the worktree of one ticket on its own branch, from the development branch |
+| `TicketFixupFactory` | `create()` | Builds a new fix-up of one finished ticket, not yet initialised |
+| `TicketFixup` | `initialize()`, `run()`, `close()` | Find the checkout and the branch, then check, commit and push the named paths, then remove the temporary worktree and release the finish lock |
+| `FixupCheckout` | `locate()`, `verify(checkout)`, `unmoved(checkout)`, `branch()` | Find the checkout that holds the branch, fetch and check the ticket is finished with an open pull request, check again that the remote did not move, and give `feature/<ID>` |
+| `FixupCommit` | `changed(paths)`, `kept(subject)`, `pushed(subject)`, `conflicts()`, `merge_development()`, `commit(paths, subject)`, `remove()`, `message(subject)`, `folder()` | Give the named paths that differ from the branch, find a kept or pushed fix-up, merge the development branch when it conflicts, make one commit of the named paths, remove the temporary worktree, and give the commit message and the folder of the worktree |
+| `TicketDiff` | `text(id)`, `show(id)` | Give the diff of the own files of a ticket, or print it |
 | `TicketCheck` | `problems(text, folder, specs)` | Gives one sentence per problem: a missing section heading, a relative link that leads to no file (links starting `http://`, `https://`, `mailto:` or `#` are left alone). With `specs` on, also a cited item with no page, and the absence of any link to a specification page outside the roadmap |
 | | `cited(text)`, `page(item)`, `missing(items)` | Find the item IDs a text cites (`UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D` and `Q` IDs, a range `X to Y` expanded), the page of an ID, and the IDs with no page. A page is found by the ID that starts its file name, `_templates` left out. An `NFR-` ID is found in the text of the pages of `05-non-functional/` |
 | `PlanArrangement` | `waves(tasks)` | Splits the tasks into waves |

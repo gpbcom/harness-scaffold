@@ -161,7 +161,6 @@ class TestWorktreeParity:
         assert "+# added by the ticket" in text
         assert "of another ticket" not in text
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a command that shows the changes of one ticket.")
     def test_the_person_can_ask_for_the_changes_of_one_ticket(
         self, sample_project: ProjectMaker, monkeypatch: pytest.MonkeyPatch
     ) -> None:

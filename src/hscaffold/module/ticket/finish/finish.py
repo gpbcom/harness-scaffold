@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.file.lock.lock import FileLock
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
@@ -18,9 +20,10 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.enums import GitCaller
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.module.ticket.done.report.report import DoneReport
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.done.check.check import DoneCheck
-from hscaffold.module.ticket.finish.exception import SETicketFinishBranchRefused
+from hscaffold.module.ticket.finish.exception import SETicketFinishBranchRefused, SETicketFinishCheckFailed
 from hscaffold.module.ticket.finish.publish.publish import FinishPublish
 from hscaffold.module.ticket.finish.rebuild.rebuild import FinishRebuild
 from hscaffold.module.ticket.finish.selection.selection import FinishSelection
@@ -45,6 +48,8 @@ class TicketFinish(AsyncRunnable):
         COMMIT_LINE (ClassVar[str]): The line printed for the commit.
         PULL_REQUEST_LINE (ClassVar[str]): The line printed for the pull request.
         NO_PULL_REQUEST_LINE (ClassVar[str]): The line printed when the host has no pull requests.
+        FINISH_LOCK (ClassVar[str]): The lock file of the finish, below the common Git directory.
+        LOCK_TIMEOUT_S (ClassVar[float]): The seconds to wait at most for that lock.
         root (Path): The main checkout.
         ticket_id (str): The ticket.
         console (TerminalConsole): The console everything is printed through.
@@ -60,10 +65,18 @@ class TicketFinish(AsyncRunnable):
         pull_request (Optional[PullRequest]): The pull request of the branch.
         config (Optional[HarnessConfig]): The configuration of the project.
         rebuild (Optional[FinishRebuild]): The rebuild of the commit, made by ``initialize``.
+        packs (Optional[PackSet]): The pack set of the done check, or ``None`` for the default one.
+        report (Optional[DoneReport]): The report of the done check, ``None`` until it ran.
+        lock (Optional[FileLock]): The finish lock, ``None`` until ``run`` takes it.
         logger (Logger): The logger of the class.
 
     Notes:
         - **Nothing is committed before ``initialize`` returns.**
+        - **Nothing is committed unless the done check passes.** It runs each time the commit is still to be made,
+          and never once the commit exists.
+        - With no changed own file there is no code to check: the commit is refused without a check, which would
+          otherwise write its evidence in the ticket's folder and give the commit something to hold.
+        - The commit and the push run under the finish lock, so that two runs of one checkout never push at once.
         - A second run finds the commit of the ticket, and adds no event twice.
         - **Nothing here merges a pull request.**
     """
@@ -80,6 +93,8 @@ class TicketFinish(AsyncRunnable):
     NO_PULL_REQUEST_LINE: ClassVar[str] = (
         "{ticket}: {branch} is pushed, and no pull request was opened: the Git host has none."
     )
+    FINISH_LOCK: ClassVar[str] = "hscaffold/finish.lock"
+    LOCK_TIMEOUT_S: ClassVar[float] = 60.0
 
     def __init__(
         self,
@@ -89,6 +104,7 @@ class TicketFinish(AsyncRunnable):
         host: Optional[GitHostAdapter] = None,
         mergeable: Optional[MergeableFileSet] = None,
         git: Optional[GitProcess] = None,
+        packs: Optional[PackSet] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the finish.
@@ -100,6 +116,7 @@ class TicketFinish(AsyncRunnable):
             host (Optional[GitHostAdapter]): The Git host adapter, the configured one when ``None``.
             mergeable (Optional[MergeableFileSet]): The mergeable files, those of the packs when ``None``.
             git (Optional[GitProcess]): The Git runner, a new one when ``None``.
+            packs (Optional[PackSet]): The pack set of the done check, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -118,6 +135,9 @@ class TicketFinish(AsyncRunnable):
         self.pull_request: Optional[PullRequest] = None
         self.config: Optional[HarnessConfig] = None
         self.rebuild: Optional[FinishRebuild] = None
+        self.packs = packs
+        self.report: Optional[DoneReport] = None
+        self.lock: Optional[FileLock] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -148,6 +168,42 @@ class TicketFinish(AsyncRunnable):
             return
         progress.add_event(event)
         self.logger.debug("Recorded an event of %s.", self.ticket_id)
+
+    async def _check(self) -> None:
+        """Run the done check on the code about to be committed, when an own file changed.
+
+        Raises:
+            SETicketFinishCheckFailed: When the check did not pass.
+            SETicketToolMissing: When a program of a check is not installed.
+            SEGitError: When Git fails.
+        """
+        selection = FinishSelection(self.root, self.git)
+        own, _ = selection.split(await selection.changed(), self.own_files)
+        if not own:
+            self.logger.debug("No own file of %s changed, so no check runs.", self.ticket_id)
+            return
+        check = DoneCheck(self.root, self.console, self.packs)
+        self.report = await check.check(self.ticket_id, self.own_files)
+        if not self.report.passed:
+            self.logger.error("The done check of %s failed.", self.ticket_id)
+            raise SETicketFinishCheckFailed(
+                f"The done check of {self.ticket_id} failed, so nothing is committed.",
+                "Fix the failures it lists, then finish the ticket again.",
+            )
+        self.logger.debug("The done check of %s passed.", self.ticket_id)
+
+    async def _take_lock(self) -> None:
+        """Wait for the finish lock of the repository, in a thread.
+
+        Raises:
+            SELockTimeoutError: When the lock is not taken within ``LOCK_TIMEOUT_S``.
+            SELockUnavailableError: When the lock file cannot be created or opened.
+            SEGitError: When Git fails.
+        """
+        output = await self.git.call(["rev-parse", "--git-common-dir"], self.root)
+        self.lock = FileLock((self.root / output.strip()).resolve() / self.FINISH_LOCK)
+        await asyncio.to_thread(self.lock.acquire, self.LOCK_TIMEOUT_S)
+        self.logger.debug("Took the finish lock of %s.", self.ticket_id)
 
     async def _make_commit(self, rebuild: FinishRebuild, base: str) -> str:
         """Make the one commit of the ticket from its own changed files, and report the others.
@@ -239,9 +295,13 @@ class TicketFinish(AsyncRunnable):
         self.logger.debug("Initialised the finish of %s.", identifier)
 
     async def run(self) -> None:
-        """Make the commit unless it exists, push its branch and open its pull request.
+        """Check the code and make the commit unless it exists, push its branch and open its pull request.
 
         Raises:
+            SETicketFinishCheckFailed: When the done check fails before the commit.
+            SETicketToolMissing: When a program of a check is not installed.
+            SELockTimeoutError: When another holder keeps the finish lock.
+            SELockUnavailableError: When the lock file cannot be created or opened.
             SETicketFinishNoChange: When no own file changed and no commit of the ticket exists.
             SETicketFinishConflict: When no rule merges the two sides of a file.
             SETicketFinishRegenerationFailed: When a generated file cannot be written again.
@@ -253,6 +313,9 @@ class TicketFinish(AsyncRunnable):
             self.logger.error("The finish of %s was not initialised.", self.ticket_id)
             return
         base = await self.rebuild.base()
+        if await self.rebuild.existing(base) is None:
+            await self._check()
+        await self._take_lock()
         commit = await self.rebuild.existing(base)
         if commit is None:
             commit = await self._make_commit(self.rebuild, base)
@@ -285,7 +348,7 @@ class TicketFinish(AsyncRunnable):
         self.logger.info("Finished %s.", self.ticket_id)
 
     async def close(self) -> None:
-        """Remove the temporary worktree of the rebuild, when one is left.
+        """Remove the temporary worktree of the rebuild, when one is left, and release the finish lock.
 
         Raises:
             SEGitError: When the clean-up fails after a successful run.
@@ -303,3 +366,6 @@ class TicketFinish(AsyncRunnable):
             self.logger.warning(
                 "The clean-up of %s failed during a failed run: %s.", self.ticket_id, type(error).__name__
             )
+        finally:
+            if self.lock is not None:
+                self.lock.release()

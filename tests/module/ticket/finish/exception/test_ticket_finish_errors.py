@@ -9,6 +9,7 @@ from hscaffold.module.ticket.exception import SETicketError
 from hscaffold.module.ticket.finish import exception as finish_exception
 from hscaffold.module.ticket.finish.exception import (
     SETicketFinishBranchRefused,
+    SETicketFinishCheckFailed,
     SETicketFinishConflict,
     SETicketFinishError,
     SETicketFinishNoChange,
@@ -19,6 +20,7 @@ from hscaffold.module.ticket.finish.exception import (
 
 FINISH_ERRORS = [
     SETicketFinishBranchRefused,
+    SETicketFinishCheckFailed,
     SETicketFinishConflict,
     SETicketFinishNoChange,
     SETicketFinishPullRequestFailed,
@@ -47,10 +49,11 @@ class TestTicketFinishErrors:
         assert error.cause == "The cause."
         assert error.action == "The action."
 
-    def test_the_package_lists_exactly_the_seven_names_sorted(self) -> None:
+    def test_the_package_lists_exactly_the_eight_names_sorted(self) -> None:
         assert finish_exception.__all__ == sorted(finish_exception.__all__)
         assert set(finish_exception.__all__) == {
             "SETicketFinishBranchRefused",
+            "SETicketFinishCheckFailed",
             "SETicketFinishConflict",
             "SETicketFinishError",
             "SETicketFinishNoChange",
@@ -58,4 +61,4 @@ class TestTicketFinishErrors:
             "SETicketFinishPushFailed",
             "SETicketFinishRegenerationFailed",
         }
-        assert len(finish_exception.__all__) == 7
+        assert len(finish_exception.__all__) == 8

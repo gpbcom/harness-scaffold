@@ -6,9 +6,9 @@ graph, has a person approve the plan, and runs the approved plan wave by wave, l
 person to review. The capability is specified in
 [F5 Tickets](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/README.md).
 
-The group has four commands, `open`, `plan`, `approve` and `run`. Planning and running a ticket need the roadmap of the
-project, an approved plan and an AI coding tool, and the sample project has none of them, so the transcripts of `plan`,
-`approve` and `run` show what each command prints for `--help`. Type each command in the root of the project, the folder
+The group has six commands, `open`, `plan`, `approve`, `run`, `fixup` and `diff`. Planning and running a ticket need the
+roadmap of the project, an approved plan and an AI coding tool, and the sample project has none of them, so the
+transcripts of `plan`, `approve` and `run` show what each command prints for `--help`. Type each command in the root of the project, the folder
 that holds `harness.yaml`.
 
 ## Open a ticket
@@ -135,11 +135,77 @@ Options:
 
 > **In a terminal:** the run prints its progress as it goes, and the colours of the terminal show its status lines.
 
+## Fix a finished ticket
+
+`hscaffold ticket fixup ID PATHS` fixes a finished ticket whose pull request went red: a check fails on the host, or the
+development branch moved and the pull request no longer merges. It commits only the paths named, as a second commit of
+the ticket, `<ID>: <subject>`, after the checks pass, and pushes it to the same pull request, without rewriting its
+commits. The fix is made in the ticket's checkout first. The command refuses a ticket that is merged or not finished, a
+path that has no change or that another open ticket holds, and a fix that fails the checks; a run that pushes nothing
+says so. The use case is
+[UC-F5-13](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md).
+
+Fix a ticket with `hscaffold ticket fixup T5.10 --subject "Pin the clock in the timing test" tests/module/ticket/timing/test_timing.py`.
+
+The command takes two arguments, `ID`, the id of the ticket, and `PATHS`, the paths to commit relative to the root of the
+project. The option `--subject` is required and names what the fix fixes, in the subject of its commit. The option
+`--dry-run` shows what would be done, without committing or pushing anything.
+
+```console
+$ hscaffold ticket fixup --help
+Usage: hscaffold ticket fixup [OPTIONS] {ID} {PATHS}...
+
+  Commit a fix of a finished ticket and push it to its open pull request.
+
+Arguments:
+  ID <str>           Id of the ticket, such as T1.01.  [required]
+  PATHS <list[str]>  Paths to commit, relative to the root of the project.
+                     [required]
+
+Options:
+  --subject <str>  What the fix-up fixes, written in the subject of its
+                   commit.  [required]
+  --dry-run        Show what would be done, without committing or pushing
+                   anything.
+  --help           Show this message and exit.
+```
+
+> **In a terminal:** the command prints the checks it ran and what it pushed: the old and new head and the pull request.
+> The colours of the terminal show its status lines.
+
+## Review the diff of a ticket
+
+`hscaffold ticket diff ID` prints the diff of the files of a ticket, so that the person can review its code before
+approving the push. Only the files of this ticket are shown, and the review is local: nothing is committed, pushed or
+sent to a Git host. The person reads it with the guide of `EXPLAIN.md`, may change the code, and then sets the push line
+to approved. The use case is
+[UC-F5-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md).
+
+Print the diff of a ticket with `hscaffold ticket diff T2.04`.
+
+The command takes one argument, `ID`, the id of the ticket, such as `T1.01`. It has no option of its own.
+
+```console
+$ hscaffold ticket diff --help
+Usage: hscaffold ticket diff [OPTIONS] {ID}
+
+  Print the diff of the files of a ticket, to review before approving its
+  push.
+
+Arguments:
+  ID <str>  Id of the ticket, such as T1.01.  [required]
+
+Options:
+  --help  Show this message and exit.
+```
+
+> **In a terminal:** the diff is printed as plain text on the standard output stream, so it can be paged or redirected.
+
 ## Work on a group of tickets
 
 The commands take several references at once, so one epic or phase can be planned, approved and run in one go. The
 group's use case is [UC-F5-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md).
-The group lists its four commands, as its help shows.
+The group lists its six commands, as its help shows.
 
 ```console
 $ hscaffold ticket --help
@@ -155,6 +221,8 @@ Commands:
   plan     Write the PLAN.md of a ticket as a task graph, awaiting approval.
   approve  Approve the plans of a group of tickets after one question, so...
   run      Run the approved plan of a ticket wave by wave and leave its...
+  fixup    Commit a fix of a finished ticket and push it to its open pull...
+  diff     Print the diff of the files of a ticket, to review before...
 ```
 
 > **In a terminal:** the help is the same plain text, and the status lines of the commands use the colours of the

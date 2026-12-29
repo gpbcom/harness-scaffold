@@ -11,6 +11,7 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.ticket.start.enums import StartPlace
 from hscaffold.module.ticket.group.exception import SETicketGroupReferenceUnknown
@@ -190,6 +191,8 @@ class TestTicketGroupRun:
 
     def _awaiting(self, tmp_path: Path) -> Tuple[Path, TicketPlanFile, StandInWorkerAdapter, StandInHost]:
         root, tasks = a_project(tmp_path, {"T1.01": ["src/a.py"]})
+        HarnessConfigFile().write(a_config(), root / "harness.yaml")
+        git(root, "commit", "-q", "-a", "-m", "No language, so the done check of the finish needs no tool")
         origin = tmp_path / "origin.git"
         subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
         git(root, "remote", "add", "origin", str(origin))

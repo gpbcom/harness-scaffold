@@ -696,8 +696,9 @@ each command in the order `HscaffoldCommand.application()` registers it.
       [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md).
 
     The group holds no logic: the modules decide what is written, and the templates and the refusals are in them.
-17. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
-    that each take the argument `ID`, such as `T1.01`, and `approve`, which takes the references `REFS`. Each sub-command
+17. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with the sub-commands
+    `open`, `plan`, `run`, `fixup` and `diff`, which take the argument `ID`, such as `T1.01` (`fixup` also takes the paths
+    `PATHS`), and `approve`, which takes the references `REFS`. Each sub-command
     calls one module, and `_leave()` ends the command with the code the module returns:
     - `open ID`, `open_ticket`, calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py),
       which writes the `TICKET.md` of a ticket of the roadmap (UC-F5-01). Its coroutine `open_ticket` runs once with
@@ -724,6 +725,14 @@ each command in the order `HscaffoldCommand.application()` registers it.
       alone behaves as before. Resolving issue references of the project-management tool is not built yet (UC-F5-09).
       Every plan awaiting approval that passes its check is approved, and the person confirms first (UC-F5-09,
       BR-F5-08). An unknown reference exits `2`, and the engine names it and starts nothing.
+    - `fixup ID PATHS... --subject TEXT [--dry-run]`, `fixup_ticket`, calls `TicketFixupFactory` in
+      [`module/ticket/finish/fixup/`](../module/ticket/finish/fixup/factory/factory.py), which commits the named paths as
+      one fix-up of a finished ticket on its open pull request and pushes it (UC-F5-13). The option `--subject` says what
+      the fix-up fixes, and `--dry-run` says what would be committed, without committing or pushing it. It runs once with
+      `asyncio.run` and leaves with the code of the fix-up. Only a person runs it: an agent is refused.
+    - `diff ID`, `diff_ticket`, calls `TicketDiff` in [`module/ticket/push/diff/`](../module/ticket/push/diff/diff.py),
+      which prints the diff of the own files of a ticket, to review before its push is approved (UC-F5-07). It runs once
+      with `asyncio.run`, and changes no file.
 18. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
     `BranchesCommand` ([`board/branches.py`](board/branches.py)) registers on it. Each one calls one module, and
     `_leave()` ends the command with the code the module returns:
@@ -869,7 +878,7 @@ The exit codes of the four commands, from the flow they call:
 | `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
 | `SpecScreenshotsCommand` | [`spec/gui/screenshots.py`](spec/gui/screenshots.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `screenshots` to the group `gui`, and `screenshots(ctx, screen, device, theme, force, report_format, folder)` |
 | `SpecGuiCheckCommand` | [`spec/gui/check.py`](spec/gui/check.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `check` to the group `gui`, and `check(ctx, screen, changed, base, report_format, folder)` |
-| `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
+| `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)`, `fixup_ticket(ctx, ticket_id, paths, subject, dry_run)`, `diff_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
 | `CreateCommand` | [`board/create.py`](board/create.py) | `LifecycleCommand` | `callback()`, `register(app)`, `create(ctx, dry_run)` |
@@ -967,7 +976,7 @@ src/hscaffold/command/
 │   └── telemetry.py   # TelemetryCommand: the telemetry group, with on and off
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
-    └── ticket.py      # TicketCommand: the ticket group, with open, plan and run, calling the ticket modules
+    └── ticket.py      # TicketCommand: the ticket group, with open, plan, run, fixup and diff, calling the ticket modules
 ```
 
 ## 🚀 Usage
@@ -1046,6 +1055,8 @@ uv run hscaffold ticket plan T5.06
 uv run hscaffold ticket plan T5.06 --workflow quick
 uv run hscaffold ticket run T5.06
 uv run hscaffold ticket approve E1.1
+uv run hscaffold ticket diff T5.06
+uv run hscaffold ticket fixup T5.06 src/a.py --subject "Fix the import" --dry-run
 uv run hscaffold board branches
 uv run hscaffold board prune --dry-run
 uv run hscaffold board prune --rebase-live

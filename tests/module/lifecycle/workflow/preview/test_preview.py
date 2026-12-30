@@ -19,6 +19,9 @@ from tests.module.lifecycle.tty import TtyProbe
 
 TITLE = "Packs and catalogues"
 UP_TO_DATE = "Already up to date."
+SOURCE = "https://example.com/pack.git"
+HOMEPAGE = "https://example.com/pack"
+INDEX = "https://example.com/index.git@2026.12"
 
 
 def a_pin(kind: PackKind, name: str, version: str) -> PackPin:
@@ -43,6 +46,30 @@ def a_change(
     return PackChange(preview=preview, current=a_pin(kind, name, "1.0.0"), differences=differences or [])
 
 
+def an_offer(
+    folder: Path,
+    name: str = "default",
+    licence: Optional[str] = None,
+    index: Optional[str] = None,
+    homepage: Optional[str] = None,
+    previous_licence: Optional[str] = None,
+    licence_changed: bool = False,
+) -> PackChange:
+    change = a_change(folder, name=name)
+    terms = {"licence": licence, "index": index}
+    pin = PackPin.model_validate({**change.preview.pin.model_dump(), **{k: v for k, v in terms.items() if v}})
+    offered = {"homepage": homepage, "previous_licence": previous_licence, "licence_changed": licence_changed}
+    preview = PackPreview.model_validate(
+        {
+            "pin": pin,
+            "files": change.preview.files,
+            "checkout": folder,
+            **{k: v for k, v in offered.items() if v},
+        }
+    )
+    return PackChange(preview=preview, current=change.current, differences=[])
+
+
 def a_refusal(
     reason: PackRefusalReason, kind: PackKind = PackKind.WORKFLOW, name: str = "thorough", detail: str = "why"
 ) -> PackRefusal:
@@ -58,6 +85,22 @@ def shown(changes: Optional[List[PackChange]] = None, refusals: Optional[List[Pa
 
 def the_line(text: str, part: str) -> str:
     return next(line for line in text.splitlines() if part in line)
+
+
+def a_term(text: str) -> str:
+    badge = TerminalConsole(probe=TtyProbe(interactive=False)).theme.badge(LineKind.INFORMATION, True)
+    return f"{badge}   {text}"
+
+
+def under_the_change(text: str, name: str = "default") -> List[str]:
+    lines = text.splitlines()
+    start = lines.index(the_line(text, f"pack workflow {name} 1.0.0 -> 1.1.0")) + 1
+    following: List[str] = []
+    for line in lines[start:]:
+        if "pack workflow" in line or "not offered:" in line:
+            break
+        following.append(line)
+    return following
 
 
 class TestWorkflowUpdatePreview:
@@ -128,3 +171,46 @@ class TestWorkflowUpdatePreview:
         assert the_line(text, TITLE).startswith(console.theme.badge(LineKind.INFORMATION, True))
         assert the_line(text, "pack workflow default").startswith(console.theme.badge(LineKind.RUNNING, True))
         assert the_line(text, "not offered:").startswith(console.theme.badge(LineKind.REFUSED, True))
+
+    def test_the_source_licence_and_homepage_follow_the_change_line(self, tmp_path: Path) -> None:
+        text = shown(changes=[an_offer(tmp_path, licence="Apache-2.0", homepage=HOMEPAGE)])
+        assert under_the_change(text) == [
+            a_term(f"source: {SOURCE}"),
+            a_term("licence: Apache-2.0"),
+            a_term(f"homepage: {HOMEPAGE}"),
+        ]
+
+    def test_a_pin_without_a_licence_reads_licence_not_stated(self, tmp_path: Path) -> None:
+        text = shown(changes=[an_offer(tmp_path)])
+        assert under_the_change(text) == [a_term(f"source: {SOURCE}"), a_term("licence: not stated")]
+
+    def test_the_index_of_a_pin_follows_its_source(self, tmp_path: Path) -> None:
+        text = shown(changes=[an_offer(tmp_path, licence="Apache-2.0", index=INDEX)])
+        assert under_the_change(text) == [
+            a_term(f"source: {SOURCE}"),
+            a_term(f"index: {INDEX}"),
+            a_term("licence: Apache-2.0"),
+        ]
+
+    @pytest.mark.parametrize(
+        ("old", "new", "line"),
+        [
+            ("MIT", "Apache-2.0", "licence changed: MIT -> Apache-2.0"),
+            (None, "Apache-2.0", "licence changed: not stated -> Apache-2.0"),
+            ("MIT", None, "licence changed: MIT -> not stated"),
+        ],
+    )
+    def test_a_licence_change_is_the_last_line_under_the_change(
+        self, tmp_path: Path, old: Optional[str], new: Optional[str], line: str
+    ) -> None:
+        offer = an_offer(tmp_path, licence=new, previous_licence=old, licence_changed=True)
+        assert under_the_change(shown(changes=[offer]))[-1] == a_term(line)
+
+    def test_each_change_is_followed_by_its_own_terms(self, tmp_path: Path) -> None:
+        offers = [
+            an_offer(tmp_path, name="default", licence="Apache-2.0"),
+            an_offer(tmp_path, name="thorough", licence="MIT"),
+        ]
+        text = shown(changes=offers)
+        assert under_the_change(text, "default") == [a_term(f"source: {SOURCE}"), a_term("licence: Apache-2.0")]
+        assert under_the_change(text, "thorough") == [a_term(f"source: {SOURCE}"), a_term("licence: MIT")]

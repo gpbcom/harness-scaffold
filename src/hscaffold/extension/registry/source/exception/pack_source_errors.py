@@ -16,6 +16,22 @@ class SEPackSourceEngineRangeError(SEPackSourceError):
     """Raised when the engine range of a pack excludes the engine."""
 
 
+class SEPackSourceIndexError(SEPackSourceError):
+    """Raised when an index file is missing or invalid, or holds a name under another kind."""
+
+
+class SEPackSourceIndexMissingError(SEPackSourceError):
+    """Raised when a pack is named without a URL and no index is configured."""
+
+
+class SEPackSourceIndexNameError(SEPackSourceError):
+    """Raised when no index holds a pack name."""
+
+
+class SEPackSourceIndexUnsignedError(SEPackSourceError):
+    """Raised when the tag of an index is unsigned or does not verify."""
+
+
 class SEPackSourceLockError(SEPackSourceError):
     """Raised when the lock is unreadable or invalid, a pin is missing, or the store does not match it."""
 
@@ -42,6 +58,10 @@ class SEPackSourceUnreachableError(SEPackSourceError):
 
 class SEPackSourceUnsignedError(SEPackSourceError):
     """Raised when an unsigned pack is not confirmed by name."""
+
+
+class SEPackSourceWithdrawnError(SEPackSourceError):
+    """Raised when the index entry of a pack is withdrawn."""
 
 
 class SEPackSourceWriteError(SEPackSourceError):

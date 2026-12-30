@@ -22,6 +22,8 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigUnknownKey,
     SEInvalidHarnessConfigException,
 )
+from hscaffold.model.core.config.harness.pack.config import PacksConfig
+from hscaffold.model.core.config.harness.pack.exception import SEPacksConfigInvalidIndex
 from hscaffold.model.core.config.interface.adopt.config import AdoptConfig
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
@@ -337,6 +339,7 @@ modules:
             "release",
             "qa",
             "tickets",
+            "packs",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -670,3 +673,47 @@ modules:
             HarnessConfig.model_validate(data)
 
         assert "qa.colour" in caught.value.cause
+
+    def test_a_packs_mapping_becomes_a_packs_config(self) -> None:
+        data = self.minimal()
+        data["packs"] = {"index": [{"url": "https://example.com/acme/index.git", "tag": "v1"}]}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.packs, PacksConfig)
+        assert [index.reference for index in config.packs.index] == ["https://example.com/acme/index.git@v1"]
+
+    def test_a_config_with_packs_survives_a_round_trip(self) -> None:
+        data = self.minimal()
+        data["packs"] = {"index": [{"url": "/srv/index", "tag": "v2"}]}
+        config = HarnessConfig.model_validate(data)
+
+        dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", exclude_none=True), sort_keys=False))
+
+        assert dumped["packs"] == {"index": [{"url": "/srv/index", "tag": "v2"}]}
+        assert HarnessConfig.model_validate(dumped) == config
+
+    def test_a_config_without_a_packs_key_has_no_packs(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.packs is None
+
+    def test_a_none_packs_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["packs"] = None
+
+        assert HarnessConfig.model_validate(data).packs is None
+
+    def test_the_dump_of_a_config_without_packs_holds_the_same_keys_as_before(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        dumped = config.model_dump(mode="json", exclude_none=True)
+
+        assert list(dumped) == ["project", "languages", "git", "project-management", "ai-tools", "modules"]
+
+    def test_an_invalid_packs_index_is_refused(self) -> None:
+        data = self.minimal()
+        data["packs"] = {"index": "https://example.com/acme/index.git"}
+
+        with pytest.raises(SEPacksConfigInvalidIndex):
+            HarnessConfig.model_validate(data)

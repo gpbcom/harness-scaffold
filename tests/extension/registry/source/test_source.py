@@ -2,35 +2,43 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+import os
 import sys
 from asyncio import run
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 # Third-party imports
 import pytest
+import yaml
 
 # First-party imports
 from hscaffold.extension.registry.source.exception import (
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
+    SEPackSourceIndexMissingError,
+    SEPackSourceIndexNameError,
+    SEPackSourceIndexUnsignedError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
     SEPackSourceReadError,
     SEPackSourceSignatureError,
     SEPackSourceUnsignedError,
+    SEPackSourceWithdrawnError,
     SEPackSourceWriteError,
 )
 from hscaffold.extension.registry.source.lock.lock import PackLockFile
 from hscaffold.extension.registry.source.source import PackSource
 from hscaffold.extension.registry.source.store.store import PackStore
+from hscaffold.model.core.config.harness.pack.index.index import PackIndexConfig
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.pin.pin import PackPin
 from tests.extension.registry.source.local_source import LocalSource
 
 ENGINE = "0.5.0"
 RANGE = ">=0.4,<0.6"
+HOMEPAGE = "https://example.invalid/demo"
 
 
 class TestPackSource:
@@ -52,6 +60,45 @@ class TestPackSource:
         if not temporary.exists():
             return []
         return sorted(item.name for item in temporary.iterdir() if item.name.startswith("pack-"))
+
+    def _pack(
+        self, local_source: Callable[[str], LocalSource], folder: str, name: str = "demo", extra: str = ""
+    ) -> LocalSource:
+        source = local_source(folder).with_file("rules/one.md", f"{folder}\n")
+        return self._tag_manifest(source, "1.0.0", name, extra)
+
+    def _tag_manifest(self, source: LocalSource, version: str, name: str = "demo", extra: str = "") -> LocalSource:
+        manifest = f"kind: rule\nname: {name}\nengine: '{RANGE}'\n{extra}"
+        return source.with_file(LocalSource.MANIFEST, manifest).tag(version)
+
+    def _entry(self, name: str, source: str, withdrawn: Optional[str] = None) -> Dict[str, str]:
+        entry = {"name": name, "kind": "rule", "source": source, "owner": "team"}
+        if withdrawn:
+            entry["withdrawn"] = withdrawn
+        return entry
+
+    def _index(
+        self,
+        local_source: Callable[[str], LocalSource],
+        folder: str,
+        entries: List[Dict[str, str]],
+        signing: str = "trusted",
+    ) -> PackIndexConfig:
+        index = local_source(folder).with_file("hscaffold-index.yaml", yaml.safe_dump({"packs": entries}))
+        index.tag("1.0.0", signing)
+        return PackIndexConfig(url=index.url, tag="1.0.0")
+
+    def _locked(self, root: Path) -> Dict[str, str]:
+        return yaml.safe_load((root / "hscaffold.lock").read_text(encoding="utf-8"))["packs"][0]
+
+    def _assert_no_checkout_left(self, root: Path) -> None:
+        names = [item.name for item in (root / ".hscaffold").glob("*")]
+        assert [name for name in names if name.startswith(("pack-", "index-"))] == []
+
+    def _assert_nothing_written(self, root: Path) -> None:
+        self._assert_no_checkout_left(root)
+        assert not (root / "hscaffold.lock").exists()
+        assert not PackStore(root).holds(PackKind.RULE, "demo")
 
     def test_no_lock_gives_no_pins(self, tmp_path: Path) -> None:
         assert PackSource(tmp_path, engine_version=ENGINE).pinned() == []
@@ -358,3 +405,193 @@ class TestPackSource:
             packs.pinned()
         assert "demo" in raised.value.cause
         assert "hash" in raised.value.cause
+
+    def test_a_name_is_resolved_from_the_first_index_that_holds_it_and_the_lock_records_the_index(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        winner = self._pack(local_source, "winner", extra="licence: MIT\n")
+        loser = self._pack(local_source, "loser")
+        first = self._index(local_source, "first-index", [self._entry("demo", winner.url)])
+        second = self._index(local_source, "second-index", [self._entry("demo", loser.url)])
+        root = tmp_path / "project"
+        packs = PackSource(root, engine_version=ENGINE)
+        preview = run(packs.preview(PackKind.RULE, "demo", indexes=[first, second]))
+        assert preview.pin.source == winner.url
+        assert preview.pin.index == f"{first.url}@1.0.0"
+        assert f"index: {first.reference}" in preview.terms()
+        pin = packs.install(preview)
+        locked = self._locked(root)
+        assert (locked["source"], locked["index"], locked["licence"]) == (winner.url, first.reference, "MIT")
+        assert packs.pinned() == [pin]
+        self._assert_no_checkout_left(root)
+
+    def test_a_name_only_in_the_second_index_is_resolved_there(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        other = self._pack(local_source, "other", name="other")
+        pack = self._pack(local_source, "pack")
+        first = self._index(local_source, "first-index", [self._entry("other", other.url)])
+        second = self._index(local_source, "second-index", [self._entry("demo", pack.url)])
+        root = tmp_path / "project"
+        packs = PackSource(root, engine_version=ENGINE)
+        preview = run(packs.preview(PackKind.RULE, "demo", "1.0.0", indexes=[first, second]))
+        assert preview.pin.source == pack.url
+        assert preview.pin.index == second.reference
+
+    def test_the_url_of_the_pinned_pack_keeps_the_index_of_the_pin(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        pack = self._pack(local_source, "pack")
+        index = self._index(local_source, "first-index", [self._entry("demo", pack.url)])
+        packs = PackSource(tmp_path / "project", engine_version=ENGINE)
+        packs.install(run(packs.preview(PackKind.RULE, "demo", indexes=[index])))
+        assert run(packs.preview(PackKind.RULE, pack.url)).pin.index == index.reference
+
+    @pytest.mark.parametrize("indexes", [None, []])
+    def test_a_name_with_no_index_is_refused_and_writes_nothing(
+        self, tmp_path: Path, indexes: Optional[List[PackIndexConfig]]
+    ) -> None:
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceIndexMissingError) as raised:
+            run(PackSource(root, engine_version=ENGINE).preview(PackKind.RULE, "demo", indexes=indexes))
+        assert "packs.index" in raised.value.cause
+        self._assert_nothing_written(root)
+
+    def test_a_name_that_no_index_holds_is_refused_and_writes_nothing(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        other = self._pack(local_source, "other", name="other")
+        index = self._index(local_source, "first-index", [self._entry("other", other.url)])
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceIndexNameError):
+            run(PackSource(root, engine_version=ENGINE).preview(PackKind.RULE, "demo", indexes=[index]))
+        self._assert_nothing_written(root)
+
+    @pytest.mark.parametrize("signing", ["none", "untrusted"])
+    def test_an_index_that_does_not_verify_is_refused_and_writes_nothing(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path, signing: str
+    ) -> None:
+        pack = self._pack(local_source, "pack")
+        index = self._index(local_source, "first-index", [self._entry("demo", pack.url)], signing)
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceIndexUnsignedError):
+            run(PackSource(root, engine_version=ENGINE).preview(PackKind.RULE, "demo", indexes=[index]))
+        self._assert_nothing_written(root)
+
+    def test_a_withdrawn_entry_is_refused_with_its_reason_and_writes_nothing(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        pack = self._pack(local_source, "pack")
+        entry = self._entry("demo", pack.url, withdrawn="It deletes files.")
+        index = self._index(local_source, "first-index", [entry])
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceWithdrawnError) as raised:
+            run(PackSource(root, engine_version=ENGINE).preview(PackKind.RULE, "demo", indexes=[index]))
+        assert "It deletes files." in raised.value.cause
+        self._assert_nothing_written(root)
+
+    def test_an_entry_whose_manifest_names_another_pack_is_refused(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        pack = self._pack(local_source, "pack", name="other")
+        index = self._index(local_source, "first-index", [self._entry("demo", pack.url)])
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceManifestError):
+            run(PackSource(root, engine_version=ENGINE).preview(PackKind.RULE, "demo", indexes=[index]))
+        self._assert_nothing_written(root)
+        assert not PackStore(root).holds(PackKind.RULE, "other")
+
+    @pytest.mark.parametrize(
+        ("source", "expected"),
+        [
+            ("team-rules", True),
+            (" team-rules ", True),
+            ("file:///srv/team-rules", False),
+            ("./team-rules", False),
+            ("packs/team-rules", False),
+            ("packs\\team-rules", False),
+            ("host:team-rules", False),
+            ("team.rules", False),
+        ],
+    )
+    def test_a_name_is_told_apart_from_a_source(self, tmp_path: Path, source: str, expected: bool) -> None:
+        assert PackSource(tmp_path, engine_version=ENGINE).is_name(source) is expected
+
+    def test_an_existing_folder_of_the_root_is_a_source_and_not_a_name(self, tmp_path: Path) -> None:
+        (tmp_path / "team-rules").mkdir()
+        assert not PackSource(tmp_path, engine_version=ENGINE).is_name("team-rules")
+
+    def test_the_licence_and_homepage_of_a_pack_are_shown_with_its_source_and_locked(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        source = self._pack(local_source, "pack", extra=f"licence: MIT\nhomepage: {HOMEPAGE}\n")
+        root = tmp_path / "project"
+        packs = PackSource(root, engine_version=ENGINE)
+        preview = run(packs.preview(PackKind.RULE, source.url, "1.0.0"))
+        assert (preview.pin.licence, preview.homepage) == ("MIT", HOMEPAGE)
+        assert (preview.licence_changed, preview.previous_licence) == (False, None)
+        for line in (f"source: {source.url}", "licence: MIT", f"homepage: {HOMEPAGE}"):
+            assert line in preview.terms()
+        assert packs.install(preview).licence == "MIT"
+        assert self._locked(root)["licence"] == "MIT"
+
+    def test_a_pack_with_no_licence_is_shown_as_not_stated_and_locked_without_one(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        source = self._pack(local_source, "pack")
+        root = tmp_path / "project"
+        packs = PackSource(root, engine_version=ENGINE)
+        preview = run(packs.preview(PackKind.RULE, source.url, "1.0.0"))
+        assert preview.pin.licence is None
+        assert "licence: not stated" in preview.terms()
+        packs.install(preview)
+        assert "licence" not in self._locked(root)
+        assert "index" not in self._locked(root)
+
+    @pytest.mark.parametrize(
+        ("new_licence", "changed", "previous"),
+        [("Apache-2.0", True, "MIT"), ("MIT", False, None)],
+    )
+    def test_a_licence_that_differs_from_the_pinned_one_is_reported_in_the_preview(
+        self,
+        local_source: Callable[[str], LocalSource],
+        tmp_path: Path,
+        new_licence: str,
+        changed: bool,
+        previous: Optional[str],
+    ) -> None:
+        source = self._pack(local_source, "pack", extra="licence: MIT\n")
+        self._tag_manifest(source, "1.1.0", extra=f"licence: {new_licence}\n")
+        packs = PackSource(tmp_path / "project", engine_version=ENGINE)
+        packs.install(run(packs.preview(PackKind.RULE, source.url, "1.0.0")))
+        preview = run(packs.preview(PackKind.RULE, source.url, "1.1.0"))
+        assert (preview.licence_changed, preview.previous_licence) == (changed, previous)
+        assert ("licence changed: MIT -> Apache-2.0" in preview.terms()) is changed
+
+    def test_a_named_pack_is_fetched_with_the_persons_git_configuration_and_no_credential_is_stored(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        pack = self._pack(local_source, "pack")
+        address = "https://example.invalid/team/demo"
+        with Path(os.environ["GIT_CONFIG_GLOBAL"]).open("a", encoding="utf-8") as configuration:
+            configuration.write(f'[url "{pack.url}"]\n\tinsteadOf = {address}\n')
+        index = self._index(local_source, "first-index", [self._entry("demo", address)])
+        root = tmp_path / "project"
+        packs = PackSource(root, engine_version=ENGINE)
+        pin = packs.install(run(packs.preview(PackKind.RULE, "demo", indexes=[index])))
+        assert pin.source == address
+        assert self._locked(root)["source"] == address
+
+    def test_a_source_holding_a_password_is_still_refused_beside_indexes(
+        self, local_source: Callable[[str], LocalSource], tmp_path: Path
+    ) -> None:
+        pack = self._pack(local_source, "pack")
+        index = self._index(local_source, "first-index", [self._entry("demo", pack.url)])
+        root = tmp_path / "project"
+        with pytest.raises(SEPackSourceCredentialError):
+            run(
+                PackSource(root, engine_version=ENGINE).preview(
+                    PackKind.RULE, "https://user:token@example.invalid/x", indexes=[index]
+                )
+            )
+        self._assert_nothing_written(root)

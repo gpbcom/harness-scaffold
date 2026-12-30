@@ -293,6 +293,26 @@ requires. A lack is a warning that keeps the exit code, so the installation can 
 `commands` at all, given some in `harness.yaml`, is a FAIL instead: its line names the pack and gives the fix to apply,
 and the exit code is `FAILURE` (1).
 
+The project scope also warns about each pinned pack that its pack index has now withdrawn, with the reason the index
+gives. [`PackWithdrawalCheck`](doctor/withdrawal/withdrawal.py) reads the lock and each index of `packs.index`, and returns
+one WARN line per withdrawn pin, under the project scope, with the fix to remove the pack or to replace it. When the lock
+or an index cannot be read, it returns one WARN line instead, and the other checks go on. It changes nothing: the lock,
+the store and `harness.yaml` are left as they are (REQ-T01-11). A project with no `packs.index`, or with no pin that
+records an index, gets no line from it.
+
+```mermaid
+flowchart TD
+    doctor[Doctor, project scope] --> withdrawal{packs.index lists an index?}
+    withdrawal -- no --> none[No line]
+    withdrawal -- yes --> pins{A pin records its index?}
+    pins -- no --> none
+    pins -- yes --> read[PackIndexFile.withdrawn over the pins]
+    read -- a pin is withdrawn --> warn[WARN per pin: the reason, and the fix]
+    read -- the lock or an index is unreadable --> unread[WARN: the withdrawn packs are not checked]
+    warn --> keep[Exit code unchanged, nothing written]
+    unread --> keep
+```
+
 The Git host section is the token-scope check of
 [REQ-T08-05](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md).
 `Doctor` reads the account and the scopes of the token through the adapter's `check_access()`, once, and compares them
@@ -447,7 +467,10 @@ flowchart TD
 - **A refused version is listed, not raised.** The source's signature, engine range and neutrality errors become a
   `PackRefusal`, and the update goes on with the other packs. `WorkflowUpdatePlan` holds at most one change per pack.
 - **The preview is read before the write.** `WorkflowUpdatePreview.display` prints the updates with their versions and
-  differences, then the refusals, then whether everything is up to date. A dry run stops there.
+  differences, then the refusals, then whether everything is up to date. A dry run stops there. Under each offered
+  change, the preview shows the same terms lines as `rule pack add` (REQ-T01-11): `source: <source>`, `index: <index>`
+  when the pin came from one, `licence: <licence>` (or `licence: not stated`), `homepage: <homepage>` when there is one,
+  and `licence changed: <previous> -> <new>` when the licence changed, before the write is approved.
 - **`CustomWorkflow` works on the project's own file first.** `packs(name)` reads `.hscaffold/workflows/` when it holds the
   pack, and the shipped packs otherwise. `new` copies a shipped pack once the person approves, `check` validates one, and
   `explain` draws its steps with `WorkflowDiagram` as a Mermaid flowchart, one node per step, each linked to the next.

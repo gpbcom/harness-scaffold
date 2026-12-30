@@ -4,6 +4,10 @@ from hscaffold.extension.registry.source.exception.pack_source_errors import (
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
+    SEPackSourceIndexError,
+    SEPackSourceIndexMissingError,
+    SEPackSourceIndexNameError,
+    SEPackSourceIndexUnsignedError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -11,6 +15,7 @@ from hscaffold.extension.registry.source.exception.pack_source_errors import (
     SEPackSourceSignatureError,
     SEPackSourceUnreachableError,
     SEPackSourceUnsignedError,
+    SEPackSourceWithdrawnError,
     SEPackSourceWriteError,
 )
 
@@ -18,6 +23,10 @@ __all__ = [
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",
+    "SEPackSourceIndexError",
+    "SEPackSourceIndexMissingError",
+    "SEPackSourceIndexNameError",
+    "SEPackSourceIndexUnsignedError",
     "SEPackSourceLockError",
     "SEPackSourceManifestError",
     "SEPackSourceNotNeutralError",
@@ -25,5 +34,6 @@ __all__ = [
     "SEPackSourceSignatureError",
     "SEPackSourceUnreachableError",
     "SEPackSourceUnsignedError",
+    "SEPackSourceWithdrawnError",
     "SEPackSourceWriteError",
 ]

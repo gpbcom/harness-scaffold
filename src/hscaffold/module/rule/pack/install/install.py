@@ -53,6 +53,8 @@ class RulePackInstall(RulesFlow):
         - **Nothing is written before the approval**: the preview is computed in memory.
         - Any failure after the first write gives back every file, and the checkout is removed on every path.
         - **The source is never logged**, since it may be private.
+        - **The source, the licence and a licence change are shown before the question**, so they are approved with
+          the rules.
         - No rule of the project changes its severity, and no language pack rule is touched.
     """
 
@@ -204,7 +206,7 @@ class RulePackInstall(RulesFlow):
 
     def _show(
         self,
-        pin: PackPin,
+        preview: PackPreview,
         rules: Sequence[RulePackRule],
         backlogs: Dict[str, int],
         added: int,
@@ -212,12 +214,15 @@ class RulePackInstall(RulesFlow):
         """Print the preview of the change.
 
         Args:
-            pin (PackPin): The pin of the pack.
+            preview (PackPreview): The preview of the pack.
             rules (Sequence[RulePackRule]): The located rules, with their final severity.
             backlogs (Dict[str, int]): The number of backlog files of each rule.
             added (int): The UTF-8 bytes added to the index.
         """
+        pin = preview.pin
         self.console.line(LineKind.INFORMATION, f"Pack {pin.name} {pin.version}, signature {pin.signature}.")
+        for term in preview.terms():
+            self.console.line(LineKind.INFORMATION, term)
         for rule in rules:
             kinds = ",".join(sorted({enforcer.kind.value for enforcer in rule.definition.enforcers}))
             severity = rule.definition.severity.value
@@ -431,7 +436,7 @@ class RulePackInstall(RulesFlow):
             if rule.id not in counts and current is not None and rule.id in current.rules:
                 kept = self.files.backlogs.read(settings, rule.id)
                 counts[rule.id] = len(kept.files) if kept is not None else 0
-        self._show(pin, final, counts, added)
+        self._show(preview, final, counts, added)
         stop = self._approved(assume_yes)
         if stop is not None:
             return stop
@@ -482,18 +487,23 @@ class RulePackInstall(RulesFlow):
         """Add a rule pack to the project.
 
         Args:
-            source (str): The Git source of the pack.
+            source (str): The Git source of the pack, or its name in an index of ``packs.index``.
             version (Optional[str]): The tag to add, the newest one that fits the engine when ``None``.
             assume_yes (bool): Whether to write without asking, the name of an unsigned pack still being typed.
 
         Returns:
             ExitCode: ``SUCCESS`` when the pack was added or the person declined, ``FAILURE`` when nothing was
                 written for want of an answer.
+
+        Notes:
+            - The errors of the pack source, such as a name no index holds, a withdrawn or an unsigned index
+              entry, propagate and nothing is written.
         """
         config = self.harness()
         settings = self.settings(config)
         self.logger.debug("Adding a rule pack, version given: %s.", version is not None)
-        preview = await self.source.preview(PackKind.RULE, source, version)
+        indexes = config.packs.index if config.packs else []
+        preview = await self.source.preview(PackKind.RULE, source, version, indexes)
         return await self._run(config, settings, preview, None, assume_yes)
 
     async def update(self, name: str, version: Optional[str] = None, assume_yes: bool = False) -> ExitCode:

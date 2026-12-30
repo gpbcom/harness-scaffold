@@ -39,6 +39,7 @@ from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagno
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
+from hscaffold.module.lifecycle.doctor.withdrawal.withdrawal import PackWithdrawalCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.mcp.library.library import McpLibrary
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid
@@ -72,6 +73,7 @@ class Doctor(LifecycleFlow):
         capture (Optional[CaptureDriver]): The capture drivers of the Capture section, a new lookup when ``None``.
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
+        withdrawals (PackWithdrawalCheck): The check of the pinned packs that their index has withdrawn.
         logger (Logger): Logger instance.
 
     Notes:
@@ -137,6 +139,7 @@ class Doctor(LifecycleFlow):
         library: Optional[McpLibrary] = None,
         mcp_check: Optional[McpServerCheck] = None,
         capture: Optional[CaptureDriver] = None,
+        withdrawals: Optional[PackWithdrawalCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -154,6 +157,8 @@ class Doctor(LifecycleFlow):
             mcp_check (Optional[McpServerCheck]): The check of the team's MCP servers, a new one on the doctor's console
                 when ``None``.
             capture (Optional[CaptureDriver]): The capture drivers, a new lookup when ``None``.
+            withdrawals (Optional[PackWithdrawalCheck]): The check of withdrawn packs, a new one on the project root
+                when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -166,6 +171,7 @@ class Doctor(LifecycleFlow):
         self.library = library if library else McpLibrary()
         self.mcp_check = mcp_check if mcp_check else McpServerCheck(console=self.console)
         self.capture = capture
+        self.withdrawals = withdrawals if withdrawals else PackWithdrawalCheck(roots.of(AiToolScope.PROJECT))
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -737,6 +743,7 @@ class Doctor(LifecycleFlow):
                 checks.extend(self._override_checks(scope, manifest))
         if config is not None and not self.drift_only and AiToolScope.PROJECT in installed:
             checks.extend(self._pack_checks(config))
+            checks.extend(await self.withdrawals.checks(config))
         if not self.drift_only:
             checks.extend(self._mcp_checks())
         if self.git_host and not self.drift_only and config is not None:

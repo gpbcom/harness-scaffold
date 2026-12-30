@@ -14,6 +14,10 @@ from hscaffold.extension.registry.source.exception import (
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
+    SEPackSourceIndexError,
+    SEPackSourceIndexMissingError,
+    SEPackSourceIndexNameError,
+    SEPackSourceIndexUnsignedError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -21,6 +25,7 @@ from hscaffold.extension.registry.source.exception import (
     SEPackSourceSignatureError,
     SEPackSourceUnreachableError,
     SEPackSourceUnsignedError,
+    SEPackSourceWithdrawnError,
     SEPackSourceWriteError,
 )
 
@@ -28,6 +33,10 @@ NAMES: List[str] = [
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",
+    "SEPackSourceIndexError",
+    "SEPackSourceIndexMissingError",
+    "SEPackSourceIndexNameError",
+    "SEPackSourceIndexUnsignedError",
     "SEPackSourceLockError",
     "SEPackSourceManifestError",
     "SEPackSourceNotNeutralError",
@@ -35,11 +44,16 @@ NAMES: List[str] = [
     "SEPackSourceSignatureError",
     "SEPackSourceUnreachableError",
     "SEPackSourceUnsignedError",
+    "SEPackSourceWithdrawnError",
     "SEPackSourceWriteError",
 ]
 FAMILY: List[Type[SEPackSourceError]] = [
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
+    SEPackSourceIndexError,
+    SEPackSourceIndexMissingError,
+    SEPackSourceIndexNameError,
+    SEPackSourceIndexUnsignedError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -47,6 +61,7 @@ FAMILY: List[Type[SEPackSourceError]] = [
     SEPackSourceSignatureError,
     SEPackSourceUnreachableError,
     SEPackSourceUnsignedError,
+    SEPackSourceWithdrawnError,
     SEPackSourceWriteError,
 ]
 
@@ -71,3 +86,9 @@ class TestPackSourceErrors:
     def test_each_error_exits_with_the_failure_code(self, error_class: Type[SEPackSourceError]) -> None:
         assert error_class("cause", "action").exit_code == ExitCode.FAILURE
         assert int(ExitCode.FAILURE) == 1
+
+    @pytest.mark.parametrize("error_class", FAMILY)
+    def test_each_error_keeps_its_cause_and_its_action(self, error_class: Type[SEPackSourceError]) -> None:
+        error = error_class("The cause.", "The action.")
+
+        assert (error.cause, error.action) == ("The cause.", "The action.")

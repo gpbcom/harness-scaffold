@@ -313,10 +313,15 @@ The rules of a pack are written with their enforcers in the registry at `rules.r
 the lock file (`hscaffold.lock`) with its version, hash, signature and engine range. The stored copy of the pack is kept
 by the source store, and it is the copy that `rule check` compares with the pin.
 
-**Adding a pack.** `hscaffold rule pack add <source>` runs these steps in order, and nothing is written before step 8:
+**Adding a pack.** `hscaffold rule pack add <source>` runs these steps in order, and nothing is written before step 8. The
+source is either the Git URL of the pack, or the name of a pack that an index of `packs.index` in `harness.yaml` lists
+(REQ-T01-11, [UC-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)):
 
-1. **Fetch.** [`PackSource.preview`](../../extension/registry/source/source.py) fetches the newest version that fits the
-   engine, or the version asked, into a temporary checkout of the project.
+1. **Fetch.** [`PackSource.preview`](../../extension/registry/source/source.py) resolves a name through the indexes of
+   `packs.index`, then fetches the newest version that fits the engine, or the version asked, into a temporary checkout
+   of the project. A name in a project without `packs.index` is refused before any checkout is made: the refusal names
+   the key and the URL form, `The pack <name> has no URL and packs.index lists no index.`, with the fix to give the Git
+   URL instead or to add `packs.index`, and nothing is written.
 2. **Trust.** An unsigned pack must have its name typed by the person, and `--yes` does not type it. Without the typed
    name the pack is not added.
 3. **Read.** The rule files of the pack are read, and a rule that is already in the project, under the same ID, refuses
@@ -326,8 +331,10 @@ by the source store, and it is the copy that `rule check` compares with the pin.
 5. **Backlogs.** A rule whose scope the project's code covers is a `warning` with a backlog: the files of the project
    that already break it ([BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
    A rule with no file of the project in its scope is an `error`, since nothing breaks it yet.
-6. **Preview.** The rules are listed with their enforcer kinds, their severity and the size of their backlog, with the
-   bytes the index grows by. Nothing has been written.
+6. **Preview.** The pack's name and version and its signature come first, then the source, the index that resolved it (when
+   there is one), the licence (or `licence: not stated`) and the homepage (when the pack has one). A licence change is
+   shown as `licence changed: <previous> -> <new>` before the question. Then the rules are listed with their enforcer
+   kinds, their severity and the size of their backlog, with the bytes the index grows by. Nothing has been written.
 7. **Approval.** The person is asked to write the rules. `--yes` answers the question, and without a terminal the change
    is refused.
 8. **Write and pin.** The files are copied, the index and the registry are updated, `rules.packs` records the pack, and
@@ -335,12 +342,12 @@ by the source store, and it is the copy that `rule check` compares with the pin.
 
 ```mermaid
 flowchart TD
-    fetch["1. Fetch the pack into a checkout"] --> trust["2. Trust: signed, or its name typed"]
+    fetch["1. Fetch the pack by URL, or by name from packs.index, into a checkout"] --> trust["2. Trust: signed, or its name typed"]
     trust --> read["3. Read the rules, refuse an ID the project holds"]
     read --> prove["4. Prove each rule on its examples"]
     prove --> backlog["5. Backlogs: the files that already break a rule"]
-    backlog --> preview["6. Preview: severity, backlog and bytes"]
-    preview --> approve{"7. Approved?"}
+    backlog --> preview["6. Preview: source, index, licence, homepage, severity, backlog and bytes"]
+    preview --> approve{"7. Approved? The licence and any licence change are shown above"}
     approve -->|no| nothing["Nothing written"]
     approve -->|yes| write["8. Write the files, the index, the registry and rules.packs"]
     write --> pin["8. Pin the stored copy in the lock"]

@@ -10,10 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.extension.registry.source.enums import PackKind
+from hscaffold.model.extension.registry.source.licence.exception import SEPackLicenceInvalidText
+from hscaffold.model.extension.registry.source.licence.licence import PackLicence
 from hscaffold.model.extension.registry.source.pin.exception import (
     SEPackPinInvalidEngine,
     SEPackPinInvalidHash,
+    SEPackPinInvalidIndex,
     SEPackPinInvalidKind,
+    SEPackPinInvalidLicence,
     SEPackPinInvalidName,
     SEPackPinInvalidPrevious,
     SEPackPinInvalidSignature,
@@ -44,6 +48,8 @@ class PackPin(BaseModel):
         signature (str): ``UNSIGNED``, or a scheme and a fingerprint.
         hash (str): The SHA-256 hash of the pack's content.
         previous (Optional[str]): The version pinned before this one, if any.
+        licence (Optional[str]): The licence of the pack, ``not stated``, or ``None`` in an older lock.
+        index (Optional[str]): The pack index and its tag the name was resolved through, ``<url>@<tag>``, if any.
     """
 
     UNSIGNED: ClassVar[str] = "unsigned"
@@ -64,6 +70,12 @@ class PackPin(BaseModel):
     signature: str = Field(description="The word unsigned, or a scheme and a fingerprint such as ssh:SHA256:abc.")
     hash: str = Field(description="The SHA-256 hash of the pack's content, as sha256:<64 hex digits>.")
     previous: Optional[str] = Field(default=None, description="The version pinned before this one, if any.")
+    licence: Optional[str] = Field(
+        default=None, exclude_if=lambda value: value is None, description="The licence of the pack, or not stated."
+    )
+    index: Optional[str] = Field(
+        default=None, exclude_if=lambda value: value is None, description="The pack index and its tag, as <url>@<tag>."
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -251,4 +263,71 @@ class PackPin(BaseModel):
             raise SEPackPinInvalidPrevious(
                 f"Invalid previous: {value!r}.", "Must be an exact version, such as 1.1.0, or empty."
             )
+        return text
+
+    @field_validator("licence", mode="before")
+    def validate_licence(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``licence`` is empty or a licence or ``not stated``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The licence, or ``None``.
+
+        Raises:
+            SEPackPinInvalidLicence: If the value is not ``None``, ``not stated`` or a ``PackLicence`` text.
+
+        Notes:
+            - **A value holding ``@`` is never quoted**, since its URL may hold a password.
+        """
+        if value is None:
+            return None
+        if value == PackLicence.NOT_STATED:
+            return PackLicence.NOT_STATED
+        try:
+            return PackLicence.model_validate({"text": value}).text
+        except SEPackLicenceInvalidText as error:
+            shown = repr(value)
+            if isinstance(value, str) and "@" in value:
+                shown = "not shown, as it may hold a credential"
+            raise SEPackPinInvalidLicence(
+                f"Invalid licence: {shown}.",
+                "Must be an SPDX identifier or expression, or proprietary followed by the URL of the terms.",
+            ) from error
+
+    @field_validator("index", mode="before")
+    def validate_index(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``index`` is empty or ``<url>@<tag>`` without a credential and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped index, or ``None``.
+
+        Raises:
+            SEPackPinInvalidIndex: If the value is no string, holds no ``@``, holds whitespace or a credential.
+
+        Notes:
+            - **A value holding ``@`` is never quoted**, since it may hold a password.
+        """
+        if value is None:
+            return None
+        shown = repr(value)
+        if isinstance(value, str) and "@" in value:
+            shown = "not shown, as it may hold a credential"
+        refusal = SEPackPinInvalidIndex(
+            f"Invalid index: {shown}.",
+            "Must be <url>@<tag>, without whitespace, user name or password.",
+        )
+        text = value.strip() if isinstance(value, str) else ""
+        if "@" not in text or re.search(r"\s", text):
+            raise refusal
+        try:
+            parts = urlsplit(text)
+        except ValueError:
+            raise refusal from None
+        if parts.password is not None or (parts.username is not None and parts.scheme in cls.CREDENTIAL_SCHEMES):
+            raise refusal
         return text

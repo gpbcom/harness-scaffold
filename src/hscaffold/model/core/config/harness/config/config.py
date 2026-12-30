@@ -15,6 +15,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidLanguages,
     SEHarnessConfigInvalidTelemetry,
 )
+from hscaffold.model.core.config.harness.pack.config import PacksConfig
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.config import LanguageConfig
@@ -52,6 +53,7 @@ class HarnessConfig(HarnessSection):
         release (Optional[ReleaseConfig]): The release section, absent unless the file writes it.
         qa (Optional[QaConfig]): The qa section, absent unless the file writes it.
         tickets (Optional[TicketsConfig]): The tickets section, absent unless the file writes it.
+        packs (Optional[PacksConfig]): The packs section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -74,6 +76,7 @@ class HarnessConfig(HarnessSection):
     release: Optional[ReleaseConfig] = Field(default=None, description="The release section, absent unless written.")
     qa: Optional[QaConfig] = Field(default=None, description="The qa section, absent unless written.")
     tickets: Optional[TicketsConfig] = Field(default=None, description="The tickets section, absent unless written.")
+    packs: Optional[PacksConfig] = Field(default=None, description="The packs section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -215,6 +218,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, TicketsConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("packs", mode="before")
+    def validate_packs(cls, value: JsonValue) -> Union[JsonValue, PacksConfig]:
+        """Leave the packs section to ``PacksConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw packs section.
+
+        Returns:
+            Union[JsonValue, PacksConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

@@ -15,8 +15,16 @@ class SEPackPinInvalidHash(SEInvalidPackPinException):
     """Exception raised when an invalid ``hash`` is provided."""
 
 
+class SEPackPinInvalidIndex(SEInvalidPackPinException):
+    """Exception raised when an invalid ``index`` is provided."""
+
+
 class SEPackPinInvalidKind(SEInvalidPackPinException):
     """Exception raised when an invalid ``kind`` is provided."""
+
+
+class SEPackPinInvalidLicence(SEInvalidPackPinException):
+    """Exception raised when an invalid ``licence`` is provided."""
 
 
 class SEPackPinInvalidName(SEInvalidPackPinException):

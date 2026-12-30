@@ -25,6 +25,7 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
         CHANGE_LINE (ClassVar[str]): The line of an update offered, before its differences.
         NOT_OFFERED_LINE (ClassVar[str]): The line of a pack refused for any reason but its engine range.
         INCOMPATIBLE_LINE (ClassVar[str]): The line of a pack refused for its engine range.
+        TERM_LINE (ClassVar[str]): The line of one term of an update offered, under its change line.
         console (TerminalConsole): The console everything is printed through.
         logger (Logger): The logger of the screen.
 
@@ -39,6 +40,7 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
     CHANGE_LINE: ClassVar[str] = "{word} {name} {current} -> {offered}"
     NOT_OFFERED_LINE: ClassVar[str] = "{kind} {name} not offered: {detail}"
     INCOMPATIBLE_LINE: ClassVar[str] = "{kind} {name} incompatible: {detail}"
+    TERM_LINE: ClassVar[str] = "  {term}"
 
     def __init__(self, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None:
         """Create the preview.
@@ -55,7 +57,7 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
     ############################
 
     def _show_changes(self, changes: List[PackChange]) -> None:
-        """Print one line per update offered, with its versions and differences.
+        """Print each update offered: its versions and differences, then its source and licence terms.
 
         Args:
             changes (List[PackChange]): The updates, in the order to print.
@@ -68,6 +70,8 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
                 offered=change.preview.pin.version,
             )
             self.console.line(LineKind.RUNNING, "   ".join([line, *change.differences]))
+            for term in change.preview.terms():
+                self.console.line(LineKind.INFORMATION, self.TERM_LINE.format(term=term))
         self.logger.debug("Printed %d change lines.", len(changes))
 
     def _show_refusals(self, refusals: List[PackRefusal]) -> None:

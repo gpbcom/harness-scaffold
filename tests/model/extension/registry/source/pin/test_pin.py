@@ -12,7 +12,9 @@ from hscaffold.model.extension.registry.source.pin.exception import (
     SEInvalidPackPinException,
     SEPackPinInvalidEngine,
     SEPackPinInvalidHash,
+    SEPackPinInvalidIndex,
     SEPackPinInvalidKind,
+    SEPackPinInvalidLicence,
     SEPackPinInvalidName,
     SEPackPinInvalidPrevious,
     SEPackPinInvalidSignature,
@@ -22,6 +24,7 @@ from hscaffold.model.extension.registry.source.pin.exception import (
 from hscaffold.model.extension.registry.source.pin.pin import PackPin
 
 HASH = "sha256:" + "ab" * 32
+INDEX = "https://example.org/index@2026.12"
 
 Values = Dict[str, Union[str, int, bool, PackKind, None]]
 
@@ -277,3 +280,81 @@ class TestPackPin:
             PackPin.model_validate(values)
         assert caught.value.cause == f"Invalid {field}: {value!r}."
         assert caught.value.action.startswith("Must be")
+
+    def test_a_pin_without_a_licence_or_an_index_holds_none(self, values: Values) -> None:
+        pin = PackPin.model_validate(values)
+        assert pin.licence is None
+        assert pin.index is None
+
+    @pytest.mark.parametrize("field", ["licence", "index"])
+    def test_none_for_the_licence_or_the_index_stays_none(self, values: Values, field: str) -> None:
+        values[field] = None
+        assert getattr(PackPin.model_validate(values), field) is None
+
+    def test_a_pin_without_the_new_fields_dumps_as_before(self, values: Values) -> None:
+        values["licence"] = None
+        values["index"] = None
+        dumped = PackPin.model_validate(values).model_dump(mode="json", exclude_none=True)
+        assert "licence" not in dumped
+        assert "index" not in dumped
+        assert dumped == {key: value for key, value in values.items() if value is not None}
+
+    @pytest.mark.parametrize(
+        "licence", ["not stated", "MIT", "MIT OR Apache-2.0", "proprietary https://example.org/terms"]
+    )
+    def test_a_licence_is_not_stated_spdx_or_proprietary(self, values: Values, licence: str) -> None:
+        values["licence"] = licence
+        assert PackPin.model_validate(values).licence == licence
+
+    def test_a_pin_with_a_licence_and_an_index_round_trips(self, values: Values) -> None:
+        values["licence"] = "Apache-2.0"
+        values["index"] = INDEX
+        pin = PackPin.model_validate(values)
+        dumped = pin.model_dump(mode="json", exclude_none=True)
+        assert dumped["licence"] == "Apache-2.0"
+        assert dumped["index"] == INDEX
+        assert PackPin.model_validate(dumped) == pin
+
+    def test_the_index_is_stripped(self, values: Values) -> None:
+        values["index"] = f"  {INDEX} "
+        assert PackPin.model_validate(values).index == INDEX
+
+    @pytest.mark.parametrize("licence", ["", 7, True, "proprietary", "proprietary example.org", "see the file"])
+    def test_a_bad_licence_is_refused(self, values: Values, licence: Union[str, int, bool]) -> None:
+        values["licence"] = licence
+        with pytest.raises(SEPackPinInvalidLicence):
+            PackPin.model_validate(values)
+
+    @pytest.mark.parametrize(
+        "index",
+        [
+            "",
+            "   ",
+            7,
+            True,
+            "https://example.org/index",
+            "https://example.org/my index@2026.12",
+            "https://user:token@example.org/index@2026.12",
+            "https://token@example.org/index@2026.12",
+        ],
+    )
+    def test_a_bad_index_is_refused(self, values: Values, index: Union[str, int, bool]) -> None:
+        values["index"] = index
+        with pytest.raises(SEPackPinInvalidIndex):
+            PackPin.model_validate(values)
+
+    def test_the_message_of_an_index_with_a_credential_never_quotes_it(self, values: Values) -> None:
+        values["index"] = "https://alice:hunter2@example.org/index@2026.12"
+        with pytest.raises(SEPackPinInvalidIndex) as caught:
+            PackPin.model_validate(values)
+        text = f"{caught.value.cause} {caught.value.action} {caught.value}"
+        assert "alice" not in text
+        assert "hunter2" not in text
+
+    @pytest.mark.parametrize("exception", [SEPackPinInvalidIndex, SEPackPinInvalidLicence])
+    def test_the_licence_and_index_exceptions_are_usage_errors_of_the_model(
+        self, exception: Type[SEInvalidPackPinException]
+    ) -> None:
+        error = exception("Invalid field: 'x'.", "Must be valid.")
+        assert isinstance(error, SEInvalidPackPinException)
+        assert error.exit_code == ExitCode.USAGE

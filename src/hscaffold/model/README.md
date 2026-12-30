@@ -1029,6 +1029,79 @@ Constants: `OPERATORS` = `('>=', '<=', '==', '!=', '>', '<')`, `VERSION_PATTERN`
 
 Exceptions, in [`engine_range_exceptions.py`](extension/registry/source/range/exception/engine_range_exceptions.py): base `SEInvalidEngineRangeException`; one per invalid field: `SEEngineRangeInvalidText` (`text`). Also: `SEEngineRangeInvalidVersion`, raised when an invalid engine version is provided.
 
+#### `PackLicence`
+
+The licence a pack states in its manifest, shown in the preview and recorded in the lock. An index entry's licence is validated with the same rule, but it is neither shown nor recorded. In [`licence.py`](extension/registry/source/licence/licence.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `text` | `str` | required | An SPDX identifier or expression, such as `MIT` or `Apache-2.0 OR MIT`, or `proprietary` followed by the URL of the terms. `not stated` is the word shown for a pack that states none. |
+
+Constants: `PROPRIETARY` = `'proprietary'`, `NOT_STATED` = `'not stated'`, `SPDX_PATTERN` for an identifier or expression. The `terms` property returns the URL of the terms of a proprietary licence, or `None`. The model never enforces a licence: it validates the text only.
+
+Exceptions, in [`pack_licence_exceptions.py`](extension/registry/source/licence/exception/pack_licence_exceptions.py): base `SEInvalidPackLicenceException`; `SEPackLicenceInvalidText` (`text`).
+
+#### `PackLink`
+
+The home page of a pack, or any link a pack names. In [`link.py`](extension/registry/source/link/link.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `url` | `str` | required | An `http` or `https` URL with a host, and without a user name or a password. |
+
+Constants: `SCHEMES` = `('http', 'https')`.
+
+Exceptions, in [`pack_link_exceptions.py`](extension/registry/source/link/exception/pack_link_exceptions.py): base `SEInvalidPackLinkException`; `SEPackLinkInvalidUrl` (`url`).
+
+#### `PackIndex`
+
+One pack index: the content of its `hscaffold-index.yaml`. In [`index.py`](extension/registry/source/index/index.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `packs` | `List[PackIndexEntry]` | `list()` | A list of entries, each with a name unique in the index. `None` is accepted. |
+
+Constants: `FILE_NAME` = `'hscaffold-index.yaml'`. The model is frozen and refuses unknown keys.
+
+| Method | What it does |
+| --- | --- |
+| `find(name: str)` | The entry of the name, or `None` when the index does not hold it. |
+
+Exceptions, in [`pack_index_exceptions.py`](extension/registry/source/index/exception/pack_index_exceptions.py): base `SEInvalidPackIndexException`; `SEPackIndexInvalidPacks` (`packs`), and `SEPackIndexDuplicateName`, raised when two entries share a name.
+
+#### `PackIndexEntry`
+
+One pack an index lists. In [`entry.py`](extension/registry/source/index/entry/entry.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `name` | `str` | required | A kebab-case name, matching `^[a-z0-9]+(-[a-z0-9]+)*$`. |
+| `kind` | `PackKind` | required | One of the kinds of pack, as the registry names them. |
+| `source` | `str` | required | The Git source of the pack, without a credential on an `http` or `https` URL. |
+| `owner` | `str` | required | Who owns the pack, a non-empty string. |
+| `licence` | `Optional[str]` | `None` | A licence as `PackLicence` accepts it. |
+| `homepage` | `Optional[str]` | `None` | An `http` or `https` URL. |
+| `withdrawn` | `Optional[str]` | `None` | The reason the entry was withdrawn. An entry with a reason is withdrawn. |
+
+Constants: `NAME_PATTERN`, `CREDENTIAL_SCHEMES` = `('http', 'https')`. The model is frozen and refuses unknown keys.
+
+| Member | What it does |
+| --- | --- |
+| `is_withdrawn` | A property: `True` when `withdrawn` holds a reason. |
+
+Exceptions, in [`pack_index_entry_exceptions.py`](extension/registry/source/index/entry/exception/pack_index_entry_exceptions.py): base `SEInvalidPackIndexEntryException`; one per invalid field, `SEPackIndexEntryInvalidName`, `SEPackIndexEntryInvalidKind`, `SEPackIndexEntryInvalidSource`, `SEPackIndexEntryInvalidOwner`, `SEPackIndexEntryInvalidLicence`, `SEPackIndexEntryInvalidHomepage` and `SEPackIndexEntryInvalidWithdrawn`.
+
+#### `PackIndexMatch`
+
+The entry a name resolved to, and the index it was found in. In [`match.py`](extension/registry/source/index/match/match.py).
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `entry` | `PackIndexEntry` | required | The entry found. An entry of a pack index, or an error. |
+| `index` | `str` | required | The index the entry was found in, as `<url>@<tag>`, without whitespace. |
+
+Exceptions, in [`pack_index_match_exceptions.py`](extension/registry/source/index/match/exception/pack_index_match_exceptions.py): base `SEInvalidPackIndexMatchException`; `SEPackIndexMatchInvalidEntry` (`entry`) and `SEPackIndexMatchInvalidIndex` (`index`).
+
 #### `VendorCatalog`
 
 The provider, tool and model words a workflow pack may not hold. In [`vendor.py`](extension/registry/source/vendor/vendor.py).

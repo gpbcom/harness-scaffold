@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
@@ -17,7 +18,7 @@ from hscaffold.module.ticket.group.run.run import TicketGroupRun
 from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
 from hscaffold.module.ticket.start.rule.rule import StartRule
 from tests.module.ticket.group.run.helpers import a_project, merge
-from tests.module.ticket.run.helpers import a_config, a_console, a_limit
+from tests.module.ticket.run.helpers import a_config, a_console, a_limit, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 
@@ -28,11 +29,14 @@ class TestGroupRunForce:
         self, tmp_path: Path, prerequisites: Optional[Dict[str, List[str]]] = None
     ) -> Tuple[Path, StandInWorkerAdapter]:
         root, tasks = a_project(tmp_path, self.FILES, prerequisites)
+        HarnessConfigFile().write(a_config(), root / "harness.yaml")
+        git(root, "commit", "-q", "-a", "-m", "No language, so the done check of a run needs no tool")
         return root, StandInWorkerAdapter(tmp_path / "stand-in", root, tasks)
 
     def _forced(
         self, root: Path, adapter: StandInWorkerAdapter, refs: List[str], rule: Optional[StartRule] = None
     ) -> TicketGroupRun:
+        rule = rule if rule else StartRule(root, a_config(["python"]), limit=a_limit())
         run = TicketGroupRun(root, refs, console=a_console(), adapter=adapter, limit=a_limit(), rule=rule, force=True)
         asyncio.run(run.execute())
         return run

@@ -14,13 +14,16 @@ from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.orchestrator.exception import (
     SEInvalidOrchestratorConfigException,
     SEOrchestratorConfigInvalidCiRoles,
+    SEOrchestratorConfigInvalidHandBackWait,
     SEOrchestratorConfigInvalidMaxAgents,
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
     SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
 )
+from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 
 
 class TestOrchestratorConfig:
@@ -231,6 +234,58 @@ class TestOrchestratorConfig:
 
     @pytest.mark.parametrize("error", [SEOrchestratorConfigInvalidRouting, SEOrchestratorConfigInvalidWorkflow])
     def test_a_workflow_or_routing_exception_is_an_invalid_orchestrator_config_exception(
+        self, error: Type[SEInvalidModelException]
+    ) -> None:
+        assert issubclass(error, SEInvalidOrchestratorConfigException)
+
+    def test_an_absent_throttle_is_none_and_left_out_of_the_dump(self) -> None:
+        for config in (OrchestratorConfig(), OrchestratorConfig.model_validate({"throttle": None})):
+            assert config.throttle is None
+            assert "throttle" not in config.model_dump()
+
+    def test_a_mapping_under_throttle_becomes_a_throttle_config(self) -> None:
+        config = OrchestratorConfig.model_validate({"throttle": {"max-running": 3}})
+
+        assert isinstance(config.throttle, OrchestratorThrottleConfig)
+        assert config.throttle.max_running == 3
+        assert OrchestratorConfig.model_validate(config.model_dump()) == config
+
+    def test_a_throttle_config_is_accepted_as_the_throttle(self) -> None:
+        throttle = OrchestratorThrottleConfig.model_validate({"max-running": 2})
+
+        config = OrchestratorConfig.model_validate({"throttle": throttle})
+
+        assert config.throttle == throttle
+
+    @pytest.mark.parametrize("value", [[], ["max-running"], "default", 3, True])
+    def test_a_throttle_that_is_no_mapping_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidThrottle):
+            OrchestratorConfig.model_validate({"throttle": value})
+
+    def test_an_absent_hand_back_wait_is_none_and_left_out_of_the_dump(self) -> None:
+        for config in (OrchestratorConfig(), OrchestratorConfig.model_validate({"hand-back-wait-s": None})):
+            assert config.hand_back_wait_s is None
+            assert "hand-back-wait-s" not in config.model_dump()
+
+    @pytest.mark.parametrize("value", [1, 600])
+    def test_a_hand_back_wait_is_read_and_dumped(self, value: int) -> None:
+        config = OrchestratorConfig.model_validate({"hand-back-wait-s": value})
+
+        assert config.hand_back_wait_s == value
+        assert config.effective_hand_back_wait_s == value
+        assert config.model_dump()["hand-back-wait-s"] == value
+        assert OrchestratorConfig.model_validate(config.model_dump()) == config
+
+    @pytest.mark.parametrize("value", [0, -1, True, False, 1.5, "600"])
+    def test_a_hand_back_wait_that_is_no_positive_integer_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidHandBackWait):
+            OrchestratorConfig.model_validate({"hand-back-wait-s": value})
+
+    def test_an_absent_hand_back_wait_is_effectively_twenty_minutes(self) -> None:
+        assert OrchestratorConfig().effective_hand_back_wait_s == 1200
+
+    @pytest.mark.parametrize("error", [SEOrchestratorConfigInvalidHandBackWait, SEOrchestratorConfigInvalidThrottle])
+    def test_a_throttle_or_hand_back_wait_exception_is_an_invalid_orchestrator_config_exception(
         self, error: Type[SEInvalidModelException]
     ) -> None:
         assert issubclass(error, SEInvalidOrchestratorConfigException)

@@ -12,6 +12,10 @@ class SECreditHoldInvalidBackoffStep(SEInvalidCreditHoldException):
     """Exception raised when an invalid ``backoff_step`` is provided."""
 
 
+class SECreditHoldInvalidMetBy(SEInvalidCreditHoldException):
+    """Exception raised when an invalid ``met_by`` is provided."""
+
+
 class SECreditHoldInvalidReportedAt(SEInvalidCreditHoldException):
     """Exception raised when an invalid ``reported_at`` is provided."""
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
+from typing import ClassVar
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
@@ -22,12 +23,15 @@ class DoneStep(BaseModel):
     """One command the done check runs for one language pack (UC-F5-05).
 
     Attributes:
+        END_TO_END_NAME (ClassVar[str]): The name of the pack command that runs the end-to-end tests.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults and reads keys in
             kebab-case or snake_case.
         pack (str): The id of the language pack.
         command (ToolchainCommand): The command to run.
         folder (str): The folder the pack owns in the tree, a relative POSIX path.
     """
+
+    END_TO_END_NAME: ClassVar[str] = "e2e"
 
     model_config = ConfigDict(
         extra="forbid",
@@ -141,6 +145,15 @@ class DoneStep(BaseModel):
             bool: True when the cost class of the command is ``CostClass.HEAVY``.
         """
         return self.command.cost_class == CostClass.HEAVY
+
+    @property
+    def end_to_end(self) -> bool:
+        """Tell whether the command runs the end-to-end tests.
+
+        Returns:
+            bool: True when the command is named ``END_TO_END_NAME``.
+        """
+        return self.command.name == type(self).END_TO_END_NAME
 
     def location(self, tree: Path) -> Path:
         """Give the folder the command runs in.

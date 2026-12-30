@@ -13,15 +13,20 @@ import pytest
 from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 from hscaffold.model.engine.orchestrator.limit.credit.budget.budget import CreditBudget
 from hscaffold.model.engine.orchestrator.limit.credit.grant.grant import CreditGrant
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.engine.orchestrator.limit.credit.share.share import CreditShare
 from hscaffold.model.engine.orchestrator.limit.credit.wait.enums import CreditWaitReason
 from hscaffold.model.engine.orchestrator.limit.credit.wait.wait import CreditWait
+from hscaffold.model.engine.orchestrator.limit.throttle.slot.slot import ThrottleSlot
+from hscaffold.model.engine.orchestrator.limit.throttle.wait.enums import ThrottleWaitReason
+from hscaffold.model.engine.orchestrator.limit.throttle.wait.wait import ThrottleWait
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 
@@ -92,18 +97,25 @@ CreditCheck(policy, folder=Path(sys.argv[1])).try_take("anthropic", "ended", sha
         assert gate.startable(12, 5) == 3
         assert gate.may_start(8) is False
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a cap on the agents started in a minute.")
     def test_the_starts_of_a_minute_are_capped(self, tmp_path: Path) -> None:
         """Proves the parity row of ``TKT-35``."""
-        check = self.a_check(tmp_path, 2, [self.START])
+        throttle = MachineThrottle(
+            OrchestratorThrottleConfig.model_validate({"max-starts-per-minute": 2}),
+            repository=str(tmp_path),
+            credit=CreditCheck(CreditPolicy(), folder=tmp_path / "credits"),
+            folder=tmp_path / "throttle",
+            clock=lambda: self.START,
+        )
         for task in ("a", "b"):
-            grant = check.try_take("anthropic", task, self.SHARE)
-            assert isinstance(grant, CreditGrant)
-            check.give_back(grant)
+            slot = throttle.try_take(task)
+            assert isinstance(slot, ThrottleSlot)
+            throttle.give_back(slot)
 
-        assert isinstance(check.try_take("anthropic", "c", self.SHARE), CreditWait)
+        wait = throttle.try_take("c")
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a credit check in front of the agents it starts.")
+        assert isinstance(wait, ThrottleWait)
+        assert wait.reason == ThrottleWaitReason.STARTS_SPENT
+
     def test_an_agent_is_not_started_while_the_provider_is_held(
         self,
         tmp_path: Path,

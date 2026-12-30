@@ -133,6 +133,16 @@ class TestDoneStep:
 
         assert step.heavy is heavy
 
+    @pytest.mark.parametrize(
+        ("name", "end_to_end"),
+        [("e2e", True), ("lint", False), ("test", False), ("e2e-smoke", False)],
+    )
+    def test_end_to_end_is_true_only_for_a_command_named_e2e(self, name: str, end_to_end: bool) -> None:
+        step = DoneStep.model_validate({"pack": "python", "command": {**command_data(), "name": name}})
+
+        assert DoneStep.END_TO_END_NAME == "e2e"
+        assert step.end_to_end is end_to_end
+
     def test_the_location_joins_the_tree_the_folder_and_the_working_folder(self) -> None:
         tree = Path("/tmp/my tree/work space")
         step = DoneStep.model_validate({"pack": "python", "command": command_data("apps/web"), "folder": "frontend"})

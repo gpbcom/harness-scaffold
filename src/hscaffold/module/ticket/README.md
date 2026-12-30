@@ -614,7 +614,10 @@ in order:
 2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
    task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
    there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
-   committed.
+   committed. Beside the tree, a scratch folder named after it with the `.tmp` suffix is made. The variables `TEMP`,
+   `TMP` and `TMPDIR` of every command point at it, so the test tools, pytest's base temporary folder included, keep
+   their files there, and it is removed with the tree
+   ([REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)).
 3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
    conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
    the verdict is not applicable, and its reason says why.
@@ -639,7 +642,7 @@ flowchart TD
     B --> C{Merge onto origin develop}
     C -- conflicts --> F[Failed merge verdict, no check runs]
     C -- applies or no base --> D[Select the steps of each pack]
-    D --> E[Take a heavy slot when a step is heavy]
+    D --> E[Take a heavy slot when a step is heavy, then the end-to-end lock for an e2e step]
     E --> G[Run the steps, one verdict per step]
     G --> H[Evidence file per step, secrets masked]
     H --> I[Event in PROGRESS.md and the report]
@@ -666,6 +669,14 @@ decides a verdict: it only explains a failed exit code.
 - **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
   `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
   repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
+- **A check started by a check never waits on its parent.** The gate gives each command the variable
+  `HSCAFFOLD_HEAVY_SLOT`, naming the held slot, so a heavy check that a heavy command starts takes nothing and waits
+  for nothing. Without a held slot, the variable is absent and the child takes its own.
+- **The end-to-end lock.** `EndToEndLock` is the one lock of the repository, `end-to-end.lock` beside the slots, that
+  lets a single end-to-end step run at a time. It is taken only around a step named `e2e`, and always after a heavy
+  slot, so two holders can never wait on each other. It is released when the step ends, or when the holder dies
+  ([REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md),
+  [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
 **Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
 verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
@@ -1355,6 +1366,7 @@ ticket/
 │   ├── gate/gate.py                # DoneGate: runs the steps as fixed commands, their exit codes deciding
 │   ├── output/output.py            # ToolOutput: the first failures a tool reports
 │   ├── evidence/evidence.py        # EvidenceFile: the evidence of each step, secrets masked
+│   ├── lock/lock.py                # EndToEndLock: the one lock that lets one end-to-end step run at a time
 │   └── slot/slot.py                # HeavySlot: the lock files that bound the heavy checks
 ├── verdict/                        # The verdict file of a done check (REQ-T06-12)
 │   ├── verdict.py                  # VerdictFile: writes, reads and pages verdict.json in the run folder

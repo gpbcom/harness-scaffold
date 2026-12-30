@@ -111,15 +111,16 @@ class TestCheckTouchedHook:
         assert decision.verdict == HookVerdict.ALLOW
         assert "no-such-tool-hscaffold is not installed, lint was not run." in self.text(decision)
 
-    def test_a_heavy_check_is_left_to_the_verifier(self, tmp_path: Path) -> None:
-        _, failing, _ = check_scripts(tmp_path)
+    def test_a_heavy_check_runs_when_a_slot_is_free(self, tmp_path: Path) -> None:
+        passing, _, arguments = check_scripts(tmp_path)
         _, worktree = a_repository(tmp_path)
         write_file(worktree, "src/app.py")
 
-        decision = self.decide(self.a_check(failing, cost_class=CostClass.HEAVY), worktree)
+        decision = self.decide(self.a_check([*passing, "{files}"], cost_class=CostClass.HEAVY), worktree)
 
         assert decision.verdict == HookVerdict.ALLOW
-        assert "lint left to the verifier" in self.text(decision)
+        assert decision.messages == []
+        assert arguments.read_text(encoding="utf-8") == "src/app.py"
 
     def test_a_missing_needs_file_is_noted(self, tmp_path: Path) -> None:
         _, failing, _ = check_scripts(tmp_path)

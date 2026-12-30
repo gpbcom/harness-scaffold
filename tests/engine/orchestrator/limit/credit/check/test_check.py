@@ -132,9 +132,15 @@ class TestCreditCheck:
         moment[0] = self.START + timedelta(seconds=2, milliseconds=1)
         assert other.try_take(provider, "t0", self.SHARE).provider == provider
 
-    def test_successive_reports_without_a_delay_back_off_up_to_the_cap(self, check: CreditCheck) -> None:
-        untils = [check.report_rate_limit("anthropic").until for _ in range(6)]
-        assert untils == [self.START + timedelta(seconds=s) for s in (30, 60, 120, 240, 480, 600)]
+    def test_successive_reports_without_a_delay_back_off_up_to_the_cap(
+        self, check: CreditCheck, moment: List[datetime]
+    ) -> None:
+        delays = []
+        for _ in range(6):
+            until = check.report_rate_limit("anthropic").until
+            delays.append(until - moment[0])
+            moment[0] = until + timedelta(milliseconds=1)
+        assert delays == [timedelta(seconds=s) for s in (30, 60, 120, 240, 480, 600)]
 
     def test_a_shorter_delay_never_moves_the_hold_earlier(self, check: CreditCheck) -> None:
         first = check.report_rate_limit("anthropic", delay_s=10.0)

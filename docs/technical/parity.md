@@ -87,7 +87,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-32` | a branch of each worker of its own | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_each_worker_works_on_its_own_team_branch` | failing |  |  |
 | rule | `TKT-33` | `hscaffold.extension.pack.python.python.PythonPack` | `tests/e2e/parity/hook/test_convention.py` | `TestConventionParity.test_the_code_rules_written_into_a_project_refuse_the_file_that_breaks_one` | carried |  |  |
 | rule | `TKT-34` | `hscaffold.engine.skill.check.CommandSkillCheck` | `tests/e2e/parity/hook/test_skill.py` | `TestSkillParity.test_every_command_the_person_runs_is_a_skill_that_runs_it` | carried |  |  |
-| rule | `TKT-35` | a cap on the agents started in a minute | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_the_starts_of_a_minute_are_capped` | failing |  |  |
+| rule | `TKT-35` | a cap on the agents started in a minute | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_the_starts_of_a_minute_are_capped` | carried | The starts of a minute are capped by `orchestrator.throttle.max-starts-per-minute` ([REQ-T06-28](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)), not by the credit budget. | [D63](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) |
 | rule | `TKT-36` | `hscaffold.module.board.claim.claim.TicketClaim` | `tests/e2e/parity/start/test_assignee.py` | `TestAssigneeParity.test_a_ticket_is_claimed_for_the_verified_account_before_it_is_planned` | carried |  |  |
 | command | `tickets-approve` | `hscaffold.module.ticket.group.approval.approval.TicketGroupApproval` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_one_question_approves_the_awaiting_plans_of_a_group` | carried |  |  |
 | command | `tickets-claim` | `hscaffold.module.board.claim.claim.TicketClaim` | `tests/e2e/parity/start/test_assignee.py` | `TestAssigneeParity.test_nothing_is_planned_without_a_verified_and_confirmed_assignee` | carried |  |  |
@@ -109,7 +109,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/hooks/guard_ownership.py` | `hscaffold.module.rule.hook.guard.ownership.ownership.GuardOwnershipHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_a_write_to_the_file_of_another_task_of_the_wave_is_refused` | carried |  |  |
 | script | `.claude/hooks/guard_role.py` | a refusal of removing the needs-maintainer-approval label | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | failing |  |  |
 | script | `.claude/hooks/session/sync_branches.py` | a synchronisation command that the sync-branches hook starts | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_a_session_start_synchronises_the_branches` | failing |  |  |
-| script | `.claude/hooks/throttle.py` | a credit check in front of the agents it starts | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_an_agent_is_not_started_while_the_provider_is_held` | failing |  |  |
+| script | `.claude/hooks/throttle.py` | a credit check in front of the agents it starts | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_an_agent_is_not_started_while_the_provider_is_held` | carried |  |  |
 | script | `.claude/scripts/contracts/work_contract.py` | a starting commit in an approved plan | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_an_approved_contract_records_its_starting_commit` | failing |  |  |
 | script | `.claude/scripts/docs/icons.py` | `hscaffold.module.rule.icon.icon.PageIconCheck` | `tests/e2e/parity/doc/test_icon.py` | `TestIconParity.test_a_heading_without_its_icon_is_reported` | carried |  |  |
 | script | `.claude/scripts/docs/readmes.py` | a check of the shape of each folder's README | `tests/e2e/parity/doc/test_readme.py` | `TestReadmeParity.test_a_readme_without_the_shape_of_the_root_one_is_reported` | failing |  |  |
@@ -160,7 +160,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-30`: The engine lacks a start gate on the report of a done phase.
 - `TKT-31`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `TKT-32`: The engine lacks a branch of each worker of its own.
-- `TKT-35`: The engine lacks a cap on the agents started in a minute.
 - `tickets-list`: The engine lacks a list of the open tickets.
 - `tickets-check`: The engine lacks --force on ticket run.
 - `tickets-sync`: The engine lacks a fast-forward of the checked-out branch to the development branch.
@@ -170,7 +169,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `board-refresh`: The engine lacks a board refresh that updates the items whose roadmap pages changed.
 - `.claude/hooks/guard_role.py`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `.claude/hooks/session/sync_branches.py`: The engine lacks a synchronisation command that the sync-branches hook starts.
-- `.claude/hooks/throttle.py`: The engine lacks a credit check in front of the agents it starts.
 - `.claude/scripts/contracts/work_contract.py`: The engine lacks a starting commit in an approved plan.
 - `.claude/scripts/docs/readmes.py`: The engine lacks a check of the shape of each folder's README.
 - `.claude/scripts/github/gitflow.py`: The engine lacks git hooks that refuse a commit on the development or main branch.

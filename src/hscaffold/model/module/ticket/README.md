@@ -192,7 +192,9 @@ flowchart LR
 5. **A step names its command.** [`done/step/step.py`](done/step/step.py) holds one command of one pack, the folder
    the pack owns, and the command itself as a `ToolchainCommand`. Its `name` is the pack's id, then the command's name,
    and then the working folder with each `/` written `-` when that folder is not `.`. Its `location` joins the tree, the
-   folder and the working folder. A `heavy` step is one whose command has the `HEAVY` cost class.
+   folder and the working folder. A `heavy` step is one whose command has the `HEAVY` cost class. An `end_to_end`
+   step is one whose command is named `e2e` (`END_TO_END_NAME`), which the done check runs under the end-to-end lock
+   ([REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
 6. **A verdict agrees with its exit code.** [`done/verdict/verdict.py`](done/verdict/verdict.py) keeps the status of
    one check. When the exit code is known, `passed` must go with `0` and `failed` with any other code, and a refusal
    raises `SEDoneVerdictStatusMismatch`. A `not-applicable` verdict without a reason raises `SEDoneVerdictReasonMissing`.
@@ -392,7 +394,7 @@ ticket/
 │   │       └── done_report_exceptions.py     # SEInvalidDoneReportException and its fields
 │   ├── step/                                 # DoneStep, one command of one language pack
 │   │   ├── __init__.py                       # Package marker, no code
-│   │   ├── step.py                           # DoneStep, its name, its heaviness and its location
+│   │   ├── step.py                           # DoneStep, its name, its heaviness, its end-to-end test and its location
 │   │   └── exception/                        # The exceptions of the step
 │   │       ├── __init__.py                   # Re-exports the exceptions of the step
 │   │       └── done_step_exceptions.py       # SEInvalidDoneStepException and its fields

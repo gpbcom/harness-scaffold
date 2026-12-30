@@ -2,10 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import os
 import shutil
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Mapping, Optional
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
@@ -19,6 +20,7 @@ class FixedCommand(AsyncRunnable):
     Attributes:
         arguments (List[str]): The executable and its arguments, exposed as ``argv``.
         cwd (Path): The folder the command runs in.
+        environment (Optional[Dict[str, str]]): Variables added to the engine's environment, ``None`` for none.
         result (Optional[FixedCommandResult]): The outcome, set once ``run()`` has finished.
         process (Optional[asyncio.subprocess.Process]): The process, ``None`` until ``run()`` starts it.
         executable (Optional[str]): The resolved executable, ``None`` until ``initialize()`` finds it.
@@ -29,20 +31,30 @@ class FixedCommand(AsyncRunnable):
         - The process is started with ``asyncio.create_subprocess_exec`` on an argument list, never through a shell.
         - One command is one run: build a new one through ``FixedCommandFactory`` for each run.
         - A non-zero exit code raises nothing: the result is ``FAILED`` and keeps the code and the output.
-        - The output is never written to a log line.
+        - Neither the output nor the value of a variable is ever written to a log line.
+        - The executable is looked up on the ``PATH`` of the engine, not on one given in ``environment``.
     """
 
-    def __init__(self, argv: List[str], cwd: Path, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        argv: List[str],
+        cwd: Path,
+        environment: Optional[Mapping[str, str]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the command, not started yet.
 
         Args:
             argv (List[str]): The executable and its arguments.
             cwd (Path): The folder the command runs in.
+            environment (Optional[Mapping[str, str]]): Variables set on top of the engine's environment for the
+                process. The process inherits the engine's environment unchanged when omitted.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
         self.arguments = list(argv)
         self.cwd = cwd
+        self.environment = None if environment is None else dict(environment)
         self.result: Optional[FixedCommandResult] = None
         self.process: Optional[asyncio.subprocess.Process] = None
         self.executable: Optional[str] = None
@@ -93,11 +105,13 @@ class FixedCommand(AsyncRunnable):
         """
         executable = self.executable if self.executable else self.arguments[0]
         self.logger.debug("Starting %s.", executable)
+        environment = None if self.environment is None else {**os.environ, **self.environment}
         try:
             self.process = await asyncio.create_subprocess_exec(
                 executable,
                 *self.arguments[1:],
                 cwd=self.cwd,
+                env=environment,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,

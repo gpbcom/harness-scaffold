@@ -44,6 +44,11 @@
 > `IssueLabels` ([`issue/label/`](issue/label/label.py)), `FiledCustomerIssue` ([`issue/filed/`](issue/filed/filed.py))
 > and `IssueFormReport` ([`issue/report/`](issue/report/report.py)), with their exceptions. The forms, the filing and the
 > approval that build them are in [`module/board/issue/`](../../../module/board/issue/README.md).
+>
+> T9.64 writes the models of the release definition: `ReleaseRow`, one raw row of the releases table, `ReleaseDefinition`, one
+> valid release, and `ReleaseStatus`, a release with its state, with the enums `ReleaseDefinitionState` and `ReleaseStepKind`
+> of [`release/definition/enums.py`](release/definition/enums.py), and their exceptions. The reader of the releases page that
+> builds them is not in this folder yet.
 
 ## 📑 Table of contents
 
@@ -76,6 +81,10 @@ rule asks:
 | [`register/`](register/) | `BoardRegister` | The tracked file `.hscaffold/board.json`: the board's address and its items, one per roadmap id |
 | [`release/record/`](release/record/) | `ReleaseRecord` | One release: its version, tag, branch, verdict, changes, documents and state |
 | [`release/`](release/) | `ChangeKind`, `ReleaseOutcome`, `ReleaseState` | The enums, in [`release/enums.py`](release/enums.py) |
+| [`release/definition/`](release/definition/definition.py) | `ReleaseDefinition` | One valid release of the releases page: its version, name, step, artefacts and line |
+| [`release/definition/row/`](release/definition/row/row.py) | `ReleaseRow` | One raw row of the releases table, its cells as written |
+| [`release/definition/status/`](release/definition/status/status.py) | `ReleaseStatus` | One release with its state, computed and never stored, and the tickets left before it is reached |
+| [`release/definition/`](release/definition/enums.py) | `ReleaseDefinitionState`, `ReleaseStepKind` | The enums, in [`release/definition/enums.py`](release/definition/enums.py) |
 | [`issue/label/`](issue/label/) | `IssueLabels` | The labels and colours of the customer issues: the kind labels and the approval label |
 | [`issue/filed/`](issue/filed/) | `FiledCustomerIssue` | One customer issue filed on the host, with its kind, labels, approval flag and board state |
 | [`issue/report/`](issue/report/) | `IssueFormReport` | What rendering the issue forms of a host gave: the paths, the skipped forms and any degradation |
@@ -97,6 +106,7 @@ The models deliver the following specification:
 | The prune deletes a branch only after its backup | [BR-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 | The board items, one per phase, epic and ticket, and the file that records them | [E-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md), [UC-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md) |
 | The release record: its version, its tag, its branch, its suites and its verdict | [E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [UC-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md) |
+| The release definition: its version, its name, the step that reaches it and its artefacts, and its state | [E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md), [BR-F6-10](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-10-a-release-is-optional-and-reached-when-its-step-is-reached.md), [D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md) |
 | The customer issue, its kind and its labels, and the report of its forms | [UC-F6-07](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
 
 ## 💼 Business logic
@@ -140,6 +150,16 @@ The models deliver the following specification:
 
 - **A report names what was not rendered.** `IssueFormReport` gives every skipped form a reason, and its `off` property is
   true for plain Git, which has no issue forms.
+
+- **A release is optional, and its state is never stored.** A release definition is written in the releases page only when
+  the project defines one (BR-F6-10, D62). `ReleaseDefinition` has no `state` field and refuses a `state` key, so a page
+  that stores one is refused. `ReleaseStatus` pairs a definition with the state that a reader computes from the roadmap,
+  the development branch and the tags, and `left` lists the tickets still to merge only while the release is pending.
+- **A release has one step of one kind.** `ReleaseStepKind` is `epic`, `phase` or `tickets`: a phase step holds one phase
+  id, an epic step one epic id, and a tickets step a list of distinct ticket ids. Mixed kinds are refused
+  (`SEReleaseDefinitionMixedStep`).
+- **A release has one version and one tag.** The version is `x.y.z`, and the tag of the release is `v` followed by it
+  (`ReleaseDefinition.tag`).
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
 models, no `@classmethod`, and the layers of `model/`).
@@ -460,6 +480,85 @@ indented by two spaces. A short document, with one phase and one ticket, looks l
 > The models never log and never read a file: they raise their `SE` exception when a value is not valid. The classes
 > that build them are in [`module/board/view/`](../../../module/board/view/README.md).
 
+### The release definitions
+
+A release definition is one planned release of the roadmap: its version, the step of the roadmap that reaches it and its
+artefacts ([E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md)).
+Three models hold it, each for one stage of reading the releases page:
+
+- [`ReleaseRow`](release/definition/row/row.py) is one raw row of the table, its cells as written. It checks the line, an
+  integer from 1 that is not a bool, and keeps each other cell as a stripped string, empty when missing.
+- [`ReleaseDefinition`](release/definition/definition.py) is one valid release. It checks each field, then the step against
+  its kind.
+- [`ReleaseStatus`](release/definition/status/status.py) pairs a definition with its state and the tickets left before it
+  is reached.
+
+```mermaid
+classDiagram
+    class ReleaseRow {
+        +int line
+        +str version
+        +str name
+        +str reached_when
+        +str artefacts
+    }
+    class ReleaseDefinition {
+        +str version
+        +str name
+        +ReleaseStepKind step_kind
+        +List~str~ step
+        +List~str~ artefacts
+        +int line
+        +str tag
+    }
+    class ReleaseStatus {
+        +ReleaseDefinition definition
+        +ReleaseDefinitionState state
+        +List~str~ left
+    }
+    class ReleaseStepKind {
+        <<enumeration>>
+        epic
+        phase
+        tickets
+    }
+    class ReleaseDefinitionState {
+        <<enumeration>>
+        pending
+        reached
+        released
+    }
+    ReleaseStatus "1" *-- "1" ReleaseDefinition
+    ReleaseDefinition --> ReleaseStepKind
+    ReleaseStatus --> ReleaseDefinitionState
+```
+
+The checks of a `ReleaseDefinition`:
+
+| Field | Rule | Refused with |
+| --- | --- | --- |
+| `version` | `x.y.z`, stripped. Its `tag` property is `v` followed by it | `SEReleaseDefinitionInvalidVersion` |
+| `name` | A non-empty string, stripped | `SEReleaseDefinitionInvalidName` |
+| `step_kind` | `epic`, `phase` or `tickets`, the exact values of `ReleaseStepKind` | `SEReleaseDefinitionInvalidStepKind` |
+| `step` | A non-empty list of distinct ids: `P<n>` for a phase, `E<n>.<m>` for an epic, `T<n>.<nn>` for a ticket | `SEReleaseDefinitionInvalidStep` |
+| `step` with `step_kind` | A phase or epic step holds one id of its kind, a tickets step only ticket ids | `SEReleaseDefinitionMixedStep` |
+| `artefacts` | A list of distinct non-empty names, stripped. Missing or `None` gives the empty list, which means every artefact declared | `SEReleaseDefinitionInvalidArtefacts` |
+| `line` | An integer from 1, not a bool | `SEReleaseDefinitionInvalidLine` |
+
+The model keeps the artefact names as written: it does not expand the words `all` and `none` of the page, whose constants
+are `ALL` and `NONE`. A field missing from the mapping is given the value `None`, so that its own check refuses it.
+
+**The state is computed, never stored.** `ReleaseDefinitionState` has three values: `pending` (the step is not reached),
+`reached` (the step is reached) and `released` (the tag exists). The reader that computes it from the roadmap, the
+development branch and the tags is not in this folder yet. `ReleaseStatus` refuses `left` for a release that is not pending
+(`SEReleaseStatusLeftMismatch`), and sorts the ticket ids of `left` by phase, then by ticket number. The lifecycle of
+E-F6-05 also names the states `releasing` and `failed`, which `ReleaseDefinitionState` does not hold yet.
+
+**The exceptions.** The errors of a definition are in [`release/definition/exception/`](release/definition/exception/release_definition_exceptions.py),
+with the base `SEInvalidReleaseDefinitionException`. The errors of a row are in [`release/definition/row/exception/`](release/definition/row/exception/release_row_exceptions.py),
+with the base `SEInvalidReleaseRowException`, and those of a status in [`release/definition/status/exception/`](release/definition/status/exception/release_status_exceptions.py),
+with the base `SEInvalidReleaseStatusException`.
+
 ### The artefact file
 
 Each built file of a release's artefact is an `ArtefactFile`: the name of its artefact, its relative POSIX path and its
@@ -576,6 +675,16 @@ board/
 │   ├── artefact/      # The release's artefacts, one entity per folder
 │   │   └── file/      # ArtefactFile: one built file, with its SHA-256 checksum
 │   │       └── exception/ # The SEArtefactFile errors
+│   ├── definition/    # ReleaseDefinition: one valid release of the releases page
+│   │   ├── exception/ # The SEReleaseDefinition errors
+│   │   ├── row/       # ReleaseRow: one raw row of the releases table
+│   │   │   ├── exception/ # The SEReleaseRow errors
+│   │   │   └── row.py     # The row model
+│   │   ├── status/    # ReleaseStatus: one release with its state and the tickets left
+│   │   │   ├── exception/ # The SEReleaseStatus errors
+│   │   │   └── status.py  # The status model
+│   │   ├── definition.py # The definition model
+│   │   └── enums.py   # ReleaseDefinitionState, ReleaseStepKind
 │   └── enums.py       # ChangeKind, ReleaseOutcome, ReleaseState
 ├── move/              # The outcome of a card move and the steps that move it
 │   └── enums.py       # BoardMoveOutcome, TicketStep
@@ -621,6 +730,9 @@ uv run pytest tests/model/module/board -n 2
   and [BR-F6-11, every release produces its artefacts and its release note](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md).
 - [E-F6-03, the release](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md) and
   [UC-F6-06, release a version](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md).
+- [E-F6-05, the release definition](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md),
+  [BR-F6-10, a release is optional and reached when its step is reached](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-10-a-release-is-optional-and-reached-when-its-step-is-reached.md)
+  and [D62, optional releases defined in the roadmap](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md).
 - [The module of the board](../../../module/board/README.md) and [the models of the modules](../../README.md).
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

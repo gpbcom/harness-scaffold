@@ -23,6 +23,7 @@ class ReleaseCommand(LifecycleCommand):
         VERSION_HELP (str): Help of the ``version`` argument.
         DRY_RUN_HELP (str): Help of the ``--dry-run`` option.
         LOCAL_HELP (str): Help of the hidden ``--local`` option.
+        LIST_HELP (str): Help of the ``--list`` option.
         logger (Logger): Logger instance.
     """
 
@@ -31,6 +32,7 @@ class ReleaseCommand(LifecycleCommand):
     VERSION_HELP: ClassVar[str] = "Version to release, computed from the history when left out."
     DRY_RUN_HELP: ClassVar[str] = "Show what would be released and change nothing."
     LOCAL_HELP: ClassVar[str] = "Run the release steps here, as the host's release job does."
+    LIST_HELP: ClassVar[str] = "List the releases the roadmap defines, with their state, and start nothing."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -68,6 +70,7 @@ class ReleaseCommand(LifecycleCommand):
         version: Annotated[Optional[str], typer.Argument(help=ReleaseCommand.VERSION_HELP)] = None,
         dry_run: Annotated[bool, typer.Option("--dry-run", help=ReleaseCommand.DRY_RUN_HELP)] = False,
         local: Annotated[bool, typer.Option("--local", help=ReleaseCommand.LOCAL_HELP, hidden=True)] = False,
+        listing: Annotated[bool, typer.Option("--list", help=ReleaseCommand.LIST_HELP)] = False,
     ) -> None:
         """Release a version.
 
@@ -76,7 +79,9 @@ class ReleaseCommand(LifecycleCommand):
             version (Optional[str]): The version to release, or ``None`` to compute it.
             dry_run (bool): Whether to show what would be released and change nothing.
             local (bool): Whether the release steps run here, as the host's release job does.
+            listing (bool): Whether to list the releases the roadmap defines and start nothing.
         """
-        self.logger.debug("Release %s, dry run %s, local %s.", version, dry_run, local)
-        code = asyncio.run(ReleaseFlow(self._roots().project, version, dry_run, local).release())
+        self.logger.debug("Release %s, dry run %s, local %s, list %s.", version, dry_run, local, listing)
+        flow = ReleaseFlow(self._roots().project, version, dry_run, local, listing=listing)
+        code = asyncio.run(flow.release())
         self._leave(ctx, ExitCode(code))

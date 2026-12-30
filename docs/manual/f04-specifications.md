@@ -30,13 +30,13 @@ folder is `docs/specs` unless `--folder` names another one. A second run changes
 
 > **In a terminal:** the command asks before it writes, unless `--yes` is given.
 
-On the sample, the first run writes the 18 managed files of the folder and ends with a hint for the next command.
+On the sample, the first run writes the 19 managed files of the folder and ends with a hint for the next command.
 
 ```console
 $ hscaffold spec init --yes
 spec init: project scope · engine none -> <version>
 --------------------------------------------------------------------------------
-Changes to 18 managed files (0 unchanged)
+Changes to 19 managed files (0 unchanged)
 [ok] done added  docs/specs/00-vision/README.md  new managed file
 [ok] done added  docs/specs/01-users/README.md  new managed file
 [ok] done added  docs/specs/02-functional/README.md  new managed file
@@ -52,6 +52,7 @@ Changes to 18 managed files (0 unchanged)
 [ok] done added  docs/specs/_templates/interface.md  new managed file
 [ok] done added  docs/specs/_templates/persona.md  new managed file
 [ok] done added  docs/specs/_templates/question.md  new managed file
+[ok] done added  docs/specs/_templates/releases.md  new managed file
 [ok] done added  docs/specs/_templates/requirement.md  new managed file
 [ok] done added  docs/specs/_templates/screen.md  new managed file
 [ok] done added  docs/specs/_templates/use-case.md  new managed file
@@ -72,6 +73,7 @@ Overrides kept: 0     Scope: project     Manifest: .hscaffold/manifest.json
 [ok] done docs/specs/_templates/interface.md
 [ok] done docs/specs/_templates/persona.md
 [ok] done docs/specs/_templates/question.md
+[ok] done docs/specs/_templates/releases.md
 [ok] done docs/specs/_templates/requirement.md
 [ok] done docs/specs/_templates/screen.md
 [ok] done docs/specs/_templates/use-case.md

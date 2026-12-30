@@ -273,3 +273,14 @@ class TestReleaseArtefactConfig:
         config = ReleaseArtefactConfig.model_validate({**self.VALID["binary"], "command": command})
 
         assert config.command_arguments == arguments
+
+    @pytest.mark.parametrize("name", ["all", "none", "  all  ", "  none  "])
+    def test_a_reserved_name_is_refused(self, name: str) -> None:
+        with pytest.raises(SEReleaseArtefactConfigInvalidName):
+            ReleaseArtefactConfig.model_validate({**self.VALID["package"], "name": name})
+
+    @pytest.mark.parametrize("name", ["allowed", "nonesuch", "install-all"])
+    def test_a_name_that_only_holds_a_reserved_word_is_accepted(self, name: str) -> None:
+        config = ReleaseArtefactConfig.model_validate({**self.VALID["package"], "name": name})
+
+        assert config.name == name

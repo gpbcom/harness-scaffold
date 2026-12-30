@@ -6904,6 +6904,11 @@ spec-templates:
       kind: page
       file: pages/question.md
       target: _templates/question.md
+    - id: releases
+      version: "1"
+      kind: page
+      file: pages/releases.md
+      target: _templates/releases.md
 
 spec-screen-templates:
   templates:

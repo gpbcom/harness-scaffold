@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import json
 from logging import Logger, getLogger
+from pathlib import PurePosixPath
 from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
@@ -17,12 +18,14 @@ from hscaffold.model.module.spec.check.enums import SpecCheckName, SpecReportFor
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
 from hscaffold.model.module.spec.clarification.enums import ClarificationAnswer, ClarificationCheck
 from hscaffold.model.module.spec.clarification.question.question import ClarificationQuestion
+from hscaffold.module.board.release.definition.page.page import ReleasePageFile
 from hscaffold.module.spec.check.semantic.semantic import SemanticCheck
 from hscaffold.module.spec.check.structure.page.flowchart import SpecFlowchartCheck
 from hscaffold.module.spec.check.structure.page.navigation import SpecNavigationCheck
 from hscaffold.module.spec.check.structure.page.section import SpecSectionCheck
 from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
 from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
+from hscaffold.module.spec.check.structure.release.release import SpecReleaseCheck
 from hscaffold.module.spec.clarification.clarification import SpecClarification
 from hscaffold.module.spec.contradiction.contradiction import ContradictionCheck
 from hscaffold.module.spec.duplicate.duplicate import DuplicateCheck
@@ -32,6 +35,7 @@ from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.screen.screen import SpecScreenTemplate
 from hscaffold.module.spec.tree.tree import SpecTree
 from hscaffold.module.spec.usage.usage import UsageCheck
+from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
 
 
 class SpecCheck(SpecFlow):
@@ -71,6 +75,7 @@ class SpecCheck(SpecFlow):
         SpecCheckName.LINKS,
         SpecCheckName.NAVIGATION,
         SpecCheckName.FLOWCHARTS,
+        SpecCheckName.RELEASES,
     )
     WIDTH_COLS_MIN: ClassVar[int] = 80
     REFUSING: ClassVar[Tuple[ClarificationCheck, ...]] = (ClarificationCheck.DUPLICATE, ClarificationCheck.USAGE)
@@ -154,6 +159,22 @@ class SpecCheck(SpecFlow):
                 templates[kind.code] = template.sections(template.text(self.root, self.folder, kind, config))
         self.logger.debug("Read the sections of %d kinds.", len(templates))
         return templates
+
+    def _from_folder(self, path: str) -> Optional[str]:
+        """Give a path of the project from the specifications folder.
+
+        Args:
+            path (str): The path from the root.
+
+        Returns:
+            Optional[str]: The path from the folder, ``None`` when it is not inside it.
+        """
+        target = PurePosixPath(path)
+        if not target.is_relative_to(self.folder):
+            self.logger.debug("%s is not inside %s.", path, self.folder)
+            return None
+        self.logger.debug("%s is inside %s.", path, self.folder)
+        return target.relative_to(self.folder).as_posix()
 
     def _finding_line(self, finding: SpecFinding) -> str:
         """Build the line of one finding.
@@ -267,7 +288,7 @@ class SpecCheck(SpecFlow):
         return tree
 
     def findings(self, tree: SpecTree, config: HarnessConfig) -> List[SpecFinding]:
-        """Run the five checks.
+        """Run the six checks.
 
         Args:
             tree (SpecTree): The tree read.
@@ -280,10 +301,13 @@ class SpecCheck(SpecFlow):
         templates = self._templates(tree, config)
         alternatives = self._alternatives(tree, config, templates)
         found.extend(SpecSectionCheck(templates, alternatives).check(tree))
-        found.extend(SpecIdCheck().check(tree))
+        releases_page = self._from_folder(ReleasePageFile(self.root, config).relative())
+        phases_folder = self._from_folder(Roadmap.PHASES_FOLDER)
+        found.extend(SpecIdCheck(releases_page, phases_folder).check(tree))
         found.extend(SpecLinkCheck().check(tree))
         found.extend(SpecNavigationCheck().check(tree))
         found.extend(SpecFlowchartCheck().check(tree))
+        found.extend(SpecReleaseCheck(self.root, config, self.folder).check(tree))
         found.sort(key=lambda item: (item.page, item.line, self.ORDER.index(item.check), item.message))
         self.logger.debug("The checks found %d breaches.", len(found))
         return found

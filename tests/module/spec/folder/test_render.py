@@ -42,6 +42,7 @@ class TestFolderRender:
                 "interface",
                 "decision",
                 "question",
+                "releases",
             )
         ]
     )
@@ -68,13 +69,13 @@ class TestFolderRender:
     def _paths(self, rendered: List) -> List[str]:
         return [managed.path for managed, _content in rendered]
 
-    def test_the_shipped_set_renders_eighteen_files_sorted_by_path(self, tmp_path: Path) -> None:
+    def test_the_shipped_set_renders_nineteen_files_sorted_by_path(self, tmp_path: Path) -> None:
         rendered, _report = SpecFolder(
             ScopeRoots(project=tmp_path, home=tmp_path / "home"), "0.0.0", folder="docs/specs"
         ).render(self._config())
 
         paths = self._paths(rendered)
-        assert len(paths) == 18
+        assert len(paths) == 19
         assert paths == sorted(paths)
         assert sorted(paths) == sorted(f"docs/specs/{target}" for target in self.SHIPPED_TARGETS)
 

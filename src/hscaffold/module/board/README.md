@@ -792,6 +792,74 @@ The errors all extend `SEArtefactError`, whose exit code is a failure: `SEArtefa
 `SEArtefactMetadataUnreadableError`, `SEArtefactPackMissingError` and `SEArtefactVersionMismatchError`, each in
 [`release/artefact/exception/artefact_errors.py`](release/artefact/exception/artefact_errors.py).
 
+### The releases of the roadmap
+
+A project may define its releases in the roadmap, optionally: a page of the specifications lists each release with its
+version, its name, the step of the roadmap that reaches it and the artefacts it produces
+([UC-F6-10](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-10-define-the-releases-in-the-roadmap.md),
+[E-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md)). A project
+that defines none keeps the release flow above as it is. The code is in [`release/definition/`](release/definition/), and
+the page is the one named by `release.definitions_file` of `harness.yaml`, by default
+`docs/specs/00-vision/roadmap/releases.md`.
+
+```mermaid
+flowchart TD
+    list[hscaffold release --list] --> flow[ReleaseFlow: the listing runs before the agent refusal]
+    flow --> show[ReleaseListing.show]
+    show --> exists{the page exists?}
+    exists -->|no| none[print that no release is defined, exit 0]
+    exists -->|yes| rows[ReleasePageFile.rows: the first table with the four columns]
+    rows -->|cannot be read| unread[SEReleaseDefinitionPageUnreadable, exit 2]
+    rows --> check[ReleaseDefinitionCheck.findings]
+    check -->|refusals| refused[print one FAIL line per refusal, exit 1]
+    check -->|none| defs[ReleaseDefinitionCheck.definitions]
+    defs --> states[ReleaseStateReader.states: released, reached or pending]
+    states --> out[print one line per release, exit 0]
+```
+
+1. **Read the page.** `ReleasePageFile` reads the page as UTF-8 and takes the first table whose header is `Version`,
+   `Name`, `Reached when` and `Artefacts`. Each row below it is one `ReleaseRow`: a line that does not start with `|`
+   ends the table, the row under the header holding dashes is skipped, and a missing cell is read as empty. A page that
+   is missing is not an error: `exists()` is false and no release is defined. A page that is missing once read, or is
+   not UTF-8, raises `SEReleaseDefinitionPageUnreadable`, which exits with code 2. A page with no such table is refused
+   by the check.
+2. **Check the rows.** `ReleaseDefinitionCheck` refuses, each with its line and the sentence
+   `The page defines no release until it is fixed.`:
+   - a version that is not `x.y.z`, a version written on several rows, or a version below the one before it (versions are
+     compared as numbers);
+   - a version at or below the last local tag `v<x.y.z>`, unless its own tag exists;
+   - an empty name, or an empty step;
+   - a step ID that is not an ID of the roadmap, with up to three closest IDs offered, or a step that mixes kinds;
+   - two releases that share one step;
+   - an artefact that `release.artefacts` of `harness.yaml` does not declare. The single name `all` or `none` is allowed.
+
+   The steps are read by `ReleaseSteps`: a comma-separated list of one phase (`P3`), one epic (`E10.1`) or several
+   tickets (`T4.03, T4.07`). The roadmap IDs come from `BoardOutline`, and the local tags from `ReleaseHistory`.
+3. **Define.** When the rows pass, `ReleaseDefinitionCheck.definitions` builds one `ReleaseDefinition` per row, in page
+   order. When a row is refused, no definition is built, and the refusals are the only output.
+4. **Compute the state.** `ReleaseStateReader` computes each state at each listing, and stores none:
+   - **released** when the tag `v<version>` exists locally;
+   - **reached** when the step holds tickets and none of them is left open: each is merged on the development branch or
+     its issue is closed (`DoneTickets` and the board cache). A step with no ticket is never reached;
+   - **pending** otherwise, and the listing names the tickets left.
+
+   A reached release is only proposed: the state never starts, merges, tags or publishes anything
+   ([BR-F6-10](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-10-a-release-is-optional-and-reached-when-its-step-is-reached.md),
+   [D62](../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md)).
+5. **List.** `hscaffold release --list` reaches `ReleaseListing` through `ReleaseFlow.release`, before the refusal for
+   an agent, so an agent may list the releases. It prints one line per release: the version, the name, the step, the
+   artefacts (`all` when none is named) and the state, and for a pending release `left:` with its tickets. It reads
+   local data only, and its exit code is:
+
+   | Exit code | When |
+   | --- | --- |
+   | 0 | No page is defined, or the page is valid and every release is printed |
+   | 1 | The page is refused: one `FAIL` line per refusal, then the sentence that no release is defined until it is fixed |
+   | 2 | The page cannot be read: `SEReleaseDefinitionPageUnreadable` |
+
+   **Note:** `hscaffold spec check` runs the same `ReleaseDefinitionCheck` through
+   [`SpecReleaseCheck`](../spec/check/structure/release/release.py), so the two commands refuse the same rows.
+
 ### How the board is shown
 
 `hscaffold board` shows the board of the roadmap in the terminal (UC-F6-03, S-F6-01). The flow is [`BoardView`](view/view.py),
@@ -983,8 +1051,10 @@ board/
 │   ├── exception/     # The SEPublication errors
 │   └── publication.py # BranchPublication: push, pull request, automerge label and automerge
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
-│   └── artefact/      # ArtefactSteps, ArtefactArchive, ArtefactChecksums, ArtefactOutputs and ArtefactVersionCheck:
+│   ├── artefact/      # ArtefactSteps, ArtefactArchive, ArtefactChecksums, ArtefactOutputs and ArtefactVersionCheck:
 │                      # the version, the builds, the archives, the checks and the checksums of a release
+│   └── definition/    # ReleasePageFile, ReleaseDefinitionCheck, ReleaseSteps, ReleaseStateReader and ReleaseListing:
+│                      # the releases page of the roadmap, its check, its states and hscaffold release --list
 ├── sync/              # BoardSync: the whole board recomputed from the repository, for hscaffold board sync
 │   ├── card/          # CardAlignment: each card moved to its target column, paced by WritePace
 │   ├── exception/     # The SEBoardSync errors

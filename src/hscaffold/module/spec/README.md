@@ -18,7 +18,8 @@
 
 > [!NOTE]
 > **Status:** the creation of the folder (`T3.05`), the creation of a page with its next free ID (`T3.06`) and the
-> checks of the five structural rules (`T3.07`) exist and are covered by their tests. The folder is reached through
+> checks of the five structural rules (`T3.07`) and of the releases page (`T9.64`) exist and are covered by their
+> tests. The folder is reached through
 > `hscaffold spec init`, a page through `hscaffold spec new`, the checks through `hscaffold spec check` and the change
 > proposals through the four sub-commands of `hscaffold spec change`, all wired in the command layer. The clarification flow that turns the findings of the semantic checks into questions
 > ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
@@ -54,7 +55,7 @@ default, in the layout of SimpleERP's specifications: a root README, one README 
 technical, decisions, questions) and a `_templates/` folder holding the page templates that the person copies to write a
 new page. The folder is a **flow**, not a store: it renders the shipped templates, shows what it would write, and writes
 only the files that differ from the disk and the manifest. `spec new` creates one page, or the pages of a batch file, each with the next free ID of its kind and owner, and writes it with the index row of its folder and the record of the IDs given.
-`spec check` reads every page of the folder and reports each breach of its five structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)). `spec impact` lists what cites one or more
+`spec check` reads every page of the folder and reports each breach of its six structural checks, with its page and its line. It writes no file of its own: the clarification flow of the semantic checks may write an approved edit to a page and a record of its answers, beside the report ([the clarification flow](#the-clarification-flow)). `spec impact` lists what cites one or more
 IDs, in the pages, the plan tasks and the other files of the project, and writes nothing: it is [the impact flow](#the-impact-flow).
 
 A project with a graphical interface also gets two templates for its screens, the screen and the list view, which
@@ -483,8 +484,8 @@ flowchart TD
     read -- folder missing or invalid --> missing[SESpecFolderMissing or SESpecFolderInvalid]
     read -- page not UTF-8 --> unreadable[SESpecPageUnreadable]
     read --> tpl[Sections of the template of each kind]
-    tpl --> five[Five structural checks]
-    five --> sort[Sort by page, line, check and message]
+    tpl --> six[Six structural checks]
+    six --> sort[Sort by page, line, check and message]
     check -.-> wording[wording: WordingCheck and MeasureCheck, not wired yet]
     sort --> report[SpecCheck.write_report]
     report --> result{Any finding?}
@@ -500,16 +501,17 @@ flowchart TD
    cannot be read as UTF-8 raises `SESpecPageUnreadable`. A progress line is shown on a rich terminal only.
 3. **Read the templates.** `SpecCheck._templates` reads the sections of the template of each kind whose template is
    shipped, through [`SpecPageTemplate`](page/template/template.py), the project's override of that template included.
-4. **Run the five checks.** `SpecCheck.findings` runs each check on the tree, and each one is a subclass of
+4. **Run the six checks.** `SpecCheck.findings` runs each check on the tree, and each one is a subclass of
    [`StructuralCheck`](check/structure/structure.py) that builds its findings with `_finding`:
 
    | Check (`SpecCheckName`) | Class | Refuses |
    | --- | --- | --- |
    | `sections` | [`SpecSectionCheck`](check/structure/page/section.py) | A `##` section that the template lacks, that is out of order, that appears twice or that is blank, and a template section that the page is missing. A section holding only blank lines, comments or headings is blank, but a code fence counts as content, so a section holding only a code block is not blank. A page whose ID has no known kind, or whose kind has no shipped template, is reported as having no template. A page with no ID is not checked here |
-   | `ids` | [`SpecIdCheck`](check/structure/reference/id.py) | A file name with no ID, an ID of the wrong form for its kind, a title that does not hold its ID, a second item in one page (a later level-one heading that holds an ID), an ID outside the folder of its kind and owner, an ID that two pages give, and an ID cited in a text that resolves to no page |
+   | `ids` | [`SpecIdCheck`](check/structure/reference/id.py) | A file name with no ID, except that of the releases page (`release.definitions-file`, `00-vision/roadmap/releases.md` by default) and of a page directly in the phases folder, `00-vision/roadmap/phases/` (a page of one of its sub-folders is still refused); an ID of the wrong form for its kind, a title that does not hold its ID, a second item in one page (a later level-one heading that holds an ID), an ID outside the folder of its kind and owner, an ID that two pages give, and an ID cited in a text that resolves to no page |
    | `links` | [`SpecLinkCheck`](check/structure/reference/link.py) | A relative link to a file that does not exist, and an anchor that the page itself, or a target `.md` file, does not have. It reads every page and README. A target that is empty, starts with `/` or has a scheme is left alone |
    | `navigation` | [`SpecNavigationCheck`](check/structure/page/navigation.py) | A page with no breadcrumb, no title, no status line or no footer. A page that the `## Contents` of its folder's README does not link to is reported on that README, at the Contents line, or on the page itself, at line 1, when the folder has no README |
    | `flowcharts` | [`SpecFlowchartCheck`](check/structure/page/flowchart.py) | A use case or a flow with no Mermaid block of at least two lines that starts `flowchart TD` or `flowchart LR` under `## Flowchart`, or none that starts `sequenceDiagram` under `## Sequence diagram`. The finding is on the section's heading, or on the title when the section is missing |
+   | `releases` | [`SpecReleaseCheck`](check/structure/release/release.py) | Each refused row of the releases page, checked by [`ReleaseDefinitionCheck`](../board/release/definition/check/check.py) against the IDs of the roadmap, the names declared in `release.artefacts` and the local version tags, and a page with no releases table, at line 1. Every message ends `The page defines no release until it is fixed.` With no releases page there is no finding, and neither Git nor the roadmap is read. A missing or malformed roadmap leaves no ID known, and a Git failure no tag, each with a warning in the log. A page that is not UTF-8 raises `SESpecPageUnreadable`. The Git host is never called |
 
    What is **left alone**: in the links and the cited IDs, the code of a page, its fenced blocks and its inline code are
    skipped; a link with a scheme, such as a remote site, which is never fetched; the `_templates/` folder, which
@@ -1496,7 +1498,7 @@ spec/
 │   └── exception/             # The SESpecChangeError family
 ├── check/
 │   ├── __init__.py
-│   ├── check.py               # SpecCheck: the flow behind spec check, the five checks and the plain and rich report
+│   ├── check.py               # SpecCheck: the flow behind spec check, the six checks and the plain and rich report
 │   ├── semantic/
 │   │   ├── __init__.py
 │   │   └── semantic.py        # SemanticCheck: the base of a check that asks and never decides
@@ -1507,9 +1509,12 @@ spec/
 │       │   ├── flowchart.py   # SpecFlowchartCheck: the flowchart and the sequence diagram of a use case or a flow
 │       │   ├── navigation.py  # SpecNavigationCheck: the breadcrumb, title, status line, footer and Contents entry
 │       │   └── section.py     # SpecSectionCheck: the sections of a page, against its template
-│       └── reference/         # The checks of what a page refers to
-│           ├── id.py          # SpecIdCheck: the IDs of the pages and the IDs they cite
-│           └── link.py        # SpecLinkCheck: the relative links and their anchors
+│       ├── reference/         # The checks of what a page refers to
+│       │   ├── id.py          # SpecIdCheck: the IDs of the pages and the IDs they cite
+│       │   └── link.py        # SpecLinkCheck: the relative links and their anchors
+│       └── release/
+│           ├── __init__.py
+│           └── release.py     # SpecReleaseCheck: the releases page, against the roadmap, the artefacts and the tags
 ├── clarification/
 │   ├── __init__.py
 │   ├── clarification.py       # SpecClarification: runs the semantic checks, asks the questions and writes the approved edits
@@ -1763,7 +1768,7 @@ exit_code = SpecFolder(roots, engine_version, assume_yes=True).init()
 ```
 
 `spec check [--folder <path>] [--format text|json]` checks the pages of the folder, `docs/specs` when `--folder` is omitted,
-and prints the breaches of the five checks of [the check flow](#the-check-flow), then the questions of
+and prints the breaches of the six checks of [the check flow](#the-check-flow), then the questions of
 [the clarification flow](#the-clarification-flow). `--format json` prints one object and asks nothing. A clean folder prints nothing in plain mode. Its exit
 codes are `0` with no breach, `1` with one breach or more, or a module that is off, and `2` when the check cannot run: no
 usable `harness.yaml`, a folder that is missing or invalid, or a page that cannot be read as UTF-8.

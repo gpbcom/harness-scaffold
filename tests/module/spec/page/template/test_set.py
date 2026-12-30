@@ -40,6 +40,7 @@ class TestTemplateSet:
         ("interface", SpecTemplateKind.PAGE, "pages/interface.md", "_templates/interface.md", []),
         ("decision", SpecTemplateKind.PAGE, "pages/decision.md", "_templates/decision.md", []),
         ("question", SpecTemplateKind.PAGE, "pages/question.md", "_templates/question.md", []),
+        ("releases", SpecTemplateKind.PAGE, "pages/releases.md", "_templates/releases.md", []),
     ]
 
     @staticmethod
@@ -72,7 +73,7 @@ class TestTemplateSet:
             (folder / name).write_text("## Goal\n", encoding="utf-8")
         return folder
 
-    def test_the_shipped_set_lists_the_eighteen_entries_in_order(self) -> None:
+    def test_the_shipped_set_lists_the_nineteen_entries_in_order(self) -> None:
         entries = SpecPageTemplate().entries()
 
         actual = [(e.id, e.kind, e.file, e.target, list(e.required_sections), e.version) for e in entries]

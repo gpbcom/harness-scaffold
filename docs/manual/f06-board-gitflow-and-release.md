@@ -190,10 +190,12 @@ Arguments:
 
 Options:
   --dry-run  Show what would be released and change nothing.
+  --list     List the releases the roadmap defines, with their state, and
+             start nothing.
   --help     Show this message and exit.
 ```
 
-The version is the optional argument `version`. It is computed from the history when it is left out. The option `--dry-run` shows what would be released and changes nothing. A failing suite creates no tag and no merge.
+The version is the optional argument `version`. It is computed from the history when it is left out. The option `--dry-run` shows what would be released and changes nothing. A failing suite creates no tag and no merge. The option `--list` lists the releases the roadmap defines, with their state, and starts nothing.
 
 ## Report a customer issue
 

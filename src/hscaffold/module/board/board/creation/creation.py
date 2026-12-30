@@ -34,6 +34,8 @@ class BoardCreation(BoardFlow):
         NO_TOOL_LINE (ClassVar[str]): The line printed when no project-management tool is set.
         DRY_RUN_LINE (ClassVar[str]): The line printed for a dry run.
         CREATED_LINE (ClassVar[str]): The line printed when the run is done.
+        UPDATED_LINE (ClassVar[str]): The line printed when items were updated.
+        DRY_RUN_UPDATE_LINE (ClassVar[str]): The line printed for a dry run that would update items.
         BOARD_LINE (ClassVar[str]): The line that gives the address of the board.
         CREDENTIALS_ACTION (ClassVar[str]): What to do when the tool refuses the credential.
         PLURALS (ClassVar[Dict[BoardItemKind, str]]): The plural of each kind, for the dry run line.
@@ -44,12 +46,15 @@ class BoardCreation(BoardFlow):
         created (int): The items created by the run.
         existing (int): The items that were already registered.
         linked (int): The links made by the run.
+        updated (int): The registered items updated by the run.
         logger (Logger): The logger of the flow.
 
     Notes:
         - **The register is written after each item**, so a failed run resumes where it stopped.
         - A blocked-by link is made when the second of its two items is created, so a prerequisite created later in
           the run, or by a later run, is linked too.
+        - A registered item is updated when its page changes its title, parent or prerequisites. Its labels and
+          assignee are left as they are, and **an item whose page left the roadmap is never deleted or closed**.
         - No credential is printed, logged or written, and no card is moved.
     """
 
@@ -58,6 +63,8 @@ class BoardCreation(BoardFlow):
         "Dry run: {phases} phases, {epics} epics and {tickets} tickets would be created, and nothing was written."
     )
     CREATED_LINE: ClassVar[str] = "Created {created} items, {existing} already there, {linked} links made."
+    UPDATED_LINE: ClassVar[str] = "Updated {updated} items whose roadmap pages changed."
+    DRY_RUN_UPDATE_LINE: ClassVar[str] = "Dry run: {updated} items would be updated, and nothing was written."
     BOARD_LINE: ClassVar[str] = "Board: {url}"
     CREDENTIALS_ACTION: ClassVar[str] = "Set the credential of {adapter} with hscaffold credentials set."
     PLURALS: ClassVar[Dict[BoardItemKind, str]] = {
@@ -95,6 +102,7 @@ class BoardCreation(BoardFlow):
         self.created = 0
         self.existing = 0
         self.linked = 0
+        self.updated = 0
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -146,11 +154,33 @@ class BoardCreation(BoardFlow):
             lines.append(f"Blocked by: {', '.join(record.blocked_by)}")
         return "\n".join(lines)
 
-    def _preview(self, missing: List[BoardRecord]) -> None:
-        """Print what a dry run would create.
+    def _changed(self, register: BoardRegister, records: List[BoardRecord]) -> List[BoardRecord]:
+        """List the registered records whose pages changed.
+
+        Args:
+            register (BoardRegister): The register.
+            records (List[BoardRecord]): The records of the roadmap.
+
+        Returns:
+            List[BoardRecord]: The roadmap records whose title, parent or prerequisites differ from the registered ones.
+        """
+        changed: List[BoardRecord] = []
+        for record in records:
+            registered = register.find(record.roadmap_id)
+            if registered is None:
+                continue
+            seen = (registered.title, registered.parent, registered.blocked_by)
+            if (record.title, record.parent, record.blocked_by) != seen:
+                changed.append(record)
+        self.logger.debug("Found %d changed records.", len(changed))
+        return changed
+
+    def _preview(self, missing: List[BoardRecord], changed: List[BoardRecord]) -> None:
+        """Print what a dry run would create and update.
 
         Args:
             missing (List[BoardRecord]): The records not on the board.
+            changed (List[BoardRecord]): The registered records whose pages changed.
         """
         counts = {kind: 0 for kind in self.PLURALS}
         for record in missing:
@@ -162,6 +192,9 @@ class BoardCreation(BoardFlow):
             tickets=counts[BoardItemKind.TICKET],
         )
         self.console.line(LineKind.INFORMATION, text)
+        if changed:
+            self.logger.debug("A dry run would update %d items.", len(changed))
+            self.console.line(LineKind.INFORMATION, self.DRY_RUN_UPDATE_LINE.format(updated=len(changed)))
 
     def _link(self, adapter: ProjectToolAdapter, kind: LinkKind, from_id: Optional[str], to_id: Optional[str]) -> None:
         """Link two items and count the link.
@@ -224,12 +257,51 @@ class BoardCreation(BoardFlow):
         self.logger.info("Created %s as %s.", record.roadmap_id, item.tool_id)
         return added
 
+    def _update(
+        self, adapter: ProjectToolAdapter, register: BoardRegister, record: BoardRecord
+    ) -> Union[BoardRegister, SEProjectToolError]:
+        """Update one registered item and link its new prerequisites.
+
+        Args:
+            adapter (ProjectToolAdapter): The tool.
+            register (BoardRegister): The register so far.
+            record (BoardRecord): The changed roadmap record, already registered.
+
+        Returns:
+            Union[BoardRegister, SEProjectToolError]: The register with the new record, unchanged when the tool
+            degraded, or the failure that stopped it.
+
+        Notes:
+            - The links are made before the register is written, so a failed link is made again by the next run.
+        """
+        registered = register.find(record.roadmap_id)
+        if registered is None or registered.tool_id is None:
+            self.logger.debug("%s is not registered, so it is not updated.", record.roadmap_id)
+            return register
+        try:
+            title = f"{record.roadmap_id} {record.title}"
+            item = adapter.update_item(registered.tool_id, title, self._body(record), [])
+            if isinstance(item, Degradation):
+                self._warn(item)
+                return register
+            for prerequisite in record.blocked_by:
+                blocker = register.find(prerequisite)
+                if prerequisite not in registered.blocked_by and blocker is not None:
+                    self._link(adapter, LinkKind.BLOCKED_BY, registered.tool_id, blocker.tool_id)
+        except SEProjectToolError as error:
+            return error
+        replaced = register.replaced(record.model_copy(update={"tool_id": registered.tool_id, "url": registered.url}))
+        self.board_file.write(replaced)
+        self.updated += 1
+        self.logger.info("Updated %s as %s.", record.roadmap_id, registered.tool_id)
+        return replaced
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def create(self) -> ExitCode:
-        """Create the board items the roadmap has and the board lacks.
+        """Create the board items the board lacks and update those whose pages changed.
 
         Returns:
             ExitCode: ``SUCCESS``.
@@ -270,7 +342,7 @@ class BoardCreation(BoardFlow):
         missing = [record for record in records if register.find(record.roadmap_id) is None]
         self.existing = len(records) - len(missing)
         if self.dry_run:
-            self._preview(missing)
+            self._preview(missing, self._changed(register, records))
             return ExitCode.SUCCESS
         try:
             started = adapter.ensure_project()
@@ -283,11 +355,18 @@ class BoardCreation(BoardFlow):
             if isinstance(outcome, SEProjectToolError):
                 self._fail(adapter, outcome)
             register = outcome
+        for record in self._changed(register, records):
+            outcome = self._update(adapter, register, record)
+            if isinstance(outcome, SEProjectToolError):
+                self._fail(adapter, outcome)
+            register = outcome
         url = adapter.board_url()
         self.board_file.write(register.located(url))
-        self.logger.info("Created %d items, %d already there.", self.created, self.existing)
+        self.logger.info("Created %d items, %d already there, %d updated.", self.created, self.existing, self.updated)
         counts = {"created": self.created, "existing": self.existing, "linked": self.linked}
         self.console.line(LineKind.DONE, self.CREATED_LINE.format(**counts))
+        if self.updated:
+            self.console.line(LineKind.DONE, self.UPDATED_LINE.format(updated=self.updated))
         if url is not None:
             self.console.line(LineKind.INFORMATION, self.BOARD_LINE.format(url=url))
         return ExitCode.SUCCESS

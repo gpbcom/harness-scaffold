@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
+from hscaffold.core.git.command.command import GitCommand
+from hscaffold.core.git.command.factory.factory import GitCommandFactory
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.module.setup.generation.repository.exception import SERepositoryInitGitFailed
 
@@ -24,12 +26,13 @@ class RepositoryInit(AsyncRunnable):
         existing (bool): Whether the folder already held a ``.git`` when ``initialize`` looked.
         reason (Optional[str]): The reason the step was skipped, ``None`` when Git initialised the repository.
         created (bool): Whether ``git init`` created the repository.
-        process (Optional[asyncio.subprocess.Process]): The Git process, ``None`` until ``run`` starts it.
+        command (Optional[GitCommand]): The ``git init`` invocation, ``None`` until ``run`` builds it.
         logger (Logger): The logger of the step.
 
     Notes:
         - It never commits, never adds a remote and writes nothing outside ``.git/`` (UC-F1-07, D10).
-        - Git runs with a list of arguments, never through a shell.
+        - Git runs through ``GitCommand``, which takes a list of arguments, never a shell, never prompts, leaves
+          Git's messages untranslated and closes its own process (REQ-T03-09, D63).
         - The results are read from ``reason`` and ``created`` once ``execute`` has returned.
     """
 
@@ -52,7 +55,7 @@ class RepositoryInit(AsyncRunnable):
         self.existing = False
         self.reason: Optional[str] = None
         self.created = False
-        self.process: Optional[asyncio.subprocess.Process] = None
+        self.command: Optional[GitCommand] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -66,32 +69,22 @@ class RepositoryInit(AsyncRunnable):
             SERepositoryInitGitFailed: If Git is missing, times out or exits with an error.
         """
         self.logger.debug("Running %s init in %s.", self.executable, self.project_root)
+        self.command = GitCommandFactory(self.executable, ["init"], self.project_root, self.GIT_TIMEOUT_S).create()
         try:
-            self.process = await asyncio.create_subprocess_exec(
-                self.executable,
-                "init",
-                cwd=self.project_root,
-                stdin=asyncio.subprocess.DEVNULL,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-        except OSError as error:
-            self.logger.error("Cannot run %s (%s).", self.executable, type(error).__name__)
+            await self.command.execute()
+        except SEGitError as error:
+            self.logger.error("Git cannot initialise %s (%s).", self.project_root, type(error).__name__)
             raise SERepositoryInitGitFailed(
-                f"Cannot run {self.executable} in {self.project_root}.",
+                f"Git cannot initialise {self.project_root}: {error.cause}",
                 self.ACTION,
             ) from error
-        try:
-            _, errors = await asyncio.wait_for(self.process.communicate(), self.GIT_TIMEOUT_S)
-        except TimeoutError as error:
-            self.logger.error("Git took more than %d seconds in %s.", self.GIT_TIMEOUT_S, self.project_root)
-            raise SERepositoryInitGitFailed(
-                f"Git cannot initialise {self.project_root}: it took more than {self.GIT_TIMEOUT_S} seconds.",
-                self.ACTION,
-            ) from error
-        exit_code = self.process.returncode
+        exit_code = self.command.exit_code
         if exit_code != 0:
-            lines = [line.strip() for line in errors.decode("utf-8", errors="replace").splitlines() if line.strip()]
+            lines = [
+                line.strip()
+                for line in self.command.stderr.decode("utf-8", errors="replace").splitlines()
+                if line.strip()
+            ]
             message = lines[0] if lines else f"exit code {exit_code}"
             self.logger.error("Git failed in %s with exit code %s.", self.project_root, exit_code)
             raise SERepositoryInitGitFailed(f"Git cannot initialise {self.project_root}: {message}", self.ACTION)
@@ -122,14 +115,5 @@ class RepositoryInit(AsyncRunnable):
         await self._git_init()
 
     async def close(self) -> None:
-        """Kill Git if it still runs, and wait for it."""
-        process = self.process
-        if process is None or process.returncode is not None:
-            self.logger.debug("No Git process is left to stop.")
-            return
-        self.logger.warning("Killing %s in %s.", self.executable, self.project_root)
-        try:
-            process.kill()
-        except ProcessLookupError:
-            self.logger.debug("Git ended before it was killed.")
-        await process.wait()
+        """Stop nothing: ``GitCommand.execute`` closes its own process."""
+        self.logger.debug("The step holds no process of its own to stop.")

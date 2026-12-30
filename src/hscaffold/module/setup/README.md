@@ -243,8 +243,8 @@ the answers in memory.
 
 The setup is asynchronous: [`InitCommand`](../../command/setup/init.py) runs `InitFlow.launch()` with one
 `asyncio.run`, and every class that runs something is an [`AsyncRunnable`](../../core/runnable/asynchronous.py) built by
-its factory, one per run: [`MachineProbe`](check/machine/probe/probe.py) for `git --version`,
-[`RepositoryInit`](generation/repository/init.py) for `git init`, and the [`StepRun`](generation/step/run/run.py) of each
+its factory, one per run: [`GitCommand`](../../core/git/command/command.py) for `git --version` and for `git init`
+([`RepositoryInit`](generation/repository/init.py)), and the [`StepRun`](generation/step/run/run.py) of each
 step. The questions stay synchronous. `InitFlow` puts back the default Ctrl+C handler, so that Ctrl+C still raises
 `KeyboardInterrupt` where the setup stands, at a question as in a step, instead of only cancelling the main task as the
 handler of `asyncio.run` would.
@@ -287,9 +287,10 @@ flowchart TD
    terminal it logs an error and raises `SESetupNoTerminalError`, and asks nothing.
 2. **Check the machine.** [`MachineCheck.check()`](check/machine/machine.py), awaited, runs four checks in this order:
    the operating system, the terminal (interactive or not, width, colour or plain), Git, and the write access of the folder,
-   or of its nearest existing parent. `git --version` runs in a [`MachineProbe`](check/machine/probe/probe.py), built by
-   [`MachineProbeFactory`](check/machine/probe/factory/factory.py): Git is looked up on the `PATH` of the environment first,
-   and a probe that cannot start, takes more than ten seconds or answers with a non-zero code or no text reports Git as
+   or of its nearest existing parent. Git is looked up on the `PATH` of the environment first. `git --version` then runs
+   in a [`GitCommand`](../../core/git/command/command.py), built by [`GitCommandFactory`](../../core/git/command/factory/factory.py),
+   untranslated, with no prompt and no standard input ([REQ-T03-09](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md), [D63](../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md)).
+   A command that cannot start, takes more than ten seconds or answers with a non-zero code or no text reports Git as
    `not found`.
 3. **Show the welcome screen.** [`SetupWizard.show_welcome()`](wizard/wizard.py) writes the header with the version, the two
    lines of introduction and the four results, each as a done, warning or failed line.
@@ -509,9 +510,11 @@ flowchart TD
 3. **Initialise the git repository.** The `git-init` step is done by [`RepositoryInit`](generation/repository/init.py), an
    `AsyncRunnable` built by [`RepositoryInitFactory`](generation/repository/factory/factory.py): `initialize` looks for
    `.git`, and `run` starts `git init` only when there is none. With one it sets `reason` to `already a Git repository`, so
-   the step is skipped. Otherwise it sets `created` once Git answers with code 0. Git that cannot start, takes more than 60
-   seconds or fails raises `SERepositoryInitGitFailed`, with the first line of its error. It never commits and never adds a
-   remote.
+   the step is skipped. Otherwise it sets `created` once Git answers with code 0. `git init` runs through a
+   [`GitCommand`](../../core/git/command/command.py), untranslated, with no prompt and no standard input
+   ([REQ-T03-09](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)).
+   Git that cannot start, takes more than 60 seconds or fails raises `SERepositoryInitGitFailed`, with the first line of
+   its error. It never commits and never adds a remote.
 4. **Write each language skeleton.** [`StepPerformer`](generation/step/performer/performer.py) asks [`StepFiles.render_skeleton()`](generation/step/file/file.py)
    for the files of the toolchain that `harness.yaml` selects for the pack, with the overrides merged. The templates are those of [`conf/templates/`](../../conf/templates/) for a shipped pack, found by
    [`pack_templates_folder()`](generation/step/file/file.py). The files are written
@@ -989,8 +992,7 @@ The flows above name the main methods. These are the others, with what each one 
 | `CredentialScan.find_credential(config)` | Dumps the configuration with its kebab-case keys and walks every string, depth first, until `looks_like_token` accepts one | The path of that value, such as `project-management.site` or `ai-tools[0].id`, or `None`. Never raises |
 | `CredentialScan.scan_config(config)` | Calls `find_credential` and refuses the configuration when it finds one | Raises `SESetupReplayCredentialError` |
 | `MachineCheck.require(results)` | Goes through the results in order and stops at the first required one that failed, by its name | Raises `SESetupGitMissingError` for `Git` or `SESetupFolderUnwritableError` for `Write access`. Any other failed name is only logged |
-| `MachineProbe.close()` | Kills the `git --version` program if it still runs, and waits for it | Nothing |
-| `RepositoryInit.close()` | Kills `git init` if it still runs, and waits for it | Nothing |
+| `RepositoryInit.close()` | Stops nothing: the `GitCommand` of `git init` closes its own process | Nothing |
 | `StepRun.close()` | Releases nothing: what the step wrote stays, and its outcome is in `reason` | Nothing |
 | `PackSet.entries(config)` | Lists each language of the configuration with its toolchain, `None` for a bare id | `List[Tuple[str, Optional[str]]]` |
 | `PackSet.overrides(config, root)` | Gives the overrides folder of a scope, with the comment style of each file type of every listed pack, read from the packs' comment styles | `OverrideFolder`. Raises `SEPackSetPackInvalid` |
@@ -1063,14 +1065,14 @@ setup/
 ├── check/                    # The checks of the setup: folder, machine, typed credential and generated files
 │   ├── credential/           # CredentialScan: spots a typed or saved credential
 │   ├── folder/               # FolderCheck: the folder of the setup
-│   ├── machine/              # MachineCheck: the tools and the write access
-│   │   └── probe/            # MachineProbe: the AsyncRunnable of git --version, and its factory
+│   ├── machine/              # MachineCheck: the tools and the write access, Git through GitCommand
+│   │   └── probe/            # MachineProbe: the AsyncRunnable of git --version, and its factory, no longer used by the check
 │   └── verification/         # SetupVerification: runs the doctor's checks on the generated files
 ├── exception/                # SESetupError family
 ├── generation/               # SetupGeneration: generates the project once the summary is confirmed, up to S-F1-05
 │   ├── pack/                 # PackSet (set.py): the language packs a configuration lists, with toolchain and folders
 │   ├── pipeline/             # PipelineRender: one CI job per language pack, from the host's templates
-│   ├── repository/           # RepositoryInit: the AsyncRunnable that runs git init, never a commit
+│   ├── repository/           # RepositoryInit: runs git init through GitCommand, never a commit
 │   │   └── factory/          # RepositoryInitFactory: builds one git init per project folder
 │   ├── sequence/             # SetupSequence: plans the steps, runs them in order and records each one
 │   │   └── state/            # SetupStateFile: reads, writes and removes .hscaffold/setup.json

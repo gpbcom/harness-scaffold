@@ -18,6 +18,8 @@ class GitProcess:
         GIT_TIMEOUT_S (ClassVar[int]): The time one Git call may take, in seconds.
         ACTION (ClassVar[str]): The action every failure suggests.
         ERROR_PREFIXES (ClassVar[Tuple[str, ...]]): The prefixes of the lines where Git says why it failed.
+        CREDENTIAL_MARKERS (ClassVar[Tuple[str, ...]]): The texts of a failure line that show Git lacked a credential.
+        CREDENTIAL_ACTION (ClassVar[str]): The action a failure for lack of a credential suggests.
         executable (str): The Git executable to run.
         logger (Logger): The logger of the process.
 
@@ -25,12 +27,25 @@ class GitProcess:
         - Every call is one ``GitCommand``, built by its factory and executed, which runs
           ``git -c core.quotepath=false <arguments>`` in the given folder.
         - Git never prompts: ``GIT_TERMINAL_PROMPT`` is ``0`` in its environment.
+        - A call that would have asked for a credential, or whose credential is refused, fails at once with Git's
+          message, and its action names the credential to set. The failure line is never logged, since it may quote
+          a URL.
         - Nothing here commits: the callers choose the sub-commands.
     """
 
     GIT_TIMEOUT_S: ClassVar[int] = 120
     ACTION: ClassVar[str] = GitCommand.ACTION
     ERROR_PREFIXES: ClassVar[Tuple[str, ...]] = ("fatal:", "error:")
+    CREDENTIAL_MARKERS: ClassVar[Tuple[str, ...]] = (
+        "terminal prompts disabled",
+        "could not read Username",
+        "could not read Password",
+        "Authentication failed",
+    )
+    CREDENTIAL_ACTION: ClassVar[str] = (
+        "Set the credential of the Git host with hscaffold credentials set, "
+        "or give Git a credential helper, then run it again."
+    )
 
     def __init__(self, executable: str = "git", logger: Optional[Logger] = None) -> None:
         """Create the process runner.
@@ -66,6 +81,19 @@ class GitProcess:
             "Git wrote %d lines of error output, a failure line among them: %s.", len(lines), bool(failure)
         )
         return failure if failure is not None else (lines[0] if lines else "")
+
+    def _action(self, line: str) -> str:
+        """Return the action to suggest for one failure of Git.
+
+        Args:
+            line (str): The line of Git's error output that says why it failed.
+
+        Returns:
+            str: ``CREDENTIAL_ACTION`` when the line holds any of ``CREDENTIAL_MARKERS``, else ``ACTION``.
+        """
+        lacks_credential = any(marker in line for marker in self.CREDENTIAL_MARKERS)
+        self.logger.debug("The failure of Git is about a credential: %s.", lacks_credential)
+        return self.CREDENTIAL_ACTION if lacks_credential else self.ACTION
 
     async def _execute(
         self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None
@@ -128,7 +156,7 @@ class GitProcess:
             self.logger.error("Git %s failed in %s with exit code %s.", command.sub_command, cwd, command.exit_code)
             raise SEGitError(
                 f"Git {command.sub_command} failed in {cwd}: {message}",
-                self.ACTION,
+                self._action(message),
             )
         return command.stdout
 

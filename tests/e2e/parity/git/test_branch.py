@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 # Third-party imports
-import pytest
 from pydantic import JsonValue
 
 # First-party imports
@@ -132,11 +131,6 @@ class TestBranchParity:
         assert "github.ref == 'refs/heads/develop'" in pipeline
         assert 'gh pr update-branch "$number" --repo "$GH_REPO" --rebase' in pipeline
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a fast-forward of the checked-out branch to the development branch.",
-    )
     def test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch(
         self,
         project: Path,
@@ -149,16 +143,14 @@ class TestBranchParity:
         commit(project, "newer.txt", "Newer work")
         git(project, "push", "-q", "origin", "develop")
         git(project, "switch", "-q", "feature/tickets")
+        develop = git(project, "rev-parse", "develop")
 
-        self._prune(project, console, rebase=True)
+        code = self._prune(project, console, rebase=True)
 
-        assert git(project, "rev-parse", "HEAD") == git(project, "rev-parse", "develop")
+        assert code == ExitCode.SUCCESS
+        assert git(project, "rev-parse", "develop") == develop
+        assert git(project, "rev-parse", "HEAD") == develop
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a synchronisation command that the sync-branches hook starts.",
-    )
     def test_a_session_start_synchronises_the_branches(
         self,
         project: Path,

@@ -104,6 +104,7 @@ it) fails its rule exactly once and names the file. `fixtures/clean/` and a new 
 | `task-node` | File shape: a `TaskNode` works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
 | `runnable-factory` | Lifecycle: a runnable is built only in `factory/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
 | `process-runnable` | Lifecycle: only an `AsyncRunnable`, one per run, starts a process | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
+| `git-command` | Git calls (REQ-T03-09): `git` starts only through `GitCommand` of `core/git/` | `scanner/git/call.py` | `fixtures/git-command/` |
 | `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |
 | `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |
 | `command-logic` | a command class holds no logic and calls a module | `scanner/command/logic.py` | `fixtures/command-logic/` |

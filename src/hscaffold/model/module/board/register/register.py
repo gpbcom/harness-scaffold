@@ -127,6 +127,18 @@ class BoardRegister(BaseModel):
         """
         return BoardRegister(url=self.url, items=[*self.items, record])
 
+    def replaced(self, record: BoardRecord) -> BoardRegister:
+        """Build a register with the record of the same roadmap id replaced in place.
+
+        Args:
+            record (BoardRecord): The record that takes the place of the item with its roadmap id.
+
+        Returns:
+            BoardRegister: The new validated register, equal to this one when no item has that roadmap id.
+        """
+        items = [record if item.roadmap_id == record.roadmap_id else item for item in self.items]
+        return BoardRegister(url=self.url, items=items)
+
     def located(self, url: Optional[str]) -> BoardRegister:
         """Build a register whose board address is replaced.
 

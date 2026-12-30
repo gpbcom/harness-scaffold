@@ -95,20 +95,20 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | command | `tickets-check` | `hscaffold.command.ticket.ticket.TicketCommand` | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_the_person_can_force_a_run_from_the_command_line` | carried |  |  |
 | command | `tickets-branches` | `hscaffold.module.board.branch.listing.listing.BranchListing` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_every_branch_gets_one_verdict_against_the_development_branch` | carried |  |  |
 | command | `tickets-prune` | `hscaffold.module.board.branch.prune.prune.BranchPrune` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_finished_branches_are_deleted_after_a_backup_that_restores_them` | carried |  |  |
-| command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | failing |  |  |
+| command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | carried |  |  |
 | command | `tickets-setup` | a command that sets up git hooks | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_git_hooks_of_a_clone_are_turned_on` | failing |  |  |
 | command | `ticket-tree-diff` | `hscaffold.module.ticket.push.diff.diff.TicketDiff` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_the_person_can_ask_for_the_changes_of_one_ticket` | carried |  |  |
 | command | `progress-review` | a command that times the person's code review | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_code_review_of_the_person_can_be_timed` | failing |  |  |
 | command | `progress-stop` | a command that records a run stopped by hand | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_a_run_stopped_by_hand_can_be_recorded` | failing |  |  |
 | command | `board-bootstrap` | `hscaffold.module.board.board.creation.creation.BoardCreation` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_the_board_holds_every_phase_epic_and_ticket_once` | carried |  |  |
-| command | `board-refresh` | a board refresh that updates the items whose roadmap pages changed | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_title_changed_in_the_roadmap_reaches_the_board` | failing |  |  |
+| command | `board-refresh` | a board refresh that updates the items whose roadmap pages changed | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_title_changed_in_the_roadmap_reaches_the_board` | carried |  |  |
 | command | `publish-branch` | `hscaffold.module.board.publication.publication.BranchPublication` | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_the_title_and_the_body_file_make_the_pull_request_and_a_second_run_opens_no_other` | carried |  |  |
 | script | `.claude/hooks/check_touched.py` | `hscaffold.module.rule.hook.check.check.CheckTouchedHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_a_worker_is_sent_back_at_most_twice_and_the_main_checkout_is_left_alone` | carried |  |  |
 | script | `.claude/hooks/format_edited.py` | `hscaffold.module.rule.hook.format.format.FormatEditedHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_an_edited_file_alone_is_formatted` | carried |  |  |
 | script | `.claude/hooks/guard_git.py` | `hscaffold.module.rule.hook.guard.git.git.GuardGitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_an_agent_cannot_push_to_a_long_lived_branch` | carried |  |  |
 | script | `.claude/hooks/guard_ownership.py` | `hscaffold.module.rule.hook.guard.ownership.ownership.GuardOwnershipHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_a_write_to_the_file_of_another_task_of_the_wave_is_refused` | carried |  |  |
 | script | `.claude/hooks/guard_role.py` | a refusal of removing the needs-maintainer-approval label | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | failing |  |  |
-| script | `.claude/hooks/session/sync_branches.py` | a synchronisation command that the sync-branches hook starts | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_a_session_start_synchronises_the_branches` | failing |  |  |
+| script | `.claude/hooks/session/sync_branches.py` | a synchronisation command that the sync-branches hook starts | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_a_session_start_synchronises_the_branches` | carried |  |  |
 | script | `.claude/hooks/throttle.py` | a credit check in front of the agents it starts | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_an_agent_is_not_started_while_the_provider_is_held` | carried |  |  |
 | script | `.claude/scripts/contracts/work_contract.py` | a starting commit in an approved plan | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_an_approved_contract_records_its_starting_commit` | failing |  |  |
 | script | `.claude/scripts/docs/icons.py` | `hscaffold.module.rule.icon.icon.PageIconCheck` | `tests/e2e/parity/doc/test_icon.py` | `TestIconParity.test_a_heading_without_its_icon_is_reported` | carried |  |  |
@@ -155,13 +155,10 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-31`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `TKT-32`: The engine lacks a branch of each worker of its own.
 - `tickets-list`: The engine lacks a list of the open tickets.
-- `tickets-sync`: The engine lacks a fast-forward of the checked-out branch to the development branch.
 - `tickets-setup`: The engine lacks a command that sets up git hooks.
 - `progress-review`: The engine lacks a command that times the person's code review.
 - `progress-stop`: The engine lacks a command that records a run stopped by hand.
-- `board-refresh`: The engine lacks a board refresh that updates the items whose roadmap pages changed.
 - `.claude/hooks/guard_role.py`: The engine lacks a refusal of removing the needs-maintainer-approval label.
-- `.claude/hooks/session/sync_branches.py`: The engine lacks a synchronisation command that the sync-branches hook starts.
 - `.claude/scripts/contracts/work_contract.py`: The engine lacks a starting commit in an approved plan.
 - `.claude/scripts/docs/readmes.py`: The engine lacks a check of the shape of each folder's README.
 - `.claude/scripts/github/gitflow.py`: The engine lacks git hooks that refuse a commit on the development or main branch.

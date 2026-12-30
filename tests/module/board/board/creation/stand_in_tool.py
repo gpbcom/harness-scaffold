@@ -65,6 +65,12 @@ class StandInTool(ProjectToolAdapter):
         if name in self.WRITES:
             self.writes.append(name)
 
+    def _find(self, operation: str, tool_id: str) -> BoardItem:
+        for item in self.items.values():
+            if item.tool_id == tool_id:
+                return item
+        raise SEProjectToolRefusedError(self.ID, operation, "The item is not found.", "Check its id.")
+
     def check_access(self) -> Union[AccessCheck, Degradation]:
         self._call("check_access")
         if self.refuse_access:
@@ -113,14 +119,13 @@ class StandInTool(ProjectToolAdapter):
 
     def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
         self._call("update_item")
-        return self.read_item(tool_id)
+        item = self._find("update_item", tool_id).model_copy(update={"title": title})
+        self.items[item.roadmap_id] = item
+        return item
 
     def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self._call("read_item")
-        for item in self.items.values():
-            if item.tool_id == tool_id:
-                return item
-        raise SEProjectToolRefusedError(self.ID, "read_item", "The item is not found.", "Check its id.")
+        return self._find("read_item", tool_id)
 
     def list_items(self) -> List[BoardItem]:
         self._call("list_items")

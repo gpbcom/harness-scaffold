@@ -32,6 +32,7 @@ from tests.convention.scanner.enumeration.enum_unique import EnumUniqueScanner
 from tests.convention.scanner.exception.export import ExceptionExportScanner
 from tests.convention.scanner.exception.name import ExceptionNameScanner
 from tests.convention.scanner.exception.shape import ExceptionShapeScanner
+from tests.convention.scanner.git.call import GitCallScanner
 from tests.convention.scanner.importing.future_import import FutureImportScanner
 from tests.convention.scanner.importing.group import ImportGroupScanner
 from tests.convention.scanner.importing.placement import ImportPlacementScanner
@@ -120,6 +121,7 @@ class RuleCatalog:
             ConventionRule("task-node", TaskNodeScanner, "CheckNode"),
             ConventionRule("runnable-factory", RunnableFactoryScanner, "pkg/launcher.py:12 builds the runnable Job"),
             ConventionRule("process-runnable", ProcessScanner, "pkg/probe.py:12 starts a process with subprocess.run"),
+            ConventionRule("git-command", GitCallScanner, "starts git outside GitCommand"),
             ConventionRule("command-line-library", CommandLineLibraryScanner, "imports typer"),
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),
             ConventionRule("command-logic", CommandLogicScanner, "holds logic: If"),

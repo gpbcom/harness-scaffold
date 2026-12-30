@@ -363,6 +363,12 @@ model forbids any other key, and accepts the field name as well as its key.
 | `BoardRegister` | `url` | `url` | The address of the board |
 | `BoardRegister` | `items` | `items` | The items, one per roadmap id |
 
+`BoardRegister.replaced(record)` builds a new register in which the record with the same roadmap id takes the place of
+the registered item, in the same position. A register with no item of that id comes back equal. The refresh of the
+board ([`board/creation/`](../../../module/board/board/creation/creation.py)) uses it to update one item, so the file
+keeps the order of the roadmap and the item keeps its tool id and its address. The result is validated, so a duplicate
+id is still refused.
+
 Their exceptions are in [`record/exception/`](record/exception/board_record_exceptions.py), with the base
 `SEInvalidBoardRecordException`, and in [`register/exception/`](register/exception/board_register_exceptions.py), with
 the base `SEInvalidBoardRegisterException`. A register refuses a duplicate roadmap id (`SEBoardRegisterDuplicateItem`)

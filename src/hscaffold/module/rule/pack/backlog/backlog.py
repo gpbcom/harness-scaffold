@@ -14,6 +14,8 @@ from pydantic import ValidationError
 from hscaffold.core.exception.base_exceptions import SEInvalidModelException
 from hscaffold.core.file.text.exception import SETextFileError
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.core.git.exception import SEGitError
+from hscaffold.core.git.process.process import GitProcess
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
@@ -22,7 +24,6 @@ from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.pack.backlog.backlog import RuleBacklog
 from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.model.module.rule.scope.scope import RuleScope
-from hscaffold.module.rule.enforcer.command.factory.factory import EnforcerCommandRunFactory
 from hscaffold.module.rule.enforcer.enforcer import RuleEnforcer
 from hscaffold.module.rule.exception import SERuleEnforcerRunError
 from hscaffold.module.rule.pack.exception import SERulePackBacklogUnreadableError
@@ -35,23 +36,24 @@ class RuleBacklogFile:
     Attributes:
         FOLDER (ClassVar[str]): The folder of the backlogs, below the folder of the rules.
         LEFT_OUT (ClassVar[Tuple[str, ...]]): The folder names that are never part of the project's files.
-        GIT_LISTING (ClassVar[List[str]]): The Git command that lists the files of a project.
+        GIT_LISTING (ClassVar[List[str]]): The Git arguments that list the files of a project.
         root (Path): The root of the project.
         enforcer (RuleEnforcer): Judges the enforcers on one file.
         text (TextFile): Reads and writes the files.
         packs (PackSet): The language packs of the project.
+        git (GitProcess): Runs Git.
         logger (Logger): Logger instance.
 
     Notes:
         - The backlog only shrinks: ``review`` writes ``RuleBacklog.shrunk``, never a file added.
-        - Git runs through ``EnforcerCommandRunFactory``. When it is absent, fails or its output cannot be trusted,
+        - Git runs through ``GitProcess``. When it is absent, fails or its output cannot be trusted,
           the folders are walked and a ``WARNING`` is logged.
         - **No file text is logged.**
     """
 
     FOLDER: ClassVar[str] = "backlogs"
     LEFT_OUT: ClassVar[Tuple[str, ...]] = (".git", ".hscaffold")
-    GIT_LISTING: ClassVar[List[str]] = ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"]
+    GIT_LISTING: ClassVar[List[str]] = ["ls-files", "--cached", "--others", "--exclude-standard", "-z"]
 
     def __init__(
         self,
@@ -59,6 +61,7 @@ class RuleBacklogFile:
         enforcer: Optional[RuleEnforcer] = None,
         text: Optional[TextFile] = None,
         packs: Optional[PackSet] = None,
+        git: Optional[GitProcess] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the backlog reader.
@@ -68,12 +71,14 @@ class RuleBacklogFile:
             enforcer (Optional[RuleEnforcer]): The judge of the enforcers, a new one when ``None``.
             text (Optional[TextFile]): The reader of the files, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
+            git (Optional[GitProcess]): The runner of Git, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
         self.text = text if text else TextFile()
         self.enforcer = enforcer if enforcer else RuleEnforcer(text=self.text)
         self.packs = packs if packs else PackSet()
+        self.git = git if git else GitProcess()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -202,18 +207,15 @@ class RuleBacklogFile:
         Returns:
             Optional[List[str]]: The files, or ``None`` when Git is absent, fails or its output cannot be trusted.
         """
-        run = EnforcerCommandRunFactory(list(self.GIT_LISTING), self.root, {}).create()
         try:
-            await run.execute()
-        except SERuleEnforcerRunError:
-            self.logger.warning("Git cannot be run, so the folders are walked.")
-            return None
-        result = run.result
-        if result is None or result.exit_code != 0:
+            output = (await self.git.call_bytes(list(self.GIT_LISTING), self.root)).decode("utf-8")
+        except SEGitError:
             self.logger.warning("Git cannot list the files, so the folders are walked.")
             return None
-        output = result.output
-        if "�" in output or (output and not output.endswith("\0")):
+        except UnicodeDecodeError:
+            self.logger.warning("The output of Git cannot be trusted, so the folders are walked.")
+            return None
+        if output and not output.endswith("\0"):
             self.logger.warning("The output of Git cannot be trusted, so the folders are walked.")
             return None
         names = [name for name in output.split("\0") if name]

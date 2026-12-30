@@ -43,7 +43,7 @@ class TicketCheck(AsyncRunnable):
 
     async def run(self) -> None:
         """Run the check and keep its exit code."""
-        self.process = await asyncio.create_subprocess_exec("git", "status", cwd=self.folder)
+        self.process = await asyncio.create_subprocess_exec("ruff", "check", cwd=self.folder)
         self.exit_code = await self.process.wait()
         self.logger.info("The check ended with exit code %d.", self.exit_code)
 

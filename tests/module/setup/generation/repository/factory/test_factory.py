@@ -24,7 +24,7 @@ class TestRepositoryInitFactory:
         assert isinstance(first, RepositoryInit)
         assert first is not second
         assert (first.project_root, first.executable) == (tmp_path, "my-git")
-        assert (first.reason, first.created, first.process) == (None, False, None)
+        assert (first.reason, first.created, first.command) == (None, False, None)
 
     def test_git_is_the_default_executable(self, tmp_path: Path) -> None:
         assert RepositoryInitFactory(tmp_path).create().executable == "git"

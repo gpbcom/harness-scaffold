@@ -50,12 +50,18 @@ class TestSyncBranchesHook:
         assert SyncBranchesHook.MODULE == "board"
         assert SyncBranchesHook.TIME_LIMIT_S == 9.0
 
-    def test_without_a_command_the_hook_allows_and_says_the_verdicts_do_not_exist_yet(self, tmp_path: Path) -> None:
-        decision = asyncio.run(SyncBranchesHook().decide(an_event(tmp_path), RuleHooksConfig()))
+    def test_by_default_the_hook_prunes_and_rebases_the_live_branches(self) -> None:
+        assert SyncBranchesHook().command == ["hscaffold", "board", "prune", "--rebase-live"]
+        assert SyncBranchesHook.COMMAND == ("hscaffold", "board", "prune", "--rebase-live")
 
+    def test_an_empty_command_allows_and_says_none_is_set(self, tmp_path: Path) -> None:
+        decision = asyncio.run(SyncBranchesHook(command=[]).decide(an_event(tmp_path), RuleHooksConfig()))
+
+        assert SyncBranchesHook.NO_COMMAND_MESSAGE == (
+            "The branches were not synchronised: no synchronisation command is set."
+        )
         assert decision.verdict == HookVerdict.ALLOW
-        assert len(decision.messages) == 1
-        assert "the branch verdicts do not exist yet" in decision.messages[0]
+        assert decision.messages == [SyncBranchesHook.NO_COMMAND_MESSAGE]
         assert list(tmp_path.iterdir()) == []
 
     def test_a_command_runs_in_the_background_and_the_hook_returns_at_once(self, tmp_path: Path) -> None:

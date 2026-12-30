@@ -106,7 +106,9 @@ class StandInTool(ProjectToolAdapter):
 
     def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
         self._reach("update_item")
-        return self._find("update_item", tool_id)
+        item = self._find("update_item", tool_id)
+        self.items[tool_id] = item.model_copy(update={"title": title})
+        return self.items[tool_id]
 
     def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self._reach("read_item")

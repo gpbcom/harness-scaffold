@@ -5,9 +5,6 @@ import asyncio
 from pathlib import Path
 from typing import Callable
 
-# Third-party imports
-import pytest
-
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
@@ -78,20 +75,18 @@ class TestBoardParity:
         assert self._item(board_tool, "T2.02").column == TicketState.BACKLOG
         assert git(created_board, "status", "--porcelain") == before
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a board refresh that updates the items whose roadmap pages changed.",
-    )
     def test_a_title_changed_in_the_roadmap_reaches_the_board(
         self, created_board: Path, board_tool: StandInTool, console: TerminalConsole
     ) -> None:
         """Proves the parity row of ``board-refresh``."""
+        asyncio.run(BoardSync(created_board, console=console, adapter=board_tool).sync())
+        column = self._item(board_tool, "T1.01").column
         (page,) = (created_board / "docs/specs/00-vision/roadmap/phases").glob("01-*.md")
         text = page.read_text(encoding="utf-8")
         page.write_text(text.replace("| T1.01 Repository |", "| T1.01 Workspace |"), encoding="utf-8")
 
         BoardCreation(created_board, console=console, adapter=board_tool).create()
-        asyncio.run(BoardSync(created_board, console=console, adapter=board_tool).sync())
 
+        assert self._item(board_tool, "T1.01").column == column
+        asyncio.run(BoardSync(created_board, console=console, adapter=board_tool).sync())
         assert "Workspace" in self._item(board_tool, "T1.01").title

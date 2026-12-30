@@ -40,6 +40,12 @@ def an_entry(path: str, hash_value: str = HASH_A, override: str = "") -> Dict[st
     return entry
 
 
+def a_team_entry(path: str, hash_value: str = HASH_A) -> Dict[str, str]:
+    entry = {"path": path, "tool": "team", "kind": "agent", "template": "none", "owner": "team"}
+    entry["hash"] = hash_value
+    return entry
+
+
 def a_manifest_data(files: List[Dict[str, str]]) -> Dict[str, JsonValue]:
     return {
         "manifest-version": 1,
@@ -202,3 +208,33 @@ class TestManifestFile:
         parent.write_text("a file", encoding="utf-8")
         with pytest.raises(SEManifestFileUnwritable):
             ManifestFile().save(a_manifest([]), parent / "manifest.json")
+
+    def test_an_engine_entry_is_written_without_an_owner(self) -> None:
+        text = ManifestFile().to_json(a_manifest([an_entry("a.md"), an_entry("b.md", override="o.md")]))
+        assert [entry for entry in json.loads(text)["files"] if "owner" in entry] == []
+
+    def test_a_team_entry_is_written_with_its_owner(self) -> None:
+        text = ManifestFile().to_json(a_manifest([an_entry("a.md"), a_team_entry("t.md")]))
+        entries = {entry["path"]: entry for entry in json.loads(text)["files"]}
+        assert entries["t.md"]["owner"] == "team"
+        assert "owner" not in entries["a.md"]
+
+    def test_a_manifest_without_owners_parses_and_saves_as_the_same_bytes(self, tmp_path: Path) -> None:
+        path = tmp_path / "manifest.json"
+        data = a_manifest_data([an_entry("a.md"), an_entry("b.md", HASH_B, "o.md")])
+        path.write_text(json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        before = path.read_bytes()
+        manifest_file = ManifestFile()
+        assert manifest_file.save(manifest_file.parse(path), path) is False
+        assert path.read_bytes() == before
+
+    def test_a_team_entry_round_trips(self, tmp_path: Path) -> None:
+        manifest = a_manifest([an_entry("a.md"), a_team_entry("t.md", HASH_B)])
+        path = tmp_path / "manifest.json"
+        manifest_file = ManifestFile()
+        manifest_file.save(manifest, path)
+        parsed = manifest_file.parse(path)
+        assert parsed == manifest
+        assert parsed.is_team_owned("t.md") is True
+        assert parsed.is_team_owned("a.md") is False
+        assert manifest_file.save(parsed, path) is False

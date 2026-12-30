@@ -10,10 +10,12 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.module.rule.budget.file.file import BudgetFile
 from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
@@ -32,12 +34,14 @@ class RuleBudget(RulesFlow):
         FAILED (ClassVar[str]): The last line when a finding was made.
         LARGEST_COUNT (ClassVar[int]): How many of the largest files are listed when a limit is exceeded.
         SESSION_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds of file of a tool that every session loads.
+        TEAM_KINDS (ClassVar[Tuple[ManagedFileKind, ...]]): The kinds of team-owned file that every session loads.
         lookup (AdapterLookup): The lookup of the AI tool adapters.
         text (TextFile): The reader of the files.
         logger (Logger): The logger of the class.
 
     Notes:
-        - The files are the adapters' answer, so that no tool is named here.
+        - The files are the adapters' answer, so that no tool is named here; the team's own files are those of the
+          project manifest.
         - **It writes no file and starts no process**, and logs paths, sizes and counts only.
     """
 
@@ -47,6 +51,7 @@ class RuleBudget(RulesFlow):
     FAILED: ClassVar[str] = "{count} in the budget. Exit code 1."
     LARGEST_COUNT: ClassVar[int] = 3
     SESSION_KINDS: ClassVar[Tuple[FileKind, ...]] = (FileKind.INSTRUCTIONS, FileKind.RULE)
+    TEAM_KINDS: ClassVar[Tuple[ManagedFileKind, ...]] = (ManagedFileKind.INSTRUCTIONS, ManagedFileKind.RULE)
 
     def __init__(
         self,
@@ -167,7 +172,7 @@ class RuleBudget(RulesFlow):
 
         Returns:
             List[str]: The project-relative POSIX paths, each once: the index when it exists, then the files of each
-                tool.
+                tool, then the team-owned files of the project manifest.
         """
         paths: List[str] = []
         if self.project_path(settings.index_path).is_file():
@@ -182,6 +187,10 @@ class RuleBudget(RulesFlow):
             for relative in listed:
                 if relative not in paths:
                     paths.append(relative)
+        manifest = ManifestFile().read(self.root)
+        for entry in manifest.team_files if manifest is not None else []:
+            if entry.kind in self.TEAM_KINDS and entry.path not in paths:
+                paths.append(entry.path)
         self.logger.debug("Listed %d files every session loads.", len(paths))
         return paths
 

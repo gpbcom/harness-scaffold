@@ -94,6 +94,9 @@ The enum of the folder, `ManagedFileKind`, is in [`enums.py`](../../core/file/en
   `Manifest.is_managed` tells whether a path is listed, and the engine never touches any other file.
 - **A path stays inside its root.** A managed file's path and override must stay inside the root of the scope, with no
   backslash, no drive letter and no `..` segment, so that a manifest cannot point the engine outside the project.
+- **A team-owned file is marked in the manifest.** A file the team wrote is listed with the owner `team`, so the engine
+  can tell it from its own files: `Manifest.is_team_owned` answers for one path, and `Manifest.team_files` lists them.
+  Its entry names no template and no override ([REQ-T07-10](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)).
 - **A manifest lists each path once.** Two entries with the same path are refused, because a path has one hash.
 - **A template with no id or no version is refused.** Both are needed to name a template in the manifest, so an empty
   one never reaches a file.
@@ -142,6 +145,7 @@ classDiagram
     }
     class ManifestEntry {
         +str hash
+        +ManifestOwner owner
     }
     class Manifest {
         +int manifest_version
@@ -314,6 +318,21 @@ The kinds are listed in [`enums.py`](../../core/file/enums.py): `agent`, `ci`, `
 more field, `hash`. The hash must be `sha256:` followed by sixty-four lowercase hexadecimal digits, the form
 `TextFile.digest` writes, and any other value raises `SEManifestEntryInvalidHash`.
 
+`owner` is a `ManifestOwner`, `engine` by default, and any other value raises `SEManifestEntryInvalidOwner`. A `None`
+owner reads as the engine's. An engine entry is written without its `owner` key, so an older manifest keeps its bytes.
+
+A team-owned entry, one whose owner is `team`, names nothing of the engine's: its `tool` is `team`, its `template` is
+`none` and it has no `override`. Any other team entry is refused with `SEManifestEntryInvalidTeamEntry`, so the team's
+file never looks like a generated one. `is_team_owned` tells whether an entry is the team's.
+
+The rule is in [REQ-T07-10](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md) and in [E-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md).
+
+### 🧩 `ManifestOwner`
+
+[`manifest/entry/enums.py`](manifest/entry/enums.py) holds `ManifestOwner`, a unique `StrEnum` of the two owners of a
+managed file: `engine`, which generates the file and keeps it up to date, and `team`, which wrote the file, and which the
+engine never rewrites.
+
 ### 🧩 `Manifest`
 
 [`manifest/manifest.py`](manifest/manifest.py) holds `Manifest`, the manifest of one scope. The file it describes is
@@ -327,8 +346,10 @@ more field, `hash`. The hash must be `sha256:` followed by sixty-four lowercase 
 | `root` | A non-empty string with no backslash, stripped | `SEManifestInvalidRoot` |
 | `files` | A list of `ManifestEntry` | `SEManifestInvalidFiles` |
 
-`Manifest.entry(path)` finds the entry of one path, and `Manifest.is_managed(path)` tells whether a path is listed. A
-manifest that lists one path twice is refused with `SEManifestDuplicatePath`. The exceptions are in
+`Manifest.entry(path)` finds the entry of one path, and `Manifest.is_managed(path)` tells whether a path is listed.
+`Manifest.engine_files` and `Manifest.team_files` list the entries of each owner, in manifest order, and
+`Manifest.is_team_owned(path)` tells whether the entry whose path equals `path` exactly is the team's. A manifest that
+lists one path twice is refused with `SEManifestDuplicatePath`. The exceptions are in
 [`manifest/exception/manifest_exceptions.py`](manifest/exception/manifest_exceptions.py), with
 `SEInvalidManifestException` as their base.
 
@@ -599,9 +620,10 @@ managed/
 │   └── exception/           # SEInvalidManagedFileException and its field errors
 ├── manifest/                # Manifest and ManifestEntry, the managed files of one scope
 │   ├── manifest.py          # Version, engine version, scope, root and files, with their validators
-│   ├── entry/               # ManifestEntry, a managed file with its hash
-│   │   ├── entry.py         # The hash, checked against the sha256 form
-│   │   └── exception/       # SEInvalidManifestEntryException and SEManifestEntryInvalidHash
+│   ├── entry/               # ManifestEntry, a managed file with its hash and its owner
+│   │   ├── entry.py         # The hash, checked against the sha256 form, and the team-entry rule
+│   │   ├── enums.py         # ManifestOwner: engine or team
+│   │   └── exception/       # SEInvalidManifestEntryException, SEManifestEntryInvalidHash, the owner and team-entry refusals
 │   └── exception/           # SEInvalidManifestException and its field errors
 ├── merge/                   # FileMerge and MergeHunk, the three-way merge of an overridden file
 │   ├── enums.py             # MergeHunkKind and OverlapChoice

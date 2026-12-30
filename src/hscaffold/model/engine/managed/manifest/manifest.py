@@ -169,6 +169,24 @@ class Manifest(BaseModel):
     # Publicly Exposed Methods #
     ############################
 
+    @property
+    def engine_files(self) -> List[ManifestEntry]:
+        """List the entries the engine owns.
+
+        Returns:
+            List[ManifestEntry]: The engine-owned entries, in manifest order.
+        """
+        return [item for item in self.files if not item.is_team_owned]
+
+    @property
+    def team_files(self) -> List[ManifestEntry]:
+        """List the entries the team owns.
+
+        Returns:
+            List[ManifestEntry]: The team-owned entries, in manifest order.
+        """
+        return [item for item in self.files if item.is_team_owned]
+
     def entry(self, path: str) -> Optional[ManifestEntry]:
         """Find the entry of one path.
 
@@ -193,3 +211,15 @@ class Manifest(BaseModel):
             bool: ``True`` only when an entry's path equals ``path`` exactly.
         """
         return self.entry(path) is not None
+
+    def is_team_owned(self, path: str) -> bool:
+        """Tell whether a path is listed as a file of the team's.
+
+        Args:
+            path (str): The path to look for.
+
+        Returns:
+            bool: ``True`` only when the entry whose path equals ``path`` exactly is team-owned.
+        """
+        item = self.entry(path)
+        return item is not None and item.is_team_owned

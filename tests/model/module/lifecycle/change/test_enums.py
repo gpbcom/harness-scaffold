@@ -13,6 +13,7 @@ class TestEnums:
             ("ADDED", "added"),
             ("CHANGED", "changed"),
             ("DRIFTED", "drifted"),
+            ("KEPT", "kept"),
             ("ORPHAN", "orphan"),
             ("REMOVED", "removed"),
             ("UNCHANGED", "unchanged"),

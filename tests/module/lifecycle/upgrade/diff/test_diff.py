@@ -5,12 +5,14 @@ from typing import Dict, List, Optional, Tuple
 
 import pytest
 
+from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
@@ -29,6 +31,23 @@ def a_file(path: str, content: bytes) -> Tuple[ManagedFile, bytes]:
 def generate(root: Path, files: Dict[str, bytes], version: str = "1.0.0") -> Manifest:
     generation = Generation(root, AiToolScope.PROJECT, version)
     return generation.generate([a_file(path, content) for path, content in files.items()])
+
+
+def with_team(root: Path, manifest: Manifest, path: str, content: bytes) -> Manifest:
+    target = root / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(content)
+    entry = ManifestEntry.model_validate(
+        {
+            "path": path,
+            "tool": "team",
+            "kind": ManagedFileKind.RULE,
+            "template": "none",
+            "hash": TextFile().digest(content),
+            "owner": "team",
+        }
+    )
+    return manifest.model_copy(update={"files": [*manifest.files, entry]})
 
 
 def snapshot(root: Path) -> Dict[str, Tuple[bytes, int]]:
@@ -94,6 +113,43 @@ class TestUpgradeDiff:
         changes = {change.path: change for change in preview.changes}
         assert (changes["gone.md"].kind, changes["gone.md"].reason) == (kind, reason)
         assert changes[PATH].kind == ChangeKind.UNCHANGED
+
+    @pytest.mark.parametrize("disk", [b"mine\n", b"edited\n", None])
+    def test_a_team_owned_entry_that_is_not_rendered_is_kept(self, tmp_path: Path, disk: Optional[bytes]) -> None:
+        manifest = with_team(tmp_path, generate(tmp_path, {PATH: b"new\n"}), "rules/own.md", b"mine\n")
+        if disk is None:
+            (tmp_path / "rules/own.md").unlink()
+        else:
+            (tmp_path / "rules/own.md").write_bytes(disk)
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], OverrideReport(), manifest, "2.0.0"
+        )
+        changes = {change.path: change for change in preview.changes}
+        assert (changes["rules/own.md"].kind, changes["rules/own.md"].reason) == (
+            ChangeKind.KEPT,
+            UpgradeDiff.TEAM_OWNED,
+        )
+        assert preview.drifted == []
+
+    @pytest.mark.parametrize("disk", [b"mine\n", b"edited since\n"])
+    def test_a_rendered_path_that_is_team_owned_with_other_bytes_is_kept_as_a_clash(
+        self, tmp_path: Path, disk: bytes
+    ) -> None:
+        manifest = with_team(tmp_path, generate(tmp_path, {}), PATH, b"mine\n")
+        (tmp_path / PATH).write_bytes(disk)
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], OverrideReport(), manifest, "2.0.0"
+        )
+        assert [(change.path, change.kind, change.reason) for change in preview.changes] == [
+            (PATH, ChangeKind.KEPT, UpgradeDiff.TEAM_CLASH)
+        ]
+
+    def test_a_team_owned_file_identical_to_the_render_is_unchanged(self, tmp_path: Path) -> None:
+        manifest = with_team(tmp_path, generate(tmp_path, {}), PATH, b"new\n")
+        preview = UpgradeDiff(tmp_path).compare(
+            AiToolScope.PROJECT, [a_file(PATH, b"new\n")], OverrideReport(), manifest, "2.0.0"
+        )
+        assert [(change.path, change.kind) for change in preview.changes] == [(PATH, ChangeKind.UNCHANGED)]
 
     def test_an_orphan_override_is_listed_under_the_overrides_folder(self, tmp_path: Path) -> None:
         preview = UpgradeDiff(tmp_path).compare(

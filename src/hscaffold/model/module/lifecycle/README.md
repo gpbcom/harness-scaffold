@@ -43,6 +43,7 @@ rule asks:
 | Folder | Entity | Holds |
 | --- | --- | --- |
 | [`change/`](change/) | `FileChange`, `ChangeKind` | One managed file an upgrade or an uninstall would touch, and what would happen to it |
+| [`own/clash/`](own/clash/) | `NameClash`, `ClashChoice` | A team file that takes the name of a harness file, and the person's choice of override, rename or replace (BR-F2-07) |
 | [`preview/`](preview/) | `ChangePreview` | The list of changes of one scope, shown before anything is written |
 | [`doctor/check/`](doctor/check/) | `DoctorCheck`, `CheckSection`, `CheckStatus` | One line of the doctor report, with its section, its status and its fix |
 | [`doctor/diagnostic/`](doctor/diagnostic/) | `Diagnostic` | The facts of one doctor run, with its exit code |
@@ -109,6 +110,7 @@ classDiagram
         ADDED
         CHANGED
         DRIFTED
+        KEPT
         ORPHAN
         REMOVED
         UNCHANGED
@@ -128,6 +130,7 @@ classDiagram
         +pending() List~FileChange~
         +drifted() List~FileChange~
         +orphans() List~FileChange~
+        +kept() List~FileChange~
         +unchanged_count() int
         +is_up_to_date() bool
     }
@@ -183,7 +186,7 @@ The mechanism, in the order it runs:
 2. **A preview gathers the changes.** [`ChangePreview`](preview/preview.py) validates its `scope` (an `AiToolScope`), its
    `manifest` path, the two engine versions and the count of kept overrides. Its `changes` list is sorted by path, and
    two changes may not share one path (`SEChangePreviewDuplicatePath`). Its `pending` property lists the `added`, `changed` and
-   `removed` changes, `drifted` and `orphans` the changes of those kinds, `unchanged_count` counts the `unchanged` ones,
+   `removed` changes, `drifted`, `kept` and `orphans` the changes of those kinds, `unchanged_count` counts the `unchanged` ones,
    and `is_up_to_date` is true when nothing is pending and nothing has drifted: an orphan alone does not make a scope
    out of date.
 3. **A check is written.** [`DoctorCheck`](doctor/check/check.py) validates its `section`, its `status`, its `subject` and its
@@ -395,6 +398,23 @@ its reason and a non-empty detail.
 | `SEPackRefusalInvalidName` | An invalid ``name`` is provided. |
 | `SEPackRefusalInvalidReason` | An invalid ``reason`` is provided. |
 
+### The team-owned files
+
+A team-owned file is a file of an AI tool's folder that the person marked with `hscaffold own add`
+([REQ-T07-10](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)).
+Two models carry it through the lifecycle:
+
+- **`ChangeKind.KEPT`** is the kind of a managed file the team owns. An upgrade or an uninstall shows it as `kept`, and
+  `ChangePreview.kept` lists those changes, apart from the pending ones, so the preview can say they stay as they are.
+  A kept change is never written, removed or asked about, so it is never counted as pending or drifted.
+- **`NameClash`** is a team file that takes the name of one of the harness's files
+  ([BR-F2-07](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md)).
+  It holds the team file's `path`, the `renamed_to` path it takes on a rename, its `choice` and the `hidden_command` that
+  a kept override hides. Its `path` and `renamed_to` are relative paths with `/` separators and no `.` or `..` part, and a
+  rename to the same path is refused (`SENameClashSamePath`).
+- **`ClashChoice`** has three values: `override` keeps the team's file and hides the harness's, `rename` moves the team's
+  file to a free suffixed path, and `replace` puts the harness's file in its place. `rename` is the default.
+
 ## 🕸️ Code graph
 
 ![Code graph of model/lifecycle](.graphify/graph.svg)
@@ -423,7 +443,7 @@ lifecycle/
 │           └── exception/ # SEInvalidRequiredChangeSetException and its errors
 ├── change/                # FileChange, one managed file an upgrade or an uninstall touches
 │   ├── change.py          # Path, kind and reason, with their validators
-│   ├── enums.py           # ChangeKind: added, changed, drifted, orphan, removed, unchanged
+│   ├── enums.py           # ChangeKind: added, changed, drifted, kept, orphan, removed, unchanged
 │   └── exception/         # SEInvalidFileChangeException and its field errors
 ├── doctor/                # The models of the doctor run
 │   ├── check/             # DoctorCheck, one line of the doctor report
@@ -433,6 +453,11 @@ lifecycle/
 │   └── diagnostic/        # Diagnostic, the facts of one doctor run and its exit code
 │       ├── diagnostic.py  # Engine version, manifests, checks, usage error, problems and exit code
 │       └── exception/     # SEInvalidDiagnosticException and its field errors
+├── own/
+│   ├── clash/
+│   │   ├── clash.py         # NameClash: a team file that takes a harness file's name, and its choice
+│   │   ├── enums.py         # ClashChoice: override, rename or replace
+│   │   └── exception/       # SENameClash* errors: the path, the renamed path, the choice, the command and the same path
 ├── preview/               # ChangePreview, the changes of one scope, shown before a write
 │   ├── preview.py         # Scope, manifest, engine versions, changes and kept overrides
 │   └── exception/         # SEInvalidChangePreviewException and its field errors, with the duplicate path

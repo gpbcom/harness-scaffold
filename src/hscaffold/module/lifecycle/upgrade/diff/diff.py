@@ -31,12 +31,15 @@ class UpgradeDiff:
         EDITED_BY_HAND (ClassVar[str]): The reason of a managed file edited by hand.
         NOT_MANAGED (ClassVar[str]): The reason of a file the tool never wrote.
         NO_MANAGED_FILE (ClassVar[str]): The reason of an override that targets no managed file.
+        TEAM_OWNED (ClassVar[str]): The reason of a team-owned file the engine no longer renders.
+        TEAM_CLASH (ClassVar[str]): The reason of a team-owned file whose path the harness now writes.
         scope_root (Path): The root of the scope.
         text_file (TextFile): The hasher of the files.
         logger (Logger): The logger of the diff.
 
     Notes:
         - **This class only reads**: it writes, moves and deletes nothing.
+        - **A team-owned file is never removed or drifted**, it is kept.
         - **No file content is logged**, only paths and counts.
     """
 
@@ -48,6 +51,8 @@ class UpgradeDiff:
     EDITED_BY_HAND: ClassVar[str] = "edited by hand, skipped"
     NOT_MANAGED: ClassVar[str] = "not a managed file, skipped"
     NO_MANAGED_FILE: ClassVar[str] = "no managed file"
+    TEAM_OWNED: ClassVar[str] = "team-owned, kept"
+    TEAM_CLASH: ClassVar[str] = "team-owned, the harness now writes this path"
 
     def __init__(self, scope_root: Path, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the diff of a scope.
@@ -120,6 +125,8 @@ class UpgradeDiff:
         self.logger.debug("Comparing %s.", path)
         if self._same_bytes(disk, content):
             return FileChange(path=path, kind=ChangeKind.UNCHANGED)
+        if entry is not None and entry.is_team_owned:
+            return FileChange(path=path, kind=ChangeKind.KEPT, reason=self.TEAM_CLASH)
         if entry is None:
             if not disk.exists():
                 return FileChange(path=path, kind=ChangeKind.ADDED, reason=self.NEW_FILE)
@@ -138,10 +145,13 @@ class UpgradeDiff:
             entry (ManifestEntry): The manifest entry.
 
         Returns:
-            FileChange: ``REMOVED`` when the file is gone or untouched, ``DRIFTED`` when edited by hand.
+            FileChange: ``KEPT`` when the team owns the file, else ``REMOVED`` when it is gone or untouched
+            and ``DRIFTED`` when edited by hand.
         """
         disk = self.scope_root / entry.path
         self.logger.debug("Comparing the dropped entry %s.", entry.path)
+        if entry.is_team_owned:
+            return FileChange(path=entry.path, kind=ChangeKind.KEPT, reason=self.TEAM_OWNED)
         if not disk.exists() or not self._is_edited(disk, entry):
             return FileChange(path=entry.path, kind=ChangeKind.REMOVED, reason=self.NO_LONGER_GENERATED)
         return FileChange(path=entry.path, kind=ChangeKind.DRIFTED, reason=self.EDITED_BY_HAND)

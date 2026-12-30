@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import re
 from datetime import UTC, datetime, timedelta
 from typing import List, Optional, Tuple
 
@@ -20,6 +21,8 @@ from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
 from hscaffold.model.module.adoption.rule.source.source import RuleSource
 from hscaffold.model.module.adoption.scan.enums import GapKind, ScanPart
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 from hscaffold.module.adoption.install.view.view import InstallView
 
 
@@ -28,6 +31,8 @@ class TestInstallView:
     REPORT_PATH = ".hscaffold/adoption/report.md"
     FAILURE = ".github/workflows/ci.yml: permission denied."
     REPLACED = ("CLAUDE.md", ".github/workflows/ci.yml", ".pre-commit-config.yaml")
+    TEAM_FILES = (".claude/hooks/lint.py", ".claude/skills/deploy/SKILL.md")
+    HIDDEN = "hscaffold board"
     STATEMENTS = ("Every class has a docstring.", "Services are one class.", "Imports are sorted.")
 
     def _view(self) -> Tuple[InstallView, io.StringIO]:
@@ -249,3 +254,40 @@ class TestInstallView:
         assert "\x1b" not in text
         assert "\r" not in text
         assert capsys.readouterr().out == ""
+
+    def _clash(self, name: str, choice: ClashChoice, hidden_command: Optional[str] = None) -> NameClash:
+        return NameClash(
+            path=f".claude/skills/{name}/SKILL.md",
+            renamed_to=f".claude/skills/{name}-team/SKILL.md",
+            choice=choice,
+            hidden_command=hidden_command,
+        )
+
+    def test_the_team_owned_files_are_counted(self) -> None:
+        report = self._report().model_copy(update={"team_owned": list(self.TEAM_FILES)})
+        text = self._output(report)
+        assert re.search(r"^Team-owned\s+2 files kept, listed in the manifest$", text, re.MULTILINE)
+
+    def test_each_clash_has_its_line_with_its_choice(self) -> None:
+        clashes = [
+            self._clash("board", ClashChoice.RENAME),
+            self._clash("plan", ClashChoice.OVERRIDE, self.HIDDEN),
+            self._clash("ship", ClashChoice.REPLACE),
+        ]
+        text = self._output(self._report().model_copy(update={"clashes": clashes}))
+        assert re.search(r"^Clashes\b", text, re.MULTILINE)
+        lines = {}
+        for clash in clashes:
+            found = [line for line in text.splitlines() if clash.path in line]
+            assert len(found) == 1
+            lines[clash.choice] = found[0]
+            assert clash.choice.value in found[0]
+        assert clashes[0].renamed_to in lines[ClashChoice.RENAME]
+        assert self.HIDDEN in lines[ClashChoice.OVERRIDE]
+        assert clashes[1].renamed_to not in text
+        assert clashes[2].renamed_to not in text
+
+    def test_no_team_file_and_no_clash_print_neither(self) -> None:
+        text = self._output(self._report())
+        assert "Team-owned" not in text
+        assert "Clashes" not in text

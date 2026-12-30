@@ -9,3 +9,11 @@ class SEInvalidManifestEntryException(SEInvalidManagedFileException):
 
 class SEManifestEntryInvalidHash(SEInvalidManifestEntryException):
     """Exception raised when an invalid ``hash`` is provided."""
+
+
+class SEManifestEntryInvalidOwner(SEInvalidManifestEntryException):
+    """Exception raised when an invalid ``owner`` is provided."""
+
+
+class SEManifestEntryInvalidTeamEntry(SEInvalidManifestEntryException):
+    """Exception raised when a team-owned entry names a tool, a template or an override of the engine's."""

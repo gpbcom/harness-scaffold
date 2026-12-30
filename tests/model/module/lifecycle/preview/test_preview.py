@@ -184,6 +184,22 @@ class TestChangePreview:
 
         assert [change.path for change in preview.drifted] == ["f1.md", "f3.md"]
 
+    def test_kept_holds_only_the_kept_changes_in_path_order(self) -> None:
+        preview = self.a_preview([ChangeKind.KEPT, ChangeKind.ADDED, ChangeKind.UNCHANGED, ChangeKind.KEPT])
+
+        assert [change.path for change in preview.kept] == ["f0.md", "f3.md"]
+
+    def test_a_kept_change_is_neither_pending_nor_drifted(self) -> None:
+        preview = self.a_preview([ChangeKind.KEPT])
+
+        assert preview.pending == []
+        assert preview.drifted == []
+
+    def test_a_preview_of_only_kept_and_unchanged_changes_is_up_to_date(self) -> None:
+        preview = self.a_preview([ChangeKind.KEPT, ChangeKind.UNCHANGED, ChangeKind.KEPT])
+
+        assert preview.is_up_to_date is True
+
     def test_orphans_holds_only_the_orphan_changes(self) -> None:
         preview = self.a_preview([ChangeKind.ORPHAN, ChangeKind.DRIFTED, ChangeKind.ORPHAN])
 

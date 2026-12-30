@@ -34,6 +34,10 @@
 > T3.29 adds the three-way merge of an overridden file: `ThreeWayMerge` merges the team's override and the engine's new
 > render over the engine's previous render, the base, kept by `MergeBaseFolder` in `.hscaffold/bases/`. An overlap is
 > never hidden. Their refusals are the `SEMergeError` family.
+> The team's own files are told apart from the engine's by the manifest's owner, `ManifestOwner`: `Generation` never
+> writes a team-owned path, `OverrideFolder` refuses an override of one, `ToolFolder.fix` names the two ways out of a
+> file nothing manages, and `OwnedFileReview` in [`drift/owned/`](drift/owned/) reviews the team-owned files that changed
+> since their hash was recorded.
 > The models the folder reads are in [`model/engine/managed/`](../../model/engine/managed/README.md).
 
 ## 📑 Table of contents
@@ -61,13 +65,14 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`generation/`](generation/) | `Generation` | Scans the skills and hooks of one batch, writes it, then its manifest, and recovers from a failure |
 | [`scan/`](generation/scan/) | `SafetyScan` | Scans the skills and hooks for commands, network access and secrets before they are written, and asks the person about each finding |
 | [`generation/claim/`](generation/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
-| [`override/`](override/) | `OverrideFolder` | Reads the project's overrides folder and merges each override into the text rendered for its target |
+| [`override/`](override/) | `OverrideFolder` | Reads the project's overrides folder and merges each override into the text rendered for its target, and refuses an override of a team-owned file |
 | [`override/merge/`](override/merge/) | `ThreeWayMerge` | Merges the team's override and the engine's new render over the previous render, line by line, and lists each overlap, in memory |
 | [`override/merge/`](override/merge/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
 | [`drift/`](drift/) | `DriftCheck` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](file/settings/) | `SettingsFile` | Merges, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
 | [`file/ignore/`](file/ignore/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
-| [`drift/folder/`](drift/folder/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding |
+| [`drift/folder/`](drift/folder/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding, and names the two ways out of it |
+| [`drift/owned/`](drift/owned/) | `OwnedFileReview` | Reviews the team-owned files that changed since their recorded hash: scans them, asks the person, and returns the manifest to save |
 
 The folder sits in the `hscaffold` package of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md),
 beside [`config/`](../../core/config/README.md), and delivers the following specifications of the
@@ -130,6 +135,10 @@ decided in [D35](../../../../docs/specs/06-decisions/technical/d35-ai-tool-setti
 - **Only a file of the manifest is managed.** A file that is not listed in `manifest.json` belongs to the person, and the
   engine never removes it. Only a file of the batch being generated is written over it: a batch file at a path the
   manifest does not list yet, even one the team wrote, is overwritten and gets a full entry ([BR-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
+- **A team-owned file is never rewritten.** The manifest marks a file the team wrote as `team`, so `Generation` never
+  writes its path, an override of it is refused, and a change to it is accepted only once the person confirms the new
+  content ([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md),
+  [E-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)).
 - **A failure leaves a true manifest.** When a write fails halfway, `Generation` removes the files and folders it created
   and saves a manifest that lists only the files really written, so that the next run starts from the disk as it is
   ([UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
@@ -312,6 +321,12 @@ scope. Its fields, and the rules they follow, are in [`model/engine/managed/`](.
    writes it as UTF-8 without a byte order mark, and only when the bytes change. It returns whether it wrote the file. A
    failure raises `SEManifestFileUnwritable`.
 
+The manifest also records who owns each file, `ManifestOwner`: `engine`, the default, or `team` for a file the team
+wrote and the engine never rewrites ([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)).
+`ManifestFile.to_json` writes an engine entry without its `owner` key, the value a missing key reads as, so a manifest
+with no team-owned entry keeps the bytes it had before the owner existed: an old manifest, which has no `owner` key, is
+written byte-identical by the new engine.
+
 ### 🙈 Listing local files in `.gitignore`
 
 [`GitIgnoreFile`](file/ignore/ignore.py) keeps the project's local files out of the commits, and never edits a line the
@@ -363,6 +378,12 @@ bytes, then the manifest that lists them:
 
 Nothing outside the batch is read, rewritten or removed, apart from the manifest file itself. No file content is ever
 logged, only paths and counts.
+
+**A team-owned path is never written.** Before the scan, `Generation` leaves out of the batch every file whose path the
+current manifest lists as team-owned (`_engine_batch`): the file is skipped with a warning, never refused, and its
+entry is kept as it is. A team-owned entry of the manifest is therefore carried over unchanged, whatever the batch holds
+at its path
+([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)).
 
 ### 🧷 Merging the overrides
 
@@ -423,6 +444,22 @@ The general styles, one per file ending of no language, are the `comment-styles`
    written for that generation, and the report names it with its problem.
 
 The same inputs give the same bytes, and the merge never reads the disk outside the overrides folder.
+
+### 🚫 Refusing an override of a team-owned file
+
+`OverrideFolder` is given the team-owned paths of the scope, `team_owned`, none by default. An override whose target is
+one of them is refused, because the team edits its own file directly and an override would hide that edit.
+
+1. **Read.** [`OverrideFolder.read`](override/override.py) raises `SEOverrideInvalid` for such a target, after logging
+   the refusal at `ERROR`, and the message says what to do: `TEAM_OWNED_ACTION` moves the change into the file and
+   removes the override.
+2. **List.** [`OverrideFolder.refused`](override/override.py) lists the targets of the overrides that are team-owned,
+   sorted. It deletes nothing, so the person decides what to remove.
+3. **Orphans.** [`OverrideFolder.orphans`](override/override.py) never lists a team-owned target as an orphan, since
+   the team's file is not a render the generation lost.
+
+The rule is the one of [D61](../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md),
+and the layout of the overrides folder is in [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
 
 ### 🔀 Merging an overridden file three ways
 
@@ -564,6 +601,41 @@ flowchart LR
    exception ending with `/` covers a whole folder, any other covers one file.
 3. **Report.** [`ToolFolder.report`](drift/folder/folder.py) gives each of those files a `DRIFTED` finding with the
    detail "neither managed nor an exception". A folder that cannot be listed is logged at `WARNING` and skipped.
+4. **Ways out.** [`ToolFolder.fix`](drift/folder/folder.py) names the two ways out of such a file, in `WAYS_OUT`: mark
+   it team-owned with `hscaffold own add <path>`, or move it into `.hscaffold/overrides/` when it changes a managed
+   file. Its callers are `Doctor` (`module/lifecycle/doctor`), which reports these files, and `OwnedFileSearch.find`
+   (`module/adoption/install/team`), which finds the team's files at install.
+
+### 🤝 Reviewing the team's files
+
+```mermaid
+flowchart TD
+    review[OwnedFileReview.review] --> changed[changed: each team-owned file whose digest differs from its hash]
+    changed --> questions[SafetyScan.questions: the findings of the file]
+    questions -->|none| record[record the new hash]
+    questions -->|some| terminal{a terminal answers}
+    terminal -->|yes| record
+    terminal -->|no| keep[keep the old hash]
+    terminal -->|no one to answer| warn[warn, keep the old hash]
+    record --> save[the manifest to save]
+    keep --> save
+    warn --> save
+```
+
+[`OwnedFileReview.changed`](drift/owned/owned.py) lists the team-owned entries of the manifest, sorted by path, whose
+file's digest differs from the hash recorded for it. A file that cannot be read is skipped with a warning and keeps its
+hash. [`OwnedFileReview.findings`](drift/owned/owned.py) scans the changed files with `SafetyScan`, for commands, network
+access and secrets, and [`OwnedFileReview.review`](drift/owned/owned.py) asks about each file that has findings, with a
+confirmation that defaults to No. A new hash is recorded only when the person answers yes, or when there is no finding,
+and it is the hash of the bytes that were scanned, so that a later edit is reviewed again. Without anyone to answer, the
+old hash is kept and each finding is printed as a warning.
+[`OwnedFileReview.record`](drift/owned/owned.py) records the hash of the files now on disk for the paths it is given,
+without a question.
+
+The review writes no file: it returns the manifest to save, and the caller saves it. No file content is logged
+(NFR-SEC-02), only paths and counts. The scan is the one of
+[Scanning skills and hooks](#️-scanning-skills-and-hooks), and the rule that a changed team file is asked about is in
+[REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md).
 
 ### 🛡️ Scanning skills and hooks
 
@@ -648,9 +720,12 @@ src/hscaffold/engine/managed/
 ├── drift/                                   # The drift check of the managed files, and the printing of its report
 │   ├── __init__.py                          # Makes the package importable
 │   ├── drift.py                             # DriftCheck: compare each managed file with its hash, and print the findings
-│   └── folder/                              # The files of an AI tool's folders that nothing manages
+│   ├── folder/                              # The files of an AI tool's folders that nothing manages
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── folder.py                        # ToolFolder: name each unmanaged file as a drift finding, and its two ways out
+│   └── owned/                               # The review of the team-owned files that changed since their hash
 │       ├── __init__.py                      # Makes the package importable
-│       └── folder.py                        # ToolFolder: name each unmanaged file as a drift finding
+│       └── owned.py                         # OwnedFileReview: find, scan and ask about the changed team-owned files
 ├── exception/                               # The error families of the folder
 │   ├── __init__.py                          # Re-exports the errors through a sorted __all__
 │   ├── generation_errors.py                 # SEGenerationError and its four refusals

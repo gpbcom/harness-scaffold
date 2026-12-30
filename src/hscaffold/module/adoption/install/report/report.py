@@ -13,6 +13,8 @@ from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.adoption.report.report import AdoptionReport
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.secret.secret import SecretText
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 from hscaffold.module.adoption.install.exception import SEInstallReportError
 
 
@@ -97,6 +99,24 @@ class AdoptionReportFile:
         self.logger.debug("Described rule %s with %d sources.", rule.id, len(places))
         return f"{rule.id} ({rule.status.value}): {self._line(rule.statement)} Sources: {', '.join(places)}"
 
+    def _clash(self, clash: NameClash) -> str:
+        """Describe one name clash with its choice and what follows from it (BR-F2-07).
+
+        Args:
+            clash (NameClash): The clash.
+
+        Returns:
+            str: The item of the list, with the final name of a rename or the command an override hides.
+        """
+        item = f"{clash.path}: {clash.choice.value}"
+        match clash.choice:
+            case ClashChoice.RENAME:
+                item += f", final name {clash.renamed_to}"
+            case ClashChoice.OVERRIDE if clash.hidden_command:
+                item += f", hides the harness command {self._line(clash.hidden_command)}"
+        self.logger.debug("Described the clash of %s.", clash.path)
+        return item
+
     def _section(self, title: str, items: List[str]) -> List[str]:
         """Build one section of the Markdown report.
 
@@ -172,6 +192,8 @@ class AdoptionReportFile:
         )
         lines += self._section("Backups", [f"{item.original}: copy in {item.backup}" for item in report.backups])
         lines += self._section("Installed", report.installed)
+        lines += self._section("Team-owned", report.team_owned)
+        lines += self._section("Clashes", [self._clash(clash) for clash in report.clashes])
         lines += self._section("Not read", [f"{gap.subject}: {self._line(gap.reason)}" for gap in report.not_read])
         lines += self._section(
             "Doctor",

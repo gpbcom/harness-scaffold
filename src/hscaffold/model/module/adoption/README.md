@@ -482,7 +482,10 @@ classDiagram
    `run_id` (the UTC start time), the start and finish times, the `project_root`, the `tool_version`, the `ReportOutcome`
    (`installed`, `partial`, `failed` or `unchanged`), the `ReportScan`, the extracted rules, the `ReportCount` of rules by
    status and by origin, the unenforced rule ids, the `ScanGap` list of parts not read, the `ReportBackup` list of the
-   replaced files and their copies, the installed files, the `ReportDoctor` outcome and a `failure` message. Each backup
+   replaced files and their copies, the installed files, the `clashes` list of each name clash with its `ClashChoice` (`override`, `rename` or `replace`, from
+   [`model/module/lifecycle/own/clash/`](../lifecycle/own/clash/)), the `team_owned` list of the files kept as the team's
+   (`owner: team` in the manifest, [BR-F2-08](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md)),
+   the `ReportDoctor` outcome and a `failure` message. Each backup
    is kept in `.hscaffold/adoption/backups/<run id>/`, and its `original` and `backup` paths are relative to the project.
    The report is validated on read and on write, and refuses a value that holds a secret.
 
@@ -617,7 +620,7 @@ adoption/
 │   ├── backup/            # ReportBackup: a replaced file, its original path and its copy
 │   ├── count/             # ReportCount: the rules per status and per origin
 │   ├── doctor/            # ReportDoctor: whether the doctor passed, with its problems and warnings
-│   ├── report.py          # AdoptionReport: the run, its rules, its backups and its outcome
+│   ├── report.py          # AdoptionReport: the run, its rules, its name clashes, its team-owned files, its backups and its outcome
 │   └── scan/              # ReportScan: what the scan of the project found
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result, rules, sources not read, import and inference settings, with their validators

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Dict, List, Tuple, Type
 
@@ -60,6 +61,18 @@ def entry_dict(path: str, digest: str) -> Dict[str, str]:
 
 
 GOOD_HASH = TextFile().digest(b"x")
+
+
+def team_entry(path: str, content: bytes) -> Dict[str, str]:
+    digest = TextFile().digest(content)
+    return {"path": path, "tool": "team", "kind": "agent", "template": "none", "hash": digest, "owner": "team"}
+
+
+def write_manifest(root: Path, entries: List[Dict[str, str]]) -> None:
+    data = {"manifest-version": 1, "engine-version": VERSION, "scope": "project", "root": ".", "files": entries}
+    path = root / ".hscaffold" / "manifest.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 
 class TestGeneration:
@@ -214,3 +227,45 @@ class TestGeneration:
         assert [e.path for e in manifest.files] == ["b.md"]
         for entry in manifest.files:
             assert entry.hash == TextFile().digest((tmp_path / entry.path).read_bytes())
+
+    @pytest.mark.parametrize(
+        "on_disk",
+        [pytest.param(b"team bee\n", id="as-listed"), pytest.param(b"edited by the team\n", id="edited")],
+    )
+    def test_a_team_owned_file_in_the_batch_keeps_its_bytes_and_entry(self, tmp_path: Path, on_disk: bytes) -> None:
+        entry = team_entry("b.md", b"team bee\n")
+        write_manifest(tmp_path, [entry])
+        (tmp_path / "b.md").write_bytes(on_disk)
+        before = stats(tmp_path, ["b.md"])
+        self.generation(tmp_path).generate([a_file("b.md", b"engine bee\n"), a_file("c.md", b"cee\n")])
+        assert stats(tmp_path, ["b.md"]) == before
+        assert [f for f in manifest_files(tmp_path) if f["path"] == "b.md"] == [entry]
+        assert (tmp_path / "c.md").read_bytes() == b"cee\n"
+
+    def test_a_missing_team_owned_file_of_the_batch_is_not_created(self, tmp_path: Path) -> None:
+        entry = team_entry("b.md", b"team bee\n")
+        write_manifest(tmp_path, [entry])
+        self.generation(tmp_path).generate([a_file("b.md", b"engine bee\n")])
+        assert not (tmp_path / "b.md").exists()
+        assert manifest_files(tmp_path) == [entry]
+
+    def test_a_skipped_team_owned_file_is_logged_as_a_warning(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        write_manifest(tmp_path, [team_entry("b.md", b"team bee\n")])
+        (tmp_path / "b.md").write_bytes(b"team bee\n")
+        with caplog.at_level(logging.WARNING):
+            self.generation(tmp_path).generate([a_file("b.md", b"engine bee\n")])
+        warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+        assert any("b.md" in message for message in warnings)
+
+    def test_team_owned_entries_outside_the_batch_are_kept(self, tmp_path: Path) -> None:
+        entry = team_entry("notes/mine.md", b"mine\n")
+        write_manifest(tmp_path, [entry])
+        (tmp_path / "notes").mkdir()
+        (tmp_path / "notes" / "mine.md").write_bytes(b"mine\n")
+        before = stats(tmp_path, ["notes/mine.md"])
+        manifest = self.generation(tmp_path).generate(three_files())
+        assert stats(tmp_path, ["notes/mine.md"]) == before
+        assert [f for f in manifest_files(tmp_path) if f["path"] == "notes/mine.md"] == [entry]
+        assert [e.path for e in manifest.files] == ["a/one.md", "b.md", "notes/mine.md", "z/deep/d.md"]

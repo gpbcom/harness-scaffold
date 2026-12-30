@@ -7197,6 +7197,20 @@ mergeable-files:
   - {pattern: .graphify, kind: generated}
   - {pattern: .graphify/*, kind: generated}
 
+# The managed file kind of a team-owned file, by the first folder below its tool folder (OwnedEntry).
+team-file-kinds:
+  default: skeleton
+  folders:
+    agents: agent
+    commands: command
+    hooks: hook
+    rules: rule
+    skills: skill
+
+# The settings of adoption: the suffix that renames a team's file when its name clashes (BR-F2-07, Proposed).
+adoption:
+  rename-suffix: "-team"
+
 adapter:
   ai:
     antigravity:

@@ -3,6 +3,7 @@ from __future__ import annotations
 from hscaffold.model.module.adoption.report.exception.adoption_report_exceptions import (
     SEAdoptionReportHoldsSecret,
     SEAdoptionReportInvalidBackups,
+    SEAdoptionReportInvalidClashes,
     SEAdoptionReportInvalidCounts,
     SEAdoptionReportInvalidDoctor,
     SEAdoptionReportInvalidFailure,
@@ -15,6 +16,7 @@ from hscaffold.model.module.adoption.report.exception.adoption_report_exceptions
     SEAdoptionReportInvalidRunId,
     SEAdoptionReportInvalidScan,
     SEAdoptionReportInvalidStartedAt,
+    SEAdoptionReportInvalidTeamOwned,
     SEAdoptionReportInvalidToolVersion,
     SEAdoptionReportInvalidUnenforced,
     SEInvalidAdoptionReportException,
@@ -23,6 +25,7 @@ from hscaffold.model.module.adoption.report.exception.adoption_report_exceptions
 __all__ = [
     "SEAdoptionReportHoldsSecret",
     "SEAdoptionReportInvalidBackups",
+    "SEAdoptionReportInvalidClashes",
     "SEAdoptionReportInvalidCounts",
     "SEAdoptionReportInvalidDoctor",
     "SEAdoptionReportInvalidFailure",
@@ -35,6 +38,7 @@ __all__ = [
     "SEAdoptionReportInvalidRunId",
     "SEAdoptionReportInvalidScan",
     "SEAdoptionReportInvalidStartedAt",
+    "SEAdoptionReportInvalidTeamOwned",
     "SEAdoptionReportInvalidToolVersion",
     "SEAdoptionReportInvalidUnenforced",
     "SEInvalidAdoptionReportException",

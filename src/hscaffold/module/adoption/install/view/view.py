@@ -12,6 +12,8 @@ from hscaffold.model.module.adoption.report.enums import ReportOutcome
 from hscaffold.model.module.adoption.report.report import AdoptionReport
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin, ExtractedRuleStatus
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 
 
 class InstallView(TerminalView[AdoptionReport]):
@@ -29,6 +31,8 @@ class InstallView(TerminalView[AdoptionReport]):
         UNENFORCED_LABEL (ClassVar[str]): The label of the rows of the unenforced rules.
         BACKUPS_LABEL (ClassVar[str]): The label of the rows of the backups.
         INSTALLED_LABEL (ClassVar[str]): The label of the row of the installed files.
+        TEAM_LABEL (ClassVar[str]): The label of the row of the files kept team-owned.
+        CLASHES_LABEL (ClassVar[str]): The label of the rows of the name clashes.
         NOT_READ_LABEL (ClassVar[str]): The label of the rows of what was not read.
         REPORT_LABEL (ClassVar[str]): The label of the row of the report path.
         NEXT_STEPS_TITLE (ClassVar[str]): The title of the next steps.
@@ -58,6 +62,8 @@ class InstallView(TerminalView[AdoptionReport]):
     UNENFORCED_LABEL: ClassVar[str] = "Unenforced"
     BACKUPS_LABEL: ClassVar[str] = "Backups"
     INSTALLED_LABEL: ClassVar[str] = "Installed"
+    TEAM_LABEL: ClassVar[str] = "Team-owned"
+    CLASHES_LABEL: ClassVar[str] = "Clashes"
     NOT_READ_LABEL: ClassVar[str] = "Not read"
     REPORT_LABEL: ClassVar[str] = "Report"
     NEXT_STEPS_TITLE: ClassVar[str] = "Next steps"
@@ -211,6 +217,50 @@ class InstallView(TerminalView[AdoptionReport]):
             ("", originals),
         ]
 
+    def _team_owned(self, report: AdoptionReport) -> List[Tuple[str, str]]:
+        """Build the row of the files kept team-owned (BR-F2-08).
+
+        Args:
+            report (AdoptionReport): The report.
+
+        Returns:
+            List[Tuple[str, str]]: The row that counts them, none when there is no such file.
+        """
+        total = len(report.team_owned)
+        self.logger.debug("Counted %d team-owned files.", total)
+        return [(self.TEAM_LABEL, f"{total} files kept, listed in the manifest")] if total else []
+
+    def _clash(self, clash: NameClash) -> str:
+        """Describe one name clash with its choice and what follows from it (BR-F2-07).
+
+        Args:
+            clash (NameClash): The clash.
+
+        Returns:
+            str: The path and the choice, with the final name of a rename or the command an override hides.
+        """
+        value = f"{clash.path}: {clash.choice.value}"
+        match clash.choice:
+            case ClashChoice.RENAME:
+                value += f", final name {clash.renamed_to}"
+            case ClashChoice.OVERRIDE if clash.hidden_command:
+                value += f", hides the harness command {clash.hidden_command}"
+        self.logger.debug("Described the clash of %s.", clash.path)
+        return value
+
+    def _clashes(self, report: AdoptionReport) -> List[Tuple[str, str]]:
+        """Build the rows of the name clashes.
+
+        Args:
+            report (AdoptionReport): The report.
+
+        Returns:
+            List[Tuple[str, str]]: One row for each clash, the first one labelled, none when there is no clash.
+        """
+        values = [self._clash(clash) for clash in report.clashes]
+        self.logger.debug("Listed %d clashes.", len(values))
+        return [(self.CLASHES_LABEL if index == 0 else "", value) for index, value in enumerate(values)]
+
     def _not_read(self, report: AdoptionReport) -> List[Tuple[str, str]]:
         """Build the rows of what was not read.
 
@@ -312,6 +362,8 @@ class InstallView(TerminalView[AdoptionReport]):
             *self._unenforced(report),
             *self._backups(report),
             (self.INSTALLED_LABEL, f"{len(report.installed)} managed files, listed in the manifest"),
+            *self._team_owned(report),
+            *self._clashes(report),
             *self._not_read(report),
             (self.REPORT_LABEL, self.REPORT_PATH),
         ]

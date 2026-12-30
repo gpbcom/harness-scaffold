@@ -84,6 +84,29 @@ class TestToolFolder:
         folder = ToolFolder(tmp_path, [".claude"], managed, [])
         assert folder.unmanaged() == []
 
+    def test_a_team_owned_path_listed_in_managed_is_never_reported(self, tmp_path: Path) -> None:
+        self.plant(tmp_path, ".claude/skills/mine/SKILL.md", ".claude/agents/a.md")
+        managed = [".claude/agents/a.md", ".claude/skills/mine/SKILL.md"]
+        folder = ToolFolder(tmp_path, [".claude"], managed, [])
+        (tmp_path / ".claude" / "skills" / "mine" / "SKILL.md").write_text("edited by the team", encoding="utf-8")
+        assert folder.unmanaged() == []
+        assert folder.report().findings == []
+
+    def test_an_unlisted_file_is_reported_as_neither_managed_team_owned_nor_an_exception(self, tmp_path: Path) -> None:
+        self.plant(tmp_path, ".claude/skills/stray/SKILL.md")
+        findings = ToolFolder(tmp_path, [".claude"], [], []).report().findings
+        assert [(finding.path, finding.state, finding.detail) for finding in findings] == [
+            (".claude/skills/stray/SKILL.md", DriftState.DRIFTED, ToolFolder.UNMANAGED_DETAIL)
+        ]
+        assert ToolFolder.UNMANAGED_DETAIL == "neither managed, team-owned nor an exception"
+
+    @pytest.mark.parametrize("path", [".claude/notes.md", ".codex/skills/x/SKILL.md"])
+    def test_the_way_out_names_the_own_command_and_the_overrides_folder(self, tmp_path: Path, path: str) -> None:
+        way_out = ToolFolder(tmp_path, [".claude", ".codex"], [], []).fix(path)
+        assert way_out == ToolFolder.WAYS_OUT.format(path=path)
+        assert f"hscaffold own add {path}" in way_out
+        assert ".hscaffold/overrides/" in way_out
+
     def test_a_clean_folder_gives_a_clean_report(self, tmp_path: Path) -> None:
         self.plant(tmp_path, ".claude/a.md")
         report = ToolFolder(tmp_path, [".claude"], [".claude/a.md"], []).report()

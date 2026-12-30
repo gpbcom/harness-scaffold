@@ -47,6 +47,7 @@ class TestUpgradePreview:
             ChangeKind.DRIFTED: "drifted",
             ChangeKind.ORPHAN: "orphan",
             ChangeKind.UNCHANGED: "unchanged",
+            ChangeKind.KEPT: "kept",
         }
         assert UpgradePreview.LINES == {
             ChangeKind.ADDED: LineKind.DONE,
@@ -54,6 +55,7 @@ class TestUpgradePreview:
             ChangeKind.REMOVED: LineKind.SKIPPED,
             ChangeKind.DRIFTED: LineKind.WARNING,
             ChangeKind.ORPHAN: LineKind.INFORMATION,
+            ChangeKind.KEPT: LineKind.INFORMATION,
         }
 
     def test_the_title_names_the_scope_and_both_engines(self) -> None:
@@ -147,3 +149,30 @@ class TestUpgradePreview:
         assert "Changes to 1 managed files (0 unchanged)" in text
         assert "drifted  m.md  not a managed file, skipped" in text
         assert "Already up to date." not in text
+
+    @pytest.mark.parametrize("reason", ["team-owned, kept", "team-owned, the harness now writes this path"])
+    def test_a_kept_file_is_listed_after_the_pending_changes(self, reason: str) -> None:
+        text = shown(
+            a_preview(
+                [
+                    ("z.md", ChangeKind.CHANGED, "template changed"),
+                    ("a.md", ChangeKind.KEPT, reason),
+                ]
+            )
+        )
+        assert f"kept  a.md  {reason}" in text
+        assert text.index("changed  z.md") < text.index("kept  a.md")
+
+    def test_an_up_to_date_scope_still_lists_its_kept_files_after_the_up_to_date_line(self) -> None:
+        text = shown(
+            a_preview(
+                [
+                    ("a.md", ChangeKind.UNCHANGED, None),
+                    (".claude/skills/own/SKILL.md", ChangeKind.KEPT, "team-owned, kept"),
+                ]
+            )
+        )
+        line = "kept  .claude/skills/own/SKILL.md  team-owned, kept"
+        assert line in text
+        assert text.index("Already up to date.") < text.index(line)
+        assert "Changes to" not in text

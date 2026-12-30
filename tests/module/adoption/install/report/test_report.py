@@ -4,7 +4,7 @@ import json
 import re
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 
 import pytest
 
@@ -20,6 +20,8 @@ from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
 from hscaffold.model.module.adoption.rule.source.source import RuleSource
 from hscaffold.model.module.adoption.scan.enums import GapKind, ScanPart
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 from hscaffold.module.adoption.install.exception import SEInstallReportError
 from hscaffold.module.adoption.install.report.report import AdoptionReportFile
 
@@ -29,6 +31,10 @@ class TestAdoptionReportFile:
     JSON_PATH = ".hscaffold/adoption/report.json"
     BACKUP_PATH = ".hscaffold/adoption/backups/2026-12-03T10-15-02Z/.github/workflows/ci.yml"
     SECRET = "ghp_abc123def456"
+    TEAM_FILES = (".claude/hooks/lint.py", ".claude/skills/deploy/SKILL.md")
+    CLASH_PATH = ".claude/skills/board/SKILL.md"
+    RENAMED_PATH = ".claude/skills/board-team/SKILL.md"
+    HIDDEN = "hscaffold board"
 
     def _rule(
         self, identifier: str, statement: str, status: ExtractedRuleStatus, path: str, line: int
@@ -86,6 +92,16 @@ class TestAdoptionReportFile:
                 passed=False, problems=1, warnings=0, failing=[f"host: {self.SECRET}"]
             )
         return AdoptionReport.model_construct(**values)
+
+    def _clash_line(self, tmp_path: Path, choice: ClashChoice, hidden_command: Optional[str]) -> str:
+        clash = NameClash(
+            path=self.CLASH_PATH, renamed_to=self.RENAMED_PATH, choice=choice, hidden_command=hidden_command
+        )
+        AdoptionReportFile(tmp_path).write(self._report().model_copy(update={"clashes": [clash]}))
+        section = self._section((tmp_path / self.MARKDOWN_PATH).read_text(encoding="utf-8"), "Clashes")
+        lines = [line for line in section.splitlines() if self.CLASH_PATH in line]
+        assert len(lines) == 1
+        return lines[0]
 
     def _section(self, markdown: str, title: str) -> str:
         match = re.search(rf"^#+ {title}\b.*?$(.*?)(?=^#+ |\Z)", markdown, re.MULTILINE | re.DOTALL)
@@ -199,3 +215,31 @@ class TestAdoptionReportFile:
         written = file.write(self._report())
         assert "\\" not in "".join(written)
         assert "\\" not in file.markdown(self._report())
+
+    def test_the_report_lists_the_team_owned_files(self, tmp_path: Path) -> None:
+        report = self._report().model_copy(update={"team_owned": list(self.TEAM_FILES)})
+        AdoptionReportFile(tmp_path).write(report)
+        section = self._section((tmp_path / self.MARKDOWN_PATH).read_text(encoding="utf-8"), "Team-owned")
+        for path in self.TEAM_FILES:
+            assert path in section
+
+    def test_a_renamed_clash_gives_its_choice_and_final_name(self, tmp_path: Path) -> None:
+        line = self._clash_line(tmp_path, ClashChoice.RENAME, None)
+        assert "rename" in line
+        assert self.RENAMED_PATH in line
+        assert "hides the harness command" not in line
+
+    def test_an_override_names_the_harness_command_it_hides(self, tmp_path: Path) -> None:
+        line = self._clash_line(tmp_path, ClashChoice.OVERRIDE, self.HIDDEN)
+        assert "override" in line
+        assert f"hides the harness command {self.HIDDEN}" in line
+        assert self.RENAMED_PATH not in line
+
+    @pytest.mark.parametrize(("choice", "hidden_command"), [(ClashChoice.OVERRIDE, None), (ClashChoice.REPLACE, None)])
+    def test_a_clash_that_hides_nothing_says_only_its_choice(
+        self, tmp_path: Path, choice: ClashChoice, hidden_command: Optional[str]
+    ) -> None:
+        line = self._clash_line(tmp_path, choice, hidden_command)
+        assert choice.value in line
+        assert self.RENAMED_PATH not in line
+        assert "hides the harness command" not in line

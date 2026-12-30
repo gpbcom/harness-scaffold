@@ -5,18 +5,23 @@ import os
 from collections import Counter
 from datetime import UTC, datetime
 from logging import Logger, getLogger
-from pathlib import Path
-from typing import Callable, ClassVar, List, Optional, Sequence, Tuple
+from pathlib import Path, PurePosixPath
+from typing import Callable, ClassVar, List, Optional, Sequence, Set, Tuple
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.generation.scan.scan import SafetyScan
+from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
+from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.model.module.adoption.report.count.count import ReportCount
 from hscaffold.model.module.adoption.report.doctor.doctor import ReportDoctor
@@ -30,6 +35,8 @@ from hscaffold.model.module.adoption.step.option.option import AdoptOptions
 from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckStatus
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.adoption.install.backup.backup import InstallBackup
@@ -41,13 +48,19 @@ from hscaffold.module.adoption.install.exception import (
     SEInstallWriteError,
 )
 from hscaffold.module.adoption.install.report.report import AdoptionReportFile
+from hscaffold.module.adoption.install.retire.retire import RuleFileRetirement
 from hscaffold.module.adoption.install.rule.rule import AdoptedRuleFiles
+from hscaffold.module.adoption.install.team.team import OwnedFileSearch
 from hscaffold.module.adoption.install.view.view import InstallView
 from hscaffold.module.adoption.install.write.write import InstallWrite
 from hscaffold.module.adoption.review.exception import SEReviewFileError
 from hscaffold.module.adoption.review.file.file import ReviewFile
 from hscaffold.module.lifecycle.approval.approval import WriteApproval
 from hscaffold.module.lifecycle.doctor.doctor import Doctor
+from hscaffold.module.lifecycle.own.clash.clash import NameClashResolver
+from hscaffold.module.lifecycle.own.entry.entry import OwnedEntry
+from hscaffold.module.lifecycle.own.exception import SEOwnClashUnmovable
+from hscaffold.module.lifecycle.own.folder.folder import ToolFolderSet
 from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 from hscaffold.module.rule.draft.stage.stage import RuleDraftStage
@@ -64,6 +77,8 @@ class AdoptionInstall:
         NEW_REASON (ClassVar[str]): The reason of a file that does not exist yet.
         REPLACED_REASON (ClassVar[str]): The reason of a file that is replaced, with ``{backup}`` for its copy.
         RULE_TOOL (ClassVar[str]): The tool the manifest names for the adopted rule files.
+        CLASH_REASON (ClassVar[str]): The reason of a name clash, with ``{renamed_to}`` for the new path.
+        RETIRE_LINE (ClassVar[str]): The line of a rule file that can be removed, ``{path}`` being the file.
         state (AdoptState): The state of the adoption.
         console (TerminalConsole): The console everything is printed through.
         registry (Registry): The registry of packs and adapters.
@@ -79,6 +94,8 @@ class AdoptionInstall:
     Notes:
         - It is no ``Runnable``: ``InstallStep`` runs it.
         - **No content of a file is logged**, only paths and counts.
+        - **The bytes of a team file change only by the person's choice**: a rename, an override or a replace
+          (BR-F2-07).
     """
 
     COMMAND: ClassVar[str] = "adopt"
@@ -87,6 +104,8 @@ class AdoptionInstall:
     NEW_REASON: ClassVar[str] = "new"
     REPLACED_REASON: ClassVar[str] = "replaced, backup in {backup}"
     RULE_TOOL: ClassVar[str] = "hscaffold"
+    CLASH_REASON: ClassVar[str] = "name clash: rename to {renamed_to}, keep as an override, or replace"
+    RETIRE_LINE: ClassVar[str] = "{path}: every rule of it is now a harness rule, so you may remove it."
 
     def __init__(
         self,
@@ -255,6 +274,8 @@ class AdoptionInstall:
         installed: Sequence[str],
         doctor: Optional[ReportDoctor] = None,
         failure: Optional[str] = None,
+        clashes: Sequence[NameClash] = (),
+        team_owned: Sequence[str] = (),
     ) -> None:
         """Build the adoption report, write it and show it.
 
@@ -265,6 +286,8 @@ class AdoptionInstall:
             installed (Sequence[str]): The installed files.
             doctor (Optional[ReportDoctor]): The outcome of the doctor, ``None`` when it did not run.
             failure (Optional[str]): The message of a failed run.
+            clashes (Sequence[NameClash]): The name clashes with the choice made for each.
+            team_owned (Sequence[str]): The files listed team-owned.
 
         Raises:
             SEInstallReportError: If the report holds a secret or cannot be written.
@@ -288,10 +311,171 @@ class AdoptionInstall:
             installed=list(installed),
             doctor=doctor,
             failure=failure,
+            clashes=list(clashes),
+            team_owned=sorted(team_owned),
         )
         AdoptionReportFile(self.state.root).write(self.report)
         InstallView(self.console).display(self.report)
         self.logger.info("Finished the installation with the outcome %s.", outcome.value)
+
+    def _find_clashes(
+        self,
+        config: HarnessConfig,
+        files: Sequence[Tuple[ManagedFile, bytes]],
+        manifest: Optional[Manifest],
+        folders: Sequence[str],
+    ) -> List[NameClash]:
+        """Find the name clashes, the key-managed settings files left out (BR-F2-07).
+
+        Args:
+            config (HarnessConfig): The configuration of the adopted project.
+            files (Sequence[Tuple[ManagedFile, bytes]]): The rendered files and their content.
+            manifest (Optional[Manifest]): The manifest of the project, if any.
+            folders (Sequence[str]): The folders of the chosen tools.
+
+        Returns:
+            List[NameClash]: The clashes, sorted by path.
+
+        Raises:
+            SEOwnClashUnmovable: If a file of the team cannot be read.
+        """
+        merged: Set[str] = set()
+        for adapter in AdapterLookup(self.registry).ai_tools(config, AiToolScope.PROJECT, None):
+            try:
+                merged.update(adapter.key_managed_paths(AiToolScope.PROJECT))
+            except SEAdapterScopeUnsupported:
+                self.logger.debug("%s declares no key-managed paths.", adapter.ID)
+        whole = [item for item in files if item[0].path not in merged]
+        self.logger.debug("Looking for clashes among %d files.", len(whole))
+        return NameClashResolver(self.state.root, self.console).find(whole, manifest, folders)
+
+    def _previewed(self, preview: ChangePreview, clashes: Sequence[NameClash], team: Sequence[str]) -> ChangePreview:
+        """Show each clash and each team file as kept in the preview.
+
+        Args:
+            preview (ChangePreview): The comparison of the files to write with the disk.
+            clashes (Sequence[NameClash]): The name clashes.
+            team (Sequence[str]): The team's files.
+
+        Returns:
+            ChangePreview: The preview, the change of a clashing file replaced by a kept one.
+        """
+        clashing = {clash.path for clash in clashes}
+        kept = [
+            FileChange(
+                path=clash.path, kind=ChangeKind.KEPT, reason=self.CLASH_REASON.format(renamed_to=clash.renamed_to)
+            )
+            for clash in clashes
+        ]
+        kept += OwnedFileSearch(self.state.root).changes(team)
+        changes = [change for change in preview.changes if change.path not in clashing]
+        self.logger.debug("Added %d kept files to the preview.", len(kept))
+        return preview.model_copy(update={"changes": sorted([*changes, *kept], key=lambda change: change.path)})
+
+    def _unlisted(self, team: Sequence[str], manifest: Optional[Manifest]) -> List[str]:
+        """List the team files the manifest does not yet list as team-owned.
+
+        Args:
+            team (Sequence[str]): The team's files.
+            manifest (Optional[Manifest]): The manifest of the project, if any.
+
+        Returns:
+            List[str]: The files still to list, in the order given.
+        """
+        entries = {path: manifest.entry(path) if manifest else None for path in team}
+        found = [path for path, entry in entries.items() if entry is None or not entry.is_team_owned]
+        self.logger.debug("%d team files are not listed yet.", len(found))
+        return found
+
+    def _retire(self, paths: Sequence[str]) -> None:
+        """Delete the rule files the person chose to remove, their backup already made.
+
+        Args:
+            paths (Sequence[str]): The files, relative to the project root.
+
+        Raises:
+            SEInstallWriteError: If a file cannot be removed.
+        """
+        for path in paths:
+            try:
+                (self.state.root / path).unlink()
+            except OSError as error:
+                self.logger.error("Cannot remove %s: %s.", path, type(error).__name__)
+                raise SEInstallWriteError(
+                    f"Cannot remove {path}: {type(error).__name__}.",
+                    "Check that you may remove the file, then run the command again.",
+                ) from error
+        self.logger.info("Removed %d rule files.", len(paths))
+
+    def _team_entries(self, paths: Sequence[str], folders: Sequence[str]) -> List[ManifestEntry]:
+        """Build the team-owned entries of the files still there, after the safety scan (REQ-T08-06).
+
+        Args:
+            paths (Sequence[str]): The team's files, those moved or removed included.
+            folders (Sequence[str]): The folders of the chosen tools.
+
+        Returns:
+            List[ManifestEntry]: One entry per file that exists and that the person did not leave out.
+
+        Raises:
+            SEInstallWriteError: If a file cannot be read.
+        """
+        builder = OwnedEntry()
+        entries: List[ManifestEntry] = []
+        batch: List[Tuple[ManagedFile, bytes]] = []
+        for path in sorted(set(paths)):
+            if not (self.state.root / path).is_file():
+                self.logger.debug("%s was moved or removed.", path)
+                continue
+            try:
+                content = (self.state.root / path).read_bytes()
+            except OSError as error:
+                self.logger.error("Cannot read %s: %s.", path, type(error).__name__)
+                raise SEInstallWriteError(
+                    f"Cannot read {path}: {type(error).__name__}.",
+                    "Check that you may read the file, then run the command again.",
+                ) from error
+            entry = builder.build(path, content, folders)
+            entries.append(entry)
+            managed = ManagedFile(path=path, tool=entry.tool, kind=entry.kind, template=entry.template)
+            batch.append((managed, content))
+        reviewed = {managed.path for managed, _ in SafetyScan(self.console).review(batch)}
+        self.logger.info("Listing %d of %d team files.", len(reviewed), len(entries))
+        return [entry for entry in entries if entry.path in reviewed]
+
+    def _undo_renames(self, clashes: Sequence[NameClash]) -> None:
+        """Put the renamed files of the team back at their own paths after a failed installation (UC-F2-07).
+
+        Args:
+            clashes (Sequence[NameClash]): The clashes with their choice.
+
+        Notes:
+            - A renamed place was free before the run, so whatever it holds was moved there by the run.
+            - A copy is removed when its original is already restored with the same bytes, and kept when they differ.
+        """
+        for clash in clashes:
+            if clash.choice is not ClashChoice.RENAME:
+                continue
+            old, new = PurePosixPath(clash.path).parts, PurePosixPath(clash.renamed_to).parts
+            depth = next(index for index, (one, other) in enumerate(zip(old, new, strict=True)) if one != other) + 1
+            source = self.state.root.joinpath(*new[:depth])
+            target = self.state.root.joinpath(*old[:depth])
+            moved = [source] if source.is_file() else [item for item in source.rglob("*") if item.is_file()]
+            try:
+                for item in moved:
+                    original = target / item.relative_to(source)
+                    if not original.exists():
+                        original.parent.mkdir(parents=True, exist_ok=True)
+                        item.rename(original)
+                    elif original.read_bytes() == item.read_bytes():
+                        item.unlink()
+                folders = [source, *source.rglob("*")] if source.is_dir() else []
+                for folder in sorted(folders, key=lambda entry: len(entry.parts), reverse=True):
+                    if folder.is_dir() and not any(folder.iterdir()):
+                        folder.rmdir()
+            except OSError as error:
+                self.logger.warning("Cannot put %s back: %s.", clash.path, type(error).__name__)
+        self.logger.debug("Undid the renames of the run.")
 
     async def _diagnose(self) -> ReportDoctor:
         """Run the doctor and summarise it.
@@ -395,6 +579,7 @@ class AdoptionInstall:
         Raises:
             SEInstallAgentConfirmationError: If an agent gives ``--yes``.
             SEInstallError: If a file to replace cannot be read or the state holds no scan.
+            SEOwnClashUnmovable: If a clashing file cannot be read.
             SEInstallReportError: If the report holds a secret or cannot be written.
         """
         self._refuse_agent()
@@ -404,15 +589,33 @@ class AdoptionInstall:
         config_text = builder.text(config)
         files = self.render(config)
         backup = InstallBackup(self.state.root, self.run_id(started))
-        self.changes = self.preview(files, config_text, backup)
-        if self.changes.is_up_to_date:
+        tool_folders = ToolFolderSet(AdapterLookup(self.registry))
+        folders = tool_folders.folders(config, AiToolScope.PROJECT)
+        exceptions = tool_folders.exceptions(config, AiToolScope.PROJECT)
+        manifest = ManifestFile().read(self.state.root)
+        clashes = self._find_clashes(config, files, manifest, folders)
+        generated = [*[managed.path for managed, _ in files], InstallWrite.CONFIG_FILE]
+        search = OwnedFileSearch(self.state.root)
+        team = search.find(folders, exceptions, generated, [clash.path for clash in clashes])
+        self.changes = self._previewed(self.preview(files, config_text, backup), clashes, team)
+        unlisted = self._unlisted(team, manifest)
+        if self.changes.is_up_to_date and not clashes and not unlisted:
             InstallView(self.console).show_unchanged()
             self.logger.info("Nothing to change.")
             return ExitCode.SUCCESS
         UpgradePreview(self.COMMAND, self.console).display(self.changes)
+        retirement = RuleFileRetirement(self.console)
+        candidates = retirement.candidates(unlisted, self.state.rules)
+        for path in candidates:
+            self.console.text(self.RETIRE_LINE.format(path=path))
         if self.options.dry_run:
             self.logger.info("Dry run: nothing written.")
             return ExitCode.SUCCESS
+        resolver = NameClashResolver(self.state.root, self.console)
+        chosen = resolver.ask(clashes, self.options.assume_yes)
+        if chosen is None:
+            self.logger.warning("Nothing written: the name clashes have no answer.")
+            return ExitCode.FAILURE
         approval = WriteApproval(self.console, self.options.assume_yes)
         stop = approval.settle(approval.confirm(self.QUESTION), self.COMMAND)
         if stop is not None:
@@ -420,14 +623,27 @@ class AdoptionInstall:
             return stop
         backups: List[ReportBackup] = []
         try:
-            backups = backup.copy([change.path for change in self.changes.pending if change.kind is ChangeKind.CHANGED])
-            manifest = InstallWrite(self.state.root, self.engine_version, backup).write(files, config_text, backups)
-        except (SEInstallBackupError, SEInstallWriteError) as error:
+            replaced = [change.path for change in self.changes.pending if change.kind is ChangeKind.CHANGED]
+            replaced += [clash.path for clash in chosen]
+            backups = backup.copy(replaced)
+            removed = retirement.ask(candidates, self.options.assume_yes)
+            backups += backup.copy(removed)
+            self._retire(removed)
+            renamed = resolver.move(chosen)
+            batch = resolver.batch(files, chosen)
+            owned = self._team_entries([*team, *renamed], folders)
+            written = InstallWrite(self.state.root, self.engine_version, backup).write(
+                batch, config_text, backups, owned=owned
+            )
+        except (SEInstallBackupError, SEInstallWriteError, SEOwnClashUnmovable) as error:
             self.logger.warning("The installation failed with %s.", type(error).__name__)
-            self._finish(started, ReportOutcome.FAILED, backups, [], failure=str(error))
+            backup.restore(backups)
+            self._undo_renames(chosen)
+            self._finish(started, ReportOutcome.FAILED, backups, [], failure=str(error), clashes=chosen)
             return error.EXIT_CODE
         doctor = await self._diagnose()
         outcome = ReportOutcome.INSTALLED if doctor.passed else ReportOutcome.PARTIAL
-        installed = [entry.path for entry in manifest.files]
-        self._finish(started, outcome, backups, installed, doctor=doctor)
+        installed = [entry.path for entry in written.files if not entry.is_team_owned]
+        team_owned = [entry.path for entry in owned]
+        self._finish(started, outcome, backups, installed, doctor=doctor, clashes=chosen, team_owned=team_owned)
         return ExitCode.SUCCESS if doctor.passed else ExitCode.FAILURE

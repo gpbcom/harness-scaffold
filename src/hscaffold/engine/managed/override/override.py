@@ -31,7 +31,10 @@ class OverrideFolder:
         JSON_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the JSON targets.
         YAML_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the YAML targets.
         STYLES_SECTION (ClassVar[str]): The section of ``app.yaml`` with the comment style of formats of no language.
+        TEAM_OWNED_CAUSE (ClassVar[str]): The cause of the refusal of an override of a team-owned file.
+        TEAM_OWNED_ACTION (ClassVar[str]): What the team does instead of overriding its own file.
         root (Path): The root of the scope.
+        team_owned (FrozenSet[str]): The team-owned paths of the scope, with ``/`` separators.
         path (Path): The overrides folder.
         styles (Dict[str, CommentStyle]): The comment style of each suffix the language packs gave, which win.
         app_config (AppConfigFile): The reader of ``app.yaml``, where the general styles are.
@@ -52,6 +55,10 @@ class OverrideFolder:
     JSON_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".json"})
     YAML_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".yaml", ".yml"})
     STYLES_SECTION: ClassVar[str] = "comment-styles"
+    TEAM_OWNED_CAUSE: ClassVar[str] = "The override of {path} targets a team-owned file."
+    TEAM_OWNED_ACTION: ClassVar[str] = (
+        "The team edits its own file directly: move the change into {path} and remove the override."
+    )
 
     def __init__(
         self,
@@ -59,6 +66,7 @@ class OverrideFolder:
         folder: Optional[str] = None,
         comment_styles: Optional[Mapping[str, CommentStyle]] = None,
         app_config: Optional[AppConfigFile] = None,
+        team_owned: Optional[Iterable[str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the overrides folder of a scope.
@@ -68,6 +76,7 @@ class OverrideFolder:
             folder (Optional[str]): The overrides folder relative to the root, the default one when empty.
             comment_styles (Optional[Mapping[str, CommentStyle]]): The styles of the language packs, by suffix.
             app_config (Optional[AppConfigFile]): The reader of ``app.yaml``, a new one by default.
+            team_owned (Optional[Iterable[str]]): The team-owned paths of the scope, none by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.root = root
@@ -75,6 +84,7 @@ class OverrideFolder:
         self.app_config = app_config if app_config else AppConfigFile()
         self.styles: Dict[str, CommentStyle] = dict(comment_styles or {})
         self.general: Dict[str, CommentStyle] = {}
+        self.team_owned: FrozenSet[str] = frozenset(self._normalise(path) for path in team_owned or ())
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -482,13 +492,19 @@ class OverrideFolder:
             Optional[Override]: The override, or None when no file exists for the target.
 
         Raises:
-            SEOverrideInvalid: If the target leaves the folder, or the file cannot be read, is not UTF-8 or is invalid.
+            SEOverrideInvalid: If the target leaves the folder or is a team-owned file with an override, or the file
+                cannot be read, is not UTF-8 or is invalid.
         """
         target = self._normalise(target)
         file = self._locate(target)
         if not file.exists():
             self.logger.debug("No override for %s.", target)
             return None
+        if target in self.team_owned:
+            self.logger.error("The override of %s targets a team-owned file.", target)
+            raise SEOverrideInvalid(
+                self.TEAM_OWNED_CAUSE.format(path=target), self.TEAM_OWNED_ACTION.format(path=target)
+            )
         try:
             text = file.read_bytes().decode("utf-8")
         except UnicodeDecodeError as error:
@@ -506,6 +522,16 @@ class OverrideFolder:
         self.logger.debug("Read the override of %s.", target)
         return self.parse(target, text)
 
+    def refused(self) -> List[str]:
+        """List the overrides whose target is a team-owned file.
+
+        Returns:
+            List[str]: The refused targets, sorted. Nothing is deleted.
+        """
+        found = [target for target in self.targets() if target in self.team_owned]
+        self.logger.debug("Found %d refused overrides.", len(found))
+        return found
+
     def orphans(self, generated: Iterable[str]) -> List[str]:
         """List the overrides whose target is not generated.
 
@@ -513,9 +539,9 @@ class OverrideFolder:
             generated (Iterable[str]): The paths of the generated files.
 
         Returns:
-            List[str]: The orphan targets, sorted. Nothing is deleted.
+            List[str]: The orphan targets, sorted, never a team-owned one. Nothing is deleted.
         """
-        known = {self._normalise(path) for path in generated}
+        known = {self._normalise(path) for path in generated} | self.team_owned
         found = [target for target in self.targets() if target not in known]
         self.logger.debug("Found %d orphan overrides.", len(found))
         return found

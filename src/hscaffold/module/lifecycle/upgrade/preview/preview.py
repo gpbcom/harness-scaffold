@@ -45,6 +45,7 @@ class UpgradePreview(TerminalView[ChangePreview]):
         ChangeKind.DRIFTED: "drifted",
         ChangeKind.ORPHAN: "orphan",
         ChangeKind.UNCHANGED: "unchanged",
+        ChangeKind.KEPT: "kept",
     }
     LINES: ClassVar[Dict[ChangeKind, LineKind]] = {
         ChangeKind.ADDED: LineKind.DONE,
@@ -52,6 +53,7 @@ class UpgradePreview(TerminalView[ChangePreview]):
         ChangeKind.REMOVED: LineKind.SKIPPED,
         ChangeKind.DRIFTED: LineKind.WARNING,
         ChangeKind.ORPHAN: LineKind.INFORMATION,
+        ChangeKind.KEPT: LineKind.INFORMATION,
     }
     UP_TO_DATE: ClassVar[str] = "Already up to date."
     MERGE_TITLE: ClassVar[str] = "Merged three ways"
@@ -120,16 +122,18 @@ class UpgradePreview(TerminalView[ChangePreview]):
     ############################
 
     def display(self, preview: ChangePreview) -> None:
-        """Print the preview: the header, the pending changes, the orphans and the drifted files.
+        """Print the preview: the header, the pending changes, the orphans, the drifted and the kept files.
 
         Args:
             preview (ChangePreview): The preview to print.
         """
         self.console.header(self.command, self._title(preview))
         if preview.is_up_to_date:
-            managed = len([change for change in preview.changes if change.kind != ChangeKind.ORPHAN])
+            others = (ChangeKind.ORPHAN, ChangeKind.KEPT)
+            managed = len([change for change in preview.changes if change.kind not in others])
             self.console.text(f"{self.UP_TO_DATE} {managed} managed files, {preview.overrides_kept} overrides.")
             self._show_changes(preview.orphans)
+            self._show_changes(preview.kept)
             self.logger.info("Showed an up-to-date preview.")
             return
         total = len(preview.pending) + len(preview.drifted)
@@ -137,6 +141,7 @@ class UpgradePreview(TerminalView[ChangePreview]):
         self._show_changes(preview.pending)
         self._show_changes(preview.orphans)
         self._show_changes(preview.drifted)
+        self._show_changes(preview.kept)
         self.console.text(
             f"Overrides kept: {preview.overrides_kept}     Scope: {preview.scope.value}"
             f"     Manifest: {preview.manifest}"

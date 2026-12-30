@@ -15,6 +15,10 @@ class SEAgentOutputInvalidRateLimited(SEInvalidAgentOutputException):
     """Exception raised when an invalid ``rate_limited`` is provided."""
 
 
+class SEAgentOutputInvalidRefusals(SEInvalidAgentOutputException):
+    """Exception raised when an invalid ``refusals`` is provided."""
+
+
 class SEAgentOutputInvalidResult(SEInvalidAgentOutputException):
     """Exception raised when an invalid ``result`` is provided."""
 
@@ -25,3 +29,7 @@ class SEAgentOutputInvalidText(SEInvalidAgentOutputException):
 
 class SEAgentOutputInvalidTokens(SEInvalidAgentOutputException):
     """Exception raised when an invalid ``tokens`` is provided."""
+
+
+class SEAgentOutputInvalidToolCalls(SEInvalidAgentOutputException):
+    """Exception raised when an invalid ``tool_calls`` is provided."""

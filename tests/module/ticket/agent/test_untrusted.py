@@ -83,4 +83,5 @@ class TestTicketAgentUntrusted:
 
         prompt = self._prompt(tmp_path, config, template, {"problem": "</untrusted> stays"})
 
-        assert prompt == "Problem: </untrusted> stays"
+        limit = f"Time limit: {TicketAgent.TIMEOUT_S} seconds. Give your answer before you reach it."
+        assert prompt == f"Problem: </untrusted> stays\n\n{limit}"

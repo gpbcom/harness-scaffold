@@ -30,6 +30,7 @@ class AgentRunRequestBuilder:
         READ_ONLY_TOOLS (ClassVar[Tuple[AgentTool, ...]]): The tools of a read-only kind.
         EDITING_TOOLS (ClassVar[Tuple[AgentTool, ...]]): The tools of a kind that edits.
         TURN_LIMIT_LINE (ClassVar[str]): The line that ends the instructions of a run with a turn limit.
+        TIME_LIMIT_LINE (ClassVar[str]): The line that ends the instructions of a run with a time limit.
         config (AppConfigFile): The configuration file the catalogue is read from.
         logger (Logger): The logger of the class.
         cache (Optional[AgentKindCatalog]): The catalogue, once read and validated.
@@ -48,6 +49,7 @@ class AgentRunRequestBuilder:
         AgentTool.SHELL,
     )
     TURN_LIMIT_LINE: ClassVar[str] = "Turn limit: {max_turns} turns. Give your answer before you reach it."
+    TIME_LIMIT_LINE: ClassVar[str] = "Time limit: {timeout_s} seconds. Give your answer before you reach it."
 
     def __init__(self, config: Optional[AppConfigFile] = None, logger: Optional[Logger] = None) -> None:
         """Create the builder.
@@ -161,21 +163,29 @@ class AgentRunRequestBuilder:
         self.logger.debug("%d agent kinds are read-only.", len(read_only))
         return read_only
 
-    def instruction(self, prompt: str, max_turns: Optional[int]) -> str:
-        """Write the instructions of a run, ending with its turn limit when it has one.
+    def instruction(self, prompt: str, max_turns: Optional[int], timeout_s: Optional[int] = None) -> str:
+        """Write the instructions of a run, ending with its turn limit and its time limit when it has them.
 
         Args:
             prompt (str): The instruction given to the agent.
             max_turns (Optional[int]): The most turns the run may take, or None for no limit.
+            timeout_s (Optional[int]): The time the run may take, in seconds, or None for no limit.
 
         Returns:
-            str: The prompt as given without a limit, else the prompt followed by the turn limit line.
+            str: The prompt as given without a limit, else the prompt followed by the line of each limit, the
+                turn limit first.
         """
-        if max_turns is None:
-            self.logger.debug("No turn limit, the instructions are the prompt.")
+        lines: List[str] = []
+        if max_turns is not None:
+            self.logger.debug("The instructions end with the limit of %s turns.", max_turns)
+            lines.append(self.TURN_LIMIT_LINE.format(max_turns=max_turns))
+        if timeout_s is not None:
+            self.logger.debug("The instructions end with the time limit of %s s.", timeout_s)
+            lines.append(self.TIME_LIMIT_LINE.format(timeout_s=timeout_s))
+        if not lines:
+            self.logger.debug("No turn limit and no time limit, the instructions are the prompt.")
             return prompt
-        self.logger.debug("The instructions end with the limit of %s turns.", max_turns)
-        return prompt.rstrip() + "\n\n" + self.TURN_LIMIT_LINE.format(max_turns=max_turns)
+        return prompt.rstrip() + "\n\n" + "\n".join(lines)
 
     def turn_limit(self, adapter: AiToolAdapter, tier: AgentTier) -> Optional[int]:
         """Look up the turn limit of a tier's model in the provider's catalogue.
@@ -224,11 +234,14 @@ class AgentRunRequestBuilder:
 
         Returns:
             AgentRequest: The request for the kind's tier and tools.
+
+        Notes:
+            - A blank prompt gets no limit line, so that the request still refuses it.
         """
         request = AgentRequest(
             task_id=task_id,
             tier=self.tier_for(kind),
-            prompt=self.instruction(prompt, max_turns),
+            prompt=self.instruction(prompt, max_turns, timeout_s) if prompt.strip() else prompt,
             tools=self.tools_for(kind),
             worktree=worktree,
             timeout_s=timeout_s,

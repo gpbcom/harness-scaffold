@@ -619,6 +619,44 @@ classDiagram
     EfficiencyFinding --> EfficiencySection
 ```
 
+### The variant figures
+
+The variant comparison of the efficiency report, in `module/rule/efficiency/report/variant/`, is written from two
+models. A `StepFigures` holds the figures of one recorded step: its `ticket` and `task`, its `shaping`, which is the
+orchestrator's `StepShaping` of what shaped the agent of the step, and its `time-s`, `tokens`, `cost`, `rework` and
+`findings`. Each figure is optional, `None` where the step did not record it, and a count is a non-negative integer that
+refuses a boolean. A `VariantGroup` holds the figures summed for the steps that ran with one value of one kind of input,
+`ShapingInputKind`, the other inputs being the same: its `kind`, its `value`, its `context`, the `steps` it sums (at
+least one) and the same five figures, each `None` when no step of the group knows it. Its keys are kebab-case, as the
+report's data is written (D38). A `VariantGroup` is only ever built by the comparison, so the model checks the values it
+is given and holds no rule of which steps to compare.
+
+```mermaid
+classDiagram
+    class StepFigures {
+        +ticket str
+        +task str
+        +time_s Optional~int~
+        +tokens Optional~int~
+        +cost Optional~float~
+        +rework Optional~int~
+        +findings Optional~int~
+    }
+    class VariantGroup {
+        +kind ShapingInputKind
+        +value str
+        +context str
+        +steps int
+        +time_s Optional~int~
+        +tokens Optional~int~
+        +cost Optional~float~
+        +rework Optional~int~
+        +findings Optional~int~
+    }
+    StepFigures o-- StepShaping
+    VariantGroup --> ShapingInputKind
+```
+
 ### The exceptions
 
 Each model has one file of exceptions, in the `exception/` folder beside it. Its first class is the base, `SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Each other class is raised by the validator of one field and is named `SE<Model>Invalid<Field>`, but for the cross-field refusals listed below the table. A refusal carries two sentences: `Invalid <field>: <value>.` and what the value must be.
@@ -633,6 +671,8 @@ Each model has one file of exceptions, in the `exception/` folder beside it. Its
 | `EnforcerOutcome` | [`SEInvalidEnforcerOutcomeException`](enforcer/outcome/exception/enforcer_outcome_exceptions.py) and `SEEnforcerOutcomeInvalidFailed`, `SEEnforcerOutcomeInvalidFiles` |
 | `EnforcerPattern` | [`SEInvalidEnforcerPatternException`](enforcer/pattern/exception/enforcer_pattern_exceptions.py) and `SEEnforcerPatternInvalidExpression`, `SEEnforcerPatternInvalidPresence`, `SEEnforcerPatternInvalidTarget` |
 | `EpicFacts` | [`SEInvalidEpicFactsException`](efficiency/epic/exception/epic_facts_exceptions.py) and `SEEpicFactsDuplicateTicket`, `SEEpicFactsInvalidEpic`, `SEEpicFactsInvalidHostAvailable`, `SEEpicFactsInvalidTickets` |
+| `StepFigures` | [`SEInvalidStepFiguresException`](efficiency/step/exception/step_figures_exceptions.py) and `SEStepFiguresInvalidCost`, `SEStepFiguresInvalidFindings`, `SEStepFiguresInvalidRework`, `SEStepFiguresInvalidShaping`, `SEStepFiguresInvalidTask`, `SEStepFiguresInvalidTicket`, `SEStepFiguresInvalidTimeS`, `SEStepFiguresInvalidTokens` |
+| `VariantGroup` | [`SEInvalidVariantGroupException`](efficiency/variant/exception/variant_group_exceptions.py) and `SEVariantGroupInvalidContext`, `SEVariantGroupInvalidCost`, `SEVariantGroupInvalidFindings`, `SEVariantGroupInvalidKind`, `SEVariantGroupInvalidRework`, `SEVariantGroupInvalidSteps`, `SEVariantGroupInvalidTimeS`, `SEVariantGroupInvalidTokens`, `SEVariantGroupInvalidValue` |
 | `GapChange` | [`SEInvalidGapChangeException`](gap/exception/gap_change_exceptions.py) and `SEGapChangeInvalidFixPaths`, `SEGapChangeInvalidRuleIds`, `SEGapChangeInvalidTestPaths`, `SEGapChangeInvalidTestsPassingWithoutFix` |
 | `HookDecision` | [`SEInvalidHookDecisionException`](hook/decision/exception/hook_decision_exceptions.py) and `SEHookDecisionInvalidMessages`, `SEHookDecisionInvalidVerdict` |
 | `HookEvent` | [`SEInvalidHookEventException`](hook/event/exception/hook_event_exceptions.py) and `SEHookEventInvalidAgentId`, `SEHookEventInvalidCwd`, `SEHookEventInvalidName`, `SEHookEventInvalidPaths`, `SEHookEventInvalidTool` |
@@ -701,8 +741,12 @@ rule/
 │   │   └── exception/  # The errors of a finding
 │   ├── phase/          # PhaseFacts, the facts of one phase
 │   │   └── exception/  # The errors of the facts of a phase
-│   └── ticket/         # TicketFacts, the facts of one ticket, with its untrusted-runs count
-│       └── exception/  # The errors of the facts of a ticket
+│   ├── step/           # StepFigures, the figures of one recorded step, compared between variants
+│   │   └── exception/  # The errors of the figures of a step
+│   ├── ticket/         # TicketFacts, the facts of one ticket, with its untrusted-runs count
+│   │   └── exception/  # The errors of the facts of a ticket
+│   └── variant/        # VariantGroup, the figures of the steps that share one value of a shaping input
+│       └── exception/  # The errors of a variant group
 ├── enforcer/           # Enforcer, one thing that enforces a rule
 │   ├── enforcer.py     # Kind, path, what it does, and its command or pattern
 │   ├── command/        # EnforcerCommand, the tool a command enforcer runs

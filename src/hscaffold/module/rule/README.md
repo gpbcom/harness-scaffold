@@ -771,6 +771,39 @@ Errors of an epic share the `SEEfficiencyError` family too: `SEEfficiencyEpicInv
 do not exist yet, so the reports are written by the flows above, called from code, and no person can run them from the
 command line.
 
+### The variant comparison
+
+`VariantComparison` of `report/variant/` writes the `## Variants` section of an efficiency report. It shows which input
+that shaped the agents of the steps changes their figures, one input at a time. The steps are recorded as
+`StepFigures` ([the models](../../model/module/rule/README.md)), each with what shaped its agent, and the comparison
+works in four steps:
+
+1. `groups` takes the recorded steps and one kind of input (a workflow pack, an agent pack, a catalogue, an override or
+   a personal variant). `value_of` gives each step the sorted keys of its inputs of that kind, `none` without one and
+   `not known` without a record.
+2. `context_of` gives each step the other inputs, the sorted keys of the inputs of the other kinds and the company
+   version, so that two steps are compared only when everything else about them is the same.
+3. `groups` keeps only the contexts that hold at least two values for the kind. A context that holds one value
+   compares nothing, and is left out.
+4. `_group` sums the time, tokens, cost, rework and findings of each group. `_total` adds the figures that are known and
+   gives `None` when no step knows one, and `_row` writes `not known` for it, never a zero.
+
+`section` then writes the heading, the table header and one row per group, with the number of steps, or the line
+`No variant to compare: no input changed alone.` when no context has two values. The rows keep the order of the groups:
+by context, then by value.
+
+```mermaid
+flowchart LR
+    steps[StepFigures, recorded] --> value[value_of, the inputs of one kind]
+    steps --> context[context_of, the other inputs and the company version]
+    value --> groups[groups, contexts with two or more values]
+    context --> groups
+    groups --> group[_group, the summed figures]
+    group --> total[_total, not known when no step knows]
+    group --> section[section, the ## Variants table]
+    section --> report[(efficiency report)]
+```
+
 ### Errors
 
 The rules errors are in [`rule_errors.py`](exception/rule_errors.py), under `SERuleError`, whose exit code is `1`.
@@ -907,6 +940,7 @@ rule/
 │   ├── exception/        # The SEEfficiencyError family of the report
 │   ├── fact/             # PhaseFactsReader: the facts of a phase, read from the repository
 │   ├── report/           # EfficiencyReportFile: the report of a phase, EFFICIENCY-P<n>.md, or of an epic
+│   │   └── variant/      # VariantComparison: the steps compared by the one input that changes, the ## Variants section
 │   └── writing/          # EfficiencyReportWriting: has the analyst write the report of a done phase
 ├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
 │   ├── enforcer.py       # RuleEnforcer: runs an enforcer on a file, proves each rule file on its examples

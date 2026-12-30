@@ -13,6 +13,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.module.ticket.review.answer.answer import ReviewAnswer
@@ -182,7 +183,8 @@ class TestReviewAgent:
             ("findings", findings),
         ):
             expected = expected.replace("{{" + name + "}}", value)
-        assert adapter.requests[0].prompt.strip() == expected.strip()
+        time_limit = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=TicketAgent.TIMEOUT_S)
+        assert adapter.requests[0].prompt.strip() == f"{expected.strip()}\n\n{time_limit}"
 
     def test_the_template_files_are_the_two_review_templates(self) -> None:
         assert (ReviewAgent.TEMPLATE_OWNER, ReviewAgent.FULL_FILE, ReviewAgent.CONFIRM_FILE) == (

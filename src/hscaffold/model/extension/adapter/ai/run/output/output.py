@@ -2,19 +2,24 @@ from __future__ import annotations
 
 # Standard library imports
 import sys
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.output.exception import (
     SEAgentOutputInvalidCostUsd,
     SEAgentOutputInvalidRateLimited,
+    SEAgentOutputInvalidRefusals,
     SEAgentOutputInvalidResult,
     SEAgentOutputInvalidText,
     SEAgentOutputInvalidTokens,
+    SEAgentOutputInvalidToolCalls,
 )
+from hscaffold.model.extension.adapter.ai.run.refusal.exception import SEInvalidHookRefusalException
+from hscaffold.model.extension.adapter.ai.run.refusal.refusal import HookRefusal
 
 
 class AgentOutput(BaseModel):
@@ -27,6 +32,8 @@ class AgentOutput(BaseModel):
         tokens (Optional[Dict[str, int]]): The tokens used per model, or None when not known.
         rate_limited (bool): Whether the tool ended on a rate-limit answer.
         cost_usd (Optional[float]): The cost the tool reported, in US dollars, or None when not known.
+        tool_calls (Optional[Dict[str, int]]): The count of tool calls by agent tool, or None when not known.
+        refusals (Optional[List[HookRefusal]]): Each hook refusal, or None when not known.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -43,6 +50,12 @@ class AgentOutput(BaseModel):
     rate_limited: bool = Field(default=False, description="Whether the tool ended on a rate-limit answer.")
     cost_usd: Optional[float] = Field(
         default=None, description="The cost the tool reported, in US dollars, or None when not known."
+    )
+    tool_calls: Optional[Dict[str, int]] = Field(
+        default=None, description="The count of tool calls by agent tool, or None when not known."
+    )
+    refusals: Optional[List[HookRefusal]] = Field(
+        default=None, description="Each hook refusal, or None when not known."
     )
 
     @field_validator("text", mode="before")
@@ -172,3 +185,68 @@ class AgentOutput(BaseModel):
                 f"Must be a finite number of at least {cls.COST_USD_MIN}.",
             )
         return float(value)
+
+    @field_validator("tool_calls", mode="before")
+    def validate_tool_calls(cls, value: Optional[JsonValue]) -> Optional[Dict[str, int]]:
+        """Check that the tool calls map agent tools to non-negative integers, or are None.
+
+        Args:
+            value (Optional[JsonValue]): The raw tool calls.
+
+        Returns:
+            Optional[Dict[str, int]]: The tool calls, with stripped keys.
+
+        Raises:
+            SEAgentOutputInvalidToolCalls: If the value is neither None nor such a dictionary.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, dict):
+            raise SEAgentOutputInvalidToolCalls(
+                f"Invalid tool_calls: {value!r}.",
+                "Must be a dictionary of agent tools to counts.",
+            )
+        tools = [tool.value for tool in AgentTool]
+        tool_calls: Dict[str, int] = {}
+        for key, count in value.items():
+            if (
+                not isinstance(key, str)
+                or key.strip() not in tools
+                or isinstance(count, bool)
+                or not isinstance(count, int)
+                or count < 0
+            ):
+                raise SEAgentOutputInvalidToolCalls(
+                    f"Invalid tool_calls: {value!r}.",
+                    f"Must map {', '.join(tools)} to integers of at least 0.",
+                )
+            tool_calls[key.strip()] = count
+        return tool_calls
+
+    @field_validator("refusals", mode="before")
+    def validate_refusals(cls, value: Optional[Union[JsonValue, List[HookRefusal]]]) -> Optional[List[HookRefusal]]:
+        """Check that the refusals are a list of hook refusals, or None.
+
+        Args:
+            value (Optional[Union[JsonValue, List[HookRefusal]]]): The raw refusals.
+
+        Returns:
+            Optional[List[HookRefusal]]: The refusals.
+
+        Raises:
+            SEAgentOutputInvalidRefusals: If the value is neither None nor such a list.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, list):
+            raise SEAgentOutputInvalidRefusals(
+                f"Invalid refusals: {value!r}.",
+                "Must be a list of hook refusals.",
+            )
+        try:
+            return [HookRefusal.model_validate(item) for item in value]
+        except (SEInvalidHookRefusalException, ValidationError) as error:
+            raise SEAgentOutputInvalidRefusals(
+                f"Invalid refusals: {value!r}.",
+                "Must be a list of hook refusals.",
+            ) from error

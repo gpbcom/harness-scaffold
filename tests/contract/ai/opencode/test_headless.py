@@ -76,11 +76,13 @@ class TestOpenCodeHeadless:
         opencode_worktree: Path,
         kind: AgentKind,
     ) -> None:
-        self._run(opencode_adapter("anthropic"), self._request(kind, opencode_worktree))
+        request = self._request(kind, opencode_worktree)
+
+        self._run(opencode_adapter("anthropic"), request)
 
         arguments = self._arguments(opencode_record)
         assert arguments[:3] == ["run", "--format", "json"]
-        assert arguments[-1] == self.PROMPT
+        assert arguments[-1] == request.prompt
         assert self._call(opencode_record)["stdin"] == ""
 
     @pytest.mark.parametrize("level", list(ReasoningLevel))

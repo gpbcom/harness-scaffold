@@ -31,6 +31,7 @@ from hscaffold.model.engine.orchestrator.run.journal.exception import SEInvalidR
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 from hscaffold.model.engine.orchestrator.run.journal.task.exception import SEInvalidJournalTaskException
 from hscaffold.model.engine.orchestrator.run.journal.task.task import JournalTask
+from hscaffold.model.engine.orchestrator.run.shaping.shaping import StepShaping
 
 
 class JournalRecorder:
@@ -56,6 +57,7 @@ class JournalRecorder:
         - A plan approved again keeps an integrated task whose definition is unchanged (REQ-T06-30).
         - The write goes through a temporary file and a rename, so a reader never sees a half-written journal.
         - **No content of the journal is ever logged**, only paths, ids, states and type names.
+        - An ended task holds what shaped its agent (REQ-T06-27), and a task started again holds none.
     """
 
     FILE_NAME: ClassVar[str] = "state.json"
@@ -238,6 +240,7 @@ class JournalRecorder:
         handoff: Optional[str] = None,
         tool: Optional[str] = None,
         definition: Optional[str] = None,
+        shaping: Optional[StepShaping] = None,
     ) -> JournalTask:
         """Build one validated task from kebab-case keys.
 
@@ -250,6 +253,7 @@ class JournalRecorder:
             handoff (Optional[str]): The path of the patch.
             tool (Optional[str]): The AI coding tool the task last started on.
             definition (Optional[str]): The digest of the task's material fields when it was approved.
+            shaping (Optional[StepShaping]): What shaped the agent of the task's last step.
 
         Returns:
             JournalTask: The validated task.
@@ -268,6 +272,8 @@ class JournalRecorder:
             data["tool"] = tool
         if definition is not None:
             data["definition"] = definition
+        if shaping is not None:
+            data["shaping"] = shaping.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.logger.debug("Building the task %s as %s.", task_id, state.value)
         try:
             return JournalTask.model_validate(data)
@@ -337,6 +343,7 @@ class JournalRecorder:
             handoff=old.handoff,
             tool=old.tool,
             definition=old.definition or definition,
+            shaping=old.shaping,
         )
 
     def _build_journal(
@@ -719,13 +726,20 @@ class JournalRecorder:
         )
         return self._commit(journal, started)
 
-    def task_ended(self, task_id: str, state: JournalTaskState, handoff: Optional[str] = None) -> RunJournal:
+    def task_ended(
+        self,
+        task_id: str,
+        state: JournalTaskState,
+        handoff: Optional[str] = None,
+        shaping: Optional[StepShaping] = None,
+    ) -> RunJournal:
         """Record the end of a running task.
 
         Args:
             task_id (str): The id of the task.
             state (JournalTaskState): ``handed-off``, ``blocked`` or ``failed``.
             handoff (Optional[str]): The path of the patch, required when handed off.
+            shaping (Optional[StepShaping]): What shaped the agent of the step, none recorded when ``None``.
 
         Returns:
             RunJournal: The saved journal.
@@ -760,6 +774,7 @@ class JournalRecorder:
             handoff=handoff,
             tool=task.tool,
             definition=task.definition,
+            shaping=shaping,
         )
         return self._commit(journal, ended)
 
@@ -795,6 +810,7 @@ class JournalRecorder:
                     handoff=task.handoff,
                     tool=task.tool,
                     definition=task.definition,
+                    shaping=task.shaping,
                 )
                 return self._commit(journal, integrated)
             case _:

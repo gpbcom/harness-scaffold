@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Generic, Optional, TypeVar
+from typing import ClassVar, Dict, Generic, List, Optional, TypeVar
 
 # Third-party imports
 from pydantic import JsonValue
@@ -13,6 +13,7 @@ from pydantic import JsonValue
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.output.exception import SEInvalidAgentOutputException
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
+from hscaffold.model.extension.adapter.ai.run.refusal.refusal import HookRefusal
 
 PayloadT = TypeVar("PayloadT")
 
@@ -28,7 +29,10 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
 
     Notes:
         - ``read`` is the same for every tool: the exit code is checked, the standard output is parsed into the
-          tool's payload (``PayloadT``), then the text, the structured result and the tokens are taken from it.
+          tool's payload (``PayloadT``), then the text, the structured result, the tokens, the tool calls and the hook
+          refusals are taken from it.
+        - The tool calls and the refusals are not known (None) by default. A reader overrides ``_tool_calls`` or
+          ``_refusals`` only for a tool known to report them.
         - **The standard output and the error output are never logged or quoted**, as they may hold secrets.
     """
 
@@ -154,6 +158,28 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
         """
         return None
 
+    def _tool_calls(self, payload: PayloadT) -> Optional[Dict[str, int]]:
+        """Count the tool calls of the run by generic tool, not known by default.
+
+        Args:
+            payload (PayloadT): The parsed output, not read here.
+
+        Returns:
+            Optional[Dict[str, int]]: Always None, for a tool that reports no tool calls.
+        """
+        return None
+
+    def _refusals(self, payload: PayloadT) -> Optional[List[HookRefusal]]:
+        """List the hook refusals of the run, not known by default.
+
+        Args:
+            payload (PayloadT): The parsed output, not read here.
+
+        Returns:
+            Optional[List[HookRefusal]]: Always None, for a tool that reports no refusals.
+        """
+        return None
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -167,7 +193,7 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
             exit_code (int): The exit code of the tool.
 
         Returns:
-            AgentOutput: The text, the structured result and the tokens.
+            AgentOutput: The text, the structured result, the tokens, the tool calls and the hook refusals.
 
         Raises:
             SEAdapterOutputUnreadable: When the output is not a usable result.
@@ -176,7 +202,13 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
         payload = self._parse(stdout)
         text = self._text(payload)
         try:
-            output = AgentOutput(text=text, result=self._result(payload, text), tokens=self._tokens(payload))
+            output = AgentOutput(
+                text=text,
+                result=self._result(payload, text),
+                tokens=self._tokens(payload),
+                tool_calls=self._tool_calls(payload),
+                refusals=self._refusals(payload),
+            )
         except SEInvalidAgentOutputException as error:
             self.logger.error("The %s output is not a valid agent output.", self.DISPLAY_NAME)
             raise self._unreadable("The output is not a valid agent output.") from error

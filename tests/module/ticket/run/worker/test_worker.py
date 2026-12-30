@@ -353,13 +353,18 @@ class TestTaskWorker:
         self._execute(worker)
         request = adapter.requests[0]
         assert request.max_turns == 30
-        assert request.prompt.endswith(AgentRunRequestBuilder.TURN_LIMIT_LINE.format(max_turns=30))
+        assert AgentRunRequestBuilder.TURN_LIMIT_LINE.format(max_turns=30) in request.prompt
+        assert request.timeout_s == TaskWorker.TIMEOUT_S
+        assert request.prompt.endswith(AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=TaskWorker.TIMEOUT_S))
 
     @pytest.mark.parametrize("with_catalog", [False, True], ids=["no-catalogue", "no-limit-in-catalogue"])
-    def test_without_a_turn_limit_the_prompt_is_unchanged(self, root: Path, with_catalog: bool) -> None:
+    def test_without_a_turn_limit_the_prompt_ends_with_the_time_limit_only(
+        self, root: Path, with_catalog: bool
+    ) -> None:
         task = a_task("K01", files=["src/new.py"])
         worker, adapter = self._worker_with_catalog(root, task, None) if with_catalog else self._worker(root, task)
         self._execute(worker)
         assert worker.request is not None
         assert worker.request.max_turns is None
-        assert adapter.requests[0].prompt == WorkerPrompt().worker(TICKET, task, "").strip()
+        time_line = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=TaskWorker.TIMEOUT_S)
+        assert adapter.requests[0].prompt == WorkerPrompt().worker(TICKET, task, "").strip() + "\n\n" + time_line

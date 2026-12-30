@@ -8538,7 +8538,7 @@ call-retry:
     wait-s: 0.0
     factor: 1.0
     wait-s-max: 0.0
-    retried: [SEAdapterOutputUnreadable, SEAgentOutputUnreadable]
+    retried: [SEAdapterOutputUnreadable, SEAgentOutputUnreadable, SEAgentAnswerInvalid, SEAgentNotDone]
   http.default:
     attempts: 4
     wait-s: 1.0

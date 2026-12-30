@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hscaffold.model.extension.adapter.ai.run.request.exception.agent_request_exceptions import (
+    SEAgentRequestInvalidAgentKind,
     SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
     SEAgentRequestInvalidReasoning,
@@ -13,6 +14,7 @@ from hscaffold.model.extension.adapter.ai.run.request.exception.agent_request_ex
 )
 
 __all__ = [
+    "SEAgentRequestInvalidAgentKind",
     "SEAgentRequestInvalidMaxTurns",
     "SEAgentRequestInvalidPrompt",
     "SEAgentRequestInvalidReasoning",

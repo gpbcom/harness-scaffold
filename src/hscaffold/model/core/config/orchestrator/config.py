@@ -5,12 +5,14 @@ import re
 from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_validator, model_serializer
+from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, ValidationError, field_validator, model_serializer
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidCiRoles,
+    SEOrchestratorConfigInvalidCredit,
     SEOrchestratorConfigInvalidHandBackWait,
     SEOrchestratorConfigInvalidMaxAgents,
     SEOrchestratorConfigInvalidMaxCpuPercent,
@@ -22,6 +24,7 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidWorkflow,
 )
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
@@ -51,6 +54,7 @@ class OrchestratorConfig(HarnessSection):
         routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
         throttle (Optional[OrchestratorThrottleConfig]): The caps on the agents of the machine, absent unless written.
         hand_back_wait_s (Optional[int]): The seconds a hand-back check waits, absent unless written.
+        credit (Optional[CreditPolicy]): The budget of each provider in the credit check, absent unless written.
     """
 
     SECTION: ClassVar[str] = "orchestrator"
@@ -87,6 +91,9 @@ class OrchestratorConfig(HarnessSection):
     )
     hand_back_wait_s: Optional[int] = Field(
         default=None, description="The seconds a hand-back check waits, absent unless written."
+    )
+    credit: Optional[CreditPolicy] = Field(
+        default=None, description="The budget of each provider in the credit check, absent unless written."
     )
 
     @field_validator("max_agents", mode="before")
@@ -341,6 +348,29 @@ class OrchestratorConfig(HarnessSection):
             "Must be an integer of at least 1.",
         )
 
+    @field_validator("credit", mode="before")
+    def validate_credit(cls, value: Union[JsonValue, CreditPolicy]) -> Optional[CreditPolicy]:
+        """Check the budget of each provider in the credit check.
+
+        Args:
+            value (Union[JsonValue, CreditPolicy]): The raw section, or its model.
+
+        Returns:
+            Optional[CreditPolicy]: ``None`` for ``None``, else the policy.
+
+        Raises:
+            SEOrchestratorConfigInvalidCredit: If it is neither a mapping nor a policy, or the policy refuses it.
+        """
+        if value is None or isinstance(value, CreditPolicy):
+            return value
+        action = "Must be a mapping, such as {budgets: {claude: {requests-per-minute: 10}}}."
+        if not isinstance(value, dict):
+            raise SEOrchestratorConfigInvalidCredit(f"Invalid orchestrator.credit: {value!r}.", action)
+        try:
+            return CreditPolicy.model_validate(value)
+        except (SEInvalidModelException, ValidationError) as error:
+            raise SEOrchestratorConfigInvalidCredit(f"Invalid orchestrator.credit: {value!r}.", action) from error
+
     @model_serializer(mode="wrap")
     def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
         """Dump the section, leaving out the optional keys added after ``ci-roles`` while they are ``None``.
@@ -349,11 +379,11 @@ class OrchestratorConfig(HarnessSection):
             handler (Callable): The default serialiser.
 
         Returns:
-            Dict[str, JsonValue]: The dump, without the unset ``workflow``, ``routing``, ``throttle`` and
-                ``hand-back-wait-s`` keys.
+            Dict[str, JsonValue]: The dump, without the unset ``workflow``, ``routing``, ``throttle``,
+                ``hand-back-wait-s`` and ``credit`` keys.
         """
         data = handler(self)
-        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s")
+        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s", "credit")
         return {key: item for key, item in data.items() if item is not None or key not in omitted}
 
     ############################

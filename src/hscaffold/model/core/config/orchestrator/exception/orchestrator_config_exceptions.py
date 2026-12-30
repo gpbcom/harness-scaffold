@@ -12,6 +12,10 @@ class SEOrchestratorConfigInvalidCiRoles(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.ci-roles`` of harness.yaml is invalid."""
 
 
+class SEOrchestratorConfigInvalidCredit(SEInvalidOrchestratorConfigException):
+    """Exception raised when an invalid ``credit`` is provided."""
+
+
 class SEOrchestratorConfigInvalidHandBackWait(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.hand-back-wait-s`` of harness.yaml is invalid."""
 

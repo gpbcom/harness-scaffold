@@ -23,7 +23,8 @@
 > [Business logic](#-business-logic)). `ProgressSource` has no implementation here yet: the command that runs a ticket
 > (T5.07) reads the journal for it. The retry of an agent run that ends without its result, the routing of blocking findings to the owners of
 > their files, the file ownership and the kept worktrees are built by T5.24. T5.25 tells the states of the agents apart in
-> the progress report (the `AgentStateJudge`), with the evidence a source gives.
+> the progress report (the `AgentStateJudge`), with the evidence a source gives. The progress watch follows each run until it really ends (REQ-T06-29), and the limit
+> gate holds new agents while the free inodes or bytes of the run's temporary volume are low (REQ-T06-08).
 > The workflow packs (`pack/`, REQ-T06-14) are built: the step kinds, the reader of the packs and the choice of the
 > pack of a project, and the run that gives each step to its performer. The performers of the kinds are not wired to the
 > agents and commands yet: that is the work of the ticket that runs a ticket through a pack (T5.07).
@@ -549,11 +550,22 @@ in model calls. `read_cpu_percent()` samples for `CPU_SAMPLE_INTERVAL_S` (0.1 s)
 in use and the total, in bytes. A reader that fails, or gives a value out of range, gives `None` and a warning, never an
 exception, and `read()` bundles both in a `MachineReading`. Both readers can be replaced by the constructor.
 
+The meter also reads the volume of the run's temporary folder: its free and total inodes, and its free and total bytes.
+`volume_reader` is `os.statvfs` by default, called on the folder (`temp_folder`, or the first existing parent of the
+run's temporary folder). Where the system cannot tell, as on Windows, which has no `statvfs`, the reader gives `None`
+for each figure and logs it, and a `None` figure holds nothing back. `read_volume()` returns the four figures, and
+`MachineReading` turns the free shares into percentages.
+
 [`LimitGate`](limit/gate.py) decides starts and never holds or stops an agent. Its limits are those of
 `OrchestratorConfig`: 8 agents at once, 85 percent of CPU, 80 percent of memory, a report every 120 seconds
 (Proposed, as in SimpleERP). `over_machine_limit()` is true when a known figure is at or over its limit, and a
 figure that is not known never counts. `startable(ready_tasks, running_agents)` gives `0` when over the limit, else the
 ready tasks that fit in the free slots, never negative. `may_start(running_agents)` asks the same for one agent.
+
+The gate also holds new agents while the temporary volume is nearly full. When the free inodes, or the free bytes, of
+that volume fall below **10 percent** (`TEMP_FREE_INODES_PERCENT_MIN` and `TEMP_FREE_BYTES_PERCENT_MIN`), no new agent
+starts, and the gate logs the figure that held it. A share that cannot be read is not counted. The gate never stops a
+running agent: a full volume only stops the starts that have not happened yet (REQ-T06-08, BR-F5-09).
 
 ### The machine throttle
 
@@ -705,6 +717,63 @@ Two properties follow from this:
 **The turn-limit line.** When a run has a turn limit, [`AgentRunRequestBuilder`](run/agent/request.py) ends its
 instructions with `Turn limit: <n> turns. Give your answer before you reach it.`, so the agent knows the limit the
 judge compares its turns with. A run with no limit gets its prompt unchanged.
+
+### The progress watch
+
+The [`ProgressWatch`](run/progress/watch/watch.py) keeps the report on screen until every run is over. It is an
+`AsyncRunnable` built by [`ProgressWatchFactory`](run/progress/watch/factory/factory.py), which takes the reporters, the
+journal sources, the console, the optional pull request source and the merged-ticket reader, and gives the watch its
+configuration and its sleep. `initialize()` checks that there is one reporter per source and arms each reporter's clock.
+`run()` then loops, one round per report interval, and `close()` releases nothing.
+
+```mermaid
+flowchart TD
+    I[initialize: arm each reporter] --> R[round: read the merged ticket ids]
+    R --> S[JournalProgressSource.status for each run]
+    S -->|cannot be read| L[left out, with a warning]
+    S --> P[report_now for each run]
+    P --> Q[pull request lines, when a source is given]
+    Q --> T[stalled runs named, with their minutes]
+    T --> O{every run over?}
+    O -->|no: live or stalled| W[sleep report_interval_s]
+    W --> R
+    O -->|yes| E[exit code: FAILURE when a run failed]
+```
+
+The mechanism, in the order it runs:
+
+1. **Each run is read from its journal.** [`JournalProgressSource`](run/progress/source/journal/journal.py) reads the
+   run's journal through `ProgressEntryReader`, which reads the entries of the run's folder and leaves out an entry
+   that disappears while it is read, with a warning, rather than failing the round. The source then asks
+   [`RunTimeline`](run/progress/timeline/timeline.py) for the state of the run, and gives it a `RunStatus`.
+2. **The timeline judges the run, its rules in this order.** The first that holds decides the state. **Merged**
+   when the run's pull request is merged. **Ended** or **failed** when an `END` event follows the last launch or
+   start (failed when a task failed). **Stopped** when a `STOP` event follows it, with its reason. When the session
+   process is gone, `SessionProbe` tells it by its id, without ever signalling it: a finished journal is ended, another
+   is stopped with the reason that the session is gone. **Live** while a task runs. **Stalled** when no task runs and
+   the journal has not changed for longer than `stall_after_s`. Otherwise the run is **live**.
+3. **The journal is recorded by `JournalRecorder.record_event`.** It adds one event of a kind, by whom, with an optional
+   reason and the process id, at the current time, and saves the journal. The `LAUNCH` and `START` events are the
+   resumes that the timeline reads, and `END` and `STOP` the ends.
+4. **Each round reports every run.** `ProgressReporter.report_now()` prints the report of each run, and the watch
+   prints the line of each pull request through [`PullRequestCounter`](run/progress/pull/pull.py), which reads the checks
+   that [`PullRequestSource`](run/progress/pull/source/source.py) gives. A pull request source that cannot be read leaves
+   its section out, with a warning.
+5. **A stalled run is named.** Each stalled run gets one line, with the minutes it has been silent. It is the run that
+   nothing works on, so the line tells the person where to look.
+6. **The watch ends only when every run is over.** `RunStatus.is_over()` holds for an ended, failed, stopped or merged
+   run. While one run is live or stalled, the watch sleeps for `report_interval_s` and runs another round. When every
+   run is over, it sets the exit code to failure when a run failed, to success otherwise, and returns.
+
+Two properties follow from this:
+
+- **A watch never ends while a run is live or stalled.** A stalled run keeps the watch going, so that a person sees it.
+- **A run that cannot be read is left out of the round, with a warning, and counts as over.** Its status is not
+  reported, so a watch whose runs all fail to read ends rather than waiting for them.
+
+The session process of a run is probed by [`SessionProbe`](run/progress/session/session.py), which asks the operating
+system whether the process id of the run's last launch is alive and not a zombie. It sends no signal, because on Windows
+a signal would end the process.
 
 ### The fixes of blocking findings
 

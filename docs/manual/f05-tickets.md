@@ -6,7 +6,7 @@ graph, has a person approve the plan, and runs the approved plan wave by wave, l
 person to review. The capability is specified in
 [F5 Tickets](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/README.md).
 
-The group has six commands, `open`, `plan`, `approve`, `run`, `fixup` and `diff`. Planning and running a ticket need the
+The group has eight commands, `open`, `plan`, `approve`, `run`, `fixup`, `diff`, `review` and `status`. Planning and running a ticket need the
 roadmap of the project, an approved plan and an AI coding tool, and the sample project has none of them, so the
 transcripts of `plan`, `approve` and `run` show what each command prints for `--help`. Type each command in the root of the project, the folder
 that holds `harness.yaml`.
@@ -217,7 +217,7 @@ Options:
 
 The commands take several references at once, so one epic or phase can be planned, approved and run in one go. The
 group's use case is [UC-F5-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md).
-The group lists its six commands, as its help shows.
+The group lists its eight commands, as its help shows.
 
 ```console
 $ hscaffold ticket --help
@@ -235,6 +235,68 @@ Commands:
   run      Run the approved plan of a ticket wave by wave and leave its...
   fixup    Commit a fix of a finished ticket and push it to its open pull...
   diff     Print the diff of the files of a ticket, to review before...
+  review   Time the person's code review of a ticket, with --start then...
+  status   Print the progress report of the runs once, or watch them...
+```
+
+## Time a code review
+
+`hscaffold ticket review ID` times the code review of a ticket by the person. Start the timer with `--start` when the
+review begins, and stop it with `--end` when the review is done: the command then writes the review time in the
+`PROGRESS.md` of the ticket.
+
+Start the timer with `hscaffold ticket review T2.04 --start`, and stop it with `hscaffold ticket review T2.04 --end`.
+
+The command takes one argument, `ID`, the id of the ticket, such as `T1.01`. Its options are `--start`, which starts
+the review timer, and `--end`, which stops it and writes the review time in `PROGRESS.md`.
+
+```console
+$ hscaffold ticket review --help
+Usage: hscaffold ticket review [OPTIONS] {ID}
+
+  Time the person's code review of a ticket, with --start then --end.
+
+Arguments:
+  ID <str>  Id of the ticket, such as T1.01.  [required]
+
+Options:
+  --start  Start the review timer.
+  --end    Stop the review timer and write the review time in PROGRESS.md.
+  --help   Show this message and exit.
+```
+
+## Show the status of a ticket's runs
+
+`hscaffold ticket status REFS` prints the progress report of the runs of the tickets once. Each ticket with a
+journal is reported, and `REFS` narrows the report to the tickets named by their ids, such as `T2.04`. Unlike `plan`,
+`approve` and `run`, it takes no epic or phase. Its options also let the person follow the runs, and record a run stopped by hand.
+
+- `--watch` prints the report every interval until every run has ended, been stopped or been merged.
+- `--stopped` records that the run given by `--run` was stopped by hand. It needs `--run`, and `--run` is used only with
+  `--stopped`.
+- `--run ID` names the ticket whose run was stopped by hand.
+- `--reason TEXT` gives why the run was stopped by hand. When it is not given, the reason is written as `no reason given`.
+
+Print the report with `hscaffold ticket status T2.04 T2.07`, follow the runs with `hscaffold ticket status --watch`, and
+record a run stopped by hand with `hscaffold ticket status --stopped --run T2.04 --reason "Stopped for the night"`.
+
+```console
+$ hscaffold ticket status --help
+Usage: hscaffold ticket status [OPTIONS] [REFS]...
+
+  Print the progress report of the runs once, or watch them until they end.
+
+Arguments:
+  REFS <list[str]>  Ids of the tickets, such as T2.04, every ticket with a
+                    journal when none is given.
+
+Options:
+  --watch         Print the report every interval until every run has ended,
+                  been stopped or been merged.
+  --stopped       Record that the run given by --run was stopped by hand.
+  --run <str>     Id of the ticket whose run was stopped by hand.
+  --reason <str>  Why the run was stopped by hand.
+  --help          Show this message and exit.
 ```
 
 > **In a terminal:** the help is the same plain text, and the status lines of the commands use the colours of the

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import os
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Set
@@ -17,13 +18,14 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
 from hscaffold.engine.orchestrator.routing.routing import AgentRouting
-from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanChanged
+from hscaffold.engine.orchestrator.run.journal.exception import SEJournalError, SEJournalPlanChanged
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.agent.agent import TicketAgent
@@ -79,6 +81,8 @@ class TicketRun(AsyncRunnable):
           ``IMPLEMENTATION.md`` and the done check runs again, reusing its verdict while the code is unchanged.
         - **The push line awaiting the code review is written only when that done check passes** (UC-F5-06, UC-F5-07).
         - **The run commits and pushes nothing**: the commit and the pull request are not part of this run.
+        - The journal gets a launch event with the pid of the run and an end event when it closes, so a run whose
+          process died without an end event reads as stopped (REQ-T06-29).
     """
 
     RESUMED_EVENT: ClassVar[str] = "Resumed: {done} of {total} tasks integrated"
@@ -107,7 +111,8 @@ class TicketRun(AsyncRunnable):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
             load (Optional[TicketTestLoad]): The test loader, one of the configuration when ``None``.
-            limit (Optional[LimitGate]): The limit of agents, a gate on the machine meter when ``None``.
+            limit (Optional[LimitGate]): The limit of agents, when ``None`` a gate on a meter that reads the volume
+                of the folder that holds the worktrees.
             routing (Optional[AgentRouting]): The tool of each agent kind. When ``None``, one of the configuration if
                 no adapter is given either, else every agent runs on the adapter.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
@@ -118,7 +123,7 @@ class TicketRun(AsyncRunnable):
         self.console = console if console else TerminalConsole()
         self.adapter = adapter
         self.load = load
-        self.limit = limit if limit else LimitGate(MachineMeter())
+        self.limit = limit if limit else LimitGate(MachineMeter(temp_folder=WorktreeFolder(root, ticket_id).path))
         self.routing = routing
         self.exit_code = ExitCode.FAILURE
         self.passed = False
@@ -206,6 +211,36 @@ class TicketRun(AsyncRunnable):
         self.logger.debug("The %s agent is routed to %s.", kind.value, self.routing.tool_for(kind))
         return self.routing.adapter_for(kind)
 
+    def _record_end(self) -> None:
+        """Write the end event of the run, when it has a journal, without ever failing the clean-up."""
+        try:
+            if self.recorder is None or not self.recorder.exists():
+                self.logger.debug("The run of %s has no journal, so no end event.", self.ticket_id)
+                return
+            self.recorder.record_event(JournalEventKind.END, by="engine")
+        except SEJournalError as error:
+            self.logger.warning("The end of the run of %s was not recorded: %s.", self.ticket_id, type(error).__name__)
+
+    async def _remove_worktrees(self) -> None:
+        """Remove every worktree of the ticket, unless the gate did not pass.
+
+        Raises:
+            SEGitError: When the clean-up fails after a successful run.
+            OSError: When the clean-up fails after a successful run.
+        """
+        if not self.passed:
+            self.logger.debug("The gate did not pass, so there is nothing to clean up.")
+            return
+        try:
+            await WorktreeFolder(self.root, self.ticket_id).remove_all()
+        except (SEGitError, OSError) as error:
+            if self.exit_code == ExitCode.SUCCESS:
+                self.logger.error("The clean-up of %s failed: %s.", self.ticket_id, type(error).__name__)
+                raise
+            self.logger.warning(
+                "The clean-up of %s failed during a failed run: %s.", self.ticket_id, type(error).__name__
+            )
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -253,6 +288,7 @@ class TicketRun(AsyncRunnable):
             if old is not None:
                 self._record_reruns(self.recorder, old, payload)
             self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
+        self.recorder.record_event(JournalEventKind.LAUNCH, by="engine", pid=os.getpid())
         await WorktreeFolder(self.root, identifier).remove_all()
         done = len(self._integrated())
         self.push_approved = await PushApprovalGate(self.root, self.console).check(
@@ -334,21 +370,13 @@ class TicketRun(AsyncRunnable):
         self.logger.info("Every task of %s is integrated, reviewed and explained.", self.ticket_id)
 
     async def close(self) -> None:
-        """Remove every worktree of the ticket, unless the gate did not pass.
+        """Remove every worktree of the ticket, unless the gate did not pass, then write the end event of the run.
 
         Raises:
             SEGitError: When the clean-up fails after a successful run.
             OSError: When the clean-up fails after a successful run.
         """
-        if not self.passed:
-            self.logger.debug("The gate did not pass, so there is nothing to clean up.")
-            return
         try:
-            await WorktreeFolder(self.root, self.ticket_id).remove_all()
-        except (SEGitError, OSError) as error:
-            if self.exit_code == ExitCode.SUCCESS:
-                self.logger.error("The clean-up of %s failed: %s.", self.ticket_id, type(error).__name__)
-                raise
-            self.logger.warning(
-                "The clean-up of %s failed during a failed run: %s.", self.ticket_id, type(error).__name__
-            )
+            await self._remove_worktrees()
+        finally:
+            self._record_end()

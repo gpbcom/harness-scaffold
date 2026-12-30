@@ -20,6 +20,7 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
     SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidStallAfter,
     SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
 )
@@ -120,7 +121,9 @@ class TestOrchestratorConfig:
     def test_round_trip(self) -> None:
         config = OrchestratorConfig.model_validate({"max-agents": 2, "report-interval-s": 10})
         dumped = config.model_dump()
-        assert list(dumped) == ["max-agents", "max-cpu-percent", "max-memory-percent", "report-interval-s", "ci-roles"]
+        assert "stall-after-s" in dumped
+        keys = [key for key in dumped if key != "stall-after-s"]
+        assert keys == ["max-agents", "max-cpu-percent", "max-memory-percent", "report-interval-s", "ci-roles"]
         assert OrchestratorConfig.model_validate(dumped) == config
 
     def test_a_missing_or_null_ci_roles_is_none(self) -> None:
@@ -289,3 +292,37 @@ class TestOrchestratorConfig:
         self, error: Type[SEInvalidModelException]
     ) -> None:
         assert issubclass(error, SEInvalidOrchestratorConfigException)
+
+    def test_an_absent_stall_after_is_twenty_minutes(self) -> None:
+        config = OrchestratorConfig()
+
+        assert config.stall_after_s == 1200
+        assert config.model_dump()["stall-after-s"] == 1200
+        assert OrchestratorConfig.STALL_AFTER_S_MIN == 1
+
+    def test_a_null_stall_after_becomes_the_default(self) -> None:
+        config = OrchestratorConfig.model_validate({"stall-after-s": None})
+
+        assert config.stall_after_s == 1200
+
+    @pytest.mark.parametrize("value", [1, 1_000_000_000])
+    def test_a_stall_after_is_read_and_dumped_under_its_key(self, value: int) -> None:
+        config = OrchestratorConfig.model_validate({"stall-after-s": value})
+
+        assert config.stall_after_s == value
+        assert config.model_dump()["stall-after-s"] == value
+        assert config.model_dump(by_alias=True, exclude_none=True)["stall-after-s"] == value
+        assert "stall_after_s" not in config.model_dump()
+        assert OrchestratorConfig.model_validate(config.model_dump()) == config
+
+    @pytest.mark.parametrize("value", [0, -5, True, False, 1.5, 1200.0, "1200"])
+    def test_a_stall_after_that_is_no_positive_integer_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidStallAfter):
+            OrchestratorConfig.model_validate({"stall-after-s": value})
+
+    def test_a_stall_after_written_as_its_python_name_is_refused(self) -> None:
+        with pytest.raises(SEHarnessConfigUnknownKey):
+            OrchestratorConfig.model_validate({"stall_after_s": 600})
+
+    def test_a_stall_after_exception_is_an_invalid_orchestrator_config_exception(self) -> None:
+        assert issubclass(SEOrchestratorConfigInvalidStallAfter, SEInvalidOrchestratorConfigException)

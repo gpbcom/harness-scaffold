@@ -36,6 +36,10 @@ class SEOrchestratorConfigInvalidRouting(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.routing`` of harness.yaml is invalid."""
 
 
+class SEOrchestratorConfigInvalidStallAfter(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.stall-after-s`` of harness.yaml is invalid."""
+
+
 class SEOrchestratorConfigInvalidThrottle(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.throttle`` of harness.yaml is no mapping."""
 

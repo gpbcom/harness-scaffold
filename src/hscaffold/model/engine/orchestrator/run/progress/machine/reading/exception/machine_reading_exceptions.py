@@ -19,5 +19,29 @@ class SEMachineReadingInvalidMemoryUsedBytes(SEInvalidMachineReadingException):
     """Exception raised when an invalid ``memory_used_bytes`` is provided."""
 
 
+class SEMachineReadingInvalidTempFreeBytes(SEInvalidMachineReadingException):
+    """Exception raised when an invalid ``temp_free_bytes`` is provided."""
+
+
+class SEMachineReadingInvalidTempFreeInodes(SEInvalidMachineReadingException):
+    """Exception raised when an invalid ``temp_free_inodes`` is provided."""
+
+
+class SEMachineReadingInvalidTempTotalBytes(SEInvalidMachineReadingException):
+    """Exception raised when an invalid ``temp_total_bytes`` is provided."""
+
+
+class SEMachineReadingInvalidTempTotalInodes(SEInvalidMachineReadingException):
+    """Exception raised when an invalid ``temp_total_inodes`` is provided."""
+
+
 class SEMachineReadingMemoryUsedAboveTotal(SEInvalidMachineReadingException):
     """Exception raised when the memory used is above the memory total."""
+
+
+class SEMachineReadingTempFreeBytesAboveTotal(SEInvalidMachineReadingException):
+    """Exception raised when the free bytes of the temporary volume are above its total."""
+
+
+class SEMachineReadingTempFreeInodesAboveTotal(SEInvalidMachineReadingException):
+    """Exception raised when the free inodes of the temporary volume are above its total."""

@@ -53,7 +53,12 @@
 > with `ticket run`, in [`ticket/`](ticket/ticket.py). `ticket plan`, `ticket approve` and `ticket run` take references
 > to a group of tickets, built by T5.11: a ticket, an epic, a phase, or several at once, and one ticket ID behaves as
 > before. `ticket approve <refs>` approves the plans that pass their check, after the person confirms. The run of the approved plan, `ticket run`, is built by T5.07: it
-> runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
+> runs the waves of the plan and leaves the files uncommitted. The sub-commands `ticket review ID --start|--end`, which time
+> the person's code review ([UC-F5-07](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)),
+> and `ticket status [REFS] [--watch] [--stopped --run <ID> --reason <text>]`, which print or follow the progress of the runs
+> ([UC-F5-10](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md),
+> [REQ-T06-29](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-29-the-watch-follows-a-run-until-it-really-ends.md)),
+> are built by T9.54 in [`ticket/ticket.py`](ticket/ticket.py). The sub-group `board`, built by T6.05, gives each branch
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py). The
 > command `board create [--dry-run]`, built by T6.01, puts the roadmap on the project-management tool, in
 > [`board/create.py`](board/create.py). The command `board publish [--title <title>] [--body-file <file>]`, built by T6.04,
@@ -738,6 +743,20 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `diff ID`, `diff_ticket`, calls `TicketDiff` in [`module/ticket/push/diff/`](../module/ticket/push/diff/diff.py),
       which prints the diff of the own files of a ticket, to review before its push is approved (UC-F5-07). It runs once
       with `asyncio.run`, and changes no file.
+    - `review ID --start` or `review ID --end`, `review_ticket`, calls `TicketReviewTimer.time` in
+      [`module/ticket/timing/review/`](../module/ticket/timing/review/review.py) with the two flags, and runs once with
+      `asyncio.run`. It starts or stops the timer of the person's code review (UC-F5-07), and `--end` writes the review
+      time in the `PROGRESS.md` of the ticket. Its exit codes are `0` (the timer is started or stopped), `1` (a failed
+      write) and `2` (a usage error, the module's usage code).
+    - `status [REFS...] [--watch] [--stopped --run ID --reason TEXT]`, `status_tickets`, calls `TicketStatus.status` in
+      [`module/ticket/progress/status/`](../module/ticket/progress/status/status.py) with the references, the flags and the
+      run, and runs once with `asyncio.run`. Without `--watch` it prints the progress report of the runs once. With
+      `--watch` it prints a report every interval until every run has ended, been stopped or been merged
+      ([UC-F5-10](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md),
+      [REQ-T06-29](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-29-the-watch-follows-a-run-until-it-really-ends.md)).
+      `--stopped` records a run the person stopped by hand, with `--run` naming its ticket and `--reason` why, and `--run`
+      and `--stopped` must come together. Its exit codes are `0` (the report is printed, or the stop is recorded), `1` (a
+      failed run, under `--watch`) and `2` (a usage error, such as `--stopped` without `--run`).
 18. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
     `BranchesCommand` ([`board/branches.py`](board/branches.py)) registers on it. Each one calls one module, and
     `_leave()` ends the command with the code the module returns:
@@ -883,7 +902,7 @@ The exit codes of the four commands, from the flow they call:
 | `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
 | `SpecScreenshotsCommand` | [`spec/gui/screenshots.py`](spec/gui/screenshots.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `screenshots` to the group `gui`, and `screenshots(ctx, screen, device, theme, force, report_format, folder)` |
 | `SpecGuiCheckCommand` | [`spec/gui/check.py`](spec/gui/check.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `check` to the group `gui`, and `check(ctx, screen, changed, base, report_format, folder)` |
-| `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)`, `fixup_ticket(ctx, ticket_id, paths, subject, dry_run)`, `diff_ticket(ctx, ticket_id)` |
+| `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)`, `fixup_ticket(ctx, ticket_id, paths, subject, dry_run)`, `diff_ticket(ctx, ticket_id)`, `review_ticket(ctx, ticket_id, start, end)`, `status_tickets(ctx, refs, watch, stopped, run, reason)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
 | `CreateCommand` | [`board/create.py`](board/create.py) | `LifecycleCommand` | `callback()`, `register(app)`, `create(ctx, dry_run)` |
@@ -982,7 +1001,7 @@ src/hscaffold/command/
 │   └── telemetry.py   # TelemetryCommand: the telemetry group, with on and off
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
-    └── ticket.py      # TicketCommand: the ticket group, with open, plan, run, fixup and diff, calling the ticket modules
+    └── ticket.py      # TicketCommand: the ticket group, with open, plan, run, fixup, diff, review and status, calling the ticket modules
 ```
 
 ## 🚀 Usage
@@ -1062,6 +1081,11 @@ uv run hscaffold ticket plan T5.06 --workflow quick
 uv run hscaffold ticket run T5.06
 uv run hscaffold ticket approve E1.1
 uv run hscaffold ticket diff T5.06
+uv run hscaffold ticket review T5.06 --start
+uv run hscaffold ticket review T5.06 --end
+uv run hscaffold ticket status
+uv run hscaffold ticket status T5.06 --watch
+uv run hscaffold ticket status --stopped --run T5.06 --reason "Out of budget"
 uv run hscaffold ticket fixup T5.06 src/a.py --subject "Fix the import" --dry-run
 uv run hscaffold board branches
 uv run hscaffold board prune --dry-run

@@ -10,3 +10,11 @@ class SEProgressError(SEError):
 
 class SEProgressSourceError(SEProgressError):
     """Raised when the journal of a run cannot be read for the report."""
+
+
+class SEProgressWatchError(SEProgressError):
+    """Base class for every error raised while watching runs."""
+
+
+class SEProgressWatchInvalid(SEProgressWatchError):
+    """Raised when the watch is given reporters and sources that do not match."""

@@ -61,7 +61,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-6` | `hscaffold.module.ticket.done.check.check.DoneCheck` | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_reused_while_the_code_is_unchanged` | carried |  |  |
 | rule | `TKT-7` | a reasoning level for each agent kind | `tests/e2e/parity/progress/test_timing.py` | `TestTimingParity.test_each_agent_kind_has_its_reasoning_level` | failing |  |  |
 | rule | `TKT-8` | `hscaffold.module.ticket.progress.progress.TicketProgressFile` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_the_assumptions_of_the_agents_are_listed_for_the_person` | carried |  |  |
-| rule | `TKT-9` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | failing |  |  |
+| rule | `TKT-9` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | carried |  |  |
 | rule | `TKT-10` | the overall time of a ticket and between its runs | `tests/e2e/parity/progress/test_timing.py` | `TestTimingParity.test_the_overall_time_of_a_ticket_is_written` | failing |  |  |
 | rule | `TKT-11` | `hscaffold.engine.orchestrator.run.journal.resume.resume.JournalResumePlanner` | `tests/e2e/parity/run/test_wave.py` | `TestWaveParity.test_a_reworded_title_does_not_run_an_integrated_task_again` | carried |  |  |
 | rule | `TKT-12` | `hscaffold.module.ticket.review.review.TicketReview` | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_confirm_review_reads_only_what_the_fixes_changed` | carried |  |  |
@@ -98,8 +98,8 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | carried |  |  |
 | command | `tickets-setup` | a command that sets up git hooks | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_git_hooks_of_a_clone_are_turned_on` | failing |  |  |
 | command | `ticket-tree-diff` | `hscaffold.module.ticket.push.diff.diff.TicketDiff` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_the_person_can_ask_for_the_changes_of_one_ticket` | carried |  |  |
-| command | `progress-review` | a command that times the person's code review | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_code_review_of_the_person_can_be_timed` | failing |  |  |
-| command | `progress-stop` | a command that records a run stopped by hand | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_a_run_stopped_by_hand_can_be_recorded` | failing |  |  |
+| command | `progress-review` | a command that times the person's code review | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_code_review_of_the_person_can_be_timed` | carried |  |  |
+| command | `progress-stop` | a command that records a run stopped by hand | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_a_run_stopped_by_hand_can_be_recorded` | carried |  |  |
 | command | `board-bootstrap` | `hscaffold.module.board.board.creation.creation.BoardCreation` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_the_board_holds_every_phase_epic_and_ticket_once` | carried |  |  |
 | command | `board-refresh` | a board refresh that updates the items whose roadmap pages changed | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_title_changed_in_the_roadmap_reaches_the_board` | carried |  |  |
 | command | `publish-branch` | `hscaffold.module.board.publication.publication.BranchPublication` | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_the_title_and_the_body_file_make_the_pull_request_and_a_second_run_opens_no_other` | carried |  |  |
@@ -121,7 +121,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/scripts/repair/repair.py` | a request for a new plan for a finding no task owns | `tests/e2e/parity/team/test_repair.py` | `TestRepairParity.test_a_finding_no_task_owns_stops_the_repair` | failing |  |  |
 | script | `.claude/scripts/reports/efficiency.py` | `hscaffold.module.rule.efficiency.fact.fact.PhaseFactsReader` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_facts_of_a_phase_are_read_from_its_tickets` | carried |  |  |
 | script | `.claude/scripts/reports/lessons.py` | `hscaffold rule lesson` and the lessons check of `hscaffold rule check` | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_the_engine_has_a_command_that_records_the_lessons` | carried |  |  |
-| script | `.claude/scripts/reports/progress.py` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | failing |  |  |
+| script | `.claude/scripts/reports/progress.py` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | carried |  |  |
 | script | `.claude/scripts/reports/roadmap_gantt.py` | `hscaffold.module.ticket.schedule.gantt.gantt.RoadmapGantt` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_estimates_of_the_next_phase_are_calibrated` | carried |  |  |
 | script | `.claude/scripts/reports/statusline.py` | `hscaffold.module.rule.status.line.StatusLine` | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_status_line_shows_the_branch_the_running_tickets_and_the_board` | carried |  |  |
 | script | `.claude/scripts/team/worker_checks.py` | a record of each check a worker runs | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_a_hand_off_holds_the_checks_and_commits_of_the_worker` | failing |  |  |
@@ -147,7 +147,6 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 Each row below is in the state `failing`: its test is marked `xfail`, and the engine lacks what the test asks for.
 
 - `TKT-7`: The engine lacks a reasoning level for each agent kind.
-- `TKT-9`: The engine lacks a progress source that reads the journal of a run.
 - `TKT-10`: The engine lacks the overall time of a ticket and between its runs.
 - `TKT-28`: The engine lacks a workflow that merges a labelled pull request once its checks pass.
 - `TKT-29`: The engine lacks a check of the shape of each folder's README.
@@ -155,8 +154,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-32`: The engine lacks a branch of each worker of its own.
 - `tickets-list`: The engine lacks a list of the open tickets.
 - `tickets-setup`: The engine lacks a command that sets up git hooks.
-- `progress-review`: The engine lacks a command that times the person's code review.
-- `progress-stop`: The engine lacks a command that records a run stopped by hand.
 - `.claude/hooks/guard_role.py`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `.claude/scripts/contracts/work_contract.py`: The engine lacks a starting commit in an approved plan.
 - `.claude/scripts/docs/readmes.py`: The engine lacks a check of the shape of each folder's README.
@@ -164,7 +161,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `.claude/scripts/github/tidy_staged.py`: The engine lacks a commit hook that formats the staged files.
 - `.claude/scripts/layout/rewrite_ticket_documents.py`: The engine lacks a layout rewrite of ticket documents.
 - `.claude/scripts/repair/repair.py`: The engine lacks a request for a new plan for a finding no task owns.
-- `.claude/scripts/reports/progress.py`: The engine lacks a progress source that reads the journal of a run.
 - `.claude/scripts/team/worker_checks.py`: The engine lacks a record of each check a worker runs.
 - `.claude/scripts/team/worker_handoff.py`: The engine lacks the holding back of a blocked hand-off.
 - `.claude/scripts/team/worker_worktrees.py`: The engine lacks a branch of each worker of its own.

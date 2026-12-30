@@ -38,7 +38,11 @@
 > check of a checkout behind a merged prerequisite (`StartCheckout`), the start gate on the efficiency report of a
 > done phase (`StartPhaseGate`), the largest set of tickets that start together (`TicketStartChoice`), the pilot
 > tickets of a phase (`TicketPilots`), the team's cap of `TicketGroupRun`, the issue references of a group
-> (`TicketGroup.issue`) and the flags `--force` and `--no-pilots` of `ticket run`.
+> (`TicketGroup.issue`) and the flags `--force` and `--no-pilots` of `ticket run`, and by T9.54 for the report of a ticket's runs
+> (`TicketStatus`: `ticket status` once, `ticket status --watch`, and the hand stop `ticket status --stopped --run`
+> with `--reason`), the review time of a ticket in its `PROGRESS.md` (`TicketReviewTimer`: `ticket review <ID> --start`
+> and `--end`), the moments of the events of a `PROGRESS.md` (`TicketProgressFile.moments`), and the LAUNCH and END events that
+> `TicketRun` writes in the journal of a run.
 
 ## 📑 Table of contents
 
@@ -1369,6 +1373,31 @@ sequenceDiagram
     S->>F: write ## Steps, other lines kept
 ```
 
+### Watching a run and timing the review
+
+`TicketStatus` ([`status.py`](progress/status/status.py)) is the flow of `ticket status`. Once, it prints the report of
+every run that has a journal. With `--watch`, it prints the report again until the run really ends
+([REQ-T06-29](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-29-the-watch-follows-a-run-until-it-really-ends.md)).
+With `--stopped` and `--run`, it records a stop the person has already made by hand, with its `--reason`: it writes a
+STOP event in the journal of the run and an event in the `PROGRESS.md` of the ticket. It ends no process. Each agent is shown in its own state, as
+[REQ-T06-13](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)
+requires.
+
+`TicketRun` writes two events in the journal of a run: `LAUNCH`, when the run starts, with the process that runs it, and
+`END`, when it finishes. These are journal events, never events of `PROGRESS.md`. `TicketProgressFile.moments` reads back
+the times of the events of a `PROGRESS.md` whose text starts with a given prefix; `TicketReviewTimer` is its only caller,
+to find the review's start and end.
+
+`TicketReviewTimer` ([`review.py`](timing/review/review.py)) times the person's code review of a ticket. `ticket review
+<ID> --start` writes the start of the review, and `ticket review <ID> --end` writes its end, both as events in the Events
+section of `PROGRESS.md`. Exactly one of `--start` and `--end` is accepted, and the review time is the time between them
+([UC-F5-07](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)).
+
+The meters that `TicketRun` and `TicketStatus` build by default read the volume of the folder that holds the ticket's
+worktrees (`WorktreeFolder.path`), where they used to read the system's temporary folder. While the free inodes or the free space of that volume are
+below 10 percent, the gate holds new agents, so that a run does not fill the disk, and the report warns of it
+([REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)).
+
 ### Ending a phase and drawing its code graphs
 
 The end of a phase is run by [`PhaseEnd`](phase/end/end.py), which refuses a phase that has a ticket not done
@@ -1615,6 +1644,9 @@ await (
 `hscaffold ticket run <ID> --force` starts a held ticket on the person's word, and each reason it skips is logged in its
 `PROGRESS.md`. `--no-pilots` starts the largest set of ready tickets that can run together, without waiting for the pilot tickets.
 `hscaffold ticket fixup <ID> <PATHS>...` is run by the person from their own terminal, with the `--subject` it fixes.
+`hscaffold ticket status` prints the report of the runs once, `hscaffold ticket status --watch` follows them, and
+`hscaffold ticket status --stopped --run <RUN> --reason <TEXT>` records a stop the person made by hand. `hscaffold ticket review <ID>
+--start` and `hscaffold ticket review <ID> --end` time the person's code review of the ticket.
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
 `await PlanApprovalGate(root, console).check("T5.06")` accepts it, once its view is current, and the run of the ticket
@@ -1820,6 +1852,9 @@ integrated, then with `ExitCode.SUCCESS`, and the errors of a run all carry `Exi
 The module reads `harness.yaml` at the project root. It uses `modules.tickets`, which switches the module on, and
 `modules.specs`: when the specification module is off, a ticket links its roadmap row only, and the page records that in
 `PROGRESS.md` as an assumption.
+
+The `orchestrator.stall-after-s` key of `harness.yaml` sets how many seconds a run may write nothing to its journal,
+while no agent works, before the report calls it stalled. It is a whole number of seconds, and its default is 1200.
 
 The `plan-questions` section of `app.yaml` holds the patterns the questions of a plan are matched with: `requirements`
 (the ID prefixes that count as a requirement), `storage`, `data-model`, `image` and `compose`. Each pattern is an

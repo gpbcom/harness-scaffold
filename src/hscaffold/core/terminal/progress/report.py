@@ -14,6 +14,7 @@ from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.enums import AgentLineState
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.line import ProgressAgentLine
+from hscaffold.model.engine.orchestrator.run.progress.machine.reading.reading import MachineReading
 from hscaffold.model.engine.orchestrator.run.progress.report.report import ProgressReport
 
 
@@ -167,6 +168,55 @@ class ProgressReportPrinter:
         self.logger.debug("Built %d table lines, narrow: %s.", len(lines), narrow)
         return lines
 
+    def _marked(self, figure: str, low: bool) -> str:
+        """Start a figure with the warning badge while it is below its threshold.
+
+        Args:
+            figure (str): The text of the figure.
+            low (bool): Whether the figure is below its threshold.
+
+        Returns:
+            str: The text, after the badge and one space when ``low``.
+        """
+        if not low:
+            self.logger.debug("The figure %r is not marked.", figure)
+            return figure
+        return f"{self.console.theme.badge(LineKind.WARNING, self.console.probe.is_plain())} {figure}"
+
+    def _temp_inodes(self, reading: MachineReading) -> str:
+        """Build the figure of the temporary folder's free inodes.
+
+        Args:
+            reading (MachineReading): The reading of the machine.
+
+        Returns:
+            str: The figure with its threshold, marked while low.
+        """
+        percent = reading.temp_free_inodes_percent()
+        share = self.NOT_KNOWN if percent is None else f"{percent:.1f}% free"
+        self.logger.debug("Built the temporary inodes figure: %s.", share)
+        figure = f"Temp inodes {share} (min {MachineReading.TEMP_FREE_INODES_PERCENT_MIN:.0f}%)"
+        return self._marked(figure, reading.temp_inodes_low())
+
+    def _temp_space(self, reading: MachineReading) -> str:
+        """Build the figure of the temporary folder's free space.
+
+        Args:
+            reading (MachineReading): The reading of the machine.
+
+        Returns:
+            str: The figure with its threshold, marked while low.
+        """
+        free = reading.temp_free_bytes
+        total = reading.temp_total_bytes
+        if free is None or total is None:
+            room = self.NOT_KNOWN
+        else:
+            room = f"{free / self.GIB_BYTES:.1f} of {total / self.GIB_BYTES:.1f} GB free"
+        self.logger.debug("Built the temporary space figure: %s.", room)
+        figure = f"Temp space {room} (min {MachineReading.TEMP_FREE_BYTES_PERCENT_MIN:.0f}%)"
+        return self._marked(figure, reading.temp_bytes_low())
+
     def _machine(self, report: ProgressReport) -> str:
         """Build the machine line.
 
@@ -174,7 +224,7 @@ class ProgressReportPrinter:
             report (ProgressReport): The report.
 
         Returns:
-            str: The agents, CPU, RAM and tasks figures, joined by three spaces.
+            str: The agents, CPU, RAM, temporary inodes, temporary space and tasks figures, joined by three spaces.
         """
         limits = report.limits
         running = report.running_agents()
@@ -199,7 +249,8 @@ class ProgressReportPrinter:
         else:
             tasks = f"Integrated {snapshot.integrated} of {snapshot.tasks} tasks"
         self.logger.debug("Built the machine line of report %d.", report.number)
-        return "   ".join([agents, cpu, ram, tasks])
+        temporary = [self._temp_inodes(report.machine), self._temp_space(report.machine)]
+        return "   ".join([agents, cpu, ram, *temporary, tasks])
 
     ############################
     # Publicly Exposed Methods #

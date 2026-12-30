@@ -202,7 +202,9 @@ The steps follow a run: the logs are set up, a command runs and reports, then th
 13. **The progress report.** [`ProgressReportPrinter`](progress/report.py) builds the lines of a `ProgressReport`: a
     header with the ticket, title, wave, elapsed time and report number, a rule, one line per agent (task, agent,
     tier, doing now cut to 34 characters, result so far, tokens as `41k` from a thousand), a rule, and a machine line
-    with agents, CPU, RAM and integrated tasks. The header ends with the word `stopped` when the snapshot says the run is
+    with agents, CPU, RAM, the free inodes and the free space of the volume that holds the run's temporary folder, and
+    integrated tasks. Each of the two volume figures takes a warning while it is below 10 percent of the volume's, and
+    prints `not known` when the system cannot tell ([REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)). The header ends with the word `stopped` when the snapshot says the run is
     not live. `lines(report)` gives them with no style code and `print_report` writes them as one block. Each agent's
     state has a badge, its icon and word in rich mode and its marker in plain mode, and the badge takes the colour of
     the state's kind:

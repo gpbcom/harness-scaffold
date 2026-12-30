@@ -38,6 +38,20 @@ the one interface the engine calls for all of them, `AiToolAdapter` in
 [`tool.py`](tool.py), and one sub-folder per tool. The engine never knows a tool's paths: it asks
 the adapter.
 
+The agents and the skills are not written per tool. The neutral agent pack and the neutral skill pack are rendered
+into each tool's files: `agent_files()` and `skill_files()` list them, `render_agent()` writes an agent's front matter
+from its tier (`model_for_tier()`) and its generic tools (`agent_tools()`), and `finish_file()` shapes each skill or
+command file, adding the tool's invocation setting to a skill with side effects. The neutral overrides apply first and
+the per-tool overrides after ([REQ-T05-15](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md)).
+
+```mermaid
+flowchart LR
+    pack[Neutral agent and skill packs] --> list[agent_files and skill_files]
+    list --> render[render_agent and finish_file]
+    render --> tool[Each tool's files, project or global]
+    lacks[lacks: what a tool cannot do, reported] -.-> tool
+```
+
 Two generic bases hold everything the tools share, so that each sub-folder writes only what its tool does
 differently:
 

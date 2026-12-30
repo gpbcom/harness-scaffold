@@ -188,6 +188,38 @@ one, and only for the kinds the global scope holds ([BR-F3-04](../../../../../..
 The hooks of [`settings.json`](../../../../conf/templates/adapter/ai/claude/settings.json) call the engine's `hscaffold hook <name>` command. The
 adapter maps each hook name to the Claude Code event it fires on, in `HOOK_EVENTS`.
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for Claude Code. The neutral agent pack and the neutral skill pack are
+rendered into each tool's files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` lists one file per copy of each agent of the pack, and `render_agent()` writes its Markdown with a
+  YAML front matter: the name, the description, the model of the agent's tier (`model_for_tier()`) and the tool names
+  of its generic tools (`agent_tools()`, from `TOOL_NAMES`).
+- `skill_files()` lists one file per copy of each skill of the pack, and the command skills of
+  [`I-T05-01`](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) come with them.
+- `finish_file()` shapes the text of each skill and command file: it drops the `side-effects` line of the neutral
+  front matter, then adds the tool's invocation setting to a file with side effects.
+- The neutral overrides apply first, and the tool's own overrides after them, so a tool's file keeps what it needs.
+
+
+
+Claude Code agents sit at `.claude/agents/<kind>.md`, and a skill with side effects gets `disable-model-invocation: true` in its front matter, so that only a person starts it.
+
+```mermaid
+flowchart LR
+    pack[Neutral agent and skill packs] --> files[agent_files and skill_files]
+    files --> render[render_agent: front matter from the tier and the generic tools]
+    render --> finish[finish_file: side-effects line dropped, invocation setting added]
+    finish --> out[Claude Code files at the scope]
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What Claude Code lacks is reported by `lacks()` with what replaces it, never dropped silently
+([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice
+([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
+
 ### 🗂️ Paths, models and tools
 
 Paths of the files, relative to the root of each scope:
@@ -402,6 +434,8 @@ The adapter names the folders the tool owns and the files the engine does not wr
   keys with the team's keys. The CI settings file is not in the list: `key_managed_paths` names only the two files above.
 
 At global scope the adapter names no folder, no exception and no key-managed file: it writes agents and skills only.
+
+The agents and the skills come from the neutral agent and skill packs, rendered into this tool's files by the base class: `agent_files()` and `skill_files()` list them, and `render_agent()` writes each agent with its model from the tier (`model_for_tier()`) and its tools from the generic tools (`agent_tools()`). The neutral overrides apply first and this tool's overrides after ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)). `finish_file()` removes the neutral `side-effects` line of each skill's front matter and, for a command with side effects, adds `disable-model-invocation: true`, so only the person can start it ([REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
 
 ## 🕸️ Code graph
 

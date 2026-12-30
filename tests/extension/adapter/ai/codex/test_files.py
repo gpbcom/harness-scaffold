@@ -10,6 +10,8 @@ from typing import List, Tuple
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -21,10 +23,12 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestCodexAdapterFiles:
     VERBS = ("commit", "merge", "rebase", "stash", "reset", "push")
+    POLICY_TEMPLATE = "codex-skill-policy"
 
     def _config(self) -> HarnessConfig:
         return HarnessConfig.model_validate(
@@ -49,26 +53,6 @@ class TestCodexAdapterFiles:
         ]
         specs += [
             FileSpec(
-                kind=FileKind.AGENT,
-                path=f".codex/agents/{name}.toml",
-                template=f"codex-agent-{name}",
-                template_version="1",
-                repository_only=False,
-            )
-            for name in CodexAdapter.AGENT_TIERS
-        ]
-        specs += [
-            FileSpec(
-                kind=FileKind.SKILL,
-                path=f".agents/skills/{name}/SKILL.md",
-                template=f"codex-skill-{name}",
-                template_version="1",
-                repository_only=False,
-            )
-            for name in CodexAdapter.SKILL_NAMES
-        ]
-        specs += [
-            FileSpec(
                 kind=FileKind.PERMISSIONS,
                 path=".codex/config.toml",
                 template="codex-config",
@@ -90,7 +74,35 @@ class TestCodexAdapterFiles:
                 repository_only=True,
             ),
         ]
+        specs += [
+            FileSpec(
+                kind=FileKind.AGENT,
+                path=f".codex/agents/{kind.value}.toml",
+                template=f"agent/{kind.value}",
+                template_version="1",
+                repository_only=False,
+            )
+            for kind in AgentPackFile().read().kinds
+        ]
+        specs += [
+            FileSpec(
+                kind=FileKind.SKILL,
+                path=f".agents/skills/{name}/SKILL.md",
+                template=f"skill/{name}",
+                template_version="1",
+                repository_only=False,
+            )
+            for name in SkillPackFile().names()
+        ]
         return specs + CodexAdapter().command_files(AiToolScope.PROJECT)
+
+    def _without_policies(self, specs: List[FileSpec]) -> List[FileSpec]:
+        return [spec for spec in specs if spec.template != self.POLICY_TEMPLATE]
+
+    def _render_agent(self, kind: AgentKind) -> str:
+        agent = AgentPackFile().read().agent(kind)
+        assert agent is not None
+        return CodexAdapter().render_agent(agent)
 
     def _render(self, template: str) -> str:
         return TemplateRenderer(CodexAdapter().templates()).render(template, self._config()).text
@@ -109,16 +121,32 @@ class TestCodexAdapterFiles:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, renderer.render(spec.template, config).text.encode("utf-8")))
+            if spec.kind == FileKind.AGENT:
+                text = self._render_agent(AgentKind(spec.template.removeprefix("agent/")))
+            else:
+                text = renderer.render(spec.template, config).text
+            batch.append((managed, text.encode("utf-8")))
         project = tmp_path / "project"
         project.mkdir()
         manifest = Generation(project, AiToolScope.PROJECT, "0.1.0").generate(batch)
         return project, manifest, specs
 
-    def test_the_project_files_are_the_twenty_one_of_the_interface_then_the_command_skills(self) -> None:
+    def test_the_project_files_are_its_own_then_the_agents_skills_and_command_skills(self) -> None:
         specs = CodexAdapter().files(self._config(), AiToolScope.PROJECT)
-        assert len(specs) == 21 + len(CodexAdapter().command_files(AiToolScope.PROJECT))
-        assert specs == self._expected()
+        assert self._without_policies(specs) == self._expected()
+
+    def test_each_side_effect_skill_and_command_skill_has_one_policy_file(self) -> None:
+        adapter = CodexAdapter()
+        specs = adapter.files(self._config(), AiToolScope.PROJECT)
+        policies = [spec for spec in specs if spec.template == self.POLICY_TEMPLATE]
+        names = {skill.name for skill in SkillPackFile().read() if skill.side_effects}
+        names |= {command.name for command in adapter.commands().person_commands() if command.side_effects}
+
+        assert names
+        assert sorted(spec.path for spec in policies) == sorted(
+            f".agents/skills/{name}/agents/openai.yaml" for name in names
+        )
+        assert {spec.kind for spec in policies} == {FileKind.SKILL}
 
     def test_only_the_hook_and_the_rule_belong_to_one_repository(self) -> None:
         specs = CodexAdapter().files(self._config(), AiToolScope.PROJECT)
@@ -127,8 +155,8 @@ class TestCodexAdapterFiles:
     def test_every_surface_of_codex_is_among_the_paths(self) -> None:
         paths = [spec.path for spec in CodexAdapter().files(self._config(), AiToolScope.PROJECT)]
         expected = ["AGENTS.md", ".codex/config.toml", ".codex/hooks.json", ".codex/rules/hscaffold.rules"]
-        expected += [f".codex/agents/{name}.toml" for name in CodexAdapter.AGENT_TIERS]
-        expected += [f".agents/skills/{name}/SKILL.md" for name in CodexAdapter.SKILL_NAMES]
+        expected += [f".codex/agents/{kind.value}.toml" for kind in AgentPackFile().read().kinds]
+        expected += [f".agents/skills/{name}/SKILL.md" for name in SkillPackFile().names()]
         assert set(expected) <= set(paths)
         assert len(set(paths)) == len(paths)
 
@@ -136,12 +164,14 @@ class TestCodexAdapterFiles:
         adapter = CodexAdapter()
         templates = adapter.templates()
         specs = adapter.files(self._config(), AiToolScope.PROJECT)
-        assert [template.id for template in templates] == [spec.template for spec in specs]
+        ids = [template.id for template in templates]
+        assert len(ids) == len(set(ids))
+        assert set(ids) == {spec.template for spec in specs if spec.kind != FileKind.AGENT}
         assert all(template.version == "1" for template in templates)
 
     def test_every_template_path_is_a_file_under_the_templates_folder(self) -> None:
         root = Path(__file__).resolve().parents[5] / "src" / "hscaffold" / "conf" / "templates" / "adapter" / "ai"
-        folders = {root / "codex", root / "command"}
+        folders = {root / "codex", root / "command", root.parents[1] / "skill"}
         for template in CodexAdapter().templates():
             assert template.path.is_file()
             assert folders & set(template.path.resolve().parents)
@@ -149,20 +179,23 @@ class TestCodexAdapterFiles:
     def test_the_instructions_hold_the_project_name(self) -> None:
         assert "demo" in self._render("codex-instructions")
 
-    @pytest.mark.parametrize("name", list(CodexAdapter.AGENT_TIERS))
-    def test_an_agent_is_toml_with_its_name_model_and_description(self, name: str) -> None:
-        data = tomllib.loads(self._render(f"codex-agent-{name}"))
-        assert data["name"] == name
-        assert data["model"] == CodexAdapter().model_for_tier(CodexAdapter.AGENT_TIERS[name])
-        assert str(data["description"]).strip()
+    def test_each_agent_is_toml_with_its_name_model_description_and_instructions(self) -> None:
+        adapter = CodexAdapter()
+        pack = AgentPackFile().read()
+        for agent in pack.agents:
+            data = tomllib.loads(self._render_agent(agent.kind))
+            assert data["name"] == agent.kind.value
+            assert data["model"] == adapter.model_for_tier(agent.tier)
+            assert data["description"] == agent.description
+            assert data["developer_instructions"] == adapter.agent_body(agent)
 
-    @pytest.mark.parametrize("name", list(CodexAdapter.SKILL_NAMES))
-    def test_a_skill_opens_with_a_front_matter_of_its_name_and_description(self, name: str) -> None:
-        text = self._render(f"codex-skill-{name}")
-        assert text.startswith("---")
-        front = text.split("---")[1].splitlines()
-        assert f"name: {name}" in front
-        assert any(line.startswith("description:") for line in front)
+    def test_each_skill_opens_with_a_front_matter_of_its_name_and_description(self) -> None:
+        for name in SkillPackFile().names():
+            text = self._render(f"skill/{name}")
+            assert text.startswith("---")
+            front = text.split("---")[1].splitlines()
+            assert f"name: {name}" in front
+            assert any(line.startswith("description:") for line in front)
 
     def test_the_config_is_toml_with_its_policy_sandbox_and_mcp_table(self) -> None:
         data = tomllib.loads(self._render("codex-config"))

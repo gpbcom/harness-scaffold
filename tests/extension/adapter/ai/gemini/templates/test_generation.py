@@ -18,6 +18,7 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestTemplateGeneration:
@@ -39,7 +40,7 @@ class TestTemplateGeneration:
         assert isinstance(data, dict)
         entries = TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
         own = [Template(id=str(e["id"]), version=str(e["version"]), path=self.FOLDER / str(e["file"])) for e in entries]
-        return own + GeminiAdapter().command_templates()
+        return own + GeminiAdapter().templates()
 
     def _generate(self, scope_root: Path, scope: AiToolScope) -> Tuple[Manifest, List[FileSpec]]:
         config = self._config()
@@ -54,14 +55,28 @@ class TestTemplateGeneration:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, renderer.render(spec.template, config).text.encode("utf-8")))
+            batch.append((managed, self._text(renderer, spec, config).encode("utf-8")))
         return Generation(scope_root, scope, "0.1.0").generate(batch), specs
+
+    def _text(self, renderer: TemplateRenderer, spec: FileSpec, config: HarnessConfig) -> str:
+        adapter = GeminiAdapter()
+        owner, _, name = spec.template.partition("/")
+        if owner != adapter.AGENT_TEMPLATE_PREFIX:
+            return adapter.finish_file(spec, renderer.render(spec.template, config).text)
+        agent = adapter.agent_pack().agent(AgentKind(name))
+        assert agent is not None
+        return adapter.render_agent(agent)
+
+    def _neutral_count(self, scope: AiToolScope) -> int:
+        adapter = GeminiAdapter()
+        return len(adapter.agent_files(scope)) + len(adapter.skill_files(scope))
 
     def test_the_project_scope_writes_every_file_and_its_manifest(self, tmp_path: Path) -> None:
         root = tmp_path / "project"
         manifest, specs = self._generate(root, AiToolScope.PROJECT)
         paths = [spec.path for spec in specs]
-        assert len(paths) == 9 + len(GeminiAdapter().command_files(AiToolScope.PROJECT))
+        own = len(GeminiAdapter.TEMPLATES) + self._neutral_count(AiToolScope.PROJECT)
+        assert len(paths) == own + len(GeminiAdapter().command_files(AiToolScope.PROJECT))
         assert all((root / path).is_file() for path in paths)
         assert (root / "GEMINI.md").is_file()
         assert (root / ".gemini" / "settings.json").is_file()
@@ -76,16 +91,9 @@ class TestTemplateGeneration:
         manifest, specs = self._generate(root, AiToolScope.GLOBAL)
         paths = [spec.path for spec in specs]
         assert sorted(paths) == sorted(
-            [
-                "GEMINI.md",
-                "agents/planner.md",
-                "agents/implementer.md",
-                "skills/hscaffold/SKILL.md",
-                "skills/interview/SKILL.md",
-                "skills/rule-add/SKILL.md",
-                "commands/ticket-plan.toml",
-                "commands/ticket-run.toml",
-            ]
+            ["GEMINI.md", "commands/ticket-plan.toml", "commands/ticket-run.toml"]
+            + [f"agents/{kind.value}.md" for kind in GeminiAdapter().agent_pack().kinds]
+            + [f"skills/{skill.name}/SKILL.md" for skill in GeminiAdapter().skill_pack()]
             + [spec.path for spec in GeminiAdapter().command_files(AiToolScope.GLOBAL)]
         )
         assert all((root / path).is_file() for path in paths)

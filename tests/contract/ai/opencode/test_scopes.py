@@ -8,6 +8,7 @@ from typing import List
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
 from hscaffold.extension.adapter.ai.opencode.opencode import OpenCodeAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -43,8 +44,10 @@ class TestOpenCodeScopes:
         return [
             self._spec(FileKind.INSTRUCTIONS, "AGENTS.md", "opencode-instructions"),
             self._spec(FileKind.PERMISSIONS, "opencode.json", "opencode-permissions", True),
-            self._spec(FileKind.AGENT, ".opencode/agent/planner.md", "opencode-agent-planner"),
-            self._spec(FileKind.AGENT, ".opencode/agent/implementer.md", "opencode-agent-implementer"),
+            *(
+                self._spec(FileKind.AGENT, f".opencode/agent/{kind.value}.md", f"agent/{kind.value}")
+                for kind in AgentPackFile().read().kinds
+            ),
         ]
 
     def test_the_description_names_the_tool_its_scopes_and_its_capabilities(self) -> None:
@@ -113,15 +116,16 @@ class TestOpenCodeScopes:
 
         assert raised.value.adapter_id == "opencode"
 
-    def test_the_project_files_are_the_four_templates_then_the_command_files(self) -> None:
+    def test_the_project_files_are_the_templates_then_the_agent_and_the_command_files(self) -> None:
         adapter = OpenCodeAdapter()
         commands = adapter.commands().person_commands()
 
         specs = adapter.files(self._config(), AiToolScope.PROJECT)
 
-        assert specs[:4] == self._project()
+        project = self._project()
+        assert specs[: len(project)] == project
         assert commands
-        assert [(spec.kind, spec.path) for spec in specs[4:]] == [
+        assert [(spec.kind, spec.path) for spec in specs[len(project) :]] == [
             (FileKind.COMMAND, f".opencode/command/{command.name}.md") for command in commands
         ]
 

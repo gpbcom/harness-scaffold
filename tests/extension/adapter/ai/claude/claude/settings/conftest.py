@@ -10,6 +10,7 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
 from hscaffold.engine.managed.file.settings.settings import SettingsFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -19,6 +20,8 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.extension.adapter.ai.enums import FileKind
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 @pytest.fixture
@@ -73,12 +76,17 @@ def generate_project(
         key_paths = adapter.key_managed_paths(AiToolScope.PROJECT)
         batch: List[Tuple[ManagedFile, bytes]] = []
         for spec in adapter.files(project_config, AiToolScope.PROJECT):
-            rendered = renderer.render(spec.template, project_config)
-            content = rendered.text.encode("utf-8")
+            if spec.kind == FileKind.AGENT:
+                agent = AgentPackFile().read().agent(AgentKind(spec.template.removeprefix("agent/")))
+                assert agent is not None
+                text = adapter.render_agent(agent)
+            else:
+                text = renderer.render(spec.template, project_config).text
+            content = text.encode("utf-8")
             if spec.path in key_paths:
                 if without_key_managed:
                     continue
-                content = SettingsFile().to_text(json.loads(rendered.text)).encode("utf-8")
+                content = SettingsFile().to_text(json.loads(text)).encode("utf-8")
             managed = ManagedFile(
                 path=spec.path,
                 tool="claude-code",

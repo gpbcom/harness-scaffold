@@ -7266,48 +7266,6 @@ adapter:
             file: rules.json
             repository-only: true
             scopes: [project]
-          - id: antigravity-agent-planner
-            version: "1"
-            kind: agent
-            name: planner
-            file: agents/planner.md
-            repository-only: false
-            scopes: [project, global]
-          - id: antigravity-agent-implementer
-            version: "1"
-            kind: agent
-            name: implementer
-            file: agents/implementer.md
-            repository-only: false
-            scopes: [project, global]
-          - id: antigravity-skill-hscaffold
-            version: "1"
-            kind: skill
-            name: hscaffold
-            file: skills/hscaffold/SKILL.md
-            repository-only: false
-            scopes: [project, global]
-          - id: antigravity-skill-ticket-plan
-            version: "1"
-            kind: skill
-            name: ticket-plan
-            file: skills/ticket-plan/SKILL.md
-            repository-only: false
-            scopes: [project, global]
-          - id: antigravity-skill-ticket-run
-            version: "1"
-            kind: skill
-            name: ticket-run
-            file: skills/ticket-run/SKILL.md
-            repository-only: false
-            scopes: [project, global]
-          - id: antigravity-skill-rule-add
-            version: "1"
-            kind: skill
-            name: rule-add
-            file: skills/rule-add/SKILL.md
-            repository-only: false
-            scopes: [project, global]
           - id: antigravity-hooks
             version: "1"
             kind: hook
@@ -7346,62 +7304,6 @@ adapter:
             name: grok-hscaffold
             scopes: [project]
             repository-only: true
-          - id: cursor-agent-planner
-            version: "1"
-            file: cursor/agents/planner.md
-            kind: agent
-            name: planner
-            scopes: [project]
-            repository-only: false
-          - id: cursor-agent-implementer
-            version: "1"
-            file: cursor/agents/implementer.md
-            kind: agent
-            name: implementer
-            scopes: [project]
-            repository-only: false
-          - id: cursor-skill-hscaffold
-            version: "1"
-            file: cursor/skills/hscaffold/SKILL.md
-            kind: skill
-            name: cursor-hscaffold
-            scopes: [project]
-            repository-only: false
-          - id: grok-skill-hscaffold
-            version: "1"
-            file: grok/skills/hscaffold/SKILL.md
-            kind: skill
-            name: grok-hscaffold
-            scopes: [project]
-            repository-only: false
-          - id: cursor-skill-interview
-            version: "1"
-            file: cursor/skills/interview/SKILL.md
-            kind: skill
-            name: cursor-interview
-            scopes: [project]
-            repository-only: false
-          - id: grok-skill-interview
-            version: "1"
-            file: grok/skills/interview/SKILL.md
-            kind: skill
-            name: grok-interview
-            scopes: [project]
-            repository-only: false
-          - id: cursor-skill-rule-add
-            version: "1"
-            file: cursor/skills/rule-add/SKILL.md
-            kind: skill
-            name: cursor-rule-add
-            scopes: [project]
-            repository-only: false
-          - id: grok-skill-rule-add
-            version: "1"
-            file: grok/skills/rule-add/SKILL.md
-            kind: skill
-            name: grok-rule-add
-            scopes: [project]
-            repository-only: false
           - id: cursor-command-ticket-plan
             version: "1"
             file: cursor/commands/ticket-plan.md
@@ -7461,41 +7363,6 @@ adapter:
             file: settings.json
             repository-only: true
             scopes: [project]
-          - id: gemini-agent-planner
-            version: "1"
-            kind: agent
-            name: planner
-            file: agents/planner.md
-            repository-only: false
-            scopes: [project, global]
-          - id: gemini-agent-implementer
-            version: "1"
-            kind: agent
-            name: implementer
-            file: agents/implementer.md
-            repository-only: false
-            scopes: [project, global]
-          - id: gemini-skill-hscaffold
-            version: "1"
-            kind: skill
-            name: hscaffold
-            file: skills/hscaffold/SKILL.md
-            repository-only: false
-            scopes: [project, global]
-          - id: gemini-skill-interview
-            version: "1"
-            kind: skill
-            name: interview
-            file: skills/interview/SKILL.md
-            repository-only: false
-            scopes: [project, global]
-          - id: gemini-skill-rule-add
-            version: "1"
-            kind: skill
-            name: rule-add
-            file: skills/rule-add/SKILL.md
-            repository-only: false
-            scopes: [project, global]
           - id: gemini-command-ticket-plan
             version: "1"
             kind: command
@@ -7528,20 +7395,74 @@ adapter:
             file: opencode.json
             repository-only: true
             scopes: [project]
-          - id: opencode-agent-planner
-            version: "1"
-            kind: agent
-            name: planner
-            file: agent/planner.md
-            repository-only: false
-            scopes: [project, global]
-          - id: opencode-agent-implementer
-            version: "1"
-            kind: agent
-            name: implementer
-            file: agent/implementer.md
-            repository-only: false
-            scopes: [project, global]
+
+# The neutral agent pack: what each agent kind is, rendered by every adapter (REQ-T05-15). The instructions of a
+# kind are the file conf/templates/agent/<kind>.md.
+agent-pack:
+  name: default
+  kinds:
+    planner:
+      description: >-
+        Plans a ticket as a graph of small tasks, each with its files, its dependencies and its done-when. Use when a
+        ticket has its statement and needs a plan before any code is written.
+      tier: strong
+      tools: [read, search]
+      handoff: >-
+        The task graph, the assumptions it rests on and the open questions, as the structured answer. No file is
+        written.
+    reviewer:
+      description: >-
+        Reviews the whole change of a ticket against its acceptance criteria, the specifications and the project's
+        rules. Use when the tasks of a ticket are integrated and the change needs a verdict before it is committed.
+      tier: strong
+      tools: [read, search]
+      handoff: >-
+        The verdict, approve or changes, then each finding with its file, line, rule, correction and severity, the
+        assumptions accepted and a short review note for the person.
+    explainer:
+      description: >-
+        Explains how a finished ticket works and why each implementation choice was made. Use when a ticket has passed
+        its review and its explanation is written before the commit.
+      tier: mid
+      tools: [read, search, edit, write, shell]
+      handoff: >-
+        The files written and the number of decisions they record.
+    implementer:
+      description: >-
+        Implements one task of a ticket in its own working copy until the tests of the task pass. Use when a task of an
+        approved plan changes back-end code, data or infrastructure.
+      tier: mid
+      tools: [read, search, edit, write, shell]
+      handoff: >-
+        The status (done, blocked or failed), the files changed, each check run with its result, the assumptions and
+        the decisions.
+    test-writer:
+      description: >-
+        Writes the tests of one task before its code, from the brief and the specifications. Use when a task of an
+        approved plan needs tests that fail until the implementation lands.
+      tier: mid
+      tools: [read, search, edit, write, shell]
+      handoff: >-
+        The status (done, blocked or failed), the test files written, how they fail and why, the assumptions and the
+        decisions.
+    frontend-implementer:
+      description: >-
+        Implements one front-end task of a ticket in its own working copy, screen by screen. Use when a task of an
+        approved plan changes a user interface.
+      tier: mid
+      tools: [read, search, edit, write, shell]
+      handoff: >-
+        The status (done, blocked or failed), the files changed, each check run with its result, the screens and states
+        built, the assumptions and the decisions.
+    doc-writer:
+      description: >-
+        Writes the documentation of one task beside the code. Use when a task of an approved plan adds or changes a
+        README or another document of the project.
+      tier: light
+      tools: [read, search, edit, write, shell]
+      handoff: >-
+        The status (done, blocked or failed), the documents changed, each check run with its result and the
+        assumptions.
 
 # The agent kinds: the tier, the tools and the time limit of each kind (REQ-T06-21, BR-F5-10).
 agent-kinds:
@@ -8343,120 +8264,140 @@ harness-commands:
     arguments: ""
     kind: person
     confirms: false
+    side-effects: false
     summary: "Write the TICKET.md of a ticket of the roadmap."
   - name: tickets-plan
     words: [ticket, plan]
     arguments: ""
     kind: person
     confirms: true
+    side-effects: false
     summary: "Write the PLAN.md of a ticket as a task graph, awaiting approval."
   - name: tickets-approve
     words: [ticket, approve]
     arguments: "<refs>"
     kind: person
     confirms: true
+    side-effects: true
     summary: "Approve the plans of a group of tickets after one question, so that they can run."
   - name: tickets-run
     words: [ticket, run]
     arguments: ""
     kind: person
     confirms: true
+    side-effects: false
     summary: "Run the approved plan of a ticket wave by wave and leave its files uncommitted."
   - name: board-show
     words: [board]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: false
     summary: "Show the board, per phase, each ticket under its column, with its worktree and pull request."
   - name: board-create
     words: [board, create]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: true
     summary: "Create the board of the roadmap on the project-management tool, each item once."
   - name: board-publish
     words: [board, publish]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: true
     summary: "Push the current branch and open its pull request with the automerge label."
   - name: board-branches
     words: [board, branches]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: false
     summary: "Print the verdict of every branch, local and on the host."
   - name: board-prune
     words: [board, prune]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: true
     summary: "Delete the branches whose verdict allows it, after a backup bundle."
   - name: board-release
     words: [release]
     arguments: "[<version>]"
     kind: person
     confirms: true
+    side-effects: true
     summary: "Release a version by starting the release job on the host, which writes and merges the release."
   - name: claim-take
     words: [claim, take]
     arguments: "<tickets>"
     kind: person
     confirms: false
+    side-effects: false
     summary: "Claim tickets for yourself."
   - name: claim-handover
     words: [claim, handover]
     arguments: "<ticket> --to <person>"
     kind: person
     confirms: false
+    side-effects: false
     summary: "Hand a ticket you hold over to another person."
   - name: claim-release
     words: [claim, release]
     arguments: "<ticket>"
     kind: person
     confirms: false
+    side-effects: false
     summary: "Release a ticket you hold."
   - name: claim-idle
     words: [claim, idle]
     arguments: ""
     kind: person
     confirms: false
+    side-effects: false
     summary: "Release the claims left idle for too long."
   - name: init
     words: [init]
     arguments: ""
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "Set up the harness and the skeleton of a new project."
   - name: adopt
     words: [adopt]
     arguments: ""
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "Scan an existing project and adopt it into the harness."
   - name: install
     words: []
     arguments: ""
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "Install the hscaffold command line on this machine."
   - name: rule-lesson-add
     words: [rule, lesson, add]
     arguments: "<title> --seen <text> --what <text> --cause <text>"
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "Record a lesson of the harness the day it is met."
   - name: rule-lesson-update
     words: [rule, lesson, update]
     arguments: "<id> [--status <status>] [--fix <text>] [--test <path>] [--rule <id>]"
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "Change a lesson, closing it only with its fix, its test and the rule that lists it."
   - name: rule-lesson-list
     words: [rule, lesson, list]
     arguments: "[--open]"
     kind: terminal
     confirms: false
+    side-effects: false
     summary: "List the lessons, or only those not closed."
 untrusted-briefs:
   templates:

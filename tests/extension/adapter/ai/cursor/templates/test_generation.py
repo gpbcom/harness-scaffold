@@ -19,6 +19,8 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestCursorTemplatesGeneration:
@@ -32,14 +34,23 @@ class TestCursorTemplatesGeneration:
                 Template(id=str(entry["id"]), version="1", path=folder / str(entry["file"]))
                 for entry in data["templates"]
             ]
-            + CursorAdapter().command_templates()
+            + CursorAdapter().templates()
         )
+
+    def _text(self, renderer: TemplateRenderer, spec: FileSpec, config: HarnessConfig) -> str:
+        adapter = CursorAdapter()
+        owner, _, name = spec.template.partition("/")
+        if owner == adapter.AGENT_TEMPLATE_PREFIX:
+            agent = adapter.agent_pack().agent(AgentKind(name))
+            assert agent is not None
+            return adapter.render_agent(agent)
+        return adapter.finish_file(spec, renderer.render(spec.template, config).text)
 
     def _batch(self, config: HarnessConfig) -> List[Tuple[ManagedFile, bytes]]:
         renderer = self._renderer()
         batch: List[Tuple[ManagedFile, bytes]] = []
         for spec in CursorAdapter().files(config, AiToolScope.PROJECT):
-            text = renderer.render(spec.template, config).text
+            text = self._text(renderer, spec, config)
             managed = ManagedFile(
                 path=spec.path,
                 tool="cursor",
@@ -50,13 +61,19 @@ class TestCursorTemplatesGeneration:
             batch.append((managed, text.encode("utf-8")))
         return batch
 
-    def test_the_17_files_and_the_command_skills_are_written_and_listed_in_the_manifest(
+    def test_every_file_of_the_adapter_is_written_and_listed_in_the_manifest(
         self, tmp_path: Path, harness_config: HarnessConfig
     ) -> None:
         batch = self._batch(harness_config)
         manifest = Generation(tmp_path, AiToolScope.PROJECT, "0.1.0").generate(batch)
         paths = [file.path for file, _content in batch]
-        assert len(paths) == 17 + len(CursorAdapter().command_files(AiToolScope.PROJECT))
+        adapter = CursorAdapter()
+        shared = [
+            *adapter.agent_files(AiToolScope.PROJECT),
+            *adapter.skill_files(AiToolScope.PROJECT),
+            *adapter.command_files(AiToolScope.PROJECT),
+        ]
+        assert len(paths) == 9 + len(shared)
         for path in paths:
             assert (tmp_path / path).is_file()
             assert manifest.is_managed(path) is True

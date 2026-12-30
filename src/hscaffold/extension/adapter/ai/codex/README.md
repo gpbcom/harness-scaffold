@@ -116,6 +116,29 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
    through a `ToolVersionProbe`, with the time limit of `VERSION_TIMEOUT_S` seconds that `CodexAdapter` sets to 10,
    and returns the first non-empty line, or nothing with a warning. The adapter only sets the two constants, as [`ai/README.md`](../README.md) explains.
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for Codex. The neutral agent and skill packs are rendered into its files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` lists one file per copy of each agent of the pack, and `render_agent()` writes each agent as TOML: the name, the description, the model of the agent's tier (`model_for_tier()`) and the body as `developer_instructions`. It writes no tool list, so the tools of an agent are not written into its file.
+- `skill_files()` lists one file per copy of each skill of the pack, and the command skills of [`I-T05-01`](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) come with them.
+- `finish_file()` drops the `side-effects` line of each skill and command file's neutral front matter. Codex has no invocation setting in the front matter, so `finish_file()` adds nothing else.
+- `files()` adds one policy file, `agents/openai.yaml` beside the `SKILL.md`, for each skill with side effects, so that only the person starts it. The policy is a file of its own: `finish_file()` does not add it.
+
+Codex reads its skills from `.agents/skills/<name>/SKILL.md`, and its agents from the TOML files of `render_agent()`.
+
+```mermaid
+flowchart LR
+    pack[Neutral agent and skill packs] --> files[agent_files, skill_files and policy files]
+    files --> render[render_agent: TOML with the name, the description, the model and the instructions]
+    render --> finish[finish_file: side-effects line dropped]
+    finish --> out[Codex files at the scope]
+    policy[files: agents/openai.yaml for each skill with side effects] --> out
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What Codex lacks is reported by `lacks()` with what replaces it, never dropped silently ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
 ### Models and reasoning
 
 The models of the tiers come from the `openai` entry of `model-catalog`, in [`app.yaml`](../../../../conf/app.yaml), and not
@@ -261,6 +284,8 @@ passed (`TURN_ARGUMENTS` is empty), and the version is read with a limit of 10 s
 
 The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-merge`, `git-rebase`, `git-stash`,
 `git-reset` and `git-push`.
+
+Codex's agents and skills are written by its own `render_agent()` (TOML) and `files()` (the policy files), on top of the base class of `tool.py`.
 
 ## 🕸️ Code graph
 

@@ -17,6 +17,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.engine.managed.render.render import AdapterFileRender
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
@@ -282,11 +283,12 @@ class StepFiles:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
         """
         folder = self.lookup.templates_folder(adapter)
+        render = AdapterFileRender(scope_root)
         texts: Dict[str, str] = {}
         origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
         for spec in adapter.files(config, scope):
             known = self._adapter_known(adapter, folder, spec.template, spec.template_version)
-            texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
+            texts[spec.path] = render.render(adapter, spec, known, config)
             origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
             self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
         offered = [layout for tool in self.lookup.ai_tools(config, scope, scope) if (layout := tool.rule_layout())]

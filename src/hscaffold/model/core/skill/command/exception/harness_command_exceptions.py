@@ -24,6 +24,10 @@ class SEHarnessCommandInvalidName(SEInvalidHarnessCommandException):
     """Raised when a command's ``name`` is invalid."""
 
 
+class SEHarnessCommandInvalidSideEffects(SEInvalidHarnessCommandException):
+    """Raised when a command's ``side-effects`` is invalid."""
+
+
 class SEHarnessCommandInvalidSummary(SEInvalidHarnessCommandException):
     """Raised when a command's ``summary`` is invalid."""
 

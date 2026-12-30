@@ -21,6 +21,7 @@ class AdapterCapability(StrEnum):
         STRUCTURED_OUTPUT: The structured output.
         REASONING_LEVELS: The levels of reasoning.
         TURN_LIMIT: The limit on the turns of a run.
+        SKILL_INVOCATION: The setting that leaves a skill for the person to start.
     """
 
     INSTRUCTIONS = "instructions"
@@ -35,6 +36,7 @@ class AdapterCapability(StrEnum):
     STRUCTURED_OUTPUT = "structured-output"
     REASONING_LEVELS = "reasoning-levels"
     TURN_LIMIT = "turn-limit"
+    SKILL_INVOCATION = "skill-invocation"
 
 
 @unique

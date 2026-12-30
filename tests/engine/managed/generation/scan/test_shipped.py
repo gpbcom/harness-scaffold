@@ -36,7 +36,9 @@ class TestSafetyScanShipped:
                     or path.name.startswith("hooks")
                 ):
                     found.append(path)
-        return found
+        skills = sorted(self.ROOT.glob("src/hscaffold/conf/templates/skill/*/SKILL.md"))
+        assert skills, "No skill template is shipped."
+        return found + skills
 
     def _found(self) -> Set[Tuple[str, int, str]]:
         scan = SafetyScan()
@@ -50,7 +52,7 @@ class TestSafetyScanShipped:
     def test_the_shipped_files_include_skills_and_hooks(self) -> None:
         shipped = self._shipped()
         assert shipped, "No shipped skill, hook or settings file was found."
-        assert any("skills" in path.parts for path in shipped)
+        assert any(path.name == "SKILL.md" for path in shipped)
         assert any(path.name.startswith("hooks") or "hooks" in path.parts for path in shipped)
 
     def test_the_shipped_files_raise_only_accepted_findings(self) -> None:

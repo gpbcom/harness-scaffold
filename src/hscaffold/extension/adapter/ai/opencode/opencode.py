@@ -2,12 +2,16 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+
+# Third-party imports
+import yaml
 
 # First-party imports
 from hscaffold.extension.adapter.ai.opencode.output.output import OpenCodeOutputReader
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
@@ -35,7 +39,10 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
-            repository-only flag of each file.
+            repository-only flag of each file that no pack holds.
+        AGENT_MODE (ClassVar[str]): The mode of an agent file, a sub-agent of another agent.
+        AGENT_DENIALS (ClassVar[Tuple[Tuple[str, FrozenSet[AgentTool]], ...]]): The permissions of an agent file,
+            each with the generic tools that need it, denied to an agent that has none of them.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): None, the tool owns no whole folder.
         FOLDER_EXCEPTIONS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): None.
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``opencode.json`` at the project scope.
@@ -58,6 +65,10 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - The tool limits lack is about a headless run: an agent file still denies the editing and the shell to an
+          agent whose tools have none of them, in the ``permission`` field of its front matter.
+        - An agent file names no model, as the ``opencode`` catalogue holds only the model OpenCode is configured to
+          use.
         - The reasoning levels and the turn limit are neither capabilities nor rows of ``LACKS``, so the base reports
           both as lacks.
         - A run adds no environment variable: OpenCode reads the credential it already holds.
@@ -95,8 +106,11 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
     TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = (
         (FileKind.INSTRUCTIONS, "agents", "opencode-instructions", False),
         (FileKind.PERMISSIONS, "opencode", "opencode-permissions", True),
-        (FileKind.AGENT, "planner", "opencode-agent-planner", False),
-        (FileKind.AGENT, "implementer", "opencode-agent-implementer", False),
+    )
+    AGENT_MODE: ClassVar[str] = "subagent"
+    AGENT_DENIALS: ClassVar[Tuple[Tuple[str, FrozenSet[AgentTool]], ...]] = (
+        ("edit", frozenset({AgentTool.EDIT, AgentTool.WRITE})),
+        ("bash", frozenset({AgentTool.SHELL})),
     )
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
     FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
@@ -239,6 +253,23 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
             self.logger.debug("Reading the %s catalogue.", provider)
             self.catalog_cache = ProviderCatalogFile(self.CATALOG_FOLDER).read(provider)
         return self.catalog_cache
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Write the agent file of one kind, in OpenCode's front matter.
+
+        Args:
+            agent (AgentDefinition): The agent of the pack.
+
+        Returns:
+            str: The description, the sub-agent mode and the denied permissions, if any, then the body.
+        """
+        front: Dict[str, Union[str, Dict[str, str]]] = {"description": agent.description, "mode": self.AGENT_MODE}
+        denied = {name: "deny" for name, tools in self.AGENT_DENIALS if tools.isdisjoint(agent.tools)}
+        if denied:
+            front["permission"] = denied
+        header = yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=self.FRONT_MATTER_WIDTH_CHARS)
+        self.logger.debug("Rendered the %s agent for %s, %d denials.", agent.kind.value, self.ID, len(denied))
+        return f"---\n{header}---\n\n{self.agent_body(agent)}"
 
     def lacks_for(self, request: AgentRequest) -> List[Lack]:
         """List the lacks one request meets.

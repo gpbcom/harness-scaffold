@@ -12,8 +12,8 @@ import yaml
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
-from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.engine.managed.render.render import AdapterFileRender
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -39,10 +39,12 @@ class ScopeRender:
         lookup (AdapterLookup): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
         packs (PackSet): The language packs of the configuration.
+        files (AdapterFileRender): The renderer of the text of each adapter file.
         logger (Logger): Logger instance.
 
     Notes:
         - Nothing is written.
+        - Agents come from the resolved neutral pack, and the neutral overrides apply before the tool's shaping.
         - The rules are placed in the instruction files before the overrides merge, as ``init`` does.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
@@ -63,6 +65,7 @@ class ScopeRender:
         lookup: Optional[AdapterLookup] = None,
         rules: Optional[RuleRender] = None,
         packs: Optional[PackSet] = None,
+        files: Optional[AdapterFileRender] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
@@ -73,6 +76,7 @@ class ScopeRender:
             lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
+            files (Optional[AdapterFileRender]): The adapter file renderer, one of ``scope_root`` when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.scope_root = scope_root
@@ -80,6 +84,7 @@ class ScopeRender:
         self.lookup = lookup if lookup else AdapterLookup()
         self.rules = rules if rules else RuleRender()
         self.packs = packs if packs else PackSet()
+        self.files = files if files else AdapterFileRender(scope_root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -181,7 +186,7 @@ class ScopeRender:
             folder = self.lookup.templates_folder(adapter)
             for spec in adapter.files(config, self.scope):
                 known = self._known(adapter, folder, spec.template, spec.template_version)
-                texts[spec.path] = TemplateRenderer(known).render(spec.template, config).text
+                texts[spec.path] = self.files.render(adapter, spec, known, config)
                 origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
                 self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
         offered = [

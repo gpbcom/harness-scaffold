@@ -100,6 +100,24 @@ flowchart TD
    `SEAdapterHeadlessUnavailable`, and `AgentsMdOutputReader` refuses every output with an unreadable-output error. A
    ticket run needs a tool with a full adapter.
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for AGENTS.md and Agent Skills. The neutral agent and skill packs are rendered into its files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` is empty: the layer has the instructions and skills capabilities but no agents, so no agent file is written for it.
+- `skill_files()` lists one file per copy of each skill of the pack, and the command skills of [`I-T05-01`](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) come with them.
+- `finish_file()` drops the `side-effects` line of each skill and command file. The layer has no invocation setting, so a skill with side effects gets none, and the base class reports that lack.
+
+```mermaid
+flowchart LR
+    pack[Neutral skill pack] --> files[skill_files]
+    files --> finish[finish_file: side-effects line dropped]
+    finish --> out[AGENTS.md and Agent Skills files at the scope]
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What AGENTS.md and Agent Skills lacks is reported by `lacks()` with what replaces it, never dropped silently ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
 ### The seven files
 
 | Template (in `conf/templates/adapter/ai/common/`) | Written to | What it holds |
@@ -140,6 +158,8 @@ The layer is built by `AdapterLookup._ai_tool()` for the id `agents-md` and is n
 `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../../../pyproject.toml). It serves every tool that has
 no adapter, and the registry only holds the classes of the installed packages. The layer is never a plugin, and the
 lookup needs no change for a new tool with an adapter.
+
+This layer writes no agent of its own. Its skills are rendered by the base class from the neutral skill pack, with the shared rules of `tool.py`.
 
 ## 🕸️ Code graph
 

@@ -81,6 +81,24 @@ flowchart LR
     adapter -->|lacks_for| lacks[the lacks of the request]
 ```
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for OpenCode. The neutral agent and skill packs are rendered into its files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` lists one file per copy of each agent of the pack, and `render_agent()` writes each agent as Markdown with a YAML front matter: the description, the sub-agent mode (`AGENT_MODE`) and, under `permission`, a `deny` for each group of generic tools the agent does not hold (`AGENT_DENIALS`). It writes no name, no model and no tool list.
+- `skill_files()` is empty, because OpenCode is given no skills by this adapter. Its harness commands are written as its custom commands, and `finish_file()` drops the `side-effects` line of each of them. OpenCode has no invocation setting, so a command with side effects gets none.
+
+```mermaid
+flowchart LR
+    pack[Neutral agent pack] --> files[agent_files]
+    files --> render[render_agent: description, sub-agent mode and the denied permissions]
+    render --> finish[finish_file: side-effects line dropped]
+    finish --> out[OpenCode files at the scope]
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What OpenCode lacks is reported by `lacks()` with what replaces it, never dropped silently ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
 ### The files at each scope
 
 `_target_path` gives the relative path of each file. At the project scope the agents and commands sit under
@@ -128,6 +146,8 @@ of the adapter and those of the request, keeping the run capabilities, so a run 
 | --- | --- |
 | `OpenCodeAdapter` | The adapter: paths, headless command, catalogue and lacks |
 | `OpenCodeOutputReader` | The reader of the JSON events of a run |
+
+OpenCode has no generic tool names (`TOOL_NAMES` is empty), so `agent_tools()` lists nothing: the limits of an agent are the `permission` denials of its file instead.
 
 ## 🕸️ Code graph
 

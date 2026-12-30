@@ -11,15 +11,18 @@ import yaml
 from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.exception import SETemplateVariableMissing
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.opencode import opencode
 from hscaffold.extension.adapter.ai.opencode.opencode import OpenCodeAdapter
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier
+from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class TestOpenCodeTemplateCatalog:
@@ -100,9 +103,12 @@ class TestOpenCodeTemplateCatalog:
         assert "{env:" not in text
         assert "{file:" not in text
 
-    @pytest.mark.parametrize("template_id", ["opencode-agent-planner", "opencode-agent-implementer"])
-    def test_an_agent_is_a_described_subagent_that_names_no_model(self, template_id: str) -> None:
-        text = self._render(template_id)
+    @pytest.mark.parametrize("kind", AgentPackFile().read().kinds, ids=lambda kind: kind.value)
+    def test_an_agent_is_a_described_subagent_that_names_no_model(self, kind: AgentKind, tmp_path: Path) -> None:
+        files, _ = ScopeRender(tmp_path, AiToolScope.PROJECT).render(self._config())
+        texts = {managed.path: content.decode("utf-8") for managed, content in files}
+        text = texts[f".opencode/agent/{kind.value}.md"]
+
         assert text.startswith("---\n")
         meta = yaml.safe_load(text.split("---\n", 2)[1])
         assert isinstance(meta["description"], str)

@@ -34,7 +34,6 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
         SKILLS_FOLDER (ClassVar[str]): The folder of the skills.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): Empty: the layer owns no folder.
-        SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md``.
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The skill files.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
@@ -44,8 +43,8 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
-        - Beside its own skills, it lists one skill per harness command a person runs, at
-          ``.agents/skills/<command>/SKILL.md``.
+        - It lists every skill of the neutral skill pack, then one skill per harness command a person runs, each
+          at ``.agents/skills/<name>/SKILL.md``.
         - No class of another adapter is imported: the layer is a model of ``CodexAdapter``, never a user of it.
         - The class is not registered in ``pyproject.toml``: the lookup finds it.
     """
@@ -62,7 +61,6 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {}
     INSTRUCTIONS_FILE: ClassVar[str] = "AGENTS.md"
     SKILLS_FOLDER: ClassVar[str] = ".agents/skills"
-    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md",)
     INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ((".agents/skills", "*/SKILL.md"),)
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
@@ -128,6 +126,13 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
             "No run is started, so there are no turns to limit.",
             "The common layer has no turn limit. No run is started, so there are no turns to limit.",
         ),
+        (
+            AdapterCapability.SKILL_INVOCATION,
+            "The description of a skill says when to use it, and the person starts it by naming it.",
+            "The common layer has no setting that leaves a skill for the person to start, "
+            "so it may start one with side effects. "
+            "The description of a skill says when to use it, and the person starts it by naming it.",
+        ),
     )
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
@@ -170,31 +175,19 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
         self.logger.debug("Common layer path of %s %s is %s.", kind.value, name, path)
         return path
 
-    def _entries(self) -> List[Tuple[FileKind, str, str, str]]:
-        """List the files of the adapter, with their template and template file.
-
-        Returns:
-            List[Tuple[FileKind, str, str, str]]: The kind, name, template id and template file of each file.
-        """
-        prefix = self.TEMPLATE_PREFIX
-        entries: List[Tuple[FileKind, str, str, str]] = [
-            (FileKind.INSTRUCTIONS, self.INSTRUCTIONS_FILE, f"{prefix}-instructions", "AGENTS.md")
-        ]
-        for name in self.SKILL_NAMES:
-            entries.append((FileKind.SKILL, name, f"{prefix}-skill-{name}", f"skills/{name}/SKILL.md"))
-        self.logger.debug("The common layer has %d entries.", len(entries))
-        return entries
-
     def _templates(self) -> List[Tuple[FileKind, str, str, bool]]:
-        """List the kind, name, template id and repository-only flag of each file, from ``_entries``.
+        """List the kind, name, template id and repository-only flag of the instructions file, the only own one.
 
         Returns:
-            List[Tuple[FileKind, str, str, bool]]: The rows, in order.
+            List[Tuple[FileKind, str, str, bool]]: The one row.
+
+        Notes:
+            - The skills come from the neutral skill pack, through ``skill_files``.
         """
-        return [
-            (kind, name, template, kind in ScopeSpec.REPOSITORY_ONLY_KINDS)
-            for kind, name, template, _ in self._entries()
-        ]
+        kind = FileKind.INSTRUCTIONS
+        template = f"{self.TEMPLATE_PREFIX}-instructions"
+        self.logger.debug("The common layer's own file is %s.", self.INSTRUCTIONS_FILE)
+        return [(kind, self.INSTRUCTIONS_FILE, template, kind in ScopeSpec.REPOSITORY_ONLY_KINDS)]
 
     def _files(self, config: HarnessConfig, scope: ScopeSpec) -> List[FileSpec]:
         """List the files to generate, without the paths a full adapter writes.
@@ -255,6 +248,24 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
             return None
         return AgentsMdRuleLayout()
 
+    def skill_files(self, scope: AiToolScope) -> List[FileSpec]:
+        """List the files of the pack's skills at one scope, without the paths a full adapter writes.
+
+        Args:
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: The files of the base, without those of ``left_paths``.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the layer does not declare the scope.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        specs = [spec for spec in super().skill_files(scope) if spec.path not in self.left_paths]
+        self.logger.debug("The common layer keeps %d skill files.", len(specs))
+        return specs
+
     def command_files(self, scope: AiToolScope) -> List[FileSpec]:
         """List the files of the command skills at one scope, without the paths a full adapter writes.
 
@@ -276,16 +287,18 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
         """List the templates of the adapter, in the order of its files, whatever is left.
 
         Returns:
-            List[Template]: One template per file, then those of the command skills.
+            List[Template]: The instructions, then the skills of the pack, then those of the command skills.
 
         Raises:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
         """
-        folder = self._templates_folder()
-        found = [
-            Template(id=template, version=self.TEMPLATE_VERSION, path=folder / file)
-            for _, _, template, file in self._entries()
-        ]
-        found.extend(self.command_templates())
+        instructions = Template(
+            id=f"{self.TEMPLATE_PREFIX}-instructions",
+            version=self.TEMPLATE_VERSION,
+            path=self._templates_folder() / self.INSTRUCTIONS_FILE,
+        )
+        found = [instructions, *self.skill_templates(), *self.command_templates()]
         self.logger.debug("The common layer holds %d templates.", len(found))
         return found

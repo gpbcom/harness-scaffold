@@ -75,6 +75,26 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
 
     def command_paths(self, command: HarnessCommand, scope: AiToolScope) -> List[str]: ...
 
+    def agent_pack(self) -> AgentPack: ...
+
+    def skill_pack(self) -> List[SkillDefinition]: ...
+
+    def agent_files(self, scope: AiToolScope) -> List[FileSpec]: ...
+
+    def skill_files(self, scope: AiToolScope) -> List[FileSpec]: ...
+
+    def skill_templates(self) -> List[Template]: ...
+
+    def agent_body(self, agent: AgentDefinition) -> str: ...
+
+    def agent_tools(self, agent: AgentDefinition) -> List[str]: ...
+
+    def render_agent(self, agent: AgentDefinition) -> str: ...
+
+    def side_effects(self, spec: FileSpec) -> bool: ...
+
+    def finish_file(self, spec: FileSpec, text: str) -> str: ...
+
     def templates(self) -> List[Template]: ...
 
     def tool_folders(self, scope: AiToolScope) -> List[str]: ...
@@ -137,6 +157,29 @@ Every harness command a person runs is a skill of each tool
 ([REQ-T13-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
 A tool with no skills gets custom commands, and a tool with neither reports a lack of skills through `lacks()`. An
 adapter with templates of its own overrides `templates()` and returns them followed by `command_templates()`.
+
+Each skill of a command is rendered from the neutral skill pack by `skill_files()` and `command_files()`, and its
+`finish_file()` removes the neutral `side-effects` line of the front matter. A command with side effects then gets the
+tool's invocation setting: `disable-model-invocation: true` for Claude Code, and the policy file
+`agents/openai.yaml` beside the skill for Codex. A tool with no such setting, such as Gemini CLI, lists the lack
+through `lacks()` ([REQ-T13-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+
+## Agents and skills
+
+The agents come from the neutral agent pack, as one file per copy: `agent_files()` lists them, `render_agent()` writes
+each one with its model from the tier (`model_for_tier()`) and its tool names from the generic tools (`agent_tools()`).
+A tool that reads another format overrides `render_agent()`. The rendering follows each vendor's published practice,
+and what a tool lacks is reported ([REQ-T13-13](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md),
+[REQ-T05-15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md)).
+
+```mermaid
+flowchart LR
+    pack[Neutral agent pack] --> agents[agent_files]
+    agents --> render[render_agent: tier model and generic tools]
+    render --> files[Agent file of the tool]
+    skills[Neutral skill pack] --> finish[finish_file: invocation setting]
+    finish --> skillfiles[Skill file of the tool]
+```
 
 ## Models
 

@@ -4,6 +4,9 @@ from __future__ import annotations
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
+# Third-party imports
+import yaml
+
 # First-party imports
 from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.cursor.hook.mapping import CursorHookMapping
@@ -13,6 +16,7 @@ from hscaffold.extension.adapter.ai.cursor.rule.layout import CursorRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.skill.command.command import HarnessCommand
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
@@ -35,7 +39,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         COMMAND_LINE_FOLDER (ClassVar[str]): The folder of the command line's files.
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
-            repository-only flag of each file.
+            repository-only flag of each file of Cursor's own, the agents and skills coming from the neutral
+            packs.
         PATHS (ClassVar[Dict[Tuple[FileKind, str], str]]): The path of each file of ``TEMPLATES``, by kind and name.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The editor's folder and the command line's
             folder, at the project scope.
@@ -59,8 +64,11 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
           no option for a reasoning level or a turn limit, so the base reports both as lacks.
         - No folder exception. ``.cursor/mcp.json`` and ``.grok/config.toml`` are merged key by key with the team's
           keys.
-        - Cursor and Grok Build are both served (Q14 open), so the skill of each harness command has two copies,
-          ``cursor-<name>`` below ``.cursor/skills`` and ``grok-<name>`` below ``.grok/skills``.
+        - Cursor and Grok Build are both served (Q14 open), so each skill of the pack and the skill of each harness
+          command have two copies, ``cursor-<name>`` below ``.cursor/skills`` and ``grok-<name>`` below
+          ``.grok/skills``.
+        - Each agent of the neutral pack is one file below ``.cursor/agents``. Its front matter holds ``readonly``
+          and neither tools nor a model. Cursor has no invocation setting, so the base reports that lack.
         - The headless command line, ``grok -p`` with the prompt on stdin, is Proposed until Q9 is answered.
     """
 
@@ -96,14 +104,6 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         (FileKind.INSTRUCTIONS, "agents", "cursor-instructions", False),
         (FileKind.RULE, "cursor-hscaffold", "cursor-rule-hscaffold", True),
         (FileKind.RULE, "grok-hscaffold", "grok-rule-hscaffold", True),
-        (FileKind.AGENT, "planner", "cursor-agent-planner", False),
-        (FileKind.AGENT, "implementer", "cursor-agent-implementer", False),
-        (FileKind.SKILL, "cursor-hscaffold", "cursor-skill-hscaffold", False),
-        (FileKind.SKILL, "grok-hscaffold", "grok-skill-hscaffold", False),
-        (FileKind.SKILL, "cursor-interview", "cursor-skill-interview", False),
-        (FileKind.SKILL, "grok-interview", "grok-skill-interview", False),
-        (FileKind.SKILL, "cursor-rule-add", "cursor-skill-rule-add", False),
-        (FileKind.SKILL, "grok-rule-add", "grok-skill-rule-add", False),
         (FileKind.COMMAND, "ticket-plan", "cursor-command-ticket-plan", False),
         (FileKind.COMMAND, "ticket-run", "cursor-command-ticket-run", False),
         (FileKind.HOOK, "cursor-hooks", "cursor-hooks", True),
@@ -115,14 +115,6 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         (FileKind.INSTRUCTIONS, "agents"): "AGENTS.md",
         (FileKind.RULE, "cursor-hscaffold"): ".cursor/rules/hscaffold.mdc",
         (FileKind.RULE, "grok-hscaffold"): ".grok/rules/hscaffold.md",
-        (FileKind.AGENT, "planner"): ".cursor/agents/planner.md",
-        (FileKind.AGENT, "implementer"): ".cursor/agents/implementer.md",
-        (FileKind.SKILL, "cursor-hscaffold"): ".cursor/skills/hscaffold/SKILL.md",
-        (FileKind.SKILL, "grok-hscaffold"): ".grok/skills/hscaffold/SKILL.md",
-        (FileKind.SKILL, "cursor-interview"): ".cursor/skills/interview/SKILL.md",
-        (FileKind.SKILL, "grok-interview"): ".grok/skills/interview/SKILL.md",
-        (FileKind.SKILL, "cursor-rule-add"): ".cursor/skills/rule-add/SKILL.md",
-        (FileKind.SKILL, "grok-rule-add"): ".grok/skills/rule-add/SKILL.md",
         (FileKind.COMMAND, "ticket-plan"): ".cursor/commands/ticket-plan.md",
         (FileKind.COMMAND, "ticket-run"): ".cursor/commands/ticket-run.md",
         (FileKind.HOOK, "cursor-hooks"): ".cursor/hooks.json",
@@ -240,6 +232,18 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         self.logger.debug("Cursor holds two copies of the skill of %s.", command.name)
         return [f"cursor-{command.name}", f"grok-{command.name}"]
 
+    def _skill_copies(self, name: str) -> List[str]:
+        """Give the file names of the copies of one skill of the pack.
+
+        Args:
+            name (str): The name of the skill.
+
+        Returns:
+            List[str]: ``cursor-<name>`` for Cursor, then ``grok-<name>`` for Grok Build.
+        """
+        self.logger.debug("Cursor holds two copies of the %s skill.", name)
+        return [f"cursor-{name}", f"grok-{name}"]
+
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         """Build the command of one headless run, ``grok -p`` with the prompt on stdin.
 
@@ -272,6 +276,20 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Render the file of one agent, in Cursor's format.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            str: The front matter with the name, the description and ``readonly``, then the body.
+        """
+        front = {"name": agent.kind.value, "description": agent.description, "readonly": agent.is_read_only}
+        header = yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=self.FRONT_MATTER_WIDTH_CHARS)
+        self.logger.debug("Rendered the %s agent for %s.", agent.kind.value, self.ID)
+        return f"---\n{header}---\n\n{self.agent_body(agent)}"
 
     def rule_layout(self) -> Optional[RuleLayout]:
         """Give the layout of the rules of the tool.

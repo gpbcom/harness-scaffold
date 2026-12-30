@@ -1,6 +1,6 @@
 ---
 name: tickets-plan
-description: Write the PLAN.md of a ticket as a task graph, awaiting approval for {{ project.name }}.
+description: Write the PLAN.md of a ticket as a task graph, awaiting approval for {{ project.name }}. Use when the person asks to plan a ticket.
 ---
 
 Before anything else, check that `hscaffold` is on the path (`command -v hscaffold`, or `Get-Command hscaffold` in PowerShell). If it is not, say so in the chat and run nothing: name the `hscaffold-setup` skill of the Harness-Scaffold plugin, which installs it, and the other install channels, the binaries of each GitHub release, the Homebrew tap, winget, Scoop, PyPI and the install scripts.

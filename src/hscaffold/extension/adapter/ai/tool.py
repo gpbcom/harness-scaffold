@@ -2,26 +2,35 @@ from __future__ import annotations
 
 # Standard library imports
 import inspect
+import re
 import shutil
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, TypeVar
 
+# Third-party imports
+import yaml
+
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.core.skill.catalog.catalog import HarnessCommandCatalogFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
 from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
+from hscaffold.model.core.agent.pack.pack import AgentPack
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.core.skill.catalog.catalog import HarnessCommandCatalog
 from hscaffold.model.core.skill.command.command import HarnessCommand
+from hscaffold.model.core.skill.definition.definition import SkillDefinition
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.description.description import AdapterDescription
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
@@ -34,7 +43,7 @@ from hscaffold.model.extension.adapter.ai.exception import (
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.extension.adapter.ai.lack.lack import Lack
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
@@ -70,6 +79,18 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         COMMAND_TEMPLATE_OWNER (ClassVar[Tuple[str, ...]]): The folders of the templates of the command skills.
         COMMAND_LACK (ClassVar[Tuple[str, str]]): The replacement and message of a tool with neither skills nor
             custom commands.
+        AGENT_TEMPLATE_PREFIX (ClassVar[str]): The first part of the template id of an agent file.
+        SKILL_TEMPLATE_PREFIX (ClassVar[str]): The first part of the template id of a skill file.
+        HANDOFF_HEADING (ClassVar[str]): The heading of the hand-off in the body of an agent.
+        INVOCATION_SETTING (ClassVar[Optional[Tuple[str, str]]]): The front-matter key and value that leave a skill
+            for the person to start, ``None`` for a tool without such a setting.
+        INVOCATION_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the missing setting, ``{name}``
+            standing for the display name.
+        SKILL_DESCRIPTION_MAX (ClassVar[Optional[int]]): The length of a skill description the tool shows, ``None``
+            when it states none.
+        SIDE_EFFECTS_PATTERN (ClassVar[str]): What the side-effects line of a front matter matches.
+        FRONT_MATTER_PATTERN (ClassVar[str]): What a text with a YAML front matter matches.
+        FRONT_MATTER_WIDTH_CHARS (ClassVar[int]): The width that keeps each front-matter value of an agent on one line.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes, set by each adapter.
         VERSION_OPTION (ClassVar[str]): The option that prints the version.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
@@ -98,6 +119,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         catalog_cache (Optional[ProviderCatalog]): The catalogue read once, ``None`` until it is first read.
         command_catalog (Optional[HarnessCommandCatalog]): The harness commands read once, ``None`` until they are
             first read.
+        agent_cache (Optional[AgentPack]): The agent pack read once, ``None`` until it is first read.
+        skill_cache (Optional[List[SkillDefinition]]): The skills read once, ``None`` until they are first read.
 
     Notes:
         - **The adapter never writes a file**: it only says what to write and where. The only files it opens are
@@ -132,6 +155,18 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         "The person runs the harness commands in a terminal, as hscaffold <command>.",
         "{name} has no skills and no custom commands, so the harness commands cannot be run from its chat.",
     )
+    AGENT_TEMPLATE_PREFIX: ClassVar[str] = "agent"
+    SKILL_TEMPLATE_PREFIX: ClassVar[str] = "skill"
+    HANDOFF_HEADING: ClassVar[str] = "## Hand-off"
+    INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]] = None
+    INVOCATION_LACK: ClassVar[Tuple[str, str]] = (
+        "The description of a skill says when to use it, and the person starts it by naming it.",
+        "{name} has no setting that leaves a skill for the person to start, so it may start one with side effects.",
+    )
+    SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]] = None
+    SIDE_EFFECTS_PATTERN: ClassVar[str] = r"(?m)^side-effects:.*\n"
+    FRONT_MATTER_PATTERN: ClassVar[str] = r"(?ms)\A(---[ \t]*\n)(.*?)(^---[ \t]*$.*)\Z"
+    FRONT_MATTER_WIDTH_CHARS: ClassVar[int] = 2**31
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]
     VERSION_OPTION: ClassVar[str] = "--version"
     VERSION_TIMEOUT_S: ClassVar[int] = 30
@@ -162,6 +197,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         self.logger = logger if logger else getLogger(__name__)
         self.catalog_cache: Optional[ProviderCatalog] = None
         self.command_catalog: Optional[HarnessCommandCatalog] = None
+        self.agent_cache: Optional[AgentPack] = None
+        self.skill_cache: Optional[List[SkillDefinition]] = None
 
     ############################
     # Internal Helpers Methods #
@@ -399,6 +436,62 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         return [command.name]
 
+    def _agent_copies(self, kind: AgentKind) -> List[str]:
+        """Give the file names of the copies of the agent of one kind.
+
+        Args:
+            kind (AgentKind): The kind of agent.
+
+        Returns:
+            List[str]: The kind's value alone by default.
+        """
+        return [kind.value]
+
+    def _skill_copies(self, name: str) -> List[str]:
+        """Give the file names of the copies of one skill.
+
+        Args:
+            name (str): The name of the skill.
+
+        Returns:
+            List[str]: The skill's name alone by default.
+        """
+        return [name]
+
+    def _pack_specs(
+        self, kind: FileKind, capability: AdapterCapability, items: List[Tuple[str, str]], scope: AiToolScope
+    ) -> List[FileSpec]:
+        """Build the files of the agents or of the skills at one scope.
+
+        Args:
+            kind (FileKind): The kind of the files.
+            capability (AdapterCapability): The capability the tool needs to hold them.
+            items (List[Tuple[str, str]]): The file name and template id of each file, in order.
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: One file per item, empty without the capability or the kind at the scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        kinds = self.scope(scope).kinds
+        if capability not in self.CAPABILITIES or kind not in kinds:
+            self.logger.debug("%s lists no %s file at %s.", self.ID, kind.value, scope.value)
+            return []
+        specs = [
+            FileSpec(
+                kind=kind,
+                path=self.target_path(kind, name, scope),
+                template=template,
+                template_version=self.TEMPLATE_VERSION,
+                repository_only=False,
+            )
+            for name, template in items
+        ]
+        self.logger.debug("%s lists %d %s files at %s.", self.ID, len(specs), kind.value, scope.value)
+        return specs
+
     async def _version(self, executable: str) -> Optional[str]:
         """Read the version of the tool through a ``ToolVersionProbe``.
 
@@ -501,16 +594,30 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             scope (AiToolScope): The scope to generate for.
 
         Returns:
-            List[FileSpec]: The files of the adapter, then those of the command skills.
+            List[FileSpec]: The files of the adapter, then those of the agents, of the skills and of the command
+                skills, each path once.
 
         Raises:
             SEAdapterKindUnsupported: When a file has a kind the scope lacks, or belongs to one repository at
                 the global scope.
             SEAdapterScopeUnsupported: When the adapter does not declare the scope.
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SEAgentPackSectionInvalid: When the section of the agent pack is invalid.
+            SEAgentPackBodyMissing: When a kind of agent has no body file.
+            SESkillPackInvalid: When a skill is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
         """
         spec = self.scope(scope)
-        specs = [*self._files(config, spec), *self.command_files(scope)]
+        listed = [
+            *self._files(config, spec),
+            *self.agent_files(scope),
+            *self.skill_files(scope),
+            *self.command_files(scope),
+        ]
+        unique: Dict[str, FileSpec] = {}
+        for found in listed:
+            unique.setdefault(found.path, found)
+        specs = list(unique.values())
         for file_spec in specs:
             outside = file_spec.kind not in spec.kinds
             repository_only = file_spec.repository_only and scope == AiToolScope.GLOBAL
@@ -757,19 +864,228 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         self.logger.debug("%s has %d paths for %s.", self.ID, len(paths), command.name)
         return paths
 
+    def agent_pack(self) -> AgentPack:
+        """Give the neutral agent pack, read once.
+
+        Returns:
+            AgentPack: The default pack.
+
+        Raises:
+            SEAgentPackSectionInvalid: When the section of the agent pack is invalid.
+            SEAgentPackBodyMissing: When a kind of agent has no body file.
+        """
+        if self.agent_cache is None:
+            self.logger.debug("Reading the agent pack for %s.", self.ID)
+            self.agent_cache = AgentPackFile().read()
+        return self.agent_cache
+
+    def skill_pack(self) -> List[SkillDefinition]:
+        """Give the skills of the neutral skill pack, read once.
+
+        Returns:
+            List[SkillDefinition]: The skills.
+
+        Raises:
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        if self.skill_cache is None:
+            self.logger.debug("Reading the skills for %s.", self.ID)
+            self.skill_cache = SkillPackFile().read()
+        return self.skill_cache
+
+    def agent_files(self, scope: AiToolScope) -> List[FileSpec]:
+        """List the agent files at one scope.
+
+        Args:
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: One file per copy of each kind of the pack, empty without the agents capability or the
+                agent kind at the scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SEAgentPackSectionInvalid: When the section of the agent pack is invalid.
+            SEAgentPackBodyMissing: When a kind of agent has no body file.
+        """
+        items = [
+            (copy, f"{self.AGENT_TEMPLATE_PREFIX}/{agent.kind.value}")
+            for agent in self.agent_pack().agents
+            for copy in self._agent_copies(agent.kind)
+        ]
+        self.logger.debug("%s has %d agent copies.", self.ID, len(items))
+        return self._pack_specs(FileKind.AGENT, AdapterCapability.AGENTS, items, scope)
+
+    def skill_files(self, scope: AiToolScope) -> List[FileSpec]:
+        """List the skill files at one scope.
+
+        Args:
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: One file per copy of each skill of the pack, empty without the skills capability or the
+                skill kind at the scope.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        items = [
+            (copy, f"{self.SKILL_TEMPLATE_PREFIX}/{skill.name}")
+            for skill in self.skill_pack()
+            for copy in self._skill_copies(skill.name)
+        ]
+        self.logger.debug("%s has %d skill copies.", self.ID, len(items))
+        return self._pack_specs(FileKind.SKILL, AdapterCapability.SKILLS, items, scope)
+
+    def skill_templates(self) -> List[Template]:
+        """List the templates of the skills.
+
+        Returns:
+            List[Template]: One template per skill of the pack, empty without the skills capability.
+
+        Raises:
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        if AdapterCapability.SKILLS not in self.CAPABILITIES:
+            self.logger.debug("%s has no skills, so no skill template.", self.ID)
+            return []
+        pack = SkillPackFile()
+        found = [
+            Template(
+                id=f"{self.SKILL_TEMPLATE_PREFIX}/{skill.name}",
+                version=self.TEMPLATE_VERSION,
+                path=pack.path(skill.name),
+            )
+            for skill in self.skill_pack()
+        ]
+        self.logger.debug("%s holds %d skill templates.", self.ID, len(found))
+        return found
+
+    def agent_body(self, agent: AgentDefinition) -> str:
+        """Give the body of an agent file.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            str: The instructions, then the hand-off under its heading.
+        """
+        self.logger.debug("Building the body of the %s agent.", agent.kind.value)
+        return f"{agent.instructions.strip()}\n\n{self.HANDOFF_HEADING}\n\n{agent.handoff.strip()}\n"
+
+    def agent_tools(self, agent: AgentDefinition) -> List[str]:
+        """List the tool's names of the generic tools of an agent.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            List[str]: The names of ``TOOL_NAMES``, each once, in the order of the agent's tools.
+        """
+        names = list(dict.fromkeys(name for tool in agent.tools for name in self.TOOL_NAMES.get(tool, ())))
+        self.logger.debug("The %s agent has %d tool names in %s.", agent.kind.value, len(names), self.ID)
+        return names
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Render the file of one agent, as Markdown with a YAML front matter.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            str: The front matter, then the body.
+
+        Raises:
+            SEAdapterTierUnknown: When the tool has tiers but no model for the agent's tier.
+
+        Notes:
+            - An adapter whose tool reads another format overrides it.
+        """
+        front = {"name": agent.kind.value, "description": agent.description}
+        if AdapterCapability.TIERS in self.CAPABILITIES:
+            front["model"] = self.model_for_tier(agent.tier)
+        if AdapterCapability.TOOL_LIMITS in self.CAPABILITIES:
+            front["tools"] = ", ".join(self.agent_tools(agent))
+        header = yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=self.FRONT_MATTER_WIDTH_CHARS)
+        self.logger.debug("Rendered the %s agent for %s.", agent.kind.value, self.ID)
+        return f"---\n{header}---\n\n{self.agent_body(agent)}"
+
+    def side_effects(self, spec: FileSpec) -> bool:
+        """Say whether a file is a skill, or a command skill, with side effects.
+
+        Args:
+            spec (FileSpec): The file.
+
+        Returns:
+            bool: The side effects of the skill or person command of the template, ``False`` for any other one.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        owner, _, name = spec.template.partition("/")
+        if owner == self.SKILL_TEMPLATE_PREFIX and name:
+            found = any(skill.side_effects for skill in self.skill_pack() if skill.name == name)
+        else:
+            found = any(
+                command.side_effects
+                for command in self.commands().person_commands()
+                for copy in self._command_names(command)
+                if spec.template == f"{self.ID}-command-{copy}"
+            )
+        self.logger.debug("Side effects of %s: %s.", spec.template, found)
+        return found
+
+    def finish_file(self, spec: FileSpec, text: str) -> str:
+        """Shape the rendered text of a skill or command file for the tool.
+
+        Args:
+            spec (FileSpec): The file.
+            text (str): The rendered text.
+
+        Returns:
+            str: The text without the ``side-effects`` line of its front matter, and with the tool's invocation
+                setting at its end when the file has side effects. Any other text is unchanged.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        match = re.match(self.FRONT_MATTER_PATTERN, text)
+        if spec.kind not in (FileKind.SKILL, FileKind.COMMAND) or match is None:
+            self.logger.debug("%s leaves %s as rendered.", self.ID, spec.path)
+            return text
+        opening, front, rest = match.groups()
+        front = re.sub(self.SIDE_EFFECTS_PATTERN, "", front)
+        if self.INVOCATION_SETTING is not None and self.side_effects(spec):
+            key, value = self.INVOCATION_SETTING
+            front = f"{front}{key}: {value}\n"
+        self.logger.debug("%s finished the front matter of %s.", self.ID, spec.path)
+        return f"{opening}{front}{rest}"
+
     def templates(self) -> List[Template]:
         """List the templates of the adapter.
 
         Returns:
-            List[Template]: The templates of the command skills by default.
+            List[Template]: The templates of the command skills, then those of the skills by default.
 
         Raises:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
 
         Notes:
             - An adapter with templates of its own returns them followed by ``command_templates``, each id once.
         """
-        return self.command_templates()
+        found = [*self.command_templates(), *self.skill_templates()]
+        self.logger.debug("%s holds %d templates.", self.ID, len(found))
+        return found
 
     def lacks(self) -> List[Lack]:
         """List what the tool lacks and what replaces it.
@@ -777,7 +1093,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         Returns:
             List[Lack]: One lack per row of ``LACKS``, then the reasoning-levels and turn-limit lacks when the
                 capability is neither implemented nor already a row, then the skills lack when the tool has no
-                command form and no row for it.
+                command form and no row for it, then the skill-invocation lack when the tool runs skills or commands,
+                has no setting to leave one to the person and no row for it.
         """
         found = self._lacks_of(self.LACKS)
         listed = {lack.capability for lack in found}
@@ -792,6 +1109,11 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         if self.command_form() is None and AdapterCapability.SKILLS not in listed:
             self.logger.warning("The %s adapter has no form for the harness commands.", self.ID)
             found.append(self._derived_lack(AdapterCapability.SKILLS, self.COMMAND_LACK))
+        invocation = AdapterCapability.SKILL_INVOCATION
+        runs_skills = self.command_form() is not None or AdapterCapability.SKILLS in self.CAPABILITIES
+        if runs_skills and invocation not in self.CAPABILITIES and invocation not in listed:
+            self.logger.warning("The %s adapter lacks %s.", self.ID, invocation.value)
+            found.append(self._derived_lack(invocation, self.INVOCATION_LACK))
         return found
 
     def lacks_for(self, request: AgentRequest) -> List[Lack]:

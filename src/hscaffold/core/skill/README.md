@@ -15,8 +15,8 @@
 
 > [!NOTE]
 > **Status:** the reader, its errors and the shipped list of seventeen commands exist, built by ticket T6.13. The
-> skill files of the AI coding tools are written from the list by `engine/`, and checked by
-> [`engine/skill/`](../../engine/skill/README.md).
+> reader of the skill templates of the neutral agent pack (`SkillPackFile`) exists beside it. The skill files of the AI
+> coding tools are written from the list by `engine/`, and checked by [`engine/skill/`](../../engine/skill/README.md).
 
 ## 📑 Table of contents
 
@@ -39,11 +39,17 @@ comes after it is in [`engine/skill/`](../../engine/skill/README.md).
 | --- | --- |
 | One list of the commands a person runs, read from one section of the configuration | [REQ-T13-10](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) |
 | The commands are skills of each AI coding tool, by decision | [D40](../../../../docs/specs/06-decisions/product/d40-every-harness-command-is-a-skill.md) |
+| The skills of the neutral agent pack are read from their templates and rendered for each AI tool | [REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md) |
 
 ## 💼 Business logic
 
 - **The list is written once.** The commands and their summaries are read from `conf/app.yaml`, so a command added or renamed
   is changed in one place, and every AI coding tool follows ([D40](../../../../docs/specs/06-decisions/product/d40-every-harness-command-is-a-skill.md)).
+- **The skills are read from their templates.** Each skill of the neutral agent pack is a folder of
+  `conf/templates/skill/` named after the skill, holding a `SKILL.md` file, so a skill is written once and rendered for
+  every AI coding tool ([REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md)).
+- **A skill's name is its folder.** A skill file whose front matter names another skill is refused, so the skill a person
+  finds is the one whose folder they open.
 - **A broken list stops, with its reason.** A missing section, a section that is not a list, or a command that does not
   validate raises `SESkillCatalogInvalid`, which names the section and the file, so no skill is written from a half-read list
   ([REQ-T13-10](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
@@ -69,6 +75,14 @@ flowchart LR
    `SESkillCatalogInvalid` from [`exception/skill_errors.py`](exception/skill_errors.py), with the cause kept.
 4. **The commands are listed.** The person commands are the ones of kind `person`: each becomes a skill file of each AI
    coding tool, and the terminal commands (`init`, `adopt`, `install`) are only listed for the terminal.
+
+### The skills of the neutral pack
+
+[`SkillPackFile`](pack/pack.py) reads the skills of the neutral agent pack, each from the file `SKILL.md` of its folder in
+the skill templates. Its `names()` gives the sorted names of the folders that hold such a file, and `read()` gives the
+validated `SkillDefinition` of each, in that order, once. The front matter of a file holds its `name`, its `description`
+and an optional `side-effects` flag, and the text after it is the body. A skill whose name is not its folder's name is
+refused with `SESkillPackInvalid`, and a file that cannot be read with `SESkillPackUnreadable`.
 
 ### The list of commands
 
@@ -102,14 +116,18 @@ src/hscaffold/core/skill/
 ├── __init__.py
 ├── catalog/
 │   └── catalog.py          # HarnessCommandCatalogFile: reads and validates the harness-commands section
-└── exception/
-    ├── __init__.py         # Re-exports the errors
-    └── skill_errors.py     # SESkillError and SESkillCatalogInvalid
+├── exception/
+│   ├── __init__.py         # Re-exports the errors
+│   └── skill_errors.py     # SESkillError and SESkillCatalogInvalid
+└── pack/
+    └── pack.py             # SkillPackFile: reads the skill templates of the neutral agent pack
 ```
 
 ## 📖 Related documentation
 
-- [`model/core/skill/`, the models of the commands](../../model/core/skill/README.md).
+- [`model/core/skill/`, the models of the commands and of the skills](../../model/core/skill/README.md).
+- [`core/agent/`, the reader of the agents of the same pack](../agent/README.md).
+- [REQ-T05-15, the neutral agent pack is rendered into every adapter](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md).
 - [`engine/skill/`, the check of the skill files](../../engine/skill/README.md).
 - [`core/config/`, the reader of `app.yaml`](../config/README.md).
 - [REQ-T13-10, every harness command is a skill of each AI coding tool](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md).

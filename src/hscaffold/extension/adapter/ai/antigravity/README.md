@@ -128,6 +128,25 @@ flowchart LR
    read (REQ-T05-08, acceptance criterion 2). The adapter does not call it: no code of `src/` does yet, and only the
    tests run it. `ACCEPTED_KEYS` is empty, so a front matter with any key is named.
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for Antigravity CLI. The neutral agent and skill packs are rendered into its files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` lists one file per copy of each agent of the pack, and `render_agent()` writes each agent as Markdown with a YAML front matter: the name, the description, the model of the agent's tier from its own `TIER_MODELS`, and the tool names of its generic tools (`agent_tools()`) as a YAML list, where the base class joins them into one string.
+- `skill_files()` lists one file per copy of each skill of the pack, and the command skills of [`I-T05-01`](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) come with them.
+- `finish_file()` drops the `side-effects` line of each skill and command file. Antigravity CLI has no setting that leaves a skill to the person, so a skill with side effects gets none, and the base class reports that lack.
+
+```mermaid
+flowchart LR
+    pack[Neutral agent and skill packs] --> files[agent_files and skill_files]
+    files --> render[render_agent: the tools as a YAML list]
+    render --> finish[finish_file: side-effects line dropped]
+    finish --> out[Antigravity CLI files at the scope]
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What Antigravity CLI lacks is reported by `lacks()` with what replaces it, never dropped silently ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
 ### Every template, file by file
 
 The catalogue `adapter.ai.antigravity.templates` of [`app.yaml`](../../../../conf/app.yaml) holds the 11 rows of `TEMPLATES`, with the ids `antigravity-<name>`. The
@@ -166,6 +185,8 @@ Gemini CLI's, but the headless command passes none of them.
 The adapter is registered in [`pyproject.toml`](../../../../../../pyproject.toml) under the `hscaffold.ai_tools` entry
 point as `antigravity`. The contract suite of I-T05-01 then runs against it, with a stand-in `agy` executable, a
 temporary project and a temporary home folder.
+
+Antigravity CLI has no catalogue, so its tier models are its own `TIER_MODELS`, and its agents and skills are written from the same neutral packs.
 
 ## 🕸️ Code graph
 

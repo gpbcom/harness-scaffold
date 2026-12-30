@@ -4,6 +4,9 @@ from __future__ import annotations
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
+# Third-party imports
+import tomlkit
+
 # First-party imports
 from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.codex.hook.mapping import CodexHookMapping
@@ -13,11 +16,14 @@ from hscaffold.extension.adapter.ai.codex.rule.layout import CodexRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 
@@ -46,8 +52,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.codex/config.toml`` at the
             project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md`` and ``.codex``.
-        AGENT_TIERS (ClassVar[Dict[str, AgentTier]]): The tier of each agent.
-        SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
+        POLICY_TEMPLATE (ClassVar[str]): The id of the template of a skill's policy file.
+        POLICY_TEMPLATE_FILE (ClassVar[str]): The template file of a skill's policy.
+        POLICY_PATH (ClassVar[str]): The path of a skill's policy file, below the folder of the skill.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         EXEC_COMMAND (ClassVar[str]): The sub-command of a headless run.
         MODEL_OPTION (ClassVar[str]): The option that sets the model.
@@ -69,7 +76,10 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
           ``model_reasoning_effort``.
         - Codex has the project scope only and no folder exception: its ``config.toml`` is merged key by key with
           the team's keys.
-        - Each harness command is also a skill, at ``.agents/skills/<name>/SKILL.md``.
+        - The agents and skills come from the neutral packs. Each harness command is also a skill, at
+          ``.agents/skills/<name>/SKILL.md``.
+        - Codex has no front-matter setting that leaves a skill to the person, so each skill with side effects gets
+          a policy file at ``.agents/skills/<name>/agents/openai.yaml``.
     """
 
     ID: ClassVar[str] = "codex"
@@ -88,6 +98,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             AdapterCapability.HEADLESS,
             AdapterCapability.TIERS,
             AdapterCapability.REASONING_LEVELS,
+            AdapterCapability.SKILL_INVOCATION,
         }
     )
     TEMPLATE_PREFIX: ClassVar[str] = "codex"
@@ -109,22 +120,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".codex",)}
     KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (CONFIG_FILE,)}
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md", ".codex")
-    AGENT_TIERS: ClassVar[Dict[str, AgentTier]] = {
-        "planner": AgentTier.STRONG,
-        "reviewer": AgentTier.STRONG,
-        "efficiency-analyst": AgentTier.STRONG,
-        "implementer": AgentTier.MID,
-        "test-writer": AgentTier.MID,
-        "frontend-implementer": AgentTier.MID,
-        "integrator": AgentTier.MID,
-        "ticket-writer": AgentTier.MID,
-        "explainer": AgentTier.MID,
-        "doc-writer": AgentTier.LIGHT,
-        "scribe": AgentTier.LIGHT,
-        "verifier": AgentTier.LIGHT,
-        "runner": AgentTier.LIGHT,
-    }
-    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release", "rule-add")
+    POLICY_TEMPLATE: ClassVar[str] = "codex-skill-policy"
+    POLICY_TEMPLATE_FILE: ClassVar[str] = "policy.yaml"
+    POLICY_PATH: ClassVar[str] = "agents/openai.yaml"
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = (
         "git-commit",
         "git-merge",
@@ -217,10 +215,6 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         entries: List[Tuple[FileKind, str, str, str]] = [
             (FileKind.INSTRUCTIONS, self.INSTRUCTIONS_FILE, f"{prefix}-instructions", "AGENTS.md")
         ]
-        for name in self.AGENT_TIERS:
-            entries.append((FileKind.AGENT, name, f"{prefix}-agent-{name}", f"agents/{name}.toml"))
-        for name in self.SKILL_NAMES:
-            entries.append((FileKind.SKILL, name, f"{prefix}-skill-{name}", f"skills/{name}/SKILL.md"))
         entries.append((FileKind.PERMISSIONS, "config", f"{prefix}-config", "config.toml"))
         entries.append((FileKind.HOOK, "hooks", f"{prefix}-hooks", "hooks.json"))
         entries.append((FileKind.RULE, self.RULES_NAME, f"{prefix}-rules", f"rules/{self.RULES_NAME}.rules"))
@@ -294,14 +288,53 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         """
         return CodexHookMapping()
 
-    def templates(self) -> List[Template]:
-        """List the templates of the adapter, in the order of its files, then those of the command skills.
+    def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]:
+        """List the files to generate at one scope, the policy files of the skills before the command files.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+            scope (AiToolScope): The scope to generate for.
 
         Returns:
-            List[Template]: One template per file, then one per command skill.
+            List[FileSpec]: The files of the base, with one policy file per skill or command skill with side effects
+                inserted before the command files, which stay last.
+
+        Raises:
+            SEAdapterKindUnsupported: When a file has a kind the scope lacks, or belongs to one repository at
+                the global scope.
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SEAgentPackSectionInvalid: When the section of the agent pack is invalid.
+            SEAgentPackBodyMissing: When a kind of agent has no body file.
+            SESkillPackInvalid: When a skill is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+        """
+        specs = super().files(config, scope)
+        policies = [
+            FileSpec(
+                kind=FileKind.SKILL,
+                path=f"{spec.path.rpartition('/')[0]}/{self.POLICY_PATH}",
+                template=self.POLICY_TEMPLATE,
+                template_version=self.TEMPLATE_VERSION,
+                repository_only=False,
+            )
+            for spec in specs
+            if spec.kind == FileKind.SKILL and self.side_effects(spec)
+        ]
+        self.logger.debug("Codex lists %d skill policy files.", len(policies))
+        head = len(specs) - len(self.command_files(scope))
+        return specs[:head] + policies + specs[head:]
+
+    def templates(self) -> List[Template]:
+        """List the templates of the adapter: those of its files, of the command skills, the skills and the policy.
+
+        Returns:
+            List[Template]: One template per file of its own, per command skill and per skill, then the policy's.
 
         Raises:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
         """
         folder = self._templates_folder()
         found = [
@@ -309,5 +342,30 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             for _, _, template, file in self._entries()
         ]
         found.extend(self.command_templates())
+        found.extend(self.skill_templates())
+        found.append(
+            Template(id=self.POLICY_TEMPLATE, version=self.TEMPLATE_VERSION, path=folder / self.POLICY_TEMPLATE_FILE)
+        )
         self.logger.debug("Codex holds %d templates.", len(found))
         return found
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Write the agent file of one kind, in the TOML Codex reads.
+
+        Args:
+            agent (AgentDefinition): The agent of the pack.
+
+        Returns:
+            str: The name, description, model and developer instructions, the last as a multi-line string.
+
+        Raises:
+            SEAdapterTierUnknown: When there is no model for the agent's tier.
+        """
+        data = {
+            "name": agent.kind.value,
+            "description": agent.description,
+            "model": self.model_for_tier(agent.tier),
+            "developer_instructions": tomlkit.string(self.agent_body(agent), multiline=True),
+        }
+        self.logger.debug("Rendered the %s agent for %s.", agent.kind.value, self.ID)
+        return tomlkit.dumps(data)

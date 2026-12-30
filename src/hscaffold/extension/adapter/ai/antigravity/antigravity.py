@@ -2,11 +2,15 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+
+# Third-party imports
+import yaml
 
 # First-party imports
 from hscaffold.extension.adapter.ai.antigravity.output.output import AntigravityOutputReader
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
@@ -35,7 +39,8 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         MODEL_OPTION (ClassVar[str]): The option that sets the model.
         FORMAT_OPTIONS (ClassVar[Tuple[str, str]]): The options that ask for the JSON envelope.
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
-            repository-only flag of each file.
+            repository-only flag of each file the adapter writes itself. The agents and the skills come from the
+            neutral packs.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.agents`` at the project scope.
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.agents/mcp_config.json`` at the
             project scope, none at the global scope.
@@ -91,12 +96,6 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         (FileKind.INSTRUCTIONS, "agents", "antigravity-instructions", False),
         (FileKind.RULE, "hscaffold", "antigravity-rule-hscaffold", True),
         (FileKind.RULE, "rules", "antigravity-rules-index", True),
-        (FileKind.AGENT, "planner", "antigravity-agent-planner", False),
-        (FileKind.AGENT, "implementer", "antigravity-agent-implementer", False),
-        (FileKind.SKILL, "hscaffold", "antigravity-skill-hscaffold", False),
-        (FileKind.SKILL, "ticket-plan", "antigravity-skill-ticket-plan", False),
-        (FileKind.SKILL, "ticket-run", "antigravity-skill-ticket-run", False),
-        (FileKind.SKILL, "rule-add", "antigravity-skill-rule-add", False),
         (FileKind.HOOK, "hooks", "antigravity-hooks", True),
         (FileKind.SKELETON, "mcp-config", "antigravity-mcp-config", True),
     )
@@ -219,3 +218,33 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         self.logger.debug("Antigravity command built for model %s.", model)
         arguments = [executable, self.PROMPT_OPTION, request.prompt, self.MODEL_OPTION, model, *self.FORMAT_OPTIONS]
         return self._headless(arguments, request, "")
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Render the file of one agent, its tools listed one by one in the front matter.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            str: The front matter of name, description, model and tools, then the body.
+
+        Raises:
+            SEAdapterTierUnknown: When Antigravity CLI has no model for the agent's tier.
+
+        Notes:
+            - The base class writes no tool list for a tool without tool limits, but an agent file of
+              Antigravity CLI does hold one.
+        """
+        front: Dict[str, Union[str, List[str]]] = {
+            "name": agent.kind.value,
+            "description": agent.description,
+            "model": self.model_for_tier(agent.tier),
+            "tools": self.agent_tools(agent),
+        }
+        header = yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=self.FRONT_MATTER_WIDTH_CHARS)
+        self.logger.debug("Rendered the %s agent for %s.", agent.kind.value, self.ID)
+        return f"---\n{header}---\n\n{self.agent_body(agent)}"

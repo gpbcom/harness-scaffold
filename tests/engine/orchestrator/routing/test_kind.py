@@ -7,10 +7,10 @@ from typing import Callable, ClassVar, Dict, Tuple
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
-from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.orchestrator.routing.route.route import AgentRoute
@@ -83,9 +83,9 @@ class TestRoleKindRouting:
 
     @pytest.mark.parametrize("kind", NEW_KINDS)
     def test_no_role_kind_brings_a_new_agent_definition(self, kind: AgentKind) -> None:
-        folders = list(AppConfigFile().templates("adapter", "ai").rglob("agents"))
-        definitions = [path.name.split(".")[0] for folder in folders for path in folder.rglob("*")]
+        bodies = AppConfigFile().templates("agent")
+        definitions = [path.name.split(".")[0] for path in bodies.iterdir()]
 
         assert definitions
-        assert kind.value not in ClaudeCodeAdapter.AGENT_NAMES
+        assert kind not in AgentPackFile().read().kinds
         assert kind.value not in definitions

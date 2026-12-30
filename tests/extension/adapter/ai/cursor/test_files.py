@@ -8,6 +8,8 @@ from typing import List, Tuple
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -21,14 +23,6 @@ class TestCursorAdapterFiles:
         (FileKind.INSTRUCTIONS, "AGENTS.md", "cursor-instructions", False),
         (FileKind.RULE, ".cursor/rules/hscaffold.mdc", "cursor-rule-hscaffold", True),
         (FileKind.RULE, ".grok/rules/hscaffold.md", "grok-rule-hscaffold", True),
-        (FileKind.AGENT, ".cursor/agents/planner.md", "cursor-agent-planner", False),
-        (FileKind.AGENT, ".cursor/agents/implementer.md", "cursor-agent-implementer", False),
-        (FileKind.SKILL, ".cursor/skills/hscaffold/SKILL.md", "cursor-skill-hscaffold", False),
-        (FileKind.SKILL, ".grok/skills/hscaffold/SKILL.md", "grok-skill-hscaffold", False),
-        (FileKind.SKILL, ".cursor/skills/interview/SKILL.md", "cursor-skill-interview", False),
-        (FileKind.SKILL, ".grok/skills/interview/SKILL.md", "grok-skill-interview", False),
-        (FileKind.SKILL, ".cursor/skills/rule-add/SKILL.md", "cursor-skill-rule-add", False),
-        (FileKind.SKILL, ".grok/skills/rule-add/SKILL.md", "grok-skill-rule-add", False),
         (FileKind.COMMAND, ".cursor/commands/ticket-plan.md", "cursor-command-ticket-plan", False),
         (FileKind.COMMAND, ".cursor/commands/ticket-run.md", "cursor-command-ticket-run", False),
         (FileKind.HOOK, ".cursor/hooks.json", "cursor-hooks", True),
@@ -37,13 +31,27 @@ class TestCursorAdapterFiles:
         (FileKind.PERMISSIONS, ".grok/config.toml", "grok-config", True),
     ]
 
+    def _neutral(self) -> List[Tuple[FileKind, str, str, bool]]:
+        agents = [
+            (FileKind.AGENT, f".cursor/agents/{kind.value}.md", f"agent/{kind.value}", False)
+            for kind in AgentPackFile().read().kinds
+        ]
+        skills = [
+            (FileKind.SKILL, f"{folder}/skills/{name}/SKILL.md", f"skill/{name}", False)
+            for name in SkillPackFile().names()
+            for folder in (".cursor", ".grok")
+        ]
+        return agents + skills
+
     def _expected(self) -> List[FileSpec]:
         return [
             FileSpec(kind=kind, path=path, template=template, template_version="1", repository_only=repository_only)
-            for kind, path, template, repository_only in self.ROWS
+            for kind, path, template, repository_only in self.ROWS + self._neutral()
         ] + CursorAdapter().command_files(AiToolScope.PROJECT)
 
-    def test_the_files_and_command_skills_are_listed_in_order(self, harness_config: HarnessConfig) -> None:
+    def test_its_own_files_then_the_agents_skills_and_command_skills_are_listed_in_order(
+        self, harness_config: HarnessConfig
+    ) -> None:
         assert CursorAdapter().files(harness_config, AiToolScope.PROJECT) == self._expected()
 
     @pytest.mark.parametrize(

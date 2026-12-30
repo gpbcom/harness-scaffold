@@ -17,6 +17,7 @@ from hscaffold.model.core.skill.command.exception import (
     SEHarnessCommandInvalidConfirms,
     SEHarnessCommandInvalidKind,
     SEHarnessCommandInvalidName,
+    SEHarnessCommandInvalidSideEffects,
     SEHarnessCommandInvalidSummary,
     SEHarnessCommandInvalidWords,
     SEHarnessCommandNoWords,
@@ -41,6 +42,7 @@ class TestHarnessCommand:
         assert command.words == []
         assert command.arguments == ""
         assert command.confirms is False
+        assert command.side_effects is False
 
     def test_full_valid_construction(self) -> None:
         command = a_command(
@@ -49,6 +51,7 @@ class TestHarnessCommand:
             kind=CommandKind.PERSON,
             confirms=True,
             summary="  Approve the plans of tickets.  ",
+            **{"side-effects": True},
         )
         assert command.name == "tickets-approve"
         assert command.words == ["ticket", "approve"]
@@ -56,12 +59,14 @@ class TestHarnessCommand:
         assert command.kind is CommandKind.PERSON
         assert command.confirms is True
         assert command.summary == "Approve the plans of tickets."
+        assert command.side_effects is True
 
     def test_none_becomes_the_default(self) -> None:
-        command = a_command(kind="terminal", words=None, arguments=None, confirms=None)
+        command = a_command(kind="terminal", words=None, arguments=None, confirms=None, **{"side-effects": None})
         assert command.words == []
         assert command.arguments == ""
         assert command.confirms is False
+        assert command.side_effects is False
 
     @pytest.mark.parametrize(
         ("field", "bad", "exception"),
@@ -84,6 +89,8 @@ class TestHarnessCommand:
             ("kind", 1, SEHarnessCommandInvalidKind),
             ("confirms", "yes", SEHarnessCommandInvalidConfirms),
             ("confirms", 1, SEHarnessCommandInvalidConfirms),
+            ("side-effects", "yes", SEHarnessCommandInvalidSideEffects),
+            ("side-effects", 1, SEHarnessCommandInvalidSideEffects),
             ("summary", None, SEHarnessCommandInvalidSummary),
             ("summary", "", SEHarnessCommandInvalidSummary),
             ("summary", "   ", SEHarnessCommandInvalidSummary),
@@ -99,7 +106,8 @@ class TestHarnessCommand:
             a_command(colour="red")
 
     def test_round_trip(self) -> None:
-        command = a_command(arguments="<refs>", confirms=True)
+        command = a_command(arguments="<refs>", confirms=True, **{"side-effects": True})
+        assert command.model_dump()["side-effects"] is True
         assert HarnessCommand.model_validate(command.model_dump()) == command
         assert HarnessCommand.model_validate_json(command.model_dump_json()) == command
 
@@ -129,6 +137,9 @@ class TestHarnessCommand:
     ) -> None:
         assert a_command(kind=kind, words=words).line() == line
 
+    def test_the_field_name_is_read_as_well_as_the_key(self) -> None:
+        assert a_command(side_effects=True).side_effects is True
+
     def test_the_model_is_frozen(self) -> None:
         command = a_command()
         with pytest.raises(ValidationError):
@@ -137,6 +148,6 @@ class TestHarnessCommand:
     def test_every_exception_is_a_harness_command_exception(self) -> None:
         assert issubclass(SEInvalidHarnessCommandException, SEInvalidModelException)
         assert exceptions.__all__ == sorted(exceptions.__all__)
-        assert len(exceptions.__all__) == 8
+        assert len(exceptions.__all__) == 9
         for name in exceptions.__all__:
             assert issubclass(getattr(exceptions, name), SEInvalidHarnessCommandException)

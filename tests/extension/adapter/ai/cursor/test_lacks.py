@@ -39,7 +39,9 @@ class TestCursorAdapterLacks:
     def test_what_cursor_lacks_is_listed_in_order(self) -> None:
         lacks = CursorAdapter().lacks()
 
-        assert [lack.capability for lack in lacks] == [
+        found = [lack.capability for lack in lacks]
+        assert found.count(AdapterCapability.SKILL_INVOCATION) == 1
+        assert [capability for capability in found if capability != AdapterCapability.SKILL_INVOCATION] == [
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TIERS,
             AdapterCapability.TOOL_LIMITS,

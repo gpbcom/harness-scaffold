@@ -7,6 +7,7 @@ from typing import ClassVar, Dict, List, Tuple, Type
 import pytest
 
 # First-party imports
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.extension.adapter.ai.antigravity.antigravity import AntigravityAdapter
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
@@ -39,37 +40,27 @@ class TestForm:
     }
     EXISTING: ClassVar[Dict[Type[AiToolAdapter], List[Tuple[FileKind, str, str]]]] = {
         ClaudeCodeAdapter: [
-            (FileKind.SKILL, f".claude/skills/{name}/SKILL.md", f"claude-code/skills/{name}")
-            for name in ("board", "interview", "release", "rule-add")
+            (FileKind.SKILL, f".claude/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()
         ],
         CodexAdapter: [
-            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"codex-skill-{name}")
-            for name in ("board", "interview", "release", "rule-add")
+            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()
         ],
         GeminiAdapter: [
-            (FileKind.SKILL, ".gemini/skills/hscaffold/SKILL.md", "gemini-skill-hscaffold"),
-            (FileKind.SKILL, ".gemini/skills/interview/SKILL.md", "gemini-skill-interview"),
-            (FileKind.SKILL, ".gemini/skills/rule-add/SKILL.md", "gemini-skill-rule-add"),
+            *((FileKind.SKILL, f".gemini/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()),
             (FileKind.COMMAND, ".gemini/commands/ticket-plan.toml", "gemini-command-ticket-plan"),
             (FileKind.COMMAND, ".gemini/commands/ticket-run.toml", "gemini-command-ticket-run"),
         ],
         CursorAdapter: [
-            (FileKind.SKILL, ".cursor/skills/hscaffold/SKILL.md", "cursor-skill-hscaffold"),
-            (FileKind.SKILL, ".grok/skills/hscaffold/SKILL.md", "grok-skill-hscaffold"),
-            (FileKind.SKILL, ".cursor/skills/interview/SKILL.md", "cursor-skill-interview"),
-            (FileKind.SKILL, ".grok/skills/interview/SKILL.md", "grok-skill-interview"),
-            (FileKind.SKILL, ".cursor/skills/rule-add/SKILL.md", "cursor-skill-rule-add"),
-            (FileKind.SKILL, ".grok/skills/rule-add/SKILL.md", "grok-skill-rule-add"),
+            *((FileKind.SKILL, f".cursor/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()),
+            *((FileKind.SKILL, f".grok/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()),
             (FileKind.COMMAND, ".cursor/commands/ticket-plan.md", "cursor-command-ticket-plan"),
             (FileKind.COMMAND, ".cursor/commands/ticket-run.md", "cursor-command-ticket-run"),
         ],
         AntigravityAdapter: [
-            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"antigravity-skill-{name}")
-            for name in ("hscaffold", "ticket-plan", "ticket-run", "rule-add")
+            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()
         ],
         AgentsMdAdapter: [
-            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"agents-md-skill-{name}")
-            for name in ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
+            (FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"skill/{name}") for name in SkillPackFile().names()
         ],
     }
 

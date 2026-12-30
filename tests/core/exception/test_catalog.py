@@ -44,6 +44,10 @@ class TestExceptionCatalog:
             return exception_class("github", "merge", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "adapter_id" in parameters:
             return exception_class("claude-code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
+        if "task_id" in parameters and "field" in parameters:
+            return exception_class("K01", "Claude Code", "reviewer", "status", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
+        if "task_id" in parameters and "status" in parameters:
+            return exception_class("K01", "Claude Code", "blocked", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "task_id" in parameters and "tool" in parameters:
             return exception_class("K01", "Claude Code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "kind" in parameters and "tool" in parameters:

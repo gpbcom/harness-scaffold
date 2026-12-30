@@ -5,6 +5,8 @@ from hscaffold.engine.orchestrator.run.agent.exception.agent_kind_errors import 
     SEAgentKindError,
 )
 from hscaffold.engine.orchestrator.run.agent.exception.agent_run_errors import (
+    SEAgentAnswerInvalid,
+    SEAgentNotDone,
     SEAgentOutputUnreadable,
     SEAgentRunError,
     SEAgentTimeout,
@@ -12,8 +14,10 @@ from hscaffold.engine.orchestrator.run.agent.exception.agent_run_errors import (
 )
 
 __all__ = [
+    "SEAgentAnswerInvalid",
     "SEAgentKindCatalogUnreadable",
     "SEAgentKindError",
+    "SEAgentNotDone",
     "SEAgentOutputUnreadable",
     "SEAgentRunError",
     "SEAgentTimeout",

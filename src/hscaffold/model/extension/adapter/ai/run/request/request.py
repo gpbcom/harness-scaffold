@@ -7,8 +7,9 @@ from typing import ClassVar, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.exception import (
+    SEAgentRequestInvalidAgentKind,
     SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
     SEAgentRequestInvalidReasoning,
@@ -28,6 +29,7 @@ class AgentRequest(BaseModel):
         TIMEOUT_S_MIN (ClassVar[int]): The smallest timeout, in seconds.
         TURNS_MIN (ClassVar[int]): The smallest number of turns.
         task_id (str): The identifier of the task the run is for.
+        agent_kind (Optional[AgentKind]): The agent kind the run is for, or None when not named.
         tier (AgentTier): The capability tier asked for.
         prompt (str): The instruction given to the agent.
         tools (List[AgentTool]): The tools the agent may use, named the same for every AI coding tool.
@@ -46,6 +48,9 @@ class AgentRequest(BaseModel):
     TURNS_MIN: ClassVar[int] = 1
 
     task_id: str = Field(description="The identifier of the task the run is for.")
+    agent_kind: Optional[AgentKind] = Field(
+        default=None, description="The agent kind the run is for, or None when not named."
+    )
     tier: AgentTier = Field(description="The capability tier asked for.")
     prompt: str = Field(description="The instruction given to the agent.")
     tools: List[AgentTool] = Field(
@@ -77,6 +82,28 @@ class AgentRequest(BaseModel):
                 "Must be a non-empty string.",
             )
         return value.strip()
+
+    @field_validator("agent_kind", mode="before")
+    def validate_agent_kind(cls, value: Optional[JsonValue]) -> Optional[AgentKind]:
+        """Check that the agent kind is an ``AgentKind``, its string value or None.
+
+        Args:
+            value (Optional[JsonValue]): The raw agent kind.
+
+        Returns:
+            Optional[AgentKind]: The agent kind, or None.
+
+        Raises:
+            SEAgentRequestInvalidAgentKind: If the value is not an agent kind.
+        """
+        if value is None or isinstance(value, AgentKind):
+            return value
+        if isinstance(value, str) and value in {kind.value for kind in AgentKind}:
+            return AgentKind(value)
+        raise SEAgentRequestInvalidAgentKind(
+            f"Invalid agent_kind: {value!r}.",
+            f"Must be one of {', '.join(kind.value for kind in AgentKind)}.",
+        )
 
     @field_validator("tier", mode="before")
     def validate_tier(cls, value: JsonValue) -> AgentTier:

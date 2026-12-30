@@ -253,6 +253,7 @@ The fields, their values and their defaults:
 | `orchestrator` | `workflow` | A kebab-case name of a workflow pack, such as `default`, the pack the project's tickets run (T5.15 key, [REQ-T06-14](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | none, absent: the engine's shipped `default` pack runs |
 | `orchestrator` | `routing` | A non-empty mapping of each agent kind (`planner`, `reviewer`...) to a kebab-case AI tool, read by the adapters (T5.15 key, [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)) | none, absent: the adapters choose the tool |
 | `orchestrator` | `ci-roles` | A non-empty mapping of each kebab-case role (`[a-z0-9]+(-[a-z0-9]+)*`) to a non-empty list of tools. A tool is a name starting with a letter, such as `Read`, or a name followed by a command prefix in brackets, such as `Bash(git status)` (Proposed key, [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)). Each tool is stripped | none, absent: the `guard-role` hook then refuses every call |
+| `orchestrator` | `credit` | A mapping of each provider to its budget in the credit check, read by `CreditPolicy` (Proposed key, [REQ-T06-09](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [REQ-T06-22](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md), criterion 1) | absent: the calls take no budget |
 | `orchestrator` | `hand-back-wait-s` | An integer of at least 1, the seconds a hand-back check waits, `1200` when unset (Proposed key, [`OrchestratorConfig`](orchestrator/config.py)) | absent, read as `1200` |
 | `orchestrator.throttle` | `max-running` | An integer of at least 0, the most agents running at once on the machine, 0 for no cap ([`OrchestratorThrottleConfig`](orchestrator/throttle/config.py), Proposed key, [REQ-T06-28](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)) | `10` |
 | `orchestrator.throttle` | `max-starts-per-minute` | An integer of at least 0, the most agents started in one window, 0 for no cap (Proposed key) | `10` |
@@ -607,6 +608,11 @@ The mechanism, in the order it runs:
      [`engine/orchestrator/limit/throttle/`](../../engine/orchestrator/limit/throttle/README.md).
    - **`orchestrator.hand-back-wait-s`** is the seconds a hand-back check waits, an integer of at least 1. When it is
      unset, `effective_hand_back_wait_s` returns the default of 1,200 seconds.
+   - **`orchestrator.credit`** (Proposed) is the budget of each provider that the one credit check of every session reads
+     ([REQ-T06-09](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)).
+     `validate_credit` hands the mapping to `CreditPolicy` ([`policy.py`](../../../engine/orchestrator/limit/credit/policy/policy.py)),
+     and a value that is neither a mapping nor a policy, or that the policy refuses, raises
+     `SEOrchestratorConfigInvalidCredit`. It is absent unless written. The one-off agent calls wait in the check, as [REQ-T06-22](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) criterion 1 sets.
    Two runs read these keys from the nearest `harness.yaml`: `AgentRunFactory.create()` reads `orchestrator.throttle`
    through [`ThrottleSettingsReader`](../../../engine/orchestrator/limit/throttle/setting/setting.py) for every run that
    is given no throttle, and the check hook reads `orchestrator.hand-back-wait-s`, through
@@ -882,6 +888,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEInvalidModulesConfigException` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `modules`. |
 | `SEModulesConfigInvalidFlag` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Raised when a flag of `modules` is neither true nor false. |
 | `SEInvalidOrchestratorConfigException` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Base of the section: base class of every exception raised while validating the orchestrator section of harness.yaml. |
+| `SEOrchestratorConfigInvalidCredit` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.credit` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidCiRoles` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.ci-roles` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxAgents` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-agents` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxCpuPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-cpu-percent` of harness.yaml is invalid. |

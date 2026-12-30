@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.19",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/engine/orchestrator/run/agent/call/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/call.py src/hscaffold/engine/orchestrator/run/agent/call/factory/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/factory/factory.py src/hscaffold/engine/orchestrator/run/agent/call/usage/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/usage/usage.py src/hscaffold/engine/orchestrator/run/agent/exception/__init__.py src/hscaffold/engine/orchestrator/run/agent/exception/agent_run_errors.py src/hscaffold/engine/orchestrator/run/journal/call/__init__.py src/hscaffold/engine/orchestrator/run/journal/call/call.py src/hscaffold/engine/orchestrator/run/journal/call/exception/__init__.py src/hscaffold/engine/orchestrator/run/journal/call/exception/call_journal_errors.py src/hscaffold/model/core/config/orchestrator/config.py src/hscaffold/model/core/config/orchestrator/exception/__init__.py src/hscaffold/model/core/config/orchestrator/exception/orchestrator_config_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/call.py src/hscaffold/model/engine/orchestrator/run/journal/call/enums.py src/hscaffold/model/engine/orchestrator/run/journal/call/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/exception/call_record_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/exception/call_usage_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/usage.py src/hscaffold/model/extension/adapter/ai/run/output/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/output/exception/agent_output_exceptions.py src/hscaffold/model/extension/adapter/ai/run/output/output.py src/hscaffold/model/extension/adapter/ai/run/request/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/request/exception/agent_request_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py tests/core/call/policy/test_file.py tests/core/exception/test_catalog.py tests/engine/orchestrator/run/agent/call/call/conftest.py tests/engine/orchestrator/run/agent/call/call/test_answer.py tests/engine/orchestrator/run/agent/call/call/test_limit.py tests/engine/orchestrator/run/agent/call/call/test_record.py tests/engine/orchestrator/run/agent/call/call/test_retry.py tests/engine/orchestrator/run/agent/call/call/test_scratch.py tests/engine/orchestrator/run/agent/call/factory/test_factory.py tests/engine/orchestrator/run/agent/call/stand_in_child.py tests/engine/orchestrator/run/agent/call/usage/test_usage.py tests/engine/orchestrator/run/agent/call/verdict/stand_in_verdict.py tests/engine/orchestrator/run/agent/exception/test_agent_run_errors.py tests/engine/orchestrator/run/journal/call/exception/test_call_journal_errors.py tests/engine/orchestrator/run/journal/call/test_call.py tests/model/core/config/orchestrator/test_config.py tests/model/engine/orchestrator/run/journal/call/test_call.py tests/model/engine/orchestrator/run/journal/call/test_enums.py tests/model/engine/orchestrator/run/journal/call/usage/test_usage.py tests/model/extension/adapter/ai/run/output/test_output.py tests/model/extension/adapter/ai/run/request/test_request.py docs/tickets/T9.19/EXPLAIN.md docs/tickets/T9.19/IMPLEMENTATION.md docs/tickets/T9.19/PLAN.md docs/tickets/T9.19/PROGRESS.md docs/tickets/T9.19/REVIEW.md docs/tickets/T9.19/TICKET.md docs/tickets/T9.19/tests-evidences/planner-facts.md src/hscaffold/conf/README.md src/hscaffold/engine/orchestrator/README.md src/hscaffold/model/core/config/README.md src/hscaffold/model/engine/orchestrator/run/journal/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/run/agent/call/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/call.py src/hscaffold/engine/orchestrator/run/agent/call/factory/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/factory/factory.py src/hscaffold/engine/orchestrator/run/agent/call/usage/__init__.py src/hscaffold/engine/orchestrator/run/agent/call/usage/usage.py src/hscaffold/engine/orchestrator/run/agent/exception/__init__.py src/hscaffold/engine/orchestrator/run/agent/exception/agent_run_errors.py src/hscaffold/engine/orchestrator/run/journal/call/__init__.py src/hscaffold/engine/orchestrator/run/journal/call/call.py src/hscaffold/engine/orchestrator/run/journal/call/exception/__init__.py src/hscaffold/engine/orchestrator/run/journal/call/exception/call_journal_errors.py src/hscaffold/model/core/config/orchestrator/config.py src/hscaffold/model/core/config/orchestrator/exception/__init__.py src/hscaffold/model/core/config/orchestrator/exception/orchestrator_config_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/call.py src/hscaffold/model/engine/orchestrator/run/journal/call/enums.py src/hscaffold/model/engine/orchestrator/run/journal/call/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/exception/call_record_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/exception/call_usage_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/call/usage/usage.py src/hscaffold/model/extension/adapter/ai/run/output/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/output/exception/agent_output_exceptions.py src/hscaffold/model/extension/adapter/ai/run/output/output.py src/hscaffold/model/extension/adapter/ai/run/request/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/request/exception/agent_request_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py tests/core/call/policy/test_file.py tests/core/exception/test_catalog.py tests/engine/orchestrator/run/agent/call/call/conftest.py tests/engine/orchestrator/run/agent/call/call/test_answer.py tests/engine/orchestrator/run/agent/call/call/test_limit.py tests/engine/orchestrator/run/agent/call/call/test_record.py tests/engine/orchestrator/run/agent/call/call/test_retry.py tests/engine/orchestrator/run/agent/call/call/test_scratch.py tests/engine/orchestrator/run/agent/call/factory/test_factory.py tests/engine/orchestrator/run/agent/call/stand_in_child.py tests/engine/orchestrator/run/agent/call/usage/test_usage.py tests/engine/orchestrator/run/agent/call/verdict/stand_in_verdict.py tests/engine/orchestrator/run/agent/exception/test_agent_run_errors.py tests/engine/orchestrator/run/journal/call/exception/test_call_journal_errors.py tests/engine/orchestrator/run/journal/call/test_call.py tests/model/core/config/orchestrator/test_config.py tests/model/engine/orchestrator/run/journal/call/test_call.py tests/model/engine/orchestrator/run/journal/call/test_enums.py tests/model/engine/orchestrator/run/journal/call/usage/test_usage.py tests/model/extension/adapter/ai/run/output/test_output.py tests/model/extension/adapter/ai/run/request/test_request.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-561454-T9.19-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.19/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

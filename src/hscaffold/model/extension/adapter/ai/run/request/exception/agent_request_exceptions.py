@@ -7,6 +7,10 @@ class SEInvalidAgentRequestException(SEInvalidModelException):
     """Exception raised when an invalid AgentRequest is provided."""
 
 
+class SEAgentRequestInvalidAgentKind(SEInvalidAgentRequestException):
+    """Exception raised when an invalid ``agent_kind`` is provided."""
+
+
 class SEAgentRequestInvalidMaxTurns(SEInvalidAgentRequestException):
     """Exception raised when an invalid ``max_turns`` is provided."""
 

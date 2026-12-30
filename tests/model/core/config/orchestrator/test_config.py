@@ -5,15 +5,19 @@ from typing import Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
+from hscaffold.model.core.config.harness.config.exception import (
+    SEHarnessConfigInvalidSection,
+    SEHarnessConfigUnknownKey,
+)
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.orchestrator.exception import (
     SEInvalidOrchestratorConfigException,
     SEOrchestratorConfigInvalidCiRoles,
+    SEOrchestratorConfigInvalidCredit,
     SEOrchestratorConfigInvalidHandBackWait,
     SEOrchestratorConfigInvalidMaxAgents,
     SEOrchestratorConfigInvalidMaxCpuPercent,
@@ -25,6 +29,11 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidWorkflow,
 )
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
+from hscaffold.model.engine.orchestrator.limit.credit.budget.exception import (
+    SECreditBudgetInvalidRequestsPerMinute,
+)
+from hscaffold.model.engine.orchestrator.limit.credit.policy.exception import SECreditPolicyInvalidBudgets
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 
 
 class TestOrchestratorConfig:
@@ -35,6 +44,7 @@ class TestOrchestratorConfig:
         assert config.max_memory_percent == 80
         assert config.report_interval_s == 120
         assert config.ci_roles is None
+        assert config.credit is None
         assert OrchestratorConfig.SECTION == "orchestrator"
 
     def test_full_valid_construction(self) -> None:
@@ -45,6 +55,7 @@ class TestOrchestratorConfig:
                 "max-memory-percent": 60,
                 "report-interval-s": 30,
                 "ci-roles": {"worker": ["Read"]},
+                "credit": {"budgets": {"claude": {"requests-per-minute": 10, "tokens-per-minute": 1000}}},
             }
         )
         assert config.max_agents == 3
@@ -52,6 +63,10 @@ class TestOrchestratorConfig:
         assert config.max_memory_percent == 60
         assert config.report_interval_s == 30
         assert config.ci_roles == {"worker": ["Read"]}
+        assert config.credit is not None
+        budget = config.credit.budget_for("claude")
+        assert budget is not None
+        assert (budget.requests_per_minute, budget.tokens_per_minute) == (10, 1000)
 
     def test_none_becomes_the_default(self) -> None:
         config = OrchestratorConfig.model_validate(
@@ -61,6 +76,7 @@ class TestOrchestratorConfig:
                 "max-memory-percent": None,
                 "report-interval-s": None,
                 "ci-roles": None,
+                "credit": None,
             }
         )
         assert config == OrchestratorConfig()
@@ -106,6 +122,11 @@ class TestOrchestratorConfig:
             ("ci-roles", {"worker": ["Bash(  )"]}, SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", {"worker": ["(git status)"]}, SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", {"worker": ["Read Write"]}, SEOrchestratorConfigInvalidCiRoles),
+            ("credit", [], SEOrchestratorConfigInvalidCredit),
+            ("credit", ["budgets"], SEOrchestratorConfigInvalidCredit),
+            ("credit", "default", SEOrchestratorConfigInvalidCredit),
+            ("credit", 3, SEOrchestratorConfigInvalidCredit),
+            ("credit", True, SEOrchestratorConfigInvalidCredit),
         ],
     )
     def test_rejects_bad_values(self, key: str, value: JsonValue, error: Type[SEInvalidModelException]) -> None:
@@ -326,3 +347,60 @@ class TestOrchestratorConfig:
 
     def test_a_stall_after_exception_is_an_invalid_orchestrator_config_exception(self) -> None:
         assert issubclass(SEOrchestratorConfigInvalidStallAfter, SEInvalidOrchestratorConfigException)
+
+    def test_an_absent_credit_is_none_and_left_out_of_the_dump(self) -> None:
+        for config in (OrchestratorConfig(), OrchestratorConfig.model_validate({"credit": None})):
+            assert config.credit is None
+            assert "credit" not in config.model_dump()
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            {},
+            {"budgets": {}},
+            {"budgets": {"claude": {"requests-per-minute": 10, "tokens-per-minute": 1000}}},
+            {"budgets": {"claude": {"requests-per-minute": 10}, "open-ai": {"tokens-per-minute": 1000}}},
+        ],
+    )
+    def test_a_mapping_under_credit_becomes_a_credit_policy(self, value: Dict[str, JsonValue]) -> None:
+        config = OrchestratorConfig.model_validate({"credit": value})
+
+        assert config.credit == CreditPolicy.model_validate(value)
+
+    def test_a_credit_policy_is_accepted_as_the_credit(self) -> None:
+        credit = CreditPolicy.model_validate({"budgets": {"claude": {"requests-per-minute": 10}}})
+
+        config = OrchestratorConfig.model_validate({"credit": credit})
+
+        assert config.credit == credit
+
+    @pytest.mark.parametrize(
+        ("value", "cause"),
+        [
+            ({"colour": 1}, ValidationError),
+            ({"budgets": []}, SECreditPolicyInvalidBudgets),
+            ({"budgets": {"Claude": {}}}, SECreditPolicyInvalidBudgets),
+            ({"budgets": {"claude": 3}}, SEHarnessConfigInvalidSection),
+            ({"budgets": {"claude": {"requests-per-minute": 0}}}, SECreditBudgetInvalidRequestsPerMinute),
+            ({"budgets": {"claude": {"requests_per_minute": 10}}}, SEHarnessConfigUnknownKey),
+        ],
+    )
+    def test_a_mapping_the_credit_policy_refuses_is_refused_with_its_cause(
+        self, value: Dict[str, JsonValue], cause: Type[Exception]
+    ) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidCredit) as raised:
+            OrchestratorConfig.model_validate({"credit": value})
+
+        assert isinstance(raised.value.__cause__, cause)
+
+    def test_a_credit_survives_a_round_trip_through_its_keys(self) -> None:
+        budgets = {"claude": {"requests-per-minute": 10, "tokens-per-minute": 1000}}
+        config = OrchestratorConfig.model_validate({"credit": {"budgets": budgets}})
+
+        dumped = config.model_dump()
+
+        assert dumped["credit"] == {"budgets": budgets}
+        assert OrchestratorConfig.model_validate(dumped) == config
+
+    def test_a_credit_exception_is_an_invalid_orchestrator_config_exception(self) -> None:
+        assert issubclass(SEOrchestratorConfigInvalidCredit, SEInvalidOrchestratorConfigException)

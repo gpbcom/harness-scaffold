@@ -882,6 +882,105 @@ flowchart LR
     F -- no --> X[Failed result]
 ```
 
+### The one-off agent call
+
+A one-off agent call asks one agent of one kind once, and keeps a typed answer
+([D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). Every such call
+goes through this one path: [`OneShotAgent`](run/agent/call/call.py) is an `AsyncRunnable` that takes the answer model
+as a Pydantic class, and [`OneShotAgentFactory`](run/agent/call/factory/factory.py) builds one instance per call. An
+instance is one call, and it is never reused.
+
+The call has three steps, which the caller runs in order: `initialize()`, `run()` and `close()`.
+
+1. **The tool and the folder.** `initialize()` finds the AI coding tool the routing gives the call's agent kind, and its
+   adapter ([`AgentRouting`](routing/routing.py)). The kind's catalogue entry says which tools the agent has. A
+   read-only kind gets a throwaway worktree, or the project folder unisolated when the project is not a Git checkout
+   ([`ScratchChoice`](worktree/scratch/choice/choice.py)). A kind with no tools gets an empty folder. An editing kind
+   works in the folder the caller names, or in the project. A throwaway area is prepared at once, so that the agent
+   starts in it.
+2. **Each attempt takes a credit share.** Every attempt waits for a share of the provider's budget, asked as one
+   request per minute and no tokens, from [`CreditCheck`](limit/credit/check.py) under `orchestrator.credit`. The share
+   is given back when the attempt ends, whatever its outcome. The time spent waiting is kept as `waited_s`.
+3. **The request, the run and the throttle slot.** The request is built by
+   [`AgentRunRequestBuilder`](run/agent/request.py) with the agent kind set on it, so that the run and its journal line
+   name the kind. [`AgentRunFactory`](run/agent/factory/factory.py) makes the run, and the run takes its slot of the
+   machine throttle, as every agent run does ([The machine throttle](#the-machine-throttle)). The run's outcome is then
+   read as follows, in this order:
+   - a rate-limit answer reports a hold to the credit check, and ends the call with `SEAgentNotDone`;
+   - a run that met a write by a read-only agent in its throwaway area ends with `SEAgentWriteRefused`, which the
+     throwaway area verifies;
+   - a run that ends with no result, or with a status other than done, or as done with no structured result, ends with
+     `SEAgentNotDone`;
+   - a structured result is validated as the answer model. A refused field ends the call with `SEAgentAnswerInvalid`,
+     which names the field and never quotes the answer.
+
+The retries of the call are those of the policy `agent.default` (`POLICY` of the class), read from `call-retry` of
+`app.yaml`: a failure the policy retries starts another attempt, and `attempts` counts every attempt started.
+
+```mermaid
+flowchart TD
+    F[OneShotAgentFactory] --> I[initialize: routed adapter, kind's tools]
+    I -->|read-only| T[Throwaway worktree]
+    I -->|no tools| E[Empty folder]
+    I -->|editing| P[Folder or project]
+    T --> A[Attempt]
+    E --> A
+    P --> A
+    A --> C[Credit share, given back after the attempt]
+    C --> R[Agent run, with a throttle slot]
+    R -->|rate limit| N[SEAgentNotDone]
+    R -->|write by a read-only agent| W[SEAgentWriteRefused]
+    R -->|no done result| N
+    R -->|done result| V{Answer model}
+    V -->|refused| X[SEAgentAnswerInvalid]
+    V -->|valid| ANS[Typed answer]
+    ANS --> CL[close: remove the area, write the line]
+    N --> CL
+    W --> CL
+    X --> CL
+```
+
+**The answer and the failures.** `answer` holds the validated model after a done run, and is `None` otherwise. Two
+errors matter to the caller: `SEAgentAnswerInvalid` (the result is not the answer model) and `SEAgentNotDone` (the run
+gave no usable result). The brief, the prompt, the answer and the credentials are never written to a log line or to the
+journal.
+
+**Throwaway areas.** A read-only agent works in a throwaway worktree, so that it cannot change the project
+([REQ-T06-23](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md)).
+After the run, the area is verified: a changed path raises `SEAgentWriteRefused`, and its changed paths are named. A
+kind with no tools gets an empty folder, which is removed at `close()`.
+
+**Tokens and cost.** [`CallUsageMeter`](run/agent/call/usage/usage.py) sums the tokens of each attempt per model. A cost
+is the one the tool reports, else one computed from the provider catalogue's prices, else not known. A cost is never
+estimated: a catalogue price applies only when a model's input and output prices are known and equal. The tokens and
+the cost are written as `not-known` in the journal when they are not known.
+
+**The journal.** `close()` writes one line of the call, once, through [`CallJournal`](run/journal/call/call.py). Its
+path is `.git/hscaffold/calls.jsonl` in a project with a Git folder. A project whose `.git` is a file, such as a linked
+worktree, or a folder with no Git at all uses `~/.hscaffold/calls/<digest>.jsonl`, where the digest is the SHA-256 of
+the project's resolved path. Each line is a `CallRecord` with the keys `call`, `kind`, `task`, `ticket`, `command`,
+`tool`, `provider`, `model`, `reasoning`, `started`, `ended`, `attempts`, `waited-s`, `status`, `error`, `tokens` and
+`cost`. The status is `done`, `refused` or `failed`. A write takes the lock `calls.jsonl.lock` with `FileLock` for up
+to `LOCK_TIMEOUT_S` seconds, and a journal that cannot be written is reported at `WARNING` without changing the outcome.
+A reader takes no lock.
+
+**Proposed.** The one-off call is built, but these items of its specification are **Proposed**, awaiting the owner's
+confirmation of their "(Proposed)" keys and behaviour:
+
+- [REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md):
+  one-off agent calls go through one engine path with a typed answer (**Proposed**);
+- [REQ-T06-22](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md):
+  one-off agent calls take a throttle slot, write the journal and record their cost (**Proposed**);
+- [REQ-T06-23](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md):
+  a read-only agent runs in a throwaway worktree (**Proposed**);
+- [REQ-T06-28](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md):
+  running agents and starts per minute are capped across every session of the machine (**Proposed**, its keys
+  `orchestrator.throttle.*` are Proposed);
+- [I-T06-01](../../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md): the agent
+  run contract (**Proposed**);
+- [D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md): one path for every
+  one-off agent call (**Proposed**).
+
 ### The errors
 
 Each folder has its own family, re-exported by its `exception/__init__.py`. A family derives from `SEError`, so its
@@ -968,6 +1067,10 @@ orchestrator/
 │   │   ├── ending/ending.py           # AgentEnding: the cause of an ending without its result
 │   │   ├── retry/retry.py             # AgentRetry: one more run when an ending has no result (REQ-T06-11)
 │   │   ├── factory/factory.py         # AgentRunFactory
+│   │   ├── call/
+│   │   │   ├── call.py                # OneShotAgent: one agent asked once with a typed answer, an AsyncRunnable
+│   │   │   ├── factory/factory.py     # OneShotAgentFactory
+│   │   │   └── usage/usage.py         # CallUsageMeter: the tokens per model and the cost, or not known
 │   │   └── exception/agent_run_errors.py        # SEAgentRunError and its three subclasses
 │   ├── command/
 │   │   ├── command.py                 # FixedCommand: one fixed command, an AsyncRunnable
@@ -977,6 +1080,9 @@ orchestrator/
 │   │   ├── graph.py                   # TaskGraph: the seven checks, the waves and uncovered
 │   │   └── exception/graph_errors.py  # SEGraphError and its seven subclasses
 │   ├── journal/
+│   │   ├── call/
+│   │   │   ├── call.py                # CallJournal: one line per one-off call in calls.jsonl, under its lock
+│   │   │   └── exception/call_journal_errors.py # SECallJournalError
 │   │   ├── journal.py                 # JournalRecorder: state.json, read, recorded and saved
 │   │   ├── resume/resume.py           # JournalResumePlanner: digests, changed tasks, the waves left
 │   │   └── exception/journal_errors.py          # SEJournalError and its eight subclasses

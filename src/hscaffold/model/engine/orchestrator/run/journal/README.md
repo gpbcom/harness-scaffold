@@ -18,8 +18,9 @@
 > [!NOTE]
 > **Status:** the four models (`JournalTaskState`, `JournalTask`, `RunJournal` and `TaskDigest`), their kebab-case keys
 > and their exceptions exist. The journal also keeps the events of the run, `JournalEvent` and its kind
-> `JournalEventKind`, in its `event/` folder, with `RunJournal.events` (E-F5-03). The files that read, write and resume
-> the journal are in [`orchestrator/journal/`](../../../../../engine/orchestrator/run/journal/).
+> `JournalEventKind`, in its `event/` folder, with `RunJournal.events` (E-F5-03). The one-off agent calls keep a second
+> journal, one line per call, in its `call/` folder: `CallRecord`, with `CallStatus` and `CallUsage` (REQ-T06-22). The
+> files that read, write and resume the journal are in [`orchestrator/journal/`](../../../../../engine/orchestrator/run/journal/).
 
 ## 📑 Table of contents
 
@@ -46,6 +47,7 @@ record of a run on disk, in `.git/hscaffold/<ID>/state.json`, that lets a stoppe
 | The journal and the resume of a stopped run | [REQ-T06-05](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
 | Resuming a stopped run from its journal | [UC-F5-11](../../../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
 | A hand-off, the patch a worker leaves for integration | [E-F5-04](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
+| The one-off agent calls, one line of the journal of each call, with its cost | [REQ-T06-22](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) |
 
 ## 💼 Business logic
 
@@ -61,6 +63,8 @@ sure a journal on disk says only what a run can act on.
 | A running task has a start time, and no task ends before it starts | The timings a person reads in the progress report are true | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | Times are kept in UTC | A journal written on one machine reads the same on another | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | A task's definition is a digest of its material fields | A wording change keeps an integrated task, and a material change runs it again | [REQ-T06-30](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) |
+| A call's record names its error by type only, and its status is done, failed or refused | A credential that a message might hold never reaches the journal, and a person reads the outcome of each call at a glance | [REQ-T06-22](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) |
+| A call that ends before it starts is refused, and tokens or a cost not known are written `not-known` | The cost a person sums is never negative, and an unknown figure is never mistaken for zero | [REQ-T06-22](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) |
 
 ## ⚙️ How it works
 
@@ -249,6 +253,42 @@ value, and says what must hold. The task refusals are in
 | `SETaskDigestInvalidId` | `id` is no string or is empty |
 | `SETaskDigestInvalidDigest` | `digest` is not a `sha256:` value of 64 lowercase hexadecimal characters |
 
+### The call record
+
+The one-off agent calls are not tasks of a ticket's run, so their records do not share its `state.json`. Each call
+writes one `CallRecord` line to its own journal, once it has ended, with the time it waited for the credit share and the
+retries it took. The line is a record of what happened, not a point to resume from: a stopped ticket run still resumes
+from its run journal, as
+[REQ-T06-05](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-
+resume.md) sets it, and no call is replayed from this journal.
+
+```mermaid
+flowchart LR
+    A[One-off call ends] --> B[CallRecord]
+    B --> C{Tokens and cost known?}
+    C -- yes --> D[Numbers per model and USD]
+    C -- no --> E["not-known"]
+    D --> F[One line of JSON, kebab-case keys]
+    E --> F
+```
+
+1. **The record is checked when it is built.** `CallRecord` ([`call/call.py`](call/call.py)) refuses a call that is
+   not a uuid4 in hexadecimal, an agent kind or reasoning level outside its enum, a time that is not timezone-aware,
+   and an end earlier than the start. Its `status` is a `CallStatus` ([`call/enums.py`](call/enums.py)): `done`,
+   `failed` or `refused`.
+2. **Errors are kept by type.** `error` holds the name of the exception type, such as `SEAgentNotDone`, never its
+   message, because a message may quote a credential (REQ-T08-03). A value that matches no type name is refused, and
+   the refused value is not quoted back.
+3. **Unknown figures are written `not-known`.** `tokens` maps each model to its count, summed over the attempts, and
+   `cost` is in US dollars. `CallUsage` ([`call/usage/usage.py`](call/usage/usage.py)) checks both: a count is an
+   integer of at least 0 and a cost a finite number. A field that is not known is written as `not-known` on the line
+   and read back as `None`, so a missing figure is never taken for zero.
+4. **The line is written with kebab-case keys.** `CallRecord.line()` returns the JSON of the record on one line, with
+   no line feed, so the journal reads one call per line.
+
+The refusals of the record are in [`call/exception/`](call/exception/), each derived from
+`SEInvalidCallRecordException`, and those of the usage are in [`call/usage/exception/`](call/usage/exception/).
+
 ## 🕸️ Code graph
 
 ![graphify graph of run_journals](.graphify/graph.svg)
@@ -277,6 +317,18 @@ journal/
 │   └── exception/
 │       ├── __init__.py                 # Re-exports the event's exceptions, sorted in __all__
 │       └── journal_event_exceptions.py # SEInvalidJournalEventException and its refusals
+├── call/                               # One entity: one line of the journal of the one-off calls
+│   ├── __init__.py                     # The models of the journal of the one-off calls
+│   ├── call.py                         # CallRecord: one call, its kind, times, attempts, status, error, tokens and cost
+│   ├── enums.py                        # CallStatus: done, failed or refused
+│   ├── exception/
+│   │   ├── __init__.py                 # Re-exports the call record's exceptions, sorted in __all__
+│   │   └── call_record_exceptions.py   # SEInvalidCallRecordException and its refusals
+│   └── usage/                          # One entity: the tokens and the cost of one call
+│       ├── usage.py                    # CallUsage: the tokens per model and the cost, not-known when unknown
+│       └── exception/
+│           ├── __init__.py             # Re-exports the usage's exceptions, sorted in __all__
+│           └── call_usage_exceptions.py # SECallUsageInvalidTokens and SECallUsageInvalidCost
 ├── digest/                             # One entity: the digest of one planned task
 │   ├── __init__.py                     # Re-exports TaskDigest
 │   ├── digest.py                       # TaskDigest: the id and the digest of one task, in plan order
@@ -329,6 +381,7 @@ defaults, its valid construction, its refusals, its unknown keys and its round t
 - [E-F5-03, the run journal](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md).
 - [E-F5-04, a hand-off](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md).
 - [REQ-T06-05, the journal and the resume](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md).
+- [REQ-T06-22, the one-off agent calls, their throttle slot and their journal](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md).
 - [UC-F5-11, resume a stopped run](../../../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md).
 - [BR-F5-01, nothing is built before a person approves the plan](../../../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md).
 - [The orchestrator](../../../../../engine/orchestrator/README.md), which writes and resumes the journal.

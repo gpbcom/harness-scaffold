@@ -34,7 +34,10 @@ class TestRetryPolicyFile:
         ("key", "retried"),
         [
             ("http.default", ["SEGitHostRateLimitedError", "SEProjectToolRateLimitedError"]),
-            ("agent.default", ["SEAdapterOutputUnreadable", "SEAgentOutputUnreadable"]),
+            (
+                "agent.default",
+                ["SEAdapterOutputUnreadable", "SEAgentAnswerInvalid", "SEAgentNotDone", "SEAgentOutputUnreadable"],
+            ),
         ],
     )
     def test_each_shipped_default_retries_exactly_its_errors(self, key: str, retried: List[str]) -> None:

@@ -233,6 +233,12 @@ The fields, their values and their defaults:
 | `orchestrator` | `workflow` | A kebab-case name of a workflow pack, such as `default`, the pack the project's tickets run (T5.15 key, [REQ-T06-14](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | none, absent: the engine's shipped `default` pack runs |
 | `orchestrator` | `routing` | A non-empty mapping of each agent kind (`planner`, `reviewer`...) to a kebab-case AI tool, read by the adapters (T5.15 key, [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)) | none, absent: the adapters choose the tool |
 | `orchestrator` | `ci-roles` | A non-empty mapping of each kebab-case role (`[a-z0-9]+(-[a-z0-9]+)*`) to a non-empty list of tools. A tool is a name starting with a letter, such as `Read`, or a name followed by a command prefix in brackets, such as `Bash(git status)` (Proposed key, [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)). Each tool is stripped | none, absent: the `guard-role` hook then refuses every call |
+| `orchestrator` | `hand-back-wait-s` | An integer of at least 1, the seconds a hand-back check waits, `1200` when unset (Proposed key, [`OrchestratorConfig`](orchestrator/config.py)) | absent, read as `1200` |
+| `orchestrator.throttle` | `max-running` | An integer of at least 0, the most agents running at once on the machine, 0 for no cap ([`OrchestratorThrottleConfig`](orchestrator/throttle/config.py), Proposed key, [REQ-T06-28](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)) | `10` |
+| `orchestrator.throttle` | `max-starts-per-minute` | An integer of at least 0, the most agents started in one window, 0 for no cap (Proposed key) | `10` |
+| `orchestrator.throttle` | `start-window-s` | An integer of at least 1, the length of the window of starts, in seconds (Proposed key) | `60` |
+| `orchestrator.throttle` | `max-hold-s` | An integer of at least 1, the longest an agent holds its slot, in seconds (Proposed key) | `7200` |
+| `orchestrator.throttle` | `wait-limit-s` | An integer of at least 1, the longest an agent waits for a slot, in seconds (Proposed key) | `1500` |
 | `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
 | `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
@@ -549,6 +555,21 @@ The mechanism, in the order it runs:
    (`SEOrchestratorConfigInvalidRouting`). Only the shape is checked here: the check of each tool against `ai-tools`
    and the behaviour of the routing belong to the adapters. Its exceptions derive from
    `SEInvalidOrchestratorConfigException` ([`orchestrator/exception/`](orchestrator/exception/)).
+   The two Proposed keys below are read the same way and stay out of `harness.yaml` while unset:
+   - **`orchestrator.throttle`** ([`OrchestratorThrottleConfig`](orchestrator/throttle/config.py)) caps the agents of the
+     machine across every session: `max-running`, `max-starts-per-minute`, `start-window-s`, `max-hold-s` and
+     `wait-limit-s`, each an integer with its own minimum, a boolean refused. Its defaults are 10 running, 10 starts in
+     a 60-second window, a 7,200-second hold and a 1,500-second wait, as the bootstrap harness uses them
+     ([REQ-T06-28](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)).
+     `stricter(other)` combines two settings into the stricter value of each cap and window, where 0 means no cap, so
+     a project setting and a stricter local one can be applied together. The throttle models that use it are in
+     [`engine/orchestrator/limit/throttle/`](../../engine/orchestrator/limit/throttle/README.md).
+   - **`orchestrator.hand-back-wait-s`** is the seconds a hand-back check waits, an integer of at least 1. When it is
+     unset, `effective_hand_back_wait_s` returns the default of 1,200 seconds.
+   Two runs read these keys from the nearest `harness.yaml`: `AgentRunFactory.create()` reads `orchestrator.throttle`
+   through [`ThrottleSettingsReader`](../../../engine/orchestrator/limit/throttle/setting/setting.py) for every run that
+   is given no throttle, and the check hook reads `orchestrator.hand-back-wait-s`, through
+   `effective_hand_back_wait_s`, when it is given no wait ([`check.py`](../../../module/rule/hook/check/check.py)).
    **No run reads the limits from `harness.yaml` yet.** The progress report builds `OrchestratorConfig()` with the defaults
    when it has no config ([`progress.py`](../../../engine/orchestrator/run/progress/progress.py)). Only the `guard-role` hook
    reads `ci-roles`, by loading the file itself, and it refuses every call when the file is unusable or holds no
@@ -804,6 +825,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEOrchestratorConfigInvalidReportInterval` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.report-interval-s` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidRouting` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.routing` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidWorkflow` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.workflow` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidHandBackWait` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.hand-back-wait-s` of harness.yaml is invalid. |
 | `SEInvalidProjectManagementConfigException` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Base of the section: base class of every exception raised while validating `project-management`. |
 | `SEProjectManagementConfigInvalidProject` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.project` is invalid. |
 | `SEProjectManagementConfigInvalidSite` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.site` is invalid. |
@@ -971,7 +993,8 @@ config/
 │   └── exception/      # The errors of the modules section
 ├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
 │   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow and the routing
-│   └── exception/      # The errors of the orchestrator section
+│   ├── exception/      # The errors of the orchestrator section
+│   └── throttle/       # OrchestratorThrottleConfig, the caps on the agents of the machine (Proposed)
 ├── pm/                 # ProjectManagementConfig, the project management section
 │   ├── config.py       # Tool, site, project and columns
 │   ├── enums.py        # ProjectManagementTool, the tools the engine knows

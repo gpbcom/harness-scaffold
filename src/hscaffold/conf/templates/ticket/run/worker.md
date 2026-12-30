@@ -33,6 +33,8 @@ Rules:
 - Work only in your current folder.
 - Change only the files listed above. A new file beside one of them is allowed.
 - Never commit, merge, rebase, stash, reset or push. Leave your changes uncommitted.
+- Write every scratch file only in your own worktree or in the run's temporary folder that the engine sets as TMPDIR, TEMP and TMP, and never in the folder of the session that started you.
+- When a check ran past its time or was killed, report it and never start it again in the background. The done check runs it again.
 - Never work around a wrong file of another task: do what you can, then answer `blocked` with one `<path>: <what to change>` per file.
 - For what the specifications do not answer, take the most conservative option and give it as an assumption.
 - When you write tests, load them before you end. An import of code that the interface names is the only error allowed.

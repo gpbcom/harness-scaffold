@@ -43,6 +43,7 @@ class CreditCheck:
     Notes:
         - It is no runnable: it has no ``start``, ``stop`` or ``run``.
         - **A running agent is never stopped**: a rate limit only holds new agents.
+        - A hold is never lengthened while it is active.
     """
 
     POLL_INTERVAL_S: ClassVar[float] = 0.5
@@ -281,27 +282,63 @@ class CreditCheck:
             ledger.remove_share(grant)
             hold = ledger.read_hold()
             if hold is not None and hold.backoff_step > 0 and hold.reported_at < grant.taken_at:
-                ledger.write_hold(CreditHold(until=hold.until, reported_at=hold.reported_at, backoff_step=0))
+                reset = CreditHold(until=hold.until, reported_at=hold.reported_at, backoff_step=0, met_by=hold.met_by)
+                ledger.write_hold(reset)
                 self.logger.debug("Reset the back-off of %s.", grant.provider)
         finally:
             ledger.unlock()
         self.logger.info("%s gave back its share of %s.", grant.task, grant.provider)
 
-    def report_rate_limit(self, provider: str, delay_s: Optional[float] = None) -> CreditHold:
+    def active_hold(self, provider: str) -> Optional[CreditHold]:
+        """Give the hold of a provider that still stops new agents.
+
+        Args:
+            provider (str): The provider id.
+
+        Returns:
+            Optional[CreditHold]: The hold whose ``until`` is after now, else ``None``.
+
+        Raises:
+            SECreditGrantInvalidProvider: When the provider is not a provider id.
+            SECreditFolderError: When the hold cannot be read.
+
+        Notes:
+            - A provider with no ``hold.json`` is answered without touching the disk.
+        """
+        ledger = self._ledger(provider)
+        if not (ledger.folder / CreditLedger.HOLD_NAME).is_file():
+            self.logger.debug("%s has no hold.", provider)
+            return None
+        ledger.lock()
+        try:
+            hold = ledger.read_hold()
+        finally:
+            ledger.unlock()
+        if hold is None or not hold.active(self.clock()):
+            self.logger.debug("%s has no active hold.", provider)
+            return None
+        self.logger.debug("%s is held until %s.", provider, hold.until)
+        return hold
+
+    def report_rate_limit(
+        self, provider: str, delay_s: Optional[float] = None, task: Optional[str] = None
+    ) -> CreditHold:
         """Hold every session's new agents after a rate-limit answer.
 
         Args:
             provider (str): The provider id.
             delay_s (Optional[float]): The delay the provider gives, or ``None`` for the back-off.
+            task (Optional[str]): The task that met the rate limit, if known.
 
         Returns:
-            CreditHold: The hold written.
+            CreditHold: The hold written, or the active one left unchanged.
 
         Raises:
             SECreditDelayError: When the delay is a bool, negative, NaN or infinite.
 
         Notes:
             - **It never stops, gives back or changes a grant.**
+            - **An answer met during an active hold writes nothing**: no later end and no back-off step.
         """
         self._check_delay(delay_s)
         ledger = self._ledger(provider)
@@ -309,15 +346,16 @@ class CreditCheck:
         try:
             now = self.clock()
             current = ledger.read_hold()
+            if current is not None and current.active(now):
+                self.logger.debug("%s is already held until %s.", provider, current.until)
+                return current
             step = current.backoff_step if current is not None else 0
             if delay_s is not None:
                 until = now + timedelta(seconds=delay_s)
             else:
                 until = now + timedelta(seconds=self.policy.backoff_s(step))
                 step += 1
-            if current is not None and current.until > until:
-                until = current.until
-            hold = CreditHold(until=until, reported_at=now, backoff_step=step)
+            hold = CreditHold(until=until, reported_at=now, backoff_step=step, met_by=task)
             ledger.write_hold(hold)
         finally:
             ledger.unlock()

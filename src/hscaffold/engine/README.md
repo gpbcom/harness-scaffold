@@ -74,7 +74,10 @@ The errors are in [`exception/`](managed/exception) (`generation_errors.py`, `ma
 | `MachineMeter` | [`limit/machine/meter.py`](orchestrator/limit/machine/meter.py) | `read_cpu_percent`, `read_memory`, `read` | Reads the CPU and the memory through psutil |
 | `CreditCheck` | [`limit/credit/check.py`](orchestrator/limit/credit/check.py) | `folder`, `waiting`, `try_take`, `shares`, `give_back`, `report_rate_limit`, async `take` | The one credit check per provider, shared by every session of the machine ([D41](../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)) |
 | `CreditLedger` | [`limit/credit/ledger/ledger.py`](orchestrator/limit/credit/ledger/ledger.py) | `folder`, `lock`, `unlock`, `live_shares`, `add_share`, `remove_share`, `read_hold`, `write_hold` | The shares and the hold of one provider, kept in a folder under `ledger.lock` |
-| `AgentRun` | [`run/agent/agent.py`](orchestrator/run/agent/agent.py) | async `initialize`, `run`, `close` | One run of one agent through the adapter of an AI tool; an `AsyncRunnable` |
+| `MachineThrottle` | [`limit/throttle/throttle.py`](orchestrator/limit/throttle/throttle.py) | `folder`, `waiting`, `settings`, `try_take`, `give_back`, `give_back_run`, `state`, async `take` | The one cap on the agents running and started per window, shared by every session and repository of the machine ([REQ-T06-28](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)) |
+| `ThrottleLedger` | [`limit/throttle/ledger/ledger.py`](orchestrator/limit/throttle/ledger/ledger.py) | `folder`, `lock`, `unlock`, `live_slots`, `add_slot`, `remove_slot`, `starts`, `add_start`, `register`, `live_settings` | The state of the machine throttle, kept in the shared folder `~/.hscaffold/throttle` under its own lock |
+| `ThrottleSettingsReader` | [`limit/throttle/setting/setting.py`](orchestrator/limit/throttle/setting/setting.py) | `read` | Reads `orchestrator.throttle` of the nearest `harness.yaml` of a folder or of its parents |
+| `AgentRun` | [`run/agent/agent.py`](orchestrator/run/agent/agent.py) | async `initialize`, `run`, `close` | One run of one agent through the adapter of an AI tool; an `AsyncRunnable`. `initialize` takes its slot of the throttle and makes its scratch folder, `close` gives the slot back and removes the folder |
 | `AgentRunRequestBuilder` | [`run/agent/request.py`](orchestrator/run/agent/request.py) | `tier_for`, `tools_for`, `build` | Turns a task into a request: planner, reviewer and efficiency analyst run on the strong tier, the writers and implementers on the mid tier, the documents and fixed commands on the light tier. A read-only kind gets read and search tools |
 | `AgentRunFactory` | [`run/agent/factory/factory.py`](orchestrator/run/agent/factory/factory.py) | `create` | Builds an `AgentRun` |
 | `FixedCommand` | [`run/command/command.py`](orchestrator/run/command/command.py) | `argv`, async `initialize`, `run`, `close` | One command run with no agent and no shell, its exit code deciding |
@@ -84,6 +87,7 @@ The errors are in [`exception/`](managed/exception) (`generation_errors.py`, `ma
 | `JournalResumePlanner` | [`run/journal/resume/resume.py`](orchestrator/run/journal/resume/resume.py) | `canonical`, `digest`, `task_digests`, `plan_digest`, `changed_tasks`, `check_plan`, `remaining_waves`, `first_wave_with_work`, `pending_handoffs` | Plans the resume of a stopped run from its journal |
 | `ProgressReporter` | [`run/progress/progress.py`](orchestrator/run/progress/progress.py) | `arm`, `build_report`, `report_now`, `tick` | Builds the report of a run and prints one per interval |
 | `ProgressSource` | [`run/progress/source/source.py`](orchestrator/run/progress/source/source.py) | `read` | The interface the report reads a run through |
+| `ScratchFolder` | [`run/scratch/scratch.py`](orchestrator/run/scratch/scratch.py) | `path`, `create`, `apply`, `remove` | The temporary folder of a run, beside its worktree, that `TEMP`, `TMP` and `TMPDIR` are pointed at ([REQ-T06-31](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)) |
 | `WorktreeFolder` | [`worktree/worktree.py`](orchestrator/worktree/worktree.py) | `path`, `worktree_path`, async `paths`, `create`, `remove`, `remove_all` | The folder beside the checkout that holds one ticket's worktrees |
 | `GitGuard` | [`worktree/guard/guard.py`](orchestrator/worktree/guard/guard.py) | `action_of`, `check` | Refuses `commit`, `merge`, `push`, `rebase`, `reset` and `stash` in a command an agent tries, looking through wrappers such as `env` and `sudo` |
 | `HandoffFile` | [`worktree/handoff/handoff.py`](orchestrator/worktree/handoff/handoff.py) | async `folder`, `patch_path`, `record_path`, `save`, `load`, `remove`, `integrate` | Saves a worker's changes as an uncommitted patch, and integrates a wave's patches, stopping at the first that does not apply |
@@ -113,7 +117,10 @@ The errors are in the `exception/` folder of each of these folders.
 | `TaskGraph` | `module/ticket/plan/arrangement` | In use by `ticket plan` |
 | `AgentRun` | `module/ticket/agent` (`TicketAgent`) | In use |
 | `FixedCommand` | `module/rule/hook`, and the enforcer run of `module/rule` | In use by the format and check hooks |
-| `CreditCheck`, `LimitGate`, `JournalRecorder`, `WorktreeFolder`, `HandoffFile`, `ProgressReporter` | none in `src/` yet | Built and tested; the run of a ticket that uses them is to come (T5.07 and later) |
+| `MachineThrottle` | `orchestrator/run/agent` (`AgentRun`, through its factory) | In use by every agent run |
+| `ScratchFolder` | `orchestrator/run/agent` (`AgentRun`) | In use by every agent run |
+| `CreditCheck` | `limit/throttle` (`MachineThrottle`, by default) | In use: every agent run asks it for the holds (`active_hold`) |
+| `LimitGate`, `JournalRecorder`, `WorktreeFolder`, `HandoffFile`, `ProgressReporter` | none in `src/` yet | Built and tested; the run of a ticket that uses them is to come (T5.07 and later) |
 
 `ticket run` calls only the plan approval gate today.
 
@@ -216,8 +223,8 @@ src/hscaffold/engine/
 │   ├── generation/         # The writing of one batch, its safety scan and the folders of each pack
 │   └── override/           # The team's overrides, extended or merged
 └── orchestrator/
-    ├── limit/              # What may start: the shared credit and the machine
-    ├── run/                # Agents, fixed commands, the task graph, the journal and the progress
+    ├── limit/              # What may start: the shared credit, the machine throttle and the machine
+    ├── run/                # Agents, fixed commands, the task graph, the journal, the progress and the scratch folder
     └── worktree/           # The worktrees, their guard and the hand-offs
 ```
 

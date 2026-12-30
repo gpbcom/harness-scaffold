@@ -51,6 +51,7 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 | [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState` | The journal of a run, its own README |
 | [`run/progress/`](run/progress/README.md) | `ProgressReport`, `RunSnapshot`, `ProgressAgentLine`, `MachineReading` | The progress report, its own README |
 | [`limit/credit/`](limit/credit/README.md) | `CreditPolicy`, `CreditBudget`, `CreditShare`, `CreditGrant`, `CreditHold`, `CreditWait` | The credit check, its own README |
+| [`limit/throttle/`](limit/throttle/README.md) | `ThrottleSlot`, `ThrottleWait`, `ThrottleState` | The throttle that caps the agents running on the machine, its own README |
 | [`worktree/`](worktree/worktree.py) | `Worktree` | One worker's worktree: its ticket, its task, its absolute path, the commit it started from and the tree its patch is made against |
 | [`worktree/refusal/`](worktree/refusal/refusal.py) | `GitRefusal`, `GitAction` | The event of an agent's Git action that the engine refused, with its task, the action and the moment, in UTC |
 | [`worktree/handoff/`](worktree/handoff/handoff.py) | `Handoff`, `HandoffStatus` | The patch a worker hands off for its task, the tree it applies to, the files it changes, how the task ended and what blocks it |
@@ -362,7 +363,8 @@ orchestrator/
 ├── README.md                          # this page
 ├── __init__.py                        # Package marker, no code
 ├── limit/
-│   └── credit/                        # The credit models: budget, policy, share, grant, hold, wait (own README)
+│   ├── credit/                        # The credit models: budget, policy, share, grant, hold, wait (own README)
+│   └── throttle/                      # The throttle models: slot, wait, state (own README)
 ├── routing/
 │   └── route/                         # AgentRoute: the tool one agent kind is routed to, with exception/
 ├── fix/

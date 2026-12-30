@@ -5,13 +5,16 @@ import asyncio
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.exception import SEException
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.engine.orchestrator.run.command.exception import SEFixedCommandUnstartable
 from hscaffold.engine.orchestrator.run.command.factory.factory import FixedCommandFactory
+from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.hook.check.check import HookCheck
@@ -21,10 +24,11 @@ from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
 from hscaffold.model.module.rule.hook.event.event import HookEvent
 from hscaffold.module.rule.hook.hook import Hook
 from hscaffold.module.rule.hook.set.set import HookSetFile
+from hscaffold.module.ticket.done.check.slot.slot import HeavySlot
 
 
 class CheckTouchedHook(Hook):
-    """Runs the light checks of the language packs on the files a worker changed, in its own worktree.
+    """Runs the checks of the language packs on the files a worker changed, in its own worktree.
 
     Attributes:
         NAME (ClassVar[HookName]): The name the hook answers to.
@@ -32,13 +36,19 @@ class CheckTouchedHook(Hook):
         TAIL_LINES (ClassVar[int]): The number of output lines a failure keeps.
         FIX_MESSAGE (ClassVar[str]): The last message sent back to the worker.
         ROUND_FILE_NAME (ClassVar[str]): The name of the file that counts the fix rounds, in the worker's git dir.
+        HARNESS_FILE_NAME (ClassVar[str]): The name of the file that sets the hand-back wait, at the worktree's top.
+        SLOT_FOLDER (ClassVar[Path]): The folder of the heavy slots, below the common Git directory.
         sets (Optional[List[HookSet]]): The hook sets, read at the first decision when ``None``.
         git (GitProcess): The Git runner, which finds the worker's worktree and its changed files.
+        slot (Optional[HeavySlot]): The heavy slot, the repository's one when ``None``.
+        hand_back_wait_s (Optional[int]): The seconds to wait for a slot, those of ``harness.yaml`` when ``None``.
         logger (Logger): The logger of the hook.
 
     Notes:
         - A missing tool or a missing need is a note, never a failure (BR-F7-03).
-        - A heavy check is left to the verifier, as hooks have no heavy-work slot yet.
+        - A heavy check runs inside a heavy slot, waited for at most ``orchestrator.hand-back-wait-s``.
+        - **With no slot in time, no command runs:** the heavy check is left to the done check with a note.
+        - One wait serves every heavy check of a decision, and the slot is released once the checks end.
         - After ``fix_rounds`` rounds the worker is let go, and the verifier decides.
         - The round count is a decimal number in UTF-8, and an unreadable file counts as zero.
         - **Neither a command's output nor a changed path is logged.**
@@ -49,11 +59,15 @@ class CheckTouchedHook(Hook):
     TAIL_LINES: ClassVar[int] = 20
     FIX_MESSAGE: ClassVar[str] = "Fix these failures within the files of your task, or report the task as blocked."
     ROUND_FILE_NAME: ClassVar[str] = "hscaffold-check-touched-rounds"
+    HARNESS_FILE_NAME: ClassVar[str] = "harness.yaml"
+    SLOT_FOLDER: ClassVar[Path] = Path("hscaffold") / "slot"
 
     def __init__(
         self,
         sets: Optional[List[HookSet]] = None,
         git: Optional[GitProcess] = None,
+        slot: Optional[HeavySlot] = None,
+        hand_back_wait_s: Optional[int] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the hook.
@@ -61,11 +75,15 @@ class CheckTouchedHook(Hook):
         Args:
             sets (Optional[List[HookSet]]): The hook sets, the installed ones when ``None``.
             git (Optional[GitProcess]): The Git runner, a new one when ``None``.
+            slot (Optional[HeavySlot]): The heavy slot, the repository's one when ``None``.
+            hand_back_wait_s (Optional[int]): The seconds to wait for a slot, those of ``harness.yaml`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
         self.sets = sets
         self.git = git if git else GitProcess()
+        self.slot = slot
+        self.hand_back_wait_s = hand_back_wait_s
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -103,7 +121,7 @@ class CheckTouchedHook(Hook):
         return "\n".join(output.splitlines()[-self.TAIL_LINES :])
 
     def _skip(self, check: HookCheck, top: Path) -> Optional[str]:
-        """Say why a check is not run, if it is not.
+        """Say why a check cannot run in this worktree, if it cannot.
 
         Args:
             check (HookCheck): The check.
@@ -116,10 +134,33 @@ class CheckTouchedHook(Hook):
             if not (top / need).exists():
                 self.logger.debug("The need %s of %s is missing.", need, check.name)
                 return f"{check.name} skipped: {need} is missing."
-        if check.cost_class == CostClass.HEAVY:
-            self.logger.debug("The check %s is heavy.", check.name)
-            return f"{check.name} left to the verifier: no heavy-work slot for hooks."
         return None
+
+    def _wait_s(self, top: Path) -> int:
+        """Say how long to wait for a heavy slot.
+
+        Args:
+            top (Path): The top of the worktree.
+
+        Returns:
+            int: The wait given to the hook, else that of the worktree's ``harness.yaml``, else the default.
+        """
+        if self.hand_back_wait_s is not None:
+            self.logger.debug("Waiting at most %d s, as given.", self.hand_back_wait_s)
+            return self.hand_back_wait_s
+        path = top / self.HARNESS_FILE_NAME
+        if not path.is_file():
+            self.logger.debug("No harness file, the default hand-back wait applies.")
+            return OrchestratorConfig.DEFAULT_HAND_BACK_WAIT_S
+        try:
+            config = HarnessConfigFile().load(path)
+        except SEException as error:
+            self.logger.warning("Unusable harness file, the default wait applies: %s.", type(error).__name__)
+            return OrchestratorConfig.DEFAULT_HAND_BACK_WAIT_S
+        if config.orchestrator is None:
+            self.logger.debug("No orchestrator section, the default hand-back wait applies.")
+            return OrchestratorConfig.DEFAULT_HAND_BACK_WAIT_S
+        return config.orchestrator.effective_hand_back_wait_s
 
     def _decision(self, notes: List[str], failures: List[Tuple[str, str]], git_dir: Path, limit: int) -> HookDecision:
         """Turn the notes and failures into the decision.
@@ -147,19 +188,47 @@ class CheckTouchedHook(Hook):
         messages = [*notes, *(message for _, message in failures), self.FIX_MESSAGE]
         return HookDecision(verdict=HookVerdict.REPORT, messages=messages)
 
-    async def _run(self, check: HookCheck, matched: List[str], top: Path) -> Tuple[Optional[str], Optional[str]]:
+    async def _locations(self, cwd: Path) -> Optional[Tuple[Path, Path, Path]]:
+        """Find the folders of the linked worktree a folder is in.
+
+        Args:
+            cwd (Path): A folder of the worker.
+
+        Returns:
+            Optional[Tuple[Path, Path, Path]]: The resolved top, git dir and common Git directory, or ``None``
+                in a main checkout, outside Git, or when Git is missing or fails.
+        """
+        arguments = ["rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"]
+        try:
+            lines = (await self.git.call(arguments, cwd)).splitlines()
+        except SEGitError:
+            self.logger.warning("Git cannot tell whether the folder is a linked worktree.")
+            return None
+        if len(lines) != 3:
+            self.logger.warning("Git answered %d lines instead of 3.", len(lines))
+            return None
+        top, git_dir, common = (Path(line).resolve() for line in lines)
+        if git_dir == common:
+            self.logger.debug("The folder is not in a linked worktree.")
+            return None
+        return top, git_dir, common
+
+    async def _run(
+        self, check: HookCheck, matched: List[str], top: Path, environment: Optional[Dict[str, str]]
+    ) -> Tuple[Optional[str], Optional[str]]:
         """Run one check.
 
         Args:
             check (HookCheck): The check.
             matched (List[str]): The matched paths.
             top (Path): The top of the worktree.
+            environment (Optional[Dict[str, str]]): The variables added for the check, ``None`` for none.
 
         Returns:
             Tuple[Optional[str], Optional[str]]: The note and the failure message, each ``None`` when absent.
         """
         argv = self._command(check, matched)
-        command = FixedCommandFactory(argv, top).create()
+        command = FixedCommandFactory(argv, top, environment).create()
         self.logger.info("Running the check %s on %d files.", check.name, len(matched))
         try:
             await asyncio.wait_for(command.execute(), self.TIMEOUT_S)
@@ -178,6 +247,54 @@ class CheckTouchedHook(Hook):
             return None, None
         self.logger.warning("The check %s failed with exit code %d.", check.name, result.exit_code)
         return None, f"{check.name} failed:\n{self._tail(result.output)}"
+
+    async def _run_all(
+        self, sets: List[HookSet], changed: List[str], top: Path, slot: HeavySlot
+    ) -> Tuple[List[str], List[Tuple[str, str]]]:
+        """Run every check that matches a changed file, the heavy ones inside the heavy slot.
+
+        Args:
+            sets (List[HookSet]): The hook sets.
+            changed (List[str]): The changed paths.
+            top (Path): The top of the worktree.
+            slot (HeavySlot): The heavy slot, released once the checks end.
+
+        Returns:
+            Tuple[List[str], List[Tuple[str, str]]]: The notes, and the names and messages of the failures.
+        """
+        notes: List[str] = []
+        failures: List[Tuple[str, str]] = []
+        wait_s: Optional[int] = None
+        gave_up = False
+        try:
+            for check in (check for hook_set in sets for check in hook_set.checks):
+                matched = [path for path in changed if re.search(check.pattern, path)]
+                if not matched:
+                    self.logger.debug("The check %s matches no changed file.", check.name)
+                    continue
+                reason = self._skip(check, top)
+                environment: Optional[Dict[str, str]] = None
+                if reason is None and check.cost_class == CostClass.HEAVY:
+                    wait_s = self._wait_s(top) if wait_s is None else wait_s
+                    gave_up = gave_up or not await slot.take_within(wait_s)
+                    if gave_up:
+                        reason = f"{check.name} left to the done check: no heavy-work slot within {wait_s} s."
+                    else:
+                        environment = {}
+                        slot.apply(environment)
+                if reason is not None:
+                    self.logger.warning("%s", reason)
+                    notes.append(reason)
+                    continue
+                note, failure = await self._run(check, matched, top, environment)
+                if note is not None:
+                    notes.append(note)
+                if failure is not None:
+                    failures.append((check.name, failure))
+        finally:
+            slot.release()
+        self.logger.debug("Ran the checks: %d notes, %d failures.", len(notes), len(failures))
+        return notes, failures
 
     ############################
     # Publicly Exposed Methods #
@@ -242,20 +359,11 @@ class CheckTouchedHook(Hook):
             Optional[Tuple[Path, Path]]: The resolved top and git dir, or ``None`` in a main checkout, outside
                 Git, or when Git is missing or fails.
         """
-        arguments = ["rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"]
-        try:
-            lines = (await self.git.call(arguments, cwd)).splitlines()
-        except SEGitError:
-            self.logger.warning("Git cannot tell whether the folder is a linked worktree.")
+        locations = await self._locations(cwd)
+        if locations is None:
+            self.logger.debug("No linked worktree here.")
             return None
-        if len(lines) != 3:
-            self.logger.warning("Git answered %d lines instead of 3.", len(lines))
-            return None
-        top, git_dir, common = (Path(line).resolve() for line in lines)
-        if git_dir == common:
-            self.logger.debug("The folder is not in a linked worktree.")
-            return None
-        return top, git_dir
+        return locations[0], locations[1]
 
     async def changed_paths(self, top: Path) -> List[str]:
         """List the files the worker changed and did not delete.
@@ -289,7 +397,7 @@ class CheckTouchedHook(Hook):
         return sorted(paths)
 
     async def decide(self, event: HookEvent, settings: RuleHooksConfig) -> HookDecision:
-        """Run the light checks on the worker's changed files.
+        """Run the checks on the worker's changed files.
 
         Args:
             event (HookEvent): The event the tool sent.
@@ -301,30 +409,14 @@ class CheckTouchedHook(Hook):
         if not settings.check:
             self.logger.debug("The check hook is disabled.")
             return HookDecision(verdict=HookVerdict.ALLOW)
-        found = await self.worktree(Path(event.cwd))
+        found = await self._locations(Path(event.cwd))
         if found is None:
             self.logger.debug("The event is not in a linked worktree.")
             return HookDecision(verdict=HookVerdict.ALLOW)
-        top, git_dir = found
+        top, git_dir, common = found
         if self.sets is None:
             self.sets = HookSetFile().installed()
         changed = await self.changed_paths(top)
-        notes: List[str] = []
-        failures: List[Tuple[str, str]] = []
-        for hook_set in self.sets:
-            for check in hook_set.checks:
-                matched = [path for path in changed if re.search(check.pattern, path)]
-                if not matched:
-                    self.logger.debug("The check %s matches no changed file.", check.name)
-                    continue
-                reason = self._skip(check, top)
-                if reason is not None:
-                    self.logger.warning("%s", reason)
-                    notes.append(reason)
-                    continue
-                note, failure = await self._run(check, matched, top)
-                if note is not None:
-                    notes.append(note)
-                if failure is not None:
-                    failures.append((check.name, failure))
+        slot = self.slot if self.slot else HeavySlot(common / self.SLOT_FOLDER)
+        notes, failures = await self._run_all(self.sets, changed, top, slot)
         return self._decision(notes, failures, git_dir, settings.fix_rounds)

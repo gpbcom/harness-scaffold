@@ -8,16 +8,23 @@ import subprocess
 import sys
 from datetime import UTC, datetime
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import ClassVar, FrozenSet, List, Optional, Tuple
+from uuid import uuid4
 
 # First-party imports
+from hscaffold.core.exception import SEError
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
 from hscaffold.engine.orchestrator.run.agent.exception import (
     SEAgentOutputUnreadable,
     SEAgentTimeout,
     SEAgentUnavailable,
 )
+from hscaffold.engine.orchestrator.run.scratch.exception import SEScratchFolderError
+from hscaffold.engine.orchestrator.run.scratch.scratch import ScratchFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.engine.orchestrator.limit.throttle.slot.slot import ThrottleSlot
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import (
     SEAdapterHeadlessUnavailable,
@@ -40,6 +47,10 @@ class AgentRun(AsyncRunnable):
         STATUS_KEY (ClassVar[str]): The key of a structured answer that holds the run's status.
         adapter (AiToolAdapter): The adapter of the tool.
         request (AgentRequest): The request of the run.
+        throttle (Optional[MachineThrottle]): The throttle the run takes its slot from, ``None`` for no cap.
+        slot (Optional[ThrottleSlot]): The slot of the run, ``None`` until ``initialize()`` takes one.
+        scratch (ScratchFolder): The folder of the temporary files of this run only,
+            ``<worktree>.tmp/<task id>-<uuid hex>``.
         command (Optional[HeadlessCommand]): The headless command, ``None`` until ``initialize()`` builds it.
         lacks (List[Lack]): The lacks of the run capabilities, found by ``initialize()``.
         process (Optional[asyncio.subprocess.Process]): The process of the tool, ``None`` until ``run()`` starts it.
@@ -47,11 +58,12 @@ class AgentRun(AsyncRunnable):
         logger (Logger): The logger of the class.
 
     Notes:
-        - ``initialize`` checks that the tool is installed and has a headless mode, reads the lacks and builds the
-          command, so that a tool that cannot run starts no process.
+        - ``initialize`` checks that the tool is installed and has a headless mode, reads the lacks, builds the
+          command, takes a slot of the throttle and makes the scratch folder, so that a tool that cannot run starts
+          no process and takes no slot.
         - ``run`` starts the tool in a process group of its own with ``asyncio.create_subprocess_exec``, sends the
           prompt on its standard input and reads its answer within the timeout of the request.
-        - ``close`` stops the process group of a run still going.
+        - ``close`` stops the process group of a run still going, gives the slot back and removes the scratch folder.
         - One run is one agent: build a new one through ``AgentRunFactory`` for each agent.
         - The prompt and the output are never written to a log line.
     """
@@ -61,17 +73,27 @@ class AgentRun(AsyncRunnable):
     )
     STATUS_KEY: ClassVar[str] = "status"
 
-    def __init__(self, adapter: AiToolAdapter, request: AgentRequest, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        adapter: AiToolAdapter,
+        request: AgentRequest,
+        throttle: Optional[MachineThrottle] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the run, not started yet.
 
         Args:
             adapter (AiToolAdapter): The adapter of the tool that runs the agent.
             request (AgentRequest): The request of the run.
+            throttle (Optional[MachineThrottle]): The throttle of the machine, ``None`` for no cap.
             logger (Optional[Logger]): The logger to use, a module one by default.
         """
         super().__init__()
         self.adapter = adapter
         self.request = request
+        self.throttle = throttle
+        self.slot: Optional[ThrottleSlot] = None
+        self.scratch = ScratchFolder(Path(request.worktree), run=f"{request.task_id}-{uuid4().hex}")
         self.command: Optional[HeadlessCommand] = None
         self.lacks: List[Lack] = []
         self.process: Optional[asyncio.subprocess.Process] = None
@@ -176,6 +198,33 @@ class AgentRun(AsyncRunnable):
         self.logger.debug("The answer holds no status, so the run is done.")
         return AgentStatus.DONE
 
+    def _make_scratch(self) -> None:
+        """Make the scratch folder of the run.
+
+        Raises:
+            SEAgentUnavailable: When the folder cannot be made.
+        """
+        try:
+            self.scratch.create()
+        except SEScratchFolderError as error:
+            raise self._unsupported(error.cause, error.action) from error
+        self.logger.debug("The scratch folder of %s is ready.", self.request.task_id)
+
+    def _give_back_slot(self) -> None:
+        """Give the slot of the run back, never raising.
+
+        Notes:
+            - A slot that cannot be given back is reported at ``WARNING``: the throttle drops it once it has been
+              held too long.
+        """
+        if self.throttle is None or self.slot is None:
+            self.logger.debug("Agent run of %s holds no slot.", self.request.task_id)
+            return
+        try:
+            self.throttle.give_back(self.slot)
+        except SEError as error:
+            self.logger.warning("The slot of %s cannot be given back: %s.", self.request.task_id, type(error).__name__)
+
     async def _check_available(self) -> None:
         """Check that the tool is installed and has a headless mode.
 
@@ -196,6 +245,21 @@ class AgentRun(AsyncRunnable):
                 f"Use an AI coding tool that runs without a person, or update {name}.",
             )
 
+    async def _take_slot(self) -> None:
+        """Wait for the throttle to let the agent start, when the run has one.
+
+        Notes:
+            - A slot forced by the throttle is reported at ``WARNING``, and the run goes on.
+        """
+        if self.throttle is None:
+            self.logger.debug("Agent run of %s has no throttle.", self.request.task_id)
+            return
+        self.slot = await self.throttle.take(self.request.task_id, self.adapter.CATALOG_PROVIDER)
+        if self.slot.forced:
+            self.logger.warning("Agent run of %s starts without a slot of the throttle.", self.request.task_id)
+        else:
+            self.logger.debug("Agent run of %s may start.", self.request.task_id)
+
     async def _start(self, command: HeadlessCommand) -> asyncio.subprocess.Process:
         """Start the command in its own process group.
 
@@ -214,6 +278,7 @@ class AgentRun(AsyncRunnable):
         """
         environment = dict(os.environ)
         environment.update(command.environment)
+        self.scratch.apply(environment)
         self.logger.debug("Starting the agent of %s in %s.", self.request.task_id, command.working_folder)
         try:
             if sys.platform == "win32":
@@ -320,14 +385,17 @@ class AgentRun(AsyncRunnable):
     ############################
 
     async def initialize(self) -> None:
-        """Check that the tool can run the agent, read its lacks and build the headless command.
+        """Check that the tool can run the agent, build its command, take a slot and make the scratch folder.
 
         Raises:
-            SEAgentUnavailable: When the tool is missing, has no headless mode or cannot map the tier.
+            SEAgentUnavailable: When the tool is missing, has no headless mode or cannot map the tier, or when the
+                scratch folder cannot be made.
         """
         await self._check_available()
         self.lacks = self._run_lacks()
         self.command = self._command()
+        await self._take_slot()
+        self._make_scratch()
         self.logger.debug("Agent run of %s is ready with %s.", self.request.task_id, self.adapter.ID)
 
     async def run(self) -> None:
@@ -356,9 +424,17 @@ class AgentRun(AsyncRunnable):
         self.logger.info("Agent run of %s ended as %s with %s.", self.request.task_id, status.value, self.adapter.ID)
 
     async def close(self) -> None:
-        """Stop the process group of a run still going, safely when no process was started."""
-        process = self.process
-        if process is None or process.returncode is not None:
-            return
-        self.logger.warning("Stopping the agent run of %s.", self.request.task_id)
-        await self._stop(process)
+        """Stop a run still going, give its slot back and remove its scratch folder.
+
+        Notes:
+            - Safe when ``initialize()`` failed or never ran, and when called twice.
+        """
+        try:
+            process = self.process
+            if process is not None and process.returncode is None:
+                self.logger.warning("Stopping the agent run of %s.", self.request.task_id)
+                await self._stop(process)
+        finally:
+            self._give_back_slot()
+            self.scratch.remove()
+        self.logger.debug("Closed the agent run of %s.", self.request.task_id)

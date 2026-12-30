@@ -63,6 +63,8 @@ run of the machine, through files in the user's folder, so that runs of several 
 | A worktree per worker, uncommitted hand-offs, and the Git actions of a person refused | [REQ-T06-04](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md), [BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md), [E-F5-04](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md), [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | A journal of the run, and a resume that skips what is integrated | [REQ-T06-05](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md), [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), [UC-F5-11](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
 | Limits on the agents, the CPU and the memory | [REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
+| At most a set number of agents running and started per window, shared by every session and repository of the machine | [REQ-T06-28](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md), [D41](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md) |
+| The temporary files of a run kept in its own folder, beside its worktree, and removed with it | [REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md) |
 | One credit check per provider, shared by every session and every run | [REQ-T06-09](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [D41](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md) |
 | A running agent is never stopped, the machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | Each agent kind run on the AI coding tool its `orchestrator.routing` names, the first tool of `ai-tools` for the others | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
@@ -548,6 +550,103 @@ exception, and `read()` bundles both in a `MachineReading`. Both readers can be 
 figure that is not known never counts. `startable(ready_tasks, running_agents)` gives `0` when over the limit, else the
 ready tasks that fit in the free slots, never negative. `may_start(running_agents)` asks the same for one agent.
 
+### The machine throttle
+
+Every agent of the machine takes a slot of one shared throttle before it starts, so that the agents of several sessions
+and repositories never run past the caps of the machine ([REQ-T06-28](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)).
+[`MachineThrottle`](limit/throttle/throttle.py) decides, under one lock of the shared folder `~/.hscaffold/throttle`
+(the folder can be given instead). It caps two figures: the agents running at once (`max_running`) and the agents
+started in one window of `start_window_s` seconds (`max_starts_per_minute`). A cap of `0` is no cap. Its settings are
+those of `orchestrator.throttle` in the nearest `harness.yaml`, read by
+[`ThrottleSettingsReader`](limit/throttle/setting/setting.py); a repository with no settings is let through without
+touching the folder.
+
+Each repository registers its settings in the folder, and the throttle applies the **stricter** value of every live
+repository of the machine, its own included, for each cap and duration. A repository whose lock is gone no longer
+counts. [`ThrottleLedger`](limit/throttle/ledger/ledger.py) keeps the state in that folder: `throttle.lock`,
+`starts.json`, one file per slot under `slots/` and one per settings under `settings/`, each with its own lock. A file
+whose holder has died is dropped, because its free lock says so; the operating system releases a lock when its holder
+dies, even when it is killed.
+
+A try decides in this order, under the ledger lock:
+
+1. A slot held longer than `max_hold_s` seconds is removed, with a `WARNING`, so that a stuck agent frees its place.
+2. If the running slots reach `max_running`, the task waits with `running-full`.
+3. If the starts of the window reach `max_starts_per_minute`, the task waits with `starts-spent`.
+4. Otherwise a slot is written and its start recorded.
+
+A provider that answered with a rate limit gives a **hold**: the credit check's active hold of that provider
+(`CreditCheck.active_hold`, see [the credit check](#the-credit-files)). While it lasts, a task that calls the provider
+waits with `rate-limited` and the time the hold ends. A hold is never lengthened by a second answer met during it, and
+the hold records the task that met it (`met_by`).
+
+A wait keeps the time it first began, and it ends in one of three ways:
+
+- **a slot is taken**, when the caps and the hold let the task through;
+- **a forced start**, once the task has waited `wait_limit_s` seconds: the agent starts with no slot, the warning is
+  kept in the throttle and written at `WARNING`, so that a full machine never blocks the ticket for ever;
+- **the throttle itself fails** (an unreadable file, a lock that is not taken in time): the agent starts with a
+  warning, because the throttle's own failure never blocks the work.
+
+A running agent is never stopped: the caps and the holds only keep new agents waiting
+([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
+
+A slot is released however the agent ends. `AgentRun.close()` gives its slot back, and a slot whose holder died is
+dropped by the next reader. `MachineThrottle.give_back_run(journal)` gives back the slots of the running tasks of a
+stopped run of the repository, as its journal lists them, so that a run stopped by a person does not hold places. The
+slot of a forced start has no slot id and is never written to the folder.
+
+```mermaid
+flowchart TD
+    run[AgentRun.initialize] --> take[MachineThrottle.take: try again each poll]
+    take --> decide{Under the ledger lock}
+    decide -- running full --> wait[Wait: running-full]
+    decide -- starts spent --> wait2[Wait: starts-spent]
+    decide -- rate-limited hold --> wait3[Wait: rate-limited until the hold ends]
+    wait --> limit{Waited wait_limit_s?}
+    wait2 --> limit
+    wait3 --> limit
+    limit -- yes --> forced[Forced slot, with a WARNING]
+    limit -- no --> take
+    decide -- room --> slot[Slot written, start recorded]
+    slot --> started[The agent runs]
+    forced --> started
+    started --> close[AgentRun.close: give the slot back]
+```
+
+### The scratch folder of a run
+
+[`ScratchFolder`](run/scratch/scratch.py) keeps the temporary files of an agent run in a folder of its own, beside its
+worktree. The shared folder is the worktree's name followed by `.tmp`, and each run has its own folder inside it, named
+`<task id>-<uuid hex>`: `AgentRun` builds `ScratchFolder(worktree, run=f"{task_id}-{uuid4().hex}")`, so the shared folder
+holds the folders of every run of that worktree. Its `apply()` points the variables `TEMP`, `TMP` and `TMPDIR` of the
+process environment at the run's folder, so that a heavy check or an agent writes its temporary files beside its run,
+not in the system's folder
+([REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)).
+`create()` makes the shared folder and the run's folder, and records each one that it made. `remove()` deletes only what
+that instance made: the run's folder with its content, then the shared folder through `os.rmdir`, and only when it is
+empty. A shared folder that existed before the run, or that another run made, is left in place. When the creator of the
+shared folder closes first, it stays until the last run empties it. The folder is not one of the
+[throwaway areas](#the-throwaway-areas), which hold a one-off call's tree.
+
+`DoneTree` keeps `ScratchFolder(self.path)` with no run, so its folder is the shared `<tree>.tmp` itself. It empties that
+folder with the tree, including what a killed run left in it, through `_empty_scratch()`.
+
+### Where a run takes its slot
+
+`AgentRun.initialize()` first checks that the tool can run the agent and builds its command, then takes a slot of the
+throttle, then makes the scratch folder. A tool that cannot run therefore starts no process and takes no slot.
+`AgentRun.close()` stops a process still going, gives the slot back and removes the run's scratch folder, the shared
+folder only when it is empty and this run made it; it is safe after a failed `initialize()` and when called twice.
+`AgentRunFactory` takes the throttle as its `throttle` argument; when none is given, `create()` builds one per run from
+the `harness.yaml` of the worktree. A `FixedCommand` takes no slot and no scratch folder: its `environment` argument sets
+variables on top of the engine's environment for its one process, which inherits that environment unchanged when the
+argument is omitted, and its executable is looked up on the engine's `PATH`.
+is given, `create()` builds one per run from the `harness.yaml` of the worktree. A `FixedCommand` takes no slot and
+no scratch folder: its `environment` argument sets variables on top of the engine's environment for its one process,
+which inherits that environment unchanged when the argument is omitted, and its executable is looked up on the engine's
+`PATH`.
+
 ### The progress report
 
 [`ProgressReporter`](run/progress/progress.py) builds the report of a run from a
@@ -705,8 +804,13 @@ orchestrator/
 │   │   │   └── credit_errors.py       # SECreditError and its four subclasses
 │   │   └── ledger/
 │   │       └── ledger.py              # CreditLedger: the provider's folder, its shares and its hold
-│   └── machine/
-│       └── meter.py                   # MachineMeter: the CPU and the memory, through psutil
+│   ├── machine/
+│   │   └── meter.py                   # MachineMeter: the CPU and the memory, through psutil
+│   └── throttle/                      # the machine throttle: the slots and starts of every session (REQ-T06-28)
+│       ├── throttle.py                # MachineThrottle: take, try_take, give_back, give_back_run and state
+│       ├── ledger/ledger.py           # ThrottleLedger: the shared folder, its lock, slots, settings and starts
+│       ├── setting/setting.py         # ThrottleSettingsReader: orchestrator.throttle of the nearest harness.yaml
+│       └── exception/throttle_errors.py         # SEThrottleError and SEThrottleFolderError
 ├── pack/
 │   ├── check/
 │   │   ├── check.py                   # WorkflowPackCheck: refuses a pack that names a provider, a tool or a model
@@ -744,10 +848,13 @@ orchestrator/
 │   │   ├── journal.py                 # JournalRecorder: state.json, read, recorded and saved
 │   │   ├── resume/resume.py           # JournalResumePlanner: digests, changed tasks, the waves left
 │   │   └── exception/journal_errors.py          # SEJournalError and its eight subclasses
-│   └── progress/
+│   ├── progress/
 │       ├── progress.py                # ProgressReporter: build, print and tick
 │       ├── source/source.py           # ProgressSource: the abstract reader of the journal
 │       └── exception/progress_errors.py         # SEProgressError, SEProgressSourceError
+│   └── scratch/
+│       ├── scratch.py                 # ScratchFolder: the temporary folder of a run, beside its worktree (REQ-T06-31)
+│       └── exception/scratch_errors.py          # SEScratchError and SEScratchFolderError
 └── worktree/
     ├── worktree.py                    # WorktreeFolder: create, remove and remove_all the worktrees of a ticket
     ├── exception/worktree_errors.py   # SEWorktreeError, SEWorktreeActionRefusedError
@@ -842,9 +949,30 @@ await run.execute()
 result = run.result  # the status, the output and the lacks of the run
 ```
 
+A run built without a throttle gets a new `MachineThrottle` for its own repository, so every `AgentRunFactory` caller
+builds one per run. A run given no throttle at all takes none. An agent waits in `take()` until a slot is free, then
+gives it back when it ends:
+
+```python
+from pathlib import Path
+
+from hscaffold.engine.orchestrator.limit.throttle.setting.setting import ThrottleSettingsReader
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+
+repository = Path.cwd()
+throttle = MachineThrottle(ThrottleSettingsReader().read(repository), repository=str(repository.resolve()))
+slot = await throttle.take("T9.53-K22")  # the slot, or a forced one past wait_limit_s
+try:
+    ...  # the agent runs
+finally:
+    throttle.give_back(slot)
+```
+
 ## ✅ Testing
 
 ```bash
+uv run pytest tests/engine/orchestrator/limit/throttle -n 2
+uv run pytest tests/engine/orchestrator/run/scratch -n 2
 uv run pytest tests/engine/orchestrator/limit -n 2
 uv run pytest tests/engine/orchestrator/run/graph tests/engine/orchestrator/run/journal -n 2
 uv run pytest tests/engine/orchestrator/worktree -n 2
@@ -880,6 +1008,10 @@ files rather than mocks.
 - [FL-F5-02, run a ticket](../../../../docs/specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md).
 - [The pack models](../../model/engine/orchestrator/pack/README.md).
 - [REQ-T06-08, limits on agents, CPU and memory](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
+- [REQ-T06-28, running agents and starts per minute are capped across every session of the machine](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md).
+- [REQ-T06-31, heavy checks never wait on themselves and keep their temporary files with their run](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md).
+- [D63, the bootstrap harness's improvements become the engine's](../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md), which the throttle and the scratch folder come from.
+- [The throttle models](../../model/engine/orchestrator/limit/throttle/README.md).
 - [Repository layout](../../../../docs/specs/03-technical/repository-layout.md) (D438).
 - [The credit models](../../model/engine/orchestrator/limit/credit/README.md).
 

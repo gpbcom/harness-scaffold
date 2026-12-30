@@ -126,8 +126,10 @@ command group.
   matches the file runs on that file alone, and a failed formatter leaves the file as it was
   ([UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)).
 - **A worker's touched parts are checked before it hands back.** The light checks of the packs run on the files the
-  worker changed in its own worktree. A real failure goes back to the worker, at most `max-fix-rounds` times, and a
-  heavy check is left to the verifier.
+  worker changed in its own worktree. A real failure goes back to the worker, at most `max-fix-rounds` times. A heavy
+  check runs inside a heavy slot that the hook waits for at most `orchestrator.hand-back-wait-s` (1,200 seconds by
+  default, Proposed); with no slot in time, it is left to the done check with a note
+  ([REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)).
 - **The rules of a language come with its pack.** The rules of each chosen language pack are rendered beside the
   project's own rules, and a language no project chose adds none
   ([BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
@@ -516,7 +518,7 @@ The seven hooks:
 | Hook | Module switch | Fails closed | Module | What it does |
 | --- | --- | --- | --- | --- |
 | `format-edited` | `rules` | no | [`hook/format/format.py`](hook/format/format.py) | Formats the edited file with the first formatter of its pack whose pattern matches. Never refuses. |
-| `check-touched` | `rules` | no | [`hook/check/check.py`](hook/check/check.py) | Runs the light checks of the files the worker changed. A failure is sent back to the worker, up to `max-fix-rounds`, then allowed with a note. |
+| `check-touched` | `rules` | no | [`hook/check/check.py`](hook/check/check.py) | Runs the checks of the files the worker changed, the heavy ones inside a heavy slot. A failure is sent back to the worker, up to `max-fix-rounds`, then allowed with a note. |
 | `guard-confirm` | `tickets` | yes | [`hook/guard/confirm/confirm.py`](hook/guard/confirm/confirm.py) | Refuses an agent's `--yes` (or `-y`, `--yes=`) on any command of `hscaffold`, so that a write is confirmed by the person ([D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md), [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [REQ-T08-07](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)). |
 | `guard-git` | `board` | yes | [`hook/guard/git/git.py`](hook/guard/git/git.py) | Refuses a shell command that changes a long-lived branch ([BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)), an action a person reserves (REQ-T08-04), or the bypass setting. |
 | `guard-ownership` | `tickets` | yes | [`hook/guard/ownership/ownership.py`](hook/guard/ownership/ownership.py) | Refuses a write to a file another task of the same wave owns ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)). |
@@ -586,9 +588,13 @@ file back as it was, and the verdict is always allow
 [`CheckTouchedHook`](hook/check/check.py) asks Git for the linked worktree of `cwd` and the files it changed (`git status`,
 without the deleted ones). A main checkout, or a folder outside Git, allows. For each check of each set whose pattern
 matches a changed file, it runs the check with `{files}` replaced by the matched paths. A check whose needs are missing
-or whose cost is heavy is a note, not a run: heavy checks are left to the verifier. When a light check fails, the hook
-sends the failure back with the tail of its output and counts the round in a decimal file in the worker's git dir. After
-`max-fix-rounds` rounds it allows with a note that the verifier will report the failures.
+or whose needs are missing is a note, not a run. A heavy check takes a heavy slot, the `HeavySlot` of the repository's
+common Git directory, and waits for it at most `orchestrator.hand-back-wait-s` seconds, read from the `harness.yaml` of
+the worktree (1,200 seconds by default). One wait serves every heavy check of a decision, and the slot is released once
+the checks end. With no slot in time, no command runs: the check becomes a note, and the done check runs it. The heavy
+check's command gets the variable `HSCAFFOLD_HEAVY_SLOT`, so a heavy check it starts never waits on this one. When a
+check fails, the hook sends the failure back with the tail of its output and counts the round in a decimal file in the
+worker's git dir. After `max-fix-rounds` rounds it allows with a note that the verifier will report the failures.
 
 The hook sets come from [`HookSetFile.installed`](hook/set/set.py): for each language pack of the registry, the section
 `pack.<pack>.hook-set` of [`conf/app.yaml`](../../conf/app.yaml) for a pack shipped with the engine, or the

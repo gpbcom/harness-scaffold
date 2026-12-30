@@ -2,10 +2,13 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import Optional
 
 # First-party imports
 from hscaffold.core.runnable.factory.factory import RunnableFactory
+from hscaffold.engine.orchestrator.limit.throttle.setting.setting import ThrottleSettingsReader
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
 from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
@@ -17,20 +20,30 @@ class AgentRunFactory(RunnableFactory[AgentRun]):
     Attributes:
         adapter (AiToolAdapter): The adapter of the tool that runs the agent.
         request (AgentRequest): The request of the run.
+        throttle (Optional[MachineThrottle]): The throttle given to every run, ``None`` to build one per run.
         logger (Logger): Logger instance.
     """
 
-    def __init__(self, adapter: AiToolAdapter, request: AgentRequest, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        adapter: AiToolAdapter,
+        request: AgentRequest,
+        throttle: Optional[MachineThrottle] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the factory.
 
         Args:
             adapter (AiToolAdapter): The adapter of the tool that runs the agent.
             request (AgentRequest): The request of the run.
+            throttle (Optional[MachineThrottle]): The throttle of the runs, by default one built by ``create()``
+                from the settings of the worktree.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
         self.adapter = adapter
         self.request = request
+        self.throttle = throttle
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -44,4 +57,8 @@ class AgentRunFactory(RunnableFactory[AgentRun]):
             AgentRun: A new run, not yet initialised.
         """
         self.logger.debug("Creating the agent run of %s with %s.", self.request.task_id, self.adapter.ID)
-        return AgentRun(self.adapter, self.request)
+        throttle = self.throttle
+        if throttle is None:
+            worktree = Path(self.request.worktree)
+            throttle = MachineThrottle(ThrottleSettingsReader().read(worktree), repository=str(worktree.resolve()))
+        return AgentRun(self.adapter, self.request, throttle)

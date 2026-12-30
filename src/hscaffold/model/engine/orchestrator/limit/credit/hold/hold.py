@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
-from typing import ClassVar, Union
+from typing import ClassVar, Optional, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 # First-party imports
 from hscaffold.model.engine.orchestrator.limit.credit.hold.exception import (
     SECreditHoldInvalidBackoffStep,
+    SECreditHoldInvalidMetBy,
     SECreditHoldInvalidReportedAt,
     SECreditHoldInvalidUntil,
 )
@@ -23,6 +24,7 @@ class CreditHold(BaseModel):
         until (datetime): The time before which no new agent of the provider starts, in UTC.
         reported_at (datetime): When the last rate-limit answer was reported, in UTC.
         backoff_step (int): The rate-limit answers with no delay since the back-off was last reset.
+        met_by (Optional[str]): The task that met the rate limit, if known.
     """
 
     BACKOFF_STEP_MIN: ClassVar[int] = 0
@@ -40,6 +42,7 @@ class CreditHold(BaseModel):
     until: datetime = Field(default=None, description="The time before which no new agent of the provider starts.")  # type: ignore[assignment]
     reported_at: datetime = Field(default=None, description="When the last rate-limit answer was reported.")  # type: ignore[assignment]
     backoff_step: int = Field(default=0, description="The rate-limit answers with no delay since the last reset.")
+    met_by: Optional[str] = Field(default=None, description="The task that met the rate limit.")
 
     @field_validator("until", mode="before")
     def validate_until(cls, value: JsonValue) -> datetime:
@@ -120,6 +123,25 @@ class CreditHold(BaseModel):
                 f"Must be an integer of at least {cls.BACKOFF_STEP_MIN}.",
             )
         return value
+
+    @field_validator("met_by", mode="before")
+    def validate_met_by(cls, value: JsonValue) -> Optional[str]:
+        """Check that the task that met the rate limit is absent or a non-empty string.
+
+        Args:
+            value (JsonValue): The raw text.
+
+        Returns:
+            Optional[str]: The stripped text, or ``None``.
+
+        Raises:
+            SECreditHoldInvalidMetBy: If the value is neither ``None`` nor a non-empty string.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise SECreditHoldInvalidMetBy(f"Invalid met_by: {value!r}.", "Must be a non-empty string.")
+        return value.strip()
 
     ############################
     # Publicly Exposed Methods #

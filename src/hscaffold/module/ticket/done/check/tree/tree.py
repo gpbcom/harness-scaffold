@@ -11,6 +11,8 @@ from typing import ClassVar, List, Optional, Sequence
 # First-party imports
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
+from hscaffold.engine.orchestrator.run.scratch.exception import SEScratchFolderError
+from hscaffold.engine.orchestrator.run.scratch.scratch import ScratchFolder
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 
@@ -34,6 +36,7 @@ class DoneTree:
         base_tree (str): The tree of the starting commit.
         folder (WorktreeFolder): The folder that holds the tree.
         git (GitProcess): The Git runner.
+        scratch (ScratchFolder): The folder of the temporary files of the checks, beside the tree.
         logger (Logger): The logger of the tree.
 
     Notes:
@@ -68,6 +71,7 @@ class DoneTree:
         self.base_tree = self.NULL_ID
         self.folder = WorktreeFolder(checkout, ticket)
         self.git = GitProcess()
+        self.scratch = ScratchFolder(self.path)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -130,6 +134,21 @@ class DoneTree:
         named = sorted(path for path in changed if any(line.startswith(f"{path}:") for line in lines))
         self.logger.debug("The errors of Git name %d of %d changed files.", len(named), len(changed))
         return named if named else sorted(changed)
+
+    def _empty_scratch(self) -> None:
+        """Delete the scratch folder of the tree, one a killed run left included, never raising.
+
+        Notes:
+            The folder belongs to the tree, while ``ScratchFolder.remove()`` only deletes what its own instance made.
+        """
+        try:
+            shutil.rmtree(self.scratch.path)
+        except FileNotFoundError:
+            self.logger.debug("No scratch folder %s is left to delete.", self.scratch.path)
+        except OSError as error:
+            self.logger.warning("Cannot delete the folder %s (%s).", self.scratch.path, type(error).__name__)
+        else:
+            self.logger.info("Deleted the scratch folder %s left by another run.", self.scratch.path)
 
     async def _reference(self) -> Optional[str]:
         """Fetch the development branch and return its reference.
@@ -255,13 +274,14 @@ class DoneTree:
         return self.folder.worktree_path(self.TASK)
 
     async def build(self, own_files: Sequence[str]) -> None:
-        """Build the tree from the own files.
+        """Build the tree from the own files, and the scratch folder beside it.
 
         Args:
             own_files (Sequence[str]): Relative POSIX paths of files or of folders.
 
         Raises:
             SEGitError: If Git fails or a file cannot be copied. The partial tree is removed.
+            SEScratchFolderError: When the scratch folder cannot be made. The partial tree is removed.
         """
         self.base = None
         self.reason = ""
@@ -275,6 +295,7 @@ class DoneTree:
             self.folder.path.mkdir(parents=True, exist_ok=True)
             await self.git.call(["worktree", "add", "--detach", str(self.path), start], self.checkout)
             self.start_commit = start
+            self.scratch.create()
             self.base_tree = (await self.git.call(["rev-parse", f"{start}^{{tree}}"], self.path)).strip()
             await self._copy_own(own_files)
             await self.git.call(["add", "-A"], self.path)
@@ -286,6 +307,10 @@ class DoneTree:
             self.logger.error("Git failed while building the tree %s (%s).", self.path, type(error).__name__)
             await self._forget()
             raise
+        except SEScratchFolderError as error:
+            self.logger.error("No scratch folder for the tree %s (%s).", self.path, type(error).__name__)
+            await self._forget()
+            raise
         except OSError as error:
             self.logger.error("Cannot build the tree %s (%s).", self.path, type(error).__name__)
             await self._forget()
@@ -293,8 +318,16 @@ class DoneTree:
         self.logger.info("Built the tree %s with %d changed files.", self.path, len(self.changed))
 
     async def remove(self) -> None:
-        """Remove the tree, doing nothing when there is none."""
-        await self.folder.remove(self._worktree())
+        """Remove the tree and its scratch folder, doing nothing when there is none.
+
+        Raises:
+            SEGitError: If Git cannot remove the tree. The scratch folder is removed all the same.
+        """
+        try:
+            await self.folder.remove(self._worktree())
+        finally:
+            self.scratch.remove()
+            self._empty_scratch()
         try:
             if self.folder.path.is_dir() and not any(self.folder.path.iterdir()):
                 self.folder.path.rmdir()

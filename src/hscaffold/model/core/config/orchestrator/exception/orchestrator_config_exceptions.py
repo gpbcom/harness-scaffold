@@ -12,6 +12,10 @@ class SEOrchestratorConfigInvalidCiRoles(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.ci-roles`` of harness.yaml is invalid."""
 
 
+class SEOrchestratorConfigInvalidHandBackWait(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.hand-back-wait-s`` of harness.yaml is invalid."""
+
+
 class SEOrchestratorConfigInvalidMaxAgents(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.max-agents`` of harness.yaml is invalid."""
 
@@ -30,6 +34,10 @@ class SEOrchestratorConfigInvalidReportInterval(SEInvalidOrchestratorConfigExcep
 
 class SEOrchestratorConfigInvalidRouting(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.routing`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidThrottle(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.throttle`` of harness.yaml is no mapping."""
 
 
 class SEOrchestratorConfigInvalidWorkflow(SEInvalidOrchestratorConfigException):

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_validator, model_serializer
@@ -11,13 +11,16 @@ from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_vali
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidCiRoles,
+    SEOrchestratorConfigInvalidHandBackWait,
     SEOrchestratorConfigInvalidMaxAgents,
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
     SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
 )
+from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
@@ -33,6 +36,8 @@ class OrchestratorConfig(HarnessSection):
         ROLE_PATTERN (ClassVar[str]): The regular expression of a role name, in kebab-case.
         TOOL_PATTERN (ClassVar[str]): The regular expression of a tool entry, a name with an optional prefix.
         NAME_PATTERN (ClassVar[str]): The regular expression of a workflow pack or tool name, in kebab-case.
+        DEFAULT_HAND_BACK_WAIT_S (ClassVar[int]): The hand-back wait when none is written, in seconds.
+        HAND_BACK_WAIT_S_MIN (ClassVar[int]): The shortest hand-back wait, in seconds.
         max_agents (int): The most agents that run at once.
         max_cpu_percent (int): The CPU load, in percent, above which no agent starts.
         max_memory_percent (int): The memory use, in percent, above which no agent starts.
@@ -40,6 +45,8 @@ class OrchestratorConfig(HarnessSection):
         ci_roles (Optional[Dict[str, List[str]]]): The tools of each CI agent role, absent unless written.
         workflow (Optional[str]): The workflow pack the project's tickets run, default when absent.
         routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
+        throttle (Optional[OrchestratorThrottleConfig]): The caps on the agents of the machine, absent unless written.
+        hand_back_wait_s (Optional[int]): The seconds a hand-back check waits, absent unless written.
     """
 
     SECTION: ClassVar[str] = "orchestrator"
@@ -50,6 +57,8 @@ class OrchestratorConfig(HarnessSection):
     ROLE_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
     TOOL_PATTERN: ClassVar[str] = r"[A-Za-z][A-Za-z0-9_]*(\([^()\s][^()]*\))?"
     NAME_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
+    DEFAULT_HAND_BACK_WAIT_S: ClassVar[int] = 1200
+    HAND_BACK_WAIT_S_MIN: ClassVar[int] = 1
 
     max_agents: int = Field(default=8, description="The most agents that run at once.")
     max_cpu_percent: int = Field(default=85, description="The CPU load, in percent, above which no agent starts.")
@@ -63,6 +72,12 @@ class OrchestratorConfig(HarnessSection):
     )
     routing: Optional[Dict[str, str]] = Field(
         default=None, description="The AI coding tool of each agent kind, absent unless written."
+    )
+    throttle: Optional[OrchestratorThrottleConfig] = Field(
+        default=None, description="The caps on the agents of the machine, absent unless written."
+    )
+    hand_back_wait_s: Optional[int] = Field(
+        default=None, description="The seconds a hand-back check waits, absent unless written."
     )
 
     @field_validator("max_agents", mode="before")
@@ -251,15 +266,79 @@ class OrchestratorConfig(HarnessSection):
             routes[kind] = tool.strip()
         return routes
 
+    @field_validator("throttle", mode="before")
+    def validate_throttle(
+        cls, value: Union[JsonValue, OrchestratorThrottleConfig]
+    ) -> Union[JsonValue, OrchestratorThrottleConfig]:
+        """Check that the throttle is a mapping, whose keys its own model then checks.
+
+        Args:
+            value (Union[JsonValue, OrchestratorThrottleConfig]): The raw section, or its model.
+
+        Returns:
+            Union[JsonValue, OrchestratorThrottleConfig]: The value, unchanged.
+
+        Raises:
+            SEOrchestratorConfigInvalidThrottle: If it is neither a mapping nor a throttle model.
+        """
+        if value is None or isinstance(value, (dict, OrchestratorThrottleConfig)):
+            return value
+        raise SEOrchestratorConfigInvalidThrottle(
+            f"Invalid orchestrator.throttle: {value!r}.",
+            "Must be a mapping, such as {max-running: 10}.",
+        )
+
+    @field_validator("hand_back_wait_s", mode="before")
+    def validate_hand_back_wait_s(cls, value: JsonValue) -> Optional[int]:
+        """Check the hand-back wait.
+
+        Args:
+            value (JsonValue): The raw number of seconds.
+
+        Returns:
+            Optional[int]: ``None`` for ``None``, else the value.
+
+        Raises:
+            SEOrchestratorConfigInvalidHandBackWait: If it is not an integer in range.
+        """
+        if value is None:
+            return None
+        if isinstance(value, int) and not isinstance(value, bool) and value >= OrchestratorConfig.HAND_BACK_WAIT_S_MIN:
+            return value
+        raise SEOrchestratorConfigInvalidHandBackWait(
+            f"Invalid orchestrator.hand-back-wait-s: {value!r}.",
+            "Must be an integer of at least 1.",
+        )
+
     @model_serializer(mode="wrap")
     def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
-        """Dump the section, leaving out ``workflow`` and ``routing`` while they are ``None``.
+        """Dump the section, leaving out the optional keys added after ``ci-roles`` while they are ``None``.
 
         Args:
             handler (Callable): The default serialiser.
 
         Returns:
-            Dict[str, JsonValue]: The dump, without the unset ``workflow`` and ``routing`` keys.
+            Dict[str, JsonValue]: The dump, without the unset ``workflow``, ``routing``, ``throttle`` and
+                ``hand-back-wait-s`` keys.
         """
         data = handler(self)
-        return {key: item for key, item in data.items() if item is not None or key not in ("workflow", "routing")}
+        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s")
+        return {key: item for key, item in data.items() if item is not None or key not in omitted}
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    @property
+    def effective_hand_back_wait_s(self) -> int:
+        """Return the hand-back wait that applies.
+
+        Returns:
+            int: ``hand_back_wait_s``, or ``DEFAULT_HAND_BACK_WAIT_S`` while it is ``None``.
+
+        Notes:
+            - Models never log, so the wait is logged by the caller.
+        """
+        if self.hand_back_wait_s is None:
+            return OrchestratorConfig.DEFAULT_HAND_BACK_WAIT_S
+        return self.hand_back_wait_s

@@ -222,7 +222,7 @@ the repository itself. The area folders hold the tests of the rows, one folder f
 | `run/` | The waves of a run, the worktree of each task, and the fixes of a hand-off |
 | `review/` | The review of a ticket, its done state, and the push after the person's review |
 | `start/` | The start rule, the assignee of a ticket, and the groups of issues |
-| `progress/` | The progress report, the timing of a ticket, the efficiency report and the throttle of agents |
+| `progress/` | The progress report, the timing of a ticket, the efficiency report and the throttle of agents (the cap of starts per minute, `TKT-35`, and the hold while a provider is held) |
 | `git/` | The branches, the board, the flow of GitFlow, the publication and the release |
 | `hook/` | The hooks, the enforcer, the skills and the conventions of the harness |
 | `team/` | The workers, their roles, the repair of a team and the screens of a front end |

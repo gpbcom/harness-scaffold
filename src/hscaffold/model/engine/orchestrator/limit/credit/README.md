@@ -106,6 +106,7 @@ classDiagram
         +datetime until
         +datetime reported_at
         +int backoff_step
+        +str met_by
         +active(now) bool
     }
     class CreditWait {
@@ -135,7 +136,8 @@ folder, under a base class of their own.
 4. **Grants.** [`CreditGrant`](grant/grant.py) checks the provider, the task and the share, and an optional share id of
    32 lower-case hexadecimal characters. Its `taken_at` must carry an offset, and is converted to UTC.
 5. **Holds.** [`CreditHold`](hold/hold.py) keeps `until` and `reported_at` in UTC, and a `backoff_step` that starts at 0.
-   `active(now)` is `True` while `now` is before `until`.
+   Its `met_by` names the task that met the rate limit, so the progress report can say which agent hit it, and is
+   `None` when that is not known. `active(now)` is `True` while `now` is before `until`.
 6. **Waits.** [`CreditWait`](wait/wait.py) checks its task and provider, and its reason against `CreditWaitReason`. A
    model validator refuses a `rate-limited` wait without an `until`. Its `summary` property returns the line of the
    progress report for the reason: the hold's end in UTC for a rate limit, or the spent counter for the budget.
@@ -157,6 +159,7 @@ folder, under a base class of their own.
 | `CreditHold` | `until` | `datetime` | required | Timezone-aware, kept in UTC |
 | `CreditHold` | `reported_at` (`reported-at`) | `datetime` | required | Timezone-aware, kept in UTC |
 | `CreditHold` | `backoff_step` (`backoff-step`) | `int` | `0` | `BACKOFF_STEP_MIN` (0) or more, `None` becomes `0` |
+| `CreditHold` | `met_by` (`met-by`) | `Optional[str]` | `None` | The task that met the rate limit, stripped and non-empty when given |
 | `CreditWait` | `task`, `provider` | `str` | required | As in `CreditGrant` |
 | `CreditWait` | `reason` | `CreditWaitReason` | required | A reason or its value |
 | `CreditWait` | `until` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, required when the reason is `rate-limited` |

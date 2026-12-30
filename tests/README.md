@@ -252,8 +252,8 @@ Tests of `src/hscaffold/engine/`.
 | `engine/managed/file/` | `.gitignore` handling, the manifest file, settings merge, report and upgrade, the template renderer |
 | `engine/managed/generation/` | The generation of managed files, the pack claim, and the safety scan (patterns, question, shipped list) |
 | `engine/managed/override/` | The override folder: read, parse (the header in the comment form of the file type), the `replace`, `extend` and three-way modes, structured merges of JSON, text merges, and the merge of distant changes into hunks |
-| `engine/orchestrator/limit/` | The limit gate (free slots up to the agent maximum), the credit ledger and its check (tries, rate limits shared by sessions, against `StandInProvider`), the machine meter (CPU and memory) |
-| `engine/orchestrator/run/` | Running an agent (the request and its tier per agent kind, a run through a stand-in AI tool), fixed commands (exit code to status), the task graph (refusals, tests first, waves), the journal (recorder, state file, resume, plan digest), the progress reporter |
+| `engine/orchestrator/limit/` | The limit gate (free slots up to the agent maximum), the credit ledger and its check (tries, rate limits shared by sessions, against `StandInProvider`), the machine meter (CPU and memory), and the throttle of starts (`throttle/`: the cap of starts per minute, the hold while a provider is held, the release of a slot) |
+| `engine/orchestrator/run/` | Running an agent (the request and its tier per agent kind, a run through a stand-in AI tool), fixed commands (exit code to status), the task graph (refusals, tests first, waves), the journal (recorder, state file, resume, plan digest), the progress reporter, the scratch files of a run (`scratch/`), and the throttle of an agent (`agent/agent/`) |
 | `engine/orchestrator/worktree/` | Worktree folders, the Git guard and the hand-off |
 | `engine/orchestrator/` | `ToolNeutrality`: the orchestrator names no tool |
 
@@ -268,7 +268,7 @@ Tests of `src/hscaffold/module/`, one folder per capability. They use real folde
 | `module/lifecycle/` | F3: backup, doctor (health, problems, scopes, Git access and host), uninstall (confirmation, refusals, removal), upgrade (diff, preview, render, three-way merge), their commands and errors |
 | `module/rule/` | F7: rule check and gap check, enforcers (judge, proof, command run), hooks (check, format, set), the rule index and page files, rule render |
 | `module/spec/` | F4: spec check (sections, navigation, flowcharts, ids, links, and a thousand pages in under 15 seconds), folder init, render and scan, page creation (slugs, batches, concurrent runs, refusals), the id allocator and record, the kind catalogue, navigation, templates, the spec tree |
-| `module/ticket/` | F5: opening, the plan (approval gate, arrangement, view, planner facts), progress, the agent |
+| `module/ticket/` | F5: opening, the plan (approval gate, arrangement, view, planner facts), progress, the agent, and the done check's lock (`done/check/lock/`) |
 | `module/lifecycle/echo.py`, `fixed_lookup.py`, `tty.py` | Shared stand-ins for the lifecycle tests: an adapter, a lookup, a terminal probe |
 
 ### `packaging/`

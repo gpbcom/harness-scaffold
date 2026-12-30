@@ -193,7 +193,9 @@ class DoneCheck(TicketFlow):
         ran: List[DoneVerdict] = []
         self.logger.debug("Running %d steps in one gate.", len(steps))
         if steps:
-            gate = DoneGateFactory(steps, config_tree.path, evidence, HeavySlot(folder)).create()
+            gate = DoneGateFactory(
+                steps, config_tree.path, evidence, HeavySlot(folder), scratch=config_tree.scratch
+            ).create()
             await gate.execute()
             ran = gate.verdicts
         return self._ordered(selected, ran)
@@ -274,6 +276,7 @@ class DoneCheck(TicketFlow):
             SETicketPlanUnreadable: When the plan cannot be read.
             SETicketToolMissing: When a program of a check is not installed.
             SEGitError: When Git fails.
+            SEScratchFolderError: When the folder of the temporary files cannot be made.
             SEVerdictFileUnreadable: When the verdict file cannot be written.
         """
         identifier = self.ticket_id(ticket_id)

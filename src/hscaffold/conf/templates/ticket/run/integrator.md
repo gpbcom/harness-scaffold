@@ -15,6 +15,8 @@ Rules:
 - Write the result of the patch into those files of your current folder, the main checkout, and keep what is already there.
 - Touch no other file.
 - Never commit, merge, rebase, stash, reset or push. Leave your changes uncommitted.
+- Write every scratch file only in your own worktree or in the run's temporary folder that the engine sets as TMPDIR, TEMP and TMP, and never in the folder of the session that started you.
+- When a check ran past its time or was killed, report it and never start it again in the background. The done check runs it again.
 - Answer with the one JSON object below and nothing else.
 
 The object has these keys:

@@ -18,6 +18,7 @@ from hscaffold.model.module.adoption.report.enums import ReportOutcome
 from hscaffold.model.module.adoption.report.exception import (
     SEAdoptionReportHoldsSecret,
     SEAdoptionReportInvalidBackups,
+    SEAdoptionReportInvalidClashes,
     SEAdoptionReportInvalidCounts,
     SEAdoptionReportInvalidDoctor,
     SEAdoptionReportInvalidFailure,
@@ -30,6 +31,7 @@ from hscaffold.model.module.adoption.report.exception import (
     SEAdoptionReportInvalidRunId,
     SEAdoptionReportInvalidScan,
     SEAdoptionReportInvalidStartedAt,
+    SEAdoptionReportInvalidTeamOwned,
     SEAdoptionReportInvalidToolVersion,
     SEAdoptionReportInvalidUnenforced,
 )
@@ -38,6 +40,7 @@ from hscaffold.model.module.adoption.rule.enums import ExtractedRuleStatus
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.secret.secret import SecretText
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
 
 
 class AdoptionReport(BaseModel):
@@ -62,6 +65,8 @@ class AdoptionReport(BaseModel):
         installed (List[str]): The installed files, relative to the project root, with ``/``.
         doctor (Optional[ReportDoctor]): The outcome of the doctor, ``None`` when it did not run.
         failure (Optional[str]): The message of a failed run.
+        clashes (List[NameClash]): Each name clash and its choice.
+        team_owned (List[str]): The files listed team-owned, relative with ``/``.
     """
 
     RUN_ID_PATTERN: ClassVar[str] = r"^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}Z$"
@@ -91,6 +96,8 @@ class AdoptionReport(BaseModel):
     installed: List[str] = Field(default_factory=list, description="The installed files, with /.")
     doctor: Optional[ReportDoctor] = Field(default=None, description="The outcome of the doctor, if it ran.")
     failure: Optional[str] = Field(default=None, description="The message of a failed run.")
+    clashes: List[NameClash] = Field(default_factory=list, description="Each name clash and its choice.")
+    team_owned: List[str] = Field(default_factory=list, description="The files listed team-owned, with /.")
 
     ############################
     # Publicly Exposed Methods #
@@ -413,6 +420,48 @@ class AdoptionReport(BaseModel):
                 f"Invalid failure: {type(value).__name__}.", "Must be a non-empty string or None."
             )
         return value.strip()
+
+    @field_validator("clashes", mode="before")
+    def validate_clashes(cls, value: JsonValue) -> Union[JsonValue, List[NameClash]]:
+        """Check that ``clashes`` is a list of ``NameClash``, and default ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Union[JsonValue, List[NameClash]]: The list, whose items the model then validates.
+
+        Raises:
+            SEAdoptionReportInvalidClashes: If the value is no list of maps or models.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)) or not all(isinstance(item, (dict, NameClash)) for item in value):
+            raise SEAdoptionReportInvalidClashes(f"Invalid clashes: {type(value).__name__}.", "Must be a list of maps.")
+        return list(value)
+
+    @field_validator("team_owned", mode="before")
+    def validate_team_owned(cls, value: JsonValue) -> List[str]:
+        """Check that ``team_owned`` is a list of non-empty texts with ``/``, and default ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[str]: The stripped paths.
+
+        Raises:
+            SEAdoptionReportInvalidTeamOwned: If the value is no list of non-empty strings with no backslash.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)) or not all(
+            isinstance(item, str) and item.strip() and "\\" not in item for item in value
+        ):
+            raise SEAdoptionReportInvalidTeamOwned(
+                f"Invalid team_owned: {value!r}.", "Must be a list of non-empty strings with / separators."
+            )
+        return [str(item).strip() for item in value]
 
     @model_validator(mode="after")
     def validate_report(self) -> AdoptionReport:  # noqa: N804

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
-from typing import List
+from typing import List, Tuple
 
 import pytest
 
@@ -14,6 +15,24 @@ class TestFiles:
         flow = RuleBudget(root)
         config = flow.harness()
         return flow.session_files(config, flow.settings(config))
+
+    def manifest(self, root: Path, entries: List[Tuple[str, str, bool]]) -> None:
+        """Write the project manifest, one entry per path, kind and whether the team owns it."""
+        files = [
+            {
+                "path": path,
+                "tool": "team" if team else "claude-code",
+                "kind": kind,
+                "template": "none" if team else f"{kind}/{path}.j2",
+                "hash": "sha256:" + "0" * 64,
+                **({"owner": "team"} if team else {}),
+            }
+            for path, kind, team in entries
+        ]
+        data = {"manifest-version": 1, "engine-version": "1.0.0", "scope": "project", "root": ".", "files": files}
+        location = root / ".hscaffold" / "manifest.json"
+        location.parent.mkdir(parents=True, exist_ok=True)
+        location.write_text(json.dumps(data), encoding="utf-8")
 
     def test_the_index_comes_first_when_it_exists(self, tmp_path: Path) -> None:
         project(tmp_path)
@@ -66,3 +85,32 @@ class TestFiles:
     def test_an_absent_index_is_not_listed(self, tmp_path: Path) -> None:
         project(tmp_path)
         assert INDEX not in self.files(tmp_path)
+
+    def test_team_owned_rules_and_instructions_follow_the_files_of_the_tools(self, tmp_path: Path) -> None:
+        project(tmp_path)
+        self.manifest(
+            tmp_path,
+            [(".claude/rules/team.md", "rule", True), ("docs/TEAM.md", "instructions", True)],
+        )
+        assert self.files(tmp_path) == [
+            "CLAUDE.md",
+            ".claude/rules/index.md",
+            ".claude/rules/team.md",
+            "docs/TEAM.md",
+        ]
+
+    def test_a_team_owned_file_already_listed_by_a_tool_is_listed_once(self, tmp_path: Path) -> None:
+        project(tmp_path)
+        self.manifest(tmp_path, [(".claude/rules/team.md", "rule", True), ("CLAUDE.md", "instructions", True)])
+        assert self.files(tmp_path) == ["CLAUDE.md", ".claude/rules/index.md", ".claude/rules/team.md"]
+
+    @pytest.mark.parametrize("kind", ["agent", "ci", "command", "hook", "permissions", "skeleton", "skill"])
+    def test_a_team_owned_file_of_another_kind_is_not_listed(self, tmp_path: Path, kind: str) -> None:
+        project(tmp_path)
+        self.manifest(tmp_path, [(".claude/rules/team.md", "rule", True), (f".claude/other/{kind}.md", kind, True)])
+        assert self.files(tmp_path) == ["CLAUDE.md", ".claude/rules/index.md", ".claude/rules/team.md"]
+
+    def test_a_rule_of_the_engine_in_the_manifest_adds_nothing(self, tmp_path: Path) -> None:
+        project(tmp_path)
+        self.manifest(tmp_path, [(".claude/rules/engine.md", "rule", False), (".claude/rules/team.md", "rule", True)])
+        assert self.files(tmp_path) == ["CLAUDE.md", ".claude/rules/index.md", ".claude/rules/team.md"]

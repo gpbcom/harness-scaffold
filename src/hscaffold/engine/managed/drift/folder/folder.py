@@ -13,13 +13,14 @@ from hscaffold.model.engine.managed.drift.report.report import DriftReport
 
 
 class ToolFolder:
-    """Name every file of an AI coding tool's folders that is neither managed nor an exception.
+    """Name every file of an AI coding tool's folders that is neither managed, team-owned nor an exception.
 
     Attributes:
         UNMANAGED_DETAIL (ClassVar[str]): The detail of the finding of an unmanaged file.
+        WAYS_OUT (ClassVar[str]): The two ways out of an unmanaged file, ``{path}`` being the file.
         root (Path): The scope's root folder.
         folders (Sequence[str]): The tool's folders relative to ``root``, with ``/``.
-        managed (FrozenSet[str]): The manifest's paths relative to ``root``, with ``/``.
+        managed (FrozenSet[str]): The manifest's paths relative to ``root``, with ``/``, team-owned ones included.
         exceptions (Sequence[str]): The paths relative to ``root`` that need no manifest entry.
         logger (Logger): The logger of the class.
 
@@ -29,7 +30,11 @@ class ToolFolder:
         - Nothing raises: a folder that cannot be listed is logged at ``WARNING`` and skipped.
     """
 
-    UNMANAGED_DETAIL: ClassVar[str] = "neither managed nor an exception"
+    UNMANAGED_DETAIL: ClassVar[str] = "neither managed, team-owned nor an exception"
+    WAYS_OUT: ClassVar[str] = (
+        "Mark it team-owned with hscaffold own add {path}, or move it to .hscaffold/overrides/ "
+        "when it changes a managed file."
+    )
 
     def __init__(
         self,
@@ -101,6 +106,17 @@ class ToolFolder:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def fix(self, path: str) -> str:
+        """Name the ways out of one unmanaged file.
+
+        Args:
+            path (str): The path relative to the root, with ``/``.
+
+        Returns:
+            str: ``WAYS_OUT`` for this path.
+        """
+        return ToolFolder.WAYS_OUT.format(path=path)
 
     def unmanaged(self) -> List[str]:
         """List the files that are neither managed nor an exception.

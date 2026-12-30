@@ -204,6 +204,7 @@ by the uninstall and by the doctor's drift check.
 | `drifted` | `edited by hand, skipped`: the disk copy no longer has the manifest's hash, or cannot be read. Also `not a managed file, skipped`: the disk holds a file the manifest does not know at a path the render owns | Replaced only when the person confirms it, and only for the first reason: a file the manifest does not know is never offered for replacement |
 | `orphan` | `no managed file`: an override of `.hscaffold/overrides/` that targets no managed file | Reported only, never deleted ([BR-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)) |
 | `removed` | `no longer generated`: the manifest lists a file the render no longer produces, and the disk copy is gone or untouched. An edited one is `drifted` instead | Deleted, and its entry leaves the manifest |
+| `kept` | `team-owned, kept`: the manifest lists the file as team-owned ([the team-owned files](#the-team-owned-files)) | Nothing: never written, removed, backed up or asked about |
 | `unchanged` | The disk holds exactly the rendered bytes | Nothing |
 
 ### How an upgrade treats the pipeline
@@ -415,6 +416,41 @@ flowchart TD
   `explain` draws its steps with `WorkflowDiagram` as a Mermaid flowchart, one node per step, each linked to the next.
 - **Logs hold counts and names only.** No content of a pack is logged, and the source of a pack is never logged either.
 
+### The team-owned files
+
+A team may own a file of an AI tool's folder, a rule or an instruction it has rewritten by hand. Such a file is
+**never rewritten** and never reported as drifted ([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)).
+The person marks it with `hscaffold own add <path>` and takes the mark off with `hscaffold own remove <path>`. The flows
+of the [`own/`](own/) package do this, and the manifest is the only thing they write.
+
+1. **Marking.** [`OwnFlow`](own/own.py) runs `add` at project scope. [`OwnedEntry`](own/entry/entry.py) checks the path
+   first: it must be a relative path inside a folder of the chosen tools, [`ToolFolderSet`](own/folder/folder.py) gives
+   those folders and their exceptions. A managed file, or a file an exception covers, is refused with
+   `SEOwnPathGenerated`, since the team changes a managed file through an override, never by owning it. The safety scan
+   of the file shows its findings, and never refuses the addition. Nothing is written until the person confirms the
+   question, and a run with no terminal to confirm on writes nothing and ends with `1`.
+2. **Unmarking.** `remove` takes one team-owned entry out of the manifest and keeps the file on disk. The file is then
+   no longer team-owned, so the doctor reports it as an unlisted file (see step 6). A path that is not team-owned is
+   refused with `SEOwnPathNotOwned`. Every refusal of the package is one of the `SEOwnError` family, in
+   [`own/exception/own_errors.py`](own/exception/own_errors.py).
+3. **The upgrade keeps them.** [`UpgradeDiff`](upgrade/diff/diff.py) gives each team-owned file the kind `kept`, so the
+   preview lists it apart and no question is asked about it. The engine's new render never replaces it
+   ([UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
+4. **The upgrade asks about a name clash.** A team-owned file at the same path as a rendered file, which a newer template
+   would generate, is a clash ([BR-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md)).
+   [`NameClashResolver`](own/clash/clash.py) finds the clashes without writing, asks one question per clash with
+   `ClashChoice` (`override`, which keeps the team's file and hides the harness's command; `rename`, the default, which
+   moves the team's file to a free suffixed path; or `replace`, which installs the harness's file in its place), then
+   moves the entries on the disk. With `--yes` every clash is renamed, and without a terminal nothing is written.
+5. **The uninstall leaves them.** The uninstall shows a team-owned file as `kept` and never backs it up, asks about it or
+   removes it ([UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md)).
+6. **The doctor checks them.** [`Doctor`](doctor/doctor.py) fails each file of a tool folder that is neither managed nor
+   team-owned, with the fix the folder gives. It warns about each changed team-owned file that holds a scan finding, with
+   its line, and never fails on it ([UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
+
+The classes of the package are listed in [the classes](#the-classes), and the models of a team-owned file in
+[`model/module/lifecycle/`](../../model/module/lifecycle/README.md).
+
 ### The classes
 
 | Class | Public methods | What it does |
@@ -427,6 +463,10 @@ flowchart TD
 | [`BackupFolder`](backup/backup.py) | `save(paths, stamp)` | Copies each file, byte for byte, to `.hscaffold/backups/<stamp>/<path>`. The folder is created only when there is something to copy. A file it cannot read or write is `SELifecycleBackupFailed` |
 | [`Uninstall`](uninstall/uninstall.py) | `uninstall()` | Removes the files of one scope's manifest. Options: `dry_run` shows the preview and removes nothing, `assume_yes`, and `purge_overrides` removes the overrides folder as well |
 | [`Doctor`](doctor/doctor.py) | `diagnose()`, `display(diagnostic)`, `doctor()` | `diagnose` builds the `Diagnostic`, `display` prints it, `doctor` does both and returns the exit code of the diagnostic. Options: `scope` limits it to one scope, `drift_only` skips the adapters, the overrides, the files of both scopes and the Git host, and `git_host=False` skips the Git host section only |
+| [`OwnFlow`](own/own.py) | `add(path)`, `remove(path)` | Marks a file of an AI tool's folder team-owned, or takes it out of the manifest, once the person confirms. Writes the manifest only |
+| [`OwnedEntry`](own/entry/entry.py) | `normalise(path)`, `check(path, manifest, folders, exceptions)` | Builds the manifest entry of a team-owned file, after checking that the path may be marked |
+| [`ToolFolderSet`](own/folder/folder.py) | `folders(config, scope)`, `exceptions(config, scope)` | The folders of the chosen AI tools where a team-owned file may sit, and their exceptions |
+| [`NameClashResolver`](own/clash/clash.py) | `find(...)`, `renamed(path, taken)`, `ask(clashes, assume_yes)`, `move(clashes)`, `batch(...)` | Finds the team files that take a harness file's name, asks the person's choice, and applies it on the disk |
 | [`Identity`](identity/identity.py) | `self_stated()`, `resolve()` | Tells who the user of the machine is in the team: the verified account on a host with accounts, the id stated on a host without |
 | [`Whoami`](whoami/whoami.py) | `whoami(handle)` | Shows the person the machine resolves to, or records the id given with `--set`. Its one write is `team.me` |
 | [`TeamCheck`](doctor/team/team.py) | `checks()`, `record()` | The Team section of the doctor, and the recording of `team.me` when it is not set |
@@ -497,6 +537,16 @@ lifecycle/
 │       └── repository.py    # OwnRepositoryGuard: refuses the engine's own repository unless dogfooding
 ├── backup/
 │   └── backup.py            # BackupFolder: copies before a replace
+├── own/
+│   ├── own.py               # OwnFlow: marks a file team-owned, or unmarks it, once the person confirms
+│   ├── clash/
+│   │   └── clash.py         # NameClashResolver: the team files that take a harness file's name, and the choice
+│   ├── entry/
+│   │   └── entry.py         # OwnedEntry: builds a team-owned manifest entry, after checking its path
+│   ├── folder/
+│   │   └── folder.py        # ToolFolderSet: the tool folders where a team-owned file may sit
+│   └── exception/
+│       └── own_errors.py    # SEOwnError and its family
 ├── doctor/
 │   ├── doctor.py            # Doctor: diagnoses, prints its report, writes team.me at most
 │   └── team/

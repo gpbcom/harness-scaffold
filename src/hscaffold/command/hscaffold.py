@@ -14,6 +14,7 @@ from hscaffold.command.board.board import BoardCommand
 from hscaffold.command.claim import ClaimCommand
 from hscaffold.command.credential.credential import CredentialsCommand
 from hscaffold.command.lifecycle.doctor import DoctorCommand
+from hscaffold.command.lifecycle.own import OwnCommand
 from hscaffold.command.lifecycle.uninstall import UninstallCommand
 from hscaffold.command.lifecycle.upgrade import UpgradeCommand
 from hscaffold.command.mcp.mcp import McpCommand
@@ -104,7 +105,7 @@ class HscaffoldCommand:
             commands,
             the rule group, the hook command, the status-line command, the credentials group, the spec group,
             the ticket group, the board group, the claim group, the telemetry group, the qa group, the workflow
-            group and the mcp group.
+            group, the mcp group and the own group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -120,6 +121,7 @@ class HscaffoldCommand:
         app.callback(invoke_without_command=True, help=self.HELP)(self._root)
         UpgradeCommand(version=self.version).register(app)
         UninstallCommand().register(app)
+        OwnCommand().register(app)
         DoctorCommand(version=self.version).register(app)
         WhoamiCommand().register(app)
         InitCommand(version=self.version).register(app)

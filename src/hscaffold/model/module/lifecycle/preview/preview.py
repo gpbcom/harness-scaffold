@@ -200,6 +200,15 @@ class ChangePreview(BaseModel):
         return [change for change in self.changes if change.kind == ChangeKind.DRIFTED]
 
     @property
+    def kept(self) -> List[FileChange]:
+        """List the changes of files the team owns and the engine leaves as they are, in path order.
+
+        Returns:
+            List[FileChange]: The changes of kind kept.
+        """
+        return [change for change in self.changes if change.kind == ChangeKind.KEPT]
+
+    @property
     def orphans(self) -> List[FileChange]:
         """List the changes of files no longer generated, in path order.
 

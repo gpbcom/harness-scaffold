@@ -17,6 +17,7 @@ from hscaffold.engine.managed.exception import (
     SEManifestFileUnwritable,
 )
 from hscaffold.model.engine.managed.file.exception import SEInvalidManagedFileException
+from hscaffold.model.engine.managed.manifest.entry.enums import ManifestOwner
 from hscaffold.model.engine.managed.manifest.exception import SEInvalidManifestException
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 
@@ -187,10 +188,17 @@ class ManifestFile:
 
         Returns:
             str: The JSON text, keys sorted and entries sorted by path, ending with one line end.
+
+        Notes:
+            - An entry the engine owns is written without its ``owner``, the value a missing key reads as, so that a
+              manifest with no team-owned entry keeps its bytes.
         """
         self.logger.debug("Rendering the manifest as JSON.")
         data = manifest.model_dump(mode="json", by_alias=True, exclude_none=True)
         data["files"] = sorted(data["files"], key=lambda entry: entry["path"])
+        for entry in data["files"]:
+            if entry["owner"] == ManifestOwner.ENGINE.value:
+                del entry["owner"]
         return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
 
     def save(self, manifest: Manifest, path: Path) -> bool:

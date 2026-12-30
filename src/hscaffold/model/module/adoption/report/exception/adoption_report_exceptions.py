@@ -15,6 +15,10 @@ class SEAdoptionReportInvalidBackups(SEInvalidAdoptionReportException):
     """Exception raised when an invalid ``backups`` is provided."""
 
 
+class SEAdoptionReportInvalidClashes(SEInvalidAdoptionReportException):
+    """Exception raised when an invalid ``clashes`` is provided."""
+
+
 class SEAdoptionReportInvalidCounts(SEInvalidAdoptionReportException):
     """Exception raised when an invalid ``counts`` is provided."""
 
@@ -61,6 +65,10 @@ class SEAdoptionReportInvalidScan(SEInvalidAdoptionReportException):
 
 class SEAdoptionReportInvalidStartedAt(SEInvalidAdoptionReportException):
     """Exception raised when an invalid ``started_at`` is provided."""
+
+
+class SEAdoptionReportInvalidTeamOwned(SEInvalidAdoptionReportException):
+    """Exception raised when an invalid ``team_owned`` is provided."""
 
 
 class SEAdoptionReportInvalidToolVersion(SEInvalidAdoptionReportException):

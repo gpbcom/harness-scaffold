@@ -107,6 +107,10 @@ command group.
 - **A page is not counted in the byte budget.** What every session loads is the index and the instruction and rule
   files of each chosen tool. The rule pages are read on demand, so they are left out of the measure
   ([UC-F7-07](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
+- **A team-owned file counts in the byte budget.** An instruction or rule file that the team marked with
+  `hscaffold own add` ([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md))
+  is loaded by every session all the same, so `RuleBudget` adds it to the measure, after the files of the tools. The
+  team's file is never rewritten, but its size still counts against `session-bytes` ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 - **A raised limit needs its reason.** A `session-bytes` or `index-bytes` above its default is a finding unless
   `rules.budget.reason` says why it was raised ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 - **A missing file fails the budget.** A file the session loads that is not on disk, or is not UTF-8 text, is a finding
@@ -475,7 +479,8 @@ passes. The clean example calls the same method only in a comment, and the query
 
 1. **The files.** [`RuleBudget.session_files`](budget/budget.py) lists the index, when it exists, then the files of
    kinds `instructions` and `rule` of each AI coding tool at the project scope, and the file of the tool's rule layout.
-   Each path is listed once. The lookup of the tools is the adapters' answer, so no tool is named here. The pages are
+   Each path is listed once. The lookup of the tools is the adapters' answer, so no tool is named here. Last come the
+   team-owned files of the project manifest, of the kinds `instructions` and `rule`, not listed yet. The pages are
    not listed.
 2. **The bytes.** [`RuleBudget.size_bytes`](budget/budget.py) reads each file as text, which normalises its line ends
    and byte order mark, then counts its UTF-8 bytes. A missing file gives `budget-file-missing`, and a file that is not

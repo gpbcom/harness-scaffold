@@ -134,6 +134,8 @@ What F2 requires of the module, and why a company needs it:
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Built in T7.08, with the captures of T7.09 and the drawing of the specifications of T7.10, every statement Proposed | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
 | Screenshots of a running application use test accounts only and never show real personal data | A capture refuses any account that is not `kind: test` before anything starts, refuses a page with real-looking personal data and writes no picture of it, and records the test account the screen inventory says reached the screen. Built in T7.09 | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) |
+| A file of the team's own in a tool's folder is kept and listed team-owned | The harness never rewrites a file the team wrote for its own skills, agents, commands or hooks, and the manifest marks it so that the drift check of CI does not fail on it. The preview shows each one as `kept, team-owned`. Built in T7.07 | [BR-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) |
+| A name clash at adoption asks the person | A team file that takes the name of a harness file is never decided alone: the person keeps it as an override, renames it with the `-team` suffix (the recommended choice) or replaces it after its backup. Built in T7.07 | [BR-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md) |
 | Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in, given by `--from`, and it changes no existing file without a backup and a confirmation (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
 
 ## ⚙️ How it works
@@ -712,7 +714,8 @@ flowchart TD
 2. **Preview.** `AdoptedConfig` ([`install/config/config.py`](install/config/config.py)) builds `harness.yaml` from the
    scan only, and `AdoptedRuleFiles` ([`install/rule/rule.py`](install/rule/rule.py)) renders the kept rules into the
    tools' files. The writes are compared with the project, and the upgrade preview shows each new, replaced and
-   unchanged file. Nothing is written yet.
+   unchanged file. Each team file is shown as `kept, team-owned`, and each name clash with its choice, as the section below
+   describes. Nothing is written yet.
 3. **A second run.** `AdoptFlow` ([`flow/flow.py`](flow/flow.py)) finds `harness.yaml` or the manifest and stops at
    once: it prints `Nothing to change. The project is already adopted.` and the managed line, runs no installation and
    writes no report. The `Nothing to change.` branch of `AdoptionInstall` applies only when every rendered file
@@ -730,6 +733,41 @@ flowchart TD
    `.hscaffold/adoption/report.md` for people and `report.json` for tools
    ([E-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)), and refuses a
    report that holds a secret. The screen is [S-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md).
+
+### The team's own files, the name clashes and the rule files (T7.07)
+
+Adoption keeps what the team already has in the folders of the chosen tools. [`OwnedFileSearch`](install/team/team.py)
+lists the files of those folders that the harness does not generate, that no exception covers and that do not clash
+with a harness file, and only reads them. Each one is kept as it is, shown as `kept, team-owned` in the preview, and
+listed in the manifest with `owner: team` when the installation writes it
+([`InstallWrite`](install/write/write.py), [BR-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md)).
+The team's file is never overwritten, and the personal settings files are never listed
+([REQ-T13-04](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)).
+
+A name clash is a team file that takes the name of a file the harness would write, such as a skill `board`. The
+preview asks the person for each clash, and the choice is one of `ClashChoice`
+([BR-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md)):
+
+| Choice | The team's file | The harness's file |
+| --- | --- | --- |
+| `rename` (recommended, first) | Moves to the same path with the suffix of `adoption.rename-suffix` (`-team`), and is listed team-owned | Written at its own path |
+| `override` | Moves to `.hscaffold/overrides/` at the same path and wins over the harness's file, which the report names as hidden | Hidden by the override |
+| `replace` | Backed up first, then replaced by the harness's file | Written |
+
+A renamed name that is taken too gets a number (`board-team-2`), and the preview shows the final name. With `--yes` and
+no terminal, the recommended choice, `rename`, is applied, and the report lists each clash and its choice. Without a
+terminal and without `--yes`, nothing is written. The suffix is read from [`app.yaml`](../../conf/app.yaml).
+
+**Rule files are retired after their rules are adopted.** [`RuleFileRetirement`](install/retire/retire.py) lists each
+team file that one of the extracted rules came from and whose rules are all kept as harness rules, such as
+`.claude/rules/style.md`, and offers to remove it ([UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md)).
+Keep is the first answer: only a typed yes removes a file. The question removes nothing itself. The installation removes
+the files chosen, after copying each one to its backup, as the backup rule of [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) requires.
+
+**The report of the team's files.** The report of the run has two sections, **Team-owned**, the files kept team-owned,
+and **Clashes**, each clash with its choice and its final name or the harness command it hides. They are the `team_owned`
+and `clashes` fields of [`AdoptionReport`](../../model/module/adoption/report/report.py), and the screen that shows them is
+[S-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md).
 
 ### What is never written, sent or logged
 
@@ -809,8 +847,10 @@ adoption/
 │   ├── exception/        # install_errors.py: SEInstallError and its subclasses
 │   ├── install.py        # AdoptionInstall: the preview, the confirmation, the write, the doctor and the report
 │   ├── report/           # AdoptionReportFile: writes report.md and report.json
+│   ├── retire/           # RuleFileRetirement: offers to remove a team rule file whose rules were all adopted
 │   ├── rule/             # AdoptedRuleFiles: renders the kept rules into the tools' files
 │   ├── step/             # InstallStep: the step after the review, before the screen, at AdoptStage.INSTALL
+│   ├── team/             # OwnedFileSearch: lists the team's own files, shown kept and listed team-owned
 │   ├── view/             # InstallView: prints the summary, the next steps and the unchanged line
 │   └── write/            # InstallWrite: writes the managed files, harness.yaml and the manifest, undone on failure
 ├── inference/            # The inference of the code conventions by a read-only agent (T7.05)

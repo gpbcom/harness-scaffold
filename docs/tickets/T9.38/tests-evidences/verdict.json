@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.38",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/hscaffold.py src/hscaffold/command/lifecycle/own.py src/hscaffold/engine/managed/drift/folder/folder.py src/hscaffold/engine/managed/drift/owned/__init__.py src/hscaffold/engine/managed/drift/owned/owned.py src/hscaffold/engine/managed/file/manifest/manifest.py src/hscaffold/engine/managed/generation/generation.py src/hscaffold/engine/managed/override/override.py src/hscaffold/model/engine/managed/manifest/entry/entry.py src/hscaffold/model/engine/managed/manifest/entry/enums.py src/hscaffold/model/engine/managed/manifest/entry/exception/__init__.py src/hscaffold/model/engine/managed/manifest/entry/exception/manifest_entry_exceptions.py src/hscaffold/model/engine/managed/manifest/manifest.py src/hscaffold/model/module/adoption/report/exception/__init__.py src/hscaffold/model/module/adoption/report/exception/adoption_report_exceptions.py src/hscaffold/model/module/adoption/report/report.py src/hscaffold/model/module/lifecycle/change/enums.py src/hscaffold/model/module/lifecycle/own/__init__.py src/hscaffold/model/module/lifecycle/own/clash/__init__.py src/hscaffold/model/module/lifecycle/own/clash/clash.py src/hscaffold/model/module/lifecycle/own/clash/enums.py src/hscaffold/model/module/lifecycle/own/clash/exception/__init__.py src/hscaffold/model/module/lifecycle/own/clash/exception/name_clash_exceptions.py src/hscaffold/model/module/lifecycle/preview/preview.py src/hscaffold/module/adoption/install/install.py src/hscaffold/module/adoption/install/report/report.py src/hscaffold/module/adoption/install/retire/__init__.py src/hscaffold/module/adoption/install/retire/retire.py src/hscaffold/module/adoption/install/team/__init__.py src/hscaffold/module/adoption/install/team/team.py src/hscaffold/module/adoption/install/view/view.py src/hscaffold/module/adoption/install/write/write.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/own/__init__.py src/hscaffold/module/lifecycle/own/clash/__init__.py src/hscaffold/module/lifecycle/own/clash/clash.py src/hscaffold/module/lifecycle/own/entry/__init__.py src/hscaffold/module/lifecycle/own/entry/entry.py src/hscaffold/module/lifecycle/own/exception/__init__.py src/hscaffold/module/lifecycle/own/exception/own_errors.py src/hscaffold/module/lifecycle/own/folder/__init__.py src/hscaffold/module/lifecycle/own/folder/folder.py src/hscaffold/module/lifecycle/own/own.py src/hscaffold/module/lifecycle/uninstall/uninstall.py src/hscaffold/module/lifecycle/upgrade/diff/diff.py src/hscaffold/module/lifecycle/upgrade/preview/preview.py src/hscaffold/module/lifecycle/upgrade/upgrade.py src/hscaffold/module/rule/budget/budget.py tests/command/lifecycle/test_own.py tests/engine/managed/drift/folder/test_folder.py tests/engine/managed/drift/owned/test_owned.py tests/engine/managed/file/manifest/test_file.py tests/engine/managed/generation/test_generation.py tests/engine/managed/override/override/test_team.py tests/model/engine/managed/manifest/entry/test_entry.py tests/model/engine/managed/manifest/entry/test_enums.py tests/model/engine/managed/manifest/test_manifest.py tests/model/module/adoption/report/test_report.py tests/model/module/lifecycle/change/test_enums.py tests/model/module/lifecycle/own/clash/test_clash.py tests/model/module/lifecycle/own/clash/test_enums.py tests/model/module/lifecycle/preview/test_preview.py tests/module/adoption/install/install/clash/test_clash.py tests/module/adoption/install/install/journey/test_journey.py tests/module/adoption/install/install/team/test_team.py tests/module/adoption/install/report/test_report.py tests/module/adoption/install/retire/test_retire.py tests/module/adoption/install/team/test_team.py tests/module/adoption/install/view/test_view.py tests/module/adoption/install/write/test_write.py tests/module/lifecycle/doctor/own/test_own.py tests/module/lifecycle/own/clash/test_clash.py tests/module/lifecycle/own/entry/test_entry.py tests/module/lifecycle/own/exception/test_own_errors.py tests/module/lifecycle/own/folder/test_folder.py tests/module/lifecycle/own/test_own.py tests/module/lifecycle/uninstall/team/test_team.py tests/module/lifecycle/upgrade/diff/test_diff.py tests/module/lifecycle/upgrade/preview/test_preview.py tests/module/lifecycle/upgrade/upgrade/clash/folder_echo.py tests/module/lifecycle/upgrade/upgrade/clash/test_clash.py tests/module/lifecycle/upgrade/upgrade/team/test_team.py tests/module/rule/budget/test_files.py docs/manual/f03-harness-lifecycle.md docs/tickets/T9.38/EXPLAIN.md docs/tickets/T9.38/IMPLEMENTATION.md docs/tickets/T9.38/PLAN.md docs/tickets/T9.38/PROGRESS.md docs/tickets/T9.38/REVIEW.md docs/tickets/T9.38/TICKET.md docs/tickets/T9.38/tests-evidences/planner-facts.md src/hscaffold/command/README.md src/hscaffold/conf/README.md src/hscaffold/engine/README.md src/hscaffold/engine/managed/README.md src/hscaffold/model/engine/managed/README.md src/hscaffold/model/module/adoption/README.md src/hscaffold/model/module/lifecycle/README.md src/hscaffold/module/adoption/README.md src/hscaffold/module/lifecycle/README.md src/hscaffold/module/rule/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/lifecycle/own.py src/hscaffold/engine/managed/drift/folder/folder.py src/hscaffold/engine/managed/drift/owned/__init__.py src/hscaffold/engine/managed/drift/owned/owned.py src/hscaffold/engine/managed/file/manifest/manifest.py src/hscaffold/engine/managed/generation/generation.py src/hscaffold/engine/managed/override/override.py src/hscaffold/model/engine/managed/manifest/entry/entry.py src/hscaffold/model/engine/managed/manifest/entry/enums.py src/hscaffold/model/engine/managed/manifest/entry/exception/__init__.py src/hscaffold/model/engine/managed/manifest/entry/exception/manifest_entry_exceptions.py src/hscaffold/model/engine/managed/manifest/manifest.py src/hscaffold/model/module/adoption/report/exception/__init__.py src/hscaffold/model/module/adoption/report/exception/adoption_report_exceptions.py src/hscaffold/model/module/adoption/report/report.py src/hscaffold/model/module/lifecycle/change/enums.py src/hscaffold/model/module/lifecycle/own/__init__.py src/hscaffold/model/module/lifecycle/own/clash/__init__.py src/hscaffold/model/module/lifecycle/own/clash/clash.py src/hscaffold/model/module/lifecycle/own/clash/enums.py src/hscaffold/model/module/lifecycle/own/clash/exception/__init__.py src/hscaffold/model/module/lifecycle/own/clash/exception/name_clash_exceptions.py src/hscaffold/model/module/lifecycle/preview/preview.py src/hscaffold/module/adoption/install/install.py src/hscaffold/module/adoption/install/report/report.py src/hscaffold/module/adoption/install/retire/__init__.py src/hscaffold/module/adoption/install/retire/retire.py src/hscaffold/module/adoption/install/team/__init__.py src/hscaffold/module/adoption/install/team/team.py src/hscaffold/module/adoption/install/view/view.py src/hscaffold/module/adoption/install/write/write.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/own/__init__.py src/hscaffold/module/lifecycle/own/clash/__init__.py src/hscaffold/module/lifecycle/own/clash/clash.py src/hscaffold/module/lifecycle/own/entry/__init__.py src/hscaffold/module/lifecycle/own/entry/entry.py src/hscaffold/module/lifecycle/own/exception/__init__.py src/hscaffold/module/lifecycle/own/exception/own_errors.py src/hscaffold/module/lifecycle/own/folder/__init__.py src/hscaffold/module/lifecycle/own/folder/folder.py src/hscaffold/module/lifecycle/own/own.py src/hscaffold/module/lifecycle/uninstall/uninstall.py src/hscaffold/module/lifecycle/upgrade/diff/diff.py src/hscaffold/module/lifecycle/upgrade/preview/preview.py src/hscaffold/module/lifecycle/upgrade/upgrade.py src/hscaffold/module/rule/budget/budget.py tests/command/lifecycle/test_own.py tests/engine/managed/drift/folder/test_folder.py tests/engine/managed/drift/owned/test_owned.py tests/engine/managed/file/manifest/test_file.py tests/engine/managed/generation/test_generation.py tests/engine/managed/override/override/test_team.py tests/model/engine/managed/manifest/entry/test_entry.py tests/model/engine/managed/manifest/entry/test_enums.py tests/model/engine/managed/manifest/test_manifest.py tests/model/module/adoption/report/test_report.py tests/model/module/lifecycle/change/test_enums.py tests/model/module/lifecycle/own/clash/test_clash.py tests/model/module/lifecycle/own/clash/test_enums.py tests/model/module/lifecycle/preview/test_preview.py tests/module/adoption/install/install/clash/test_clash.py tests/module/adoption/install/install/journey/test_journey.py tests/module/adoption/install/install/team/test_team.py tests/module/adoption/install/report/test_report.py tests/module/adoption/install/retire/test_retire.py tests/module/adoption/install/team/test_team.py tests/module/adoption/install/view/test_view.py tests/module/adoption/install/write/test_write.py tests/module/lifecycle/doctor/own/test_own.py tests/module/lifecycle/own/clash/test_clash.py tests/module/lifecycle/own/entry/test_entry.py tests/module/lifecycle/own/exception/test_own_errors.py tests/module/lifecycle/own/folder/test_folder.py tests/module/lifecycle/own/test_own.py tests/module/lifecycle/uninstall/team/test_team.py tests/module/lifecycle/upgrade/diff/test_diff.py tests/module/lifecycle/upgrade/preview/test_preview.py tests/module/lifecycle/upgrade/upgrade/clash/folder_echo.py tests/module/lifecycle/upgrade/upgrade/clash/test_clash.py tests/module/lifecycle/upgrade/upgrade/team/test_team.py tests/module/rule/budget/test_files.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2375885-T9.38-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.38",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.38",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.38/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

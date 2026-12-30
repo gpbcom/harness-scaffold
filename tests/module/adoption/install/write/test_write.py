@@ -9,8 +9,11 @@ import pytest
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
+from hscaffold.model.engine.managed.manifest.entry.enums import ManifestOwner
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.module.adoption.install.backup.backup import InstallBackup
 from hscaffold.module.adoption.install.exception import SEInstallWriteError
@@ -23,6 +26,8 @@ class TestInstallWrite:
     CONFIG_TEXT: ClassVar[str] = "# R\u00e9glages\r\nai-tool: claude-code\r\n"
     OLD_FIRST: ClassVar[bytes] = b"old first\r\n"
     OLD_LAST: ClassVar[bytes] = b"old last\n"
+    TEAM_PATH: ClassVar[str] = ".claude/skills/deploy/SKILL.md"
+    TEAM_CONTENT: ClassVar[bytes] = b"the team's own skill\r\n"
 
     def _file(self, path: str, content: bytes) -> Tuple[ManagedFile, bytes]:
         file = ManagedFile(path=path, tool="claude-code", kind=ManagedFileKind.RULE, template="rule.md")
@@ -46,6 +51,16 @@ class TestInstallWrite:
             self._file("c/third.md", b"third\n"),
             self._file("d/replaced.md", b"new last\n"),
         ]
+
+    def _team_entry(self, path: str, content: bytes) -> ManifestEntry:
+        return ManifestEntry(
+            path=path,
+            tool="team",
+            kind=ManagedFileKind.SKILL,
+            template="none",
+            hash=TextFile().digest(content),
+            owner=ManifestOwner.TEAM,
+        )
 
     def _assert_undone(self, root: Path, backup: InstallBackup) -> None:
         assert (root / "a/replaced.md").read_bytes() == self.OLD_FIRST
@@ -95,3 +110,33 @@ class TestInstallWrite:
         assert not (tmp_path / "c/third.md").exists()
         assert "c/third.md" in write.removed
         self._assert_reported(write, raised.value)
+
+    def test_an_owned_entry_is_listed_team_owned_and_its_file_is_not_written(self, tmp_path: Path) -> None:
+        self._existing(tmp_path, self.TEAM_PATH, self.TEAM_CONTENT)
+        entry = self._team_entry(self.TEAM_PATH, self.TEAM_CONTENT)
+        write = InstallWrite(tmp_path, self.ENGINE_VERSION, InstallBackup(tmp_path, self.RUN_ID))
+        manifest = write.write([self._file("b/created.md", b"created\n")], self.CONFIG_TEXT, [], [entry])
+        assert (tmp_path / self.TEAM_PATH).read_bytes() == self.TEAM_CONTENT
+        assert [item for item in manifest.files if item.path == self.TEAM_PATH] == [entry]
+        assert [item.path for item in manifest.team_files] == [self.TEAM_PATH]
+        assert [item.path for item in manifest.engine_files] == ["b/created.md"]
+        assert ManifestFile().read(tmp_path) == manifest.model_copy(
+            update={"files": sorted(manifest.files, key=lambda item: item.path)}
+        )
+
+    def test_an_owned_entry_never_creates_its_file(self, tmp_path: Path) -> None:
+        write = InstallWrite(tmp_path, self.ENGINE_VERSION, InstallBackup(tmp_path, self.RUN_ID))
+        entry = self._team_entry(self.TEAM_PATH, self.TEAM_CONTENT)
+        manifest = write.write([], self.CONFIG_TEXT, [], [entry])
+        assert not (tmp_path / self.TEAM_PATH).exists()
+        assert manifest.is_team_owned(self.TEAM_PATH)
+
+    def test_an_owned_entry_replaces_the_entry_of_the_same_path(self, tmp_path: Path) -> None:
+        write = InstallWrite(tmp_path, self.ENGINE_VERSION, InstallBackup(tmp_path, self.RUN_ID))
+        write.write([], self.CONFIG_TEXT, [], [self._team_entry(self.TEAM_PATH, b"before\n")])
+        entry = self._team_entry(self.TEAM_PATH, self.TEAM_CONTENT)
+        manifest = write.write([], self.CONFIG_TEXT, [], [entry])
+        assert manifest.files == [entry]
+        saved = ManifestFile().read(tmp_path)
+        assert saved is not None
+        assert saved.files == [entry]

@@ -57,7 +57,8 @@ Each folder has a README of its own with the detail. These are the classes, by f
 | `SettingsFile` | [`file/settings/settings.py`](managed/file/settings/settings.py) | `merge`, `remove`, `differences`, `read`, `to_text`, `digest`, `upgrade`, `uninstall`, `key_report` | Manages a JSON settings file key by key, so the team's keys are untouched |
 | `GitIgnoreFile` | [`file/ignore/ignore.py`](managed/file/ignore/ignore.py) | `lists`, `ensure` | Keeps the `.gitignore` entries of a tool's folder, writing only when one is missing |
 | `DriftCheck` | [`drift/drift.py`](managed/drift/drift.py) | `check`, `display` | Compares every managed file of a scope with its manifest hash |
-| `ToolFolder` | [`drift/folder/folder.py`](managed/drift/folder/folder.py) | `unmanaged`, `report` | Finds files of an AI tool's folders that are neither managed nor an exception |
+| `ToolFolder` | [`drift/folder/folder.py`](managed/drift/folder/folder.py) | `unmanaged`, `report`, `fix` | Finds files of an AI tool's folders that are neither managed nor an exception, and names the two ways out of each |
+| `OwnedFileReview` | [`drift/owned/owned.py`](managed/drift/owned/owned.py) | `changed`, `findings`, `record`, `review` | Reviews the team-owned files that changed since their recorded hash, and returns the manifest to save; writes no file |
 | `OverrideFolder` | [`override/override.py`](managed/override/override.py) | `target_format`, `header`, `three_way_header`, `parse`, `merge_override`, `targets`, `read`, `orphans`, `merge_all` | Reads the team's overrides and merges them into a render; never writes |
 | `ThreeWayMerge` | [`override/merge/merge.py`](managed/override/merge/merge.py) | `merge`, `resolve`, `unmerged` | The pure line-based merge of the previous render, the override and the new render |
 | `MergeBaseFolder` | [`override/merge/folder.py`](managed/override/merge/folder.py) | `read`, `save` | Keeps the previous render of each overridden file, the base of the merge |
@@ -113,7 +114,9 @@ The errors are in the `exception/` folder of each of these folders.
 | `ManifestFile` | `module/lifecycle`, `module/setup` | In use |
 | `DriftCheck` | `module/lifecycle` (`doctor`, `uninstall`) | In use |
 | `ThreeWayMerge`, `MergeBaseFolder` | `module/lifecycle` | In use by `upgrade` |
-| `SettingsFile`, `GitIgnoreFile`, `PackClaim`, `ToolFolder` | none in `src/` | Built and tested, with no caller yet |
+| `ToolFolder` | `module/lifecycle/doctor` (`Doctor._folder_checks`), `module/adoption/install/team` (`OwnedFileSearch.find`) | In use by `doctor` and `install` |
+| `OwnedFileReview` | `module/lifecycle/doctor` (`Doctor._review_checks`, `Doctor.doctor`), `module/lifecycle/upgrade` (`Upgrade._reviewed`) | In use by `doctor` and `upgrade` |
+| `SettingsFile`, `GitIgnoreFile`, `PackClaim` | none in `src/` | Built and tested, with no caller yet |
 | `TaskGraph` | `module/ticket/plan/arrangement` | In use by `ticket plan` |
 | `AgentRun` | `module/ticket/agent` (`TicketAgent`) | In use |
 | `FixedCommand` | `module/rule/hook`, and the enforcer run of `module/rule` | In use by the format and check hooks |

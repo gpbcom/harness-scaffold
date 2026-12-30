@@ -13,6 +13,7 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.prompt.choice.choice import ChoicePrompt
 from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.engine.managed.drift.owned.owned import OwnedFileReview
 from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
@@ -33,12 +34,17 @@ from hscaffold.model.engine.managed.override.override import Override
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.approval.approval import WriteApproval
 from hscaffold.module.lifecycle.approval.repository.repository import OwnRepositoryGuard
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.flow import LifecycleFlow
+from hscaffold.module.lifecycle.own.clash.clash import NameClashResolver
+from hscaffold.module.lifecycle.own.entry.entry import OwnedEntry
+from hscaffold.module.lifecycle.own.folder.folder import ToolFolderSet
 from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
 from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
@@ -57,6 +63,7 @@ class Upgrade(LifecycleFlow):
         MERGE_QUESTION (ClassVar[str]): The question that asks to merge the engine's changes into an override.
         OVERLAP_QUESTION (ClassVar[str]): The question that asks whose text to keep at an overlap.
         OVERLAP_KEPT (ClassVar[str]): The sentence printed when ``--yes`` kept the team's text at an overlap.
+        RENAMED (ClassVar[str]): The sentence printed for each file of the team renamed out of the way.
         roots (ScopeRoots): The root folder of each scope.
         engine_version (str): The version of the running engine.
         scope (Optional[AiToolScope]): The only scope to upgrade, or ``None`` for every scope of the tools.
@@ -76,6 +83,8 @@ class Upgrade(LifecycleFlow):
         - A second run on the same input changes nothing.
         - **The override file under ``.hscaffold/overrides/`` is never written**, only the managed file.
         - A base is recorded only with a confirmed write.
+        - **A team-owned file is never removed or written**, unless the person chooses at a name clash
+          to rename it, keep it as an override or replace it after its backup.
     """
 
     COMMAND: ClassVar[str] = "upgrade"
@@ -89,6 +98,7 @@ class Upgrade(LifecycleFlow):
     MERGE_QUESTION: ClassVar[str] = "Merge the engine's changes into {path}?"
     OVERLAP_QUESTION: ClassVar[str] = "Line {line} of {path}: keep your text or take the engine's?"
     OVERLAP_KEPT: ClassVar[str] = "Kept your text where the engine's change overlaps it: {path}."
+    RENAMED: ClassVar[str] = "Renamed {path} to {renamed_to}."
 
     def __init__(
         self,
@@ -127,6 +137,67 @@ class Upgrade(LifecycleFlow):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _reviewed(self, root: Path, manifest: Optional[Manifest]) -> Optional[Manifest]:
+        """Scan the changed team-owned files again, ask about their findings and save the answered hashes.
+
+        Args:
+            root (Path): The root of the scope.
+            manifest (Optional[Manifest]): The manifest read before.
+
+        Returns:
+            Optional[Manifest]: The manifest to go on with, unchanged on a dry run or before the first generation.
+
+        Raises:
+            SETerminalNonInteractiveError: When the input ends before an answer.
+            SEManifestFileUnwritable: When the manifest cannot be saved.
+        """
+        if manifest is None or self.dry_run:
+            self.logger.debug("Reviewed no team-owned file.")
+            return manifest
+        reviewed = OwnedFileReview(root, self.console).review(manifest)
+        if reviewed != manifest:
+            ManifestFile().save(reviewed, ManifestFile().location(root))
+            self.logger.info("Saved the reviewed manifest.")
+        return reviewed
+
+    def _settle(
+        self,
+        root: Path,
+        manifest: Manifest,
+        clashes: Sequence[NameClash],
+        names: NameClashResolver,
+        folders: Sequence[str],
+    ) -> None:
+        """Apply the choice of each clash on the disk and in the manifest, before the harness's files are written.
+
+        Args:
+            root (Path): The root of the scope.
+            manifest (Manifest): The manifest of the scope.
+            clashes (Sequence[NameClash]): The clashes with their choice.
+            names (NameClashResolver): The resolver that moves the team's files.
+            folders (Sequence[str]): The folders of the chosen tools.
+
+        Raises:
+            SELifecycleBackupFailed: When a backup cannot be saved.
+            SEOwnClashUnmovable: When a file cannot be renamed or copied.
+            SEManifestFileUnwritable: When the manifest cannot be saved.
+        """
+        present = {entry.path for entry in manifest.team_files if (root / entry.path).is_file()}
+        replaced = [clash.path for clash in clashes if clash.choice is ClashChoice.REPLACE]
+        BackupFolder(root).save(replaced, self._backup_stamp())
+        moved = names.move(clashes)
+        dropped = {clash.path for clash in clashes} | {path for path in present if not (root / path).is_file()}
+        entries = {entry.path: entry for entry in manifest.files if entry.path not in dropped}
+        for path in moved:
+            entries[path] = OwnedEntry().build(path, (root / path).read_bytes(), folders)
+        files = [entries[path] for path in sorted(entries)]
+        ManifestFile().save(manifest.model_copy(update={"files": files}), ManifestFile().location(root))
+        for clash in clashes:
+            if clash.choice is ClashChoice.RENAME:
+                line = self.RENAMED.format(path=clash.path, renamed_to=clash.renamed_to)
+                self.console.line(LineKind.INFORMATION, line)
+        self.logger.info("Settled %d clashes, %d files moved.", len(clashes), len(moved))
 
     def _replaceable(self, preview: ChangePreview, rendered: Set[str]) -> List[FileChange]:
         """List the drifted files the person may be asked to replace.
@@ -286,6 +357,9 @@ class Upgrade(LifecycleFlow):
             if merge.path in drifted:
                 self.logger.debug("Skipped the merge of %s, which was edited by hand.", merge.path)
                 continue
+            if manifest and manifest.is_team_owned(merge.path):
+                self.logger.debug("Skipped the merge of %s, which the team owns.", merge.path)
+                continue
             text = self.resolver.resolve(merge)
             if not merge.has_overlap and self._on_disk(root, merge.path) == text:
                 taken[merge.path] = text.encode("utf-8")
@@ -367,6 +441,9 @@ class Upgrade(LifecycleFlow):
         merged: Mapping[str, str],
         raw: Mapping[str, str],
         folder: OverrideFolder,
+        clashes: Sequence[NameClash],
+        names: NameClashResolver,
+        folders: Sequence[str],
     ) -> str:
         """Write the changes of one scope.
 
@@ -380,6 +457,9 @@ class Upgrade(LifecycleFlow):
             merged (Mapping[str, str]): The resolved text of each accepted merge, by path.
             raw (Mapping[str, str]): The raw render of the scope, by path.
             folder (OverrideFolder): The overrides folder of the scope.
+            clashes (Sequence[NameClash]): The clashes with their choice, empty when there is none.
+            names (NameClashResolver): The resolver of the clashes of the scope.
+            folders (Sequence[str]): The folders of the chosen tools.
 
         Returns:
             str: The sentence that says what was written.
@@ -388,6 +468,8 @@ class Upgrade(LifecycleFlow):
             SELifecycleBackupFailed: When a backup cannot be saved.
             SEGenerationFileUnwritable: When a file cannot be written or removed.
             SEMergeBaseUnwritable: When a merge base cannot be saved.
+            SEOwnClashUnmovable: When a clashing file of the team cannot be renamed or copied.
+            SEManifestFileUnwritable: When the manifest cannot be saved.
         """
         kinds = {change.path: change.kind for change in preview.changes}
         removed_paths = [change.path for change in preview.changes if change.kind == ChangeKind.REMOVED]
@@ -395,12 +477,19 @@ class Upgrade(LifecycleFlow):
         removed = self._remove(root, removed_paths)
         if removed_paths and manifest is not None:
             kept = [entry for entry in manifest.files if entry.path not in set(removed_paths)]
-            ManifestFile().save(manifest.model_copy(update={"files": kept}), ManifestFile().location(root))
+            manifest = manifest.model_copy(update={"files": kept})
+            ManifestFile().save(manifest, ManifestFile().location(root))
+        if clashes and manifest is not None:
+            self._settle(root, manifest, clashes, names, folders)
+        settled = {clash.path for clash in clashes}
         batch = [
             (file, merged[file.path].encode("utf-8") if file.path in merged else content)
             for file, content in files
-            if kinds[file.path] in (ChangeKind.ADDED, ChangeKind.CHANGED, ChangeKind.UNCHANGED) or file.path in replaced
+            if kinds[file.path] in (ChangeKind.ADDED, ChangeKind.CHANGED, ChangeKind.UNCHANGED)
+            or file.path in replaced
+            or file.path in settled
         ]
+        batch = names.batch(batch, clashes)
         Generation(root, scope, self.engine_version).generate(batch)
         self.save_missing_bases(root, folder, raw)
         written = len([file for file, _ in batch if kinds[file.path] != ChangeKind.UNCHANGED])
@@ -426,9 +515,12 @@ class Upgrade(LifecycleFlow):
             SELifecycleBackupFailed: When a backup cannot be saved.
             SEGenerationFileUnwritable: When a file cannot be written or removed.
             SEMergeBaseUnwritable: When a merge base cannot be saved.
+            SEOwnClashUnmovable: When a clashing file of the team cannot be handled.
+            SEManifestFileUnwritable: When the manifest cannot be saved.
+            SETerminalNonInteractiveError: When the input ends before an answer.
         """
         root = self.roots.of(scope)
-        manifest = self._read_manifest(root)
+        manifest = self._reviewed(root, self._read_manifest(root))
         renderer = ScopeRender(root, scope, self.lookup)
         files, overrides = renderer.render(config, self.scope)
         raw = {file.path: file.text for file in renderer.render_raw(config, self.scope)}
@@ -437,7 +529,11 @@ class Upgrade(LifecycleFlow):
         files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, folder)
         self.screen.display(preview)
         self.screen.display_merges(offered)
-        if self.dry_run or (preview.is_up_to_date and not offered):
+        names = NameClashResolver(root, self.console)
+        folders = ToolFolderSet(self.lookup).folders(config, scope)
+        found = names.find(files, manifest, folders)
+        clashes = [clash for clash in found if manifest and manifest.is_team_owned(clash.path)]
+        if self.dry_run or (preview.is_up_to_date and not offered and not clashes):
             self.logger.info("Wrote nothing for the %s scope.", scope.value)
             return ExitCode.SUCCESS
         replaced: List[str] = []
@@ -449,10 +545,10 @@ class Upgrade(LifecycleFlow):
                 if ConfirmPrompt(self.console, question, self.YES_OPTION, default=False).ask() == ConfirmAnswer.YES:
                     replaced.append(change.path)
             merged = self._resolved(offered)
-            answer = self.approval.confirm(self.WRITE_QUESTION)
         else:
             merged, kept = self._team_side(offered)
-            answer = self.approval.confirm(self.WRITE_QUESTION)
+        chosen = (names.ask(clashes, self.assume_yes) or []) if clashes else []
+        answer = self.approval.confirm(self.WRITE_QUESTION)
         match answer:
             case ConfirmAnswer.UNATTENDED:
                 self.console.line(LineKind.WARNING, self.UNATTENDED)
@@ -461,7 +557,9 @@ class Upgrade(LifecycleFlow):
                 self.console.line(LineKind.INFORMATION, self.DECLINED)
                 return ExitCode.SUCCESS
             case ConfirmAnswer.YES:
-                sentence = self._apply(root, scope, files, preview, replaced, manifest, merged, raw, folder)
+                sentence = self._apply(
+                    root, scope, files, preview, replaced, manifest, merged, raw, folder, chosen, names, folders
+                )
                 self.console.line(LineKind.DONE, sentence)
         return ExitCode.FAILURE if kept or len(preview.drifted) > len(replaced) else ExitCode.SUCCESS
 
@@ -547,6 +645,7 @@ class Upgrade(LifecycleFlow):
             SELifecycleBackupFailed: When a backup cannot be saved.
             SEGenerationFileUnwritable: When a file cannot be written or removed.
             SELifecycleDogfoodingOff: When the project is the engine's own repository with dogfooding off.
+            SEOwnClashUnmovable: When a clashing file of the team cannot be handled.
         """
         if self.scope != AiToolScope.GLOBAL:
             self.guard.check(self.roots.project)

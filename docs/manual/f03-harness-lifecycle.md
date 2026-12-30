@@ -82,6 +82,33 @@ The options of `hscaffold doctor` are:
 - `--drift-only` reports only the managed files that were edited by hand, so that a person can check them quickly.
 - `--help` shows the help of the command and exits.
 
+## Keep your own files team-owned
+
+A file that the team writes in the folder of an AI tool can be marked team-owned. The engine never rewrites it, removes
+it or reports it as drift. `hscaffold own add <path>` marks a file, and `hscaffold own remove <path>` takes it out of
+the manifest while the file itself stays. Both act on the project scope and ask before writing; with no terminal to
+confirm them, they write nothing and fail. The options of the command are listed under its transcript.
+
+```console
+$ hscaffold own --help
+Usage: hscaffold own [OPTIONS] COMMAND [ARGS]...
+
+  Mark a file of an AI tool's folder team-owned, or take it out of the
+  manifest.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  add     Mark a file of an AI tool's folder team-owned, so it is never...
+  remove  Take a team-owned file out of the manifest, and keep the file.
+```
+
+> **In a terminal:** the same help, with colour when the terminal supports it.
+
+- `add` marks a file team-owned, its only option is `--help`.
+- `remove` takes a team-owned file out of the manifest and keeps the file, its only option is `--help`.
+
 ## Manage the workflow packs
 
 The workflow packs and the model catalogues are kept in a project through `hscaffold workflow`, which has four

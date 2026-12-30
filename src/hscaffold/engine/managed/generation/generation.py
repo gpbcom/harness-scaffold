@@ -37,6 +37,7 @@ class Generation:
           out is neither written nor listed in the manifest.
         - **No content of a file is ever logged**, only paths and counts.
         - A file that is not in the batch is never read, rewritten or removed, the manifest file aside.
+        - **A team-owned path is never written**, even when it is in the batch, and its entry is kept as it is.
     """
 
     ROOT: ClassVar[str] = "."
@@ -88,6 +89,27 @@ class Generation:
             override=file.override,
             hash=self.text_file.digest(content),
         )
+
+    def _engine_batch(
+        self, current: Optional[Manifest], files: Sequence[Tuple[ManagedFile, bytes]]
+    ) -> List[Tuple[ManagedFile, bytes]]:
+        """Leave the team-owned paths out of a batch.
+
+        Args:
+            current (Optional[Manifest]): The manifest on disk, if any.
+            files (Sequence[Tuple[ManagedFile, bytes]]): The files of the batch and their content.
+
+        Returns:
+            List[Tuple[ManagedFile, bytes]]: The files whose path the manifest does not list as the team's.
+        """
+        batch: List[Tuple[ManagedFile, bytes]] = []
+        for file, content in files:
+            if current and current.is_team_owned(file.path):
+                self.logger.warning("Left the team-owned file %s untouched.", file.path)
+                continue
+            batch.append((file, content))
+        self.logger.debug("%d of %d files are the engine's to write.", len(batch), len(files))
+        return batch
 
     def _manifest(self, entries: Sequence[ManifestEntry]) -> Manifest:
         """Build and validate a manifest of this generation.
@@ -237,14 +259,16 @@ class Generation:
         Notes:
             - Reading the manifest or validating the batch raises before anything is written.
             - A second run of the same input changes no file and not the manifest.
+            - A file of the batch whose path is team-owned is skipped with a warning, never refused.
         """
         self.logger.debug("Generating %d files in %s.", len(files), self.scope_root)
         current = self.manifest_file.read(self.scope_root)
-        fresh = [self._entry(file, content) for file, content in files]
+        owned = self._engine_batch(current, files)
+        fresh = [self._entry(file, content) for file, content in owned]
         manifest = self._manifest(self._merge(current, fresh))
-        batch = self.scan.review(files)
-        if len(batch) != len(files):
-            self.logger.info("Left %d of %d files out of the write.", len(files) - len(batch), len(files))
+        batch = self.scan.review(owned)
+        if len(batch) != len(owned):
+            self.logger.info("Left %d of %d files out of the write.", len(owned) - len(batch), len(owned))
             fresh = [self._entry(file, content) for file, content in batch]
             manifest = self._manifest(self._merge(current, fresh))
         created_files: List[Path] = []

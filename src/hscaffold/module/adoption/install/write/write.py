@@ -13,6 +13,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.module.adoption.install.backup.backup import InstallBackup
@@ -35,6 +36,7 @@ class InstallWrite:
 
     Notes:
         - **A replaced file must be in the backups given**, or a failure cannot put it back.
+        - **The file of a team-owned entry is never written**, it is only listed in the manifest (BR-F2-08).
         - **No content of a file is ever logged**, only paths and counts.
     """
 
@@ -143,12 +145,33 @@ class InstallWrite:
         except SETextFileUnwritable as error:
             self.logger.warning("Cannot put back %s: %s.", manifest, type(error).__name__)
 
+    def _list_owned(self, manifest: Manifest, owned: Sequence[ManifestEntry], path: Path) -> Manifest:
+        """Add the team-owned entries to a manifest and save it.
+
+        Args:
+            manifest (Manifest): The manifest of the managed files.
+            owned (Sequence[ManifestEntry]): The team-owned entries.
+            path (Path): The manifest file.
+
+        Returns:
+            Manifest: The manifest saved, an entry of the same path replaced, its entries sorted by path.
+        """
+        entries = {entry.path: entry for entry in [*manifest.files, *owned]}
+        listed = manifest.model_copy(update={"files": [entries[key] for key in sorted(entries)]})
+        self.manifest_file.save(listed, path)
+        self.logger.debug("Listed %d team-owned entries in the manifest.", len(owned))
+        return listed
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def write(
-        self, files: Sequence[Tuple[ManagedFile, bytes]], config_text: str, backups: Sequence[ReportBackup]
+        self,
+        files: Sequence[Tuple[ManagedFile, bytes]],
+        config_text: str,
+        backups: Sequence[ReportBackup],
+        owned: Sequence[ManifestEntry] = (),
     ) -> Manifest:
         """Write the managed files and their manifest, then ``harness.yaml``.
 
@@ -156,6 +179,7 @@ class InstallWrite:
             files (Sequence[Tuple[ManagedFile, bytes]]): The managed files and their content.
             config_text (str): The text of ``harness.yaml``, its line endings kept.
             backups (Sequence[ReportBackup]): The backups of the files the write replaces.
+            owned (Sequence[ManifestEntry]): The team-owned entries to list, their files left as they are.
 
         Returns:
             Manifest: The manifest written.
@@ -165,6 +189,8 @@ class InstallWrite:
         """
         manifest_path = self.manifest_file.location(self.root)
         previous = self._previous_manifest(manifest_path)
+        team = {entry.path for entry in owned}
+        files = [(file, content) for file, content in files if file.path not in team]
         paths = [file.path for file, _ in files]
         paths += [self.CONFIG_FILE, manifest_path.relative_to(self.root).as_posix()]
         created = [path for path in paths if not (self.root / path).exists()]
@@ -172,6 +198,8 @@ class InstallWrite:
         generation = Generation(self.root, AiToolScope.PROJECT, self.engine_version)
         try:
             manifest = generation.generate(files)
+            if owned:
+                manifest = self._list_owned(manifest, owned, manifest_path)
             self.text_file.replace(self.root / self.CONFIG_FILE, config_text.encode("utf-8"))
         except (SEGenerationFileUnwritable, SEManifestFileUnwritable, SETextFileUnwritable, OSError) as error:
             self.logger.warning("The write failed with %s, undoing it.", type(error).__name__)

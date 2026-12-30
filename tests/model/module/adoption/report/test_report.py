@@ -17,6 +17,7 @@ from hscaffold.model.module.adoption.report.enums import ReportOutcome
 from hscaffold.model.module.adoption.report.exception import (
     SEAdoptionReportHoldsSecret,
     SEAdoptionReportInvalidBackups,
+    SEAdoptionReportInvalidClashes,
     SEAdoptionReportInvalidCounts,
     SEAdoptionReportInvalidDoctor,
     SEAdoptionReportInvalidFailure,
@@ -29,6 +30,7 @@ from hscaffold.model.module.adoption.report.exception import (
     SEAdoptionReportInvalidRunId,
     SEAdoptionReportInvalidScan,
     SEAdoptionReportInvalidStartedAt,
+    SEAdoptionReportInvalidTeamOwned,
     SEAdoptionReportInvalidToolVersion,
     SEAdoptionReportInvalidUnenforced,
     SEInvalidAdoptionReportException,
@@ -39,14 +41,22 @@ from hscaffold.model.module.adoption.rule.enums import ExtractedRuleStatus
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.source.source import RuleSource
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
+from hscaffold.model.module.lifecycle.own.clash.clash import NameClash
+from hscaffold.model.module.lifecycle.own.clash.enums import ClashChoice
 
 SECRET = "ghp_abc123def456"
 
 
 def a_data(
-    **changes: Union[JsonValue, datetime, BaseModel, Sequence[BaseModel]],
-) -> Dict[str, Union[JsonValue, datetime, BaseModel, Sequence[BaseModel]]]:
-    data: Dict[str, Union[JsonValue, datetime, BaseModel, Sequence[BaseModel]]] = {
+    **changes: Union[
+        JsonValue, datetime, BaseModel, Sequence[BaseModel], Sequence[str], Sequence[Dict[str, JsonValue]]
+    ],
+) -> Dict[
+    str, Union[JsonValue, datetime, BaseModel, Sequence[BaseModel], Sequence[str], Sequence[Dict[str, JsonValue]]]
+]:
+    data: Dict[
+        str, Union[JsonValue, datetime, BaseModel, Sequence[BaseModel], Sequence[str], Sequence[Dict[str, JsonValue]]]
+    ] = {
         "run-id": "2026-12-03T10-15-02Z",
         "started-at": "2026-12-03T10:15:02Z",
         "finished-at": "2026-12-03T10:17:40Z",
@@ -58,7 +68,11 @@ def a_data(
     return data
 
 
-def a_report(**changes: Union[JsonValue, datetime, BaseModel, Sequence[BaseModel]]) -> AdoptionReport:
+def a_report(
+    **changes: Union[
+        JsonValue, datetime, BaseModel, Sequence[BaseModel], Sequence[str], Sequence[Dict[str, JsonValue]]
+    ],
+) -> AdoptionReport:
     return AdoptionReport.model_validate(a_data(**changes))
 
 
@@ -83,6 +97,16 @@ def a_rule(status: str = "confirmed", number: int = 4) -> ExtractedRule:
 def a_gap(reason: str = "No token.") -> ScanGap:
     return ScanGap.model_validate(
         {"kind": "not-read", "part": "git-host", "subject": "branch protection", "reason": reason}
+    )
+
+
+def a_clash(choice: str = "rename") -> NameClash:
+    return NameClash.model_validate(
+        {
+            "path": ".claude/skills/review/SKILL.md",
+            "renamed-to": ".claude/skills/team-review/SKILL.md",
+            "choice": choice,
+        }
     )
 
 
@@ -207,7 +231,56 @@ class TestAdoptionReport:
             "installed",
             "doctor",
             "failure",
+            "clashes",
+            "team-owned",
         }
+
+    def test_the_clashes_and_the_team_owned_files_default_to_empty_lists(self) -> None:
+        report = a_report()
+        assert report.clashes == []
+        assert report.team_owned == []
+
+    def test_the_clashes_and_the_team_owned_files_accept_none_as_empty_lists(self) -> None:
+        report = a_report(clashes=None, team_owned=None)
+        assert report.clashes == []
+        assert report.team_owned == []
+
+    def test_each_clash_is_listed_with_its_choice_and_the_team_owned_files(self) -> None:
+        team_owned: List[JsonValue] = ["CLAUDE.md"]
+        report = a_report(clashes=[a_clash("override"), a_clash("replace")], team_owned=team_owned)
+        assert [clash.choice for clash in report.clashes] == [ClashChoice.OVERRIDE, ClashChoice.REPLACE]
+        assert report.team_owned == ["CLAUDE.md"]
+
+    def test_the_clashes_and_the_team_owned_files_round_trip(self) -> None:
+        clashes: List[JsonValue] = [a_clash().model_dump(mode="json")]
+        team_owned: List[JsonValue] = ["CLAUDE.md", ".claude/a.md"]
+        report = a_report(clashes=clashes, team_owned=team_owned)
+        dumped = report.model_dump(mode="json")
+        assert dumped["clashes"] == [a_clash().model_dump(mode="json")]
+        assert dumped["team-owned"] == ["CLAUDE.md", ".claude/a.md"]
+        assert AdoptionReport.model_validate(dumped) == report
+
+    @pytest.mark.parametrize(
+        ("field", "bad", "exception"),
+        [
+            ("clashes", "CLAUDE.md", SEAdoptionReportInvalidClashes),
+            ("clashes", 3, SEAdoptionReportInvalidClashes),
+            ("clashes", {"path": "CLAUDE.md"}, SEAdoptionReportInvalidClashes),
+            ("team_owned", "CLAUDE.md", SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", 3, SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", [3], SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", [None], SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", [""], SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", ["   "], SEAdoptionReportInvalidTeamOwned),
+            ("team_owned", [".claude\\rules.md"], SEAdoptionReportInvalidTeamOwned),
+        ],
+    )
+    def test_bad_clashes_and_team_owned_files_are_refused(
+        self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]
+    ) -> None:
+        with pytest.raises(exception) as caught:
+            a_report(**{field: bad})
+        assert isinstance(caught.value, SEInvalidAdoptionReportException)
 
     def test_a_timestamp_is_converted_to_utc(self) -> None:
         report = a_report(started_at="2026-12-03T12:15:02+02:00")

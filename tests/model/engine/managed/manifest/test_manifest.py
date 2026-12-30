@@ -10,7 +10,11 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.engine.managed.file.exception import SEManagedFileInvalidPath
-from hscaffold.model.engine.managed.manifest.entry.exception import SEManifestEntryInvalidHash
+from hscaffold.model.engine.managed.manifest.entry.enums import ManifestOwner
+from hscaffold.model.engine.managed.manifest.entry.exception import (
+    SEManifestEntryInvalidHash,
+    SEManifestEntryInvalidTeamEntry,
+)
 from hscaffold.model.engine.managed.manifest.exception import (
     SEInvalidManifestException,
     SEManifestDuplicatePath,
@@ -27,6 +31,20 @@ HASH = "sha256:" + "a" * 64
 
 def an_entry(path: str = "agents/a.md", file_hash: str = HASH) -> Dict[str, JsonValue]:
     return {"path": path, "tool": "claude-code", "kind": "agent", "template": "agents/a.md.j2", "hash": file_hash}
+
+
+def a_team_entry(path: str) -> Dict[str, JsonValue]:
+    return {"path": path, "tool": "team", "kind": "agent", "template": "none", "hash": HASH, "owner": "team"}
+
+
+def a_mixed_manifest() -> Manifest:
+    files: List[JsonValue] = [
+        a_team_entry("agents/own-b.md"),
+        an_entry("agents/b.md"),
+        a_team_entry("agents/own-a.md"),
+        an_entry("agents/a.md"),
+    ]
+    return Manifest.model_validate(a_manifest(files=files))
 
 
 def a_manifest(**changes: JsonValue) -> Dict[str, JsonValue]:
@@ -152,3 +170,39 @@ class TestManifest:
         files: List[JsonValue] = [an_entry("agents/b.md"), an_entry("agents/a.md")]
         manifest = Manifest.model_validate(a_manifest(files=files))
         assert [entry.path for entry in manifest.files] == ["agents/b.md", "agents/a.md"]
+
+    def test_a_manifest_written_without_owners_reads_as_the_engine_s(self) -> None:
+        files: List[JsonValue] = [an_entry("agents/a.md"), an_entry("agents/b.md")]
+        manifest = Manifest.model_validate(a_manifest(files=files))
+        assert manifest.manifest_version == 1
+        assert [entry.owner for entry in manifest.files] == [ManifestOwner.ENGINE, ManifestOwner.ENGINE]
+        assert manifest.engine_files == manifest.files
+        assert manifest.team_files == []
+        assert manifest.is_team_owned("agents/a.md") is False
+
+    def test_engine_files_are_the_engine_s_entries_in_manifest_order(self) -> None:
+        assert [entry.path for entry in a_mixed_manifest().engine_files] == ["agents/b.md", "agents/a.md"]
+
+    def test_team_files_are_the_team_s_entries_in_manifest_order(self) -> None:
+        assert [entry.path for entry in a_mixed_manifest().team_files] == ["agents/own-b.md", "agents/own-a.md"]
+
+    def test_a_team_owned_path_is_team_owned_and_managed(self) -> None:
+        manifest = a_mixed_manifest()
+        assert manifest.is_team_owned("agents/own-a.md") is True
+        assert manifest.is_managed("agents/own-a.md") is True
+
+    @pytest.mark.parametrize(
+        "path", ["agents/a.md", "agents/c.md", "agents", "agents/own-a.m", "./agents/own-a.md", ""]
+    )
+    def test_any_other_path_is_not_team_owned(self, path: str) -> None:
+        assert a_mixed_manifest().is_team_owned(path) is False
+
+    def test_the_owners_survive_a_round_trip(self) -> None:
+        manifest = a_mixed_manifest()
+        assert Manifest.model_validate(manifest.model_dump(mode="json", by_alias=True)) == manifest
+
+    def test_a_team_entry_with_an_engine_template_is_refused_unwrapped(self) -> None:
+        entry = a_team_entry("agents/own-a.md")
+        entry["template"] = "agents/a.md.j2"
+        with pytest.raises(SEManifestEntryInvalidTeamEntry):
+            Manifest.model_validate(a_manifest(files=[entry]))

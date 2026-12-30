@@ -13,6 +13,8 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.engine.managed.drift.drift import DriftCheck
+from hscaffold.engine.managed.drift.folder.folder import ToolFolder
+from hscaffold.engine.managed.drift.owned.owned import OwnedFileReview
 from hscaffold.engine.managed.exception import SEManifestFileError
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
@@ -23,6 +25,7 @@ from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
 from hscaffold.model.extension.pack.exception import SELanguagePackError
@@ -48,6 +51,7 @@ class Doctor(LifecycleFlow):
         STATUS_WORDS (ClassVar[Dict[CheckStatus, str]]): The word written for each status.
         STATUS_LINES (ClassVar[Dict[CheckStatus, LineKind]]): The line kind written for each status.
         HEALTHY (ClassVar[str]): The last line of a report with no problem and no warning.
+        REVIEW_FIX (ClassVar[str]): What to do about a finding of a changed team-owned file.
         roots (ScopeRoots): The root folder of each scope.
         engine_version (str): The version of the running engine.
         scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
@@ -58,11 +62,13 @@ class Doctor(LifecycleFlow):
         library (McpLibrary): The probe of the optional MCP library.
         console (TerminalConsole): The console the report is printed through.
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
+        installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
         logger (Logger): Logger instance.
 
     Notes:
-        - **Nothing is written to the disk but ``team.me`` of the personal settings**, once, for a verified person,
-          by ``doctor()`` and never by ``diagnose()``. Everything printed goes through the console.
+        - **Nothing is written to the disk by ``diagnose()``.** Only ``doctor()`` writes: ``team.me`` of the personal
+          settings, once, for a verified person, and a manifest whose changed team-owned files were reviewed.
+        - Everything printed goes through the console.
         - **No file content and no credential is logged.**
     """
 
@@ -96,6 +102,7 @@ class Doctor(LifecycleFlow):
         CheckStatus.INFO: LineKind.INFORMATION,
     }
     HEALTHY: ClassVar[str] = "Result: healthy"
+    REVIEW_FIX: ClassVar[str] = "Run hscaffold doctor or hscaffold upgrade in a terminal to answer it."
 
     def __init__(
         self,
@@ -133,6 +140,7 @@ class Doctor(LifecycleFlow):
         self.packs = packs if packs else PackSet()
         self.library = library if library else McpLibrary()
         self.team_check: Optional[TeamCheck] = None
+        self.installed: Dict[AiToolScope, Manifest] = {}
 
     ############################
     # Internal Helpers Methods #
@@ -162,12 +170,14 @@ class Doctor(LifecycleFlow):
             manifest (Manifest): The manifest of the scope.
 
         Returns:
-            List[DoctorCheck]: One line for the applied overrides, then one failure per orphan.
+            List[DoctorCheck]: One line for the applied overrides, then one failure per orphan and one per override
+                of a team-owned file.
         """
         section = self.SECTIONS[scope]
-        folder = OverrideFolder(self.roots.of(scope))
-        orphans = folder.orphans([entry.path for entry in manifest.files])
-        applied = len(folder.targets()) - len(orphans)
+        folder = OverrideFolder(self.roots.of(scope), team_owned=[entry.path for entry in manifest.team_files])
+        orphans = folder.orphans([entry.path for entry in manifest.engine_files])
+        refused = folder.refused()
+        applied = len(folder.targets()) - len(orphans) - len(refused)
         checks = [DoctorCheck(section=section, status=CheckStatus.OK, subject="overrides", detail=f"{applied} applied")]
         for target in orphans:
             self.logger.warning("An override of the %s scope has no managed file to apply to.", scope.value)
@@ -178,6 +188,17 @@ class Doctor(LifecycleFlow):
                     subject=f"{OverrideFolder.DEFAULT_FOLDER}/{target}",
                     detail="orphan override",
                     fix="Remove it, or add the managed file it overrides, then run hscaffold upgrade.",
+                )
+            )
+        for target in refused:
+            self.logger.warning("An override of the %s scope targets a team-owned file.", scope.value)
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.FAIL,
+                    subject=f"{OverrideFolder.DEFAULT_FOLDER}/{target}",
+                    detail="override of a team-owned file",
+                    fix=OverrideFolder.TEAM_OWNED_ACTION.format(path=target),
                 )
             )
         return checks
@@ -192,7 +213,7 @@ class Doctor(LifecycleFlow):
         Returns:
             List[DoctorCheck]: One failure per finding.
         """
-        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.files}).check()
+        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.engine_files}).check()
         checks = [
             DoctorCheck(
                 section=CheckSection.DRIFT,
@@ -204,6 +225,68 @@ class Doctor(LifecycleFlow):
             for finding in report.findings
         ]
         self.logger.debug("Found %d drifted files.", len(checks))
+        return checks
+
+    def _folder_checks(self, config: HarnessConfig, scope: AiToolScope, manifest: Manifest) -> List[DoctorCheck]:
+        """Name the files of the chosen tools' folders that are neither managed, team-owned nor an exception.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            scope (AiToolScope): The scope.
+            manifest (Manifest): The manifest of the scope.
+
+        Returns:
+            List[DoctorCheck]: One failure per unmanaged file, each path once.
+        """
+        try:
+            adapters = self.lookup.ai_tools(config, scope, self.scope)
+        except SERegistryError as error:
+            self.logger.warning(
+                "The tool folders of the %s scope are not checked: %s.", scope.value, type(error).__name__
+            )
+            return []
+        managed = [entry.path for entry in manifest.files]
+        checks: Dict[str, DoctorCheck] = {}
+        for adapter in adapters:
+            try:
+                folder = ToolFolder(
+                    self.roots.of(scope), adapter.tool_folders(scope), managed, adapter.folder_exceptions(scope)
+                )
+            except SEAdapterScopeUnsupported as error:
+                self.logger.warning("The folders of %s are not checked: %s.", adapter.ID, type(error).__name__)
+                continue
+            for path in folder.unmanaged():
+                checks[path] = DoctorCheck(
+                    section=CheckSection.DRIFT,
+                    status=CheckStatus.FAIL,
+                    subject=path,
+                    detail=ToolFolder.UNMANAGED_DETAIL,
+                    fix=folder.fix(path),
+                )
+        self.logger.debug("Found %d unmanaged files.", len(checks))
+        return list(checks.values())
+
+    def _review_checks(self, root: Path, manifest: Manifest) -> List[DoctorCheck]:
+        """Warn about the scan findings of the changed team-owned files of one scope.
+
+        Args:
+            root (Path): The root of the scope.
+            manifest (Manifest): The manifest of the scope.
+
+        Returns:
+            List[DoctorCheck]: One warning per finding, never a failure.
+        """
+        checks = [
+            DoctorCheck(
+                section=CheckSection.DRIFT,
+                status=CheckStatus.WARN,
+                subject=finding.path,
+                detail=f"team-owned file changed, line {finding.line}: {finding.what}",
+                fix=self.REVIEW_FIX,
+            )
+            for finding in OwnedFileReview(root, self.console).findings(manifest)
+        ]
+        self.logger.debug("Found %d findings in changed team-owned files.", len(checks))
         return checks
 
     def _common_checks(self, manifests: Dict[AiToolScope, Manifest]) -> List[DoctorCheck]:
@@ -545,6 +628,7 @@ class Doctor(LifecycleFlow):
         checks: List[DoctorCheck] = []
         manifests: Dict[str, str] = {}
         installed: Dict[AiToolScope, Manifest] = {}
+        self.installed = installed
         unreadable = False
         location = self._manifest_location()
         for scope in scopes:
@@ -586,6 +670,9 @@ class Doctor(LifecycleFlow):
             checks.extend(self._team_checks(config))
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
+            if config is not None:
+                checks.extend(self._folder_checks(config, scope, manifest))
+            checks.extend(self._review_checks(self.roots.of(scope), manifest))
         if not self.drift_only and len(installed) == 2:
             checks.extend(self._common_checks(installed))
         self.logger.info("Diagnosed %d scopes with %d checks.", len(installed), len(checks))
@@ -598,14 +685,22 @@ class Doctor(LifecycleFlow):
         )
 
     async def doctor(self) -> ExitCode:
-        """Diagnose the installation and print the report.
+        """Diagnose the installation, print the report and review the changed team-owned files.
 
         Returns:
             ExitCode: The exit code of the diagnostic.
+
+        Notes:
+            - A manifest is saved only when the review recorded a new hash.
         """
         diagnostic = await self.diagnose()
         self.display(diagnostic)
         if self.team_check is not None:
             self.team_check.record()
+        for scope, manifest in self.installed.items():
+            root = self.roots.of(scope)
+            reviewed = OwnedFileReview(root, self.console).review(manifest)
+            if reviewed != manifest:
+                ManifestFile().save(reviewed, ManifestFile().location(root))
         self.logger.info("Doctor ended with exit code %d.", int(diagnostic.exit_code))
         return diagnostic.exit_code

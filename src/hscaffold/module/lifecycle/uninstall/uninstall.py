@@ -31,7 +31,7 @@ from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 
 
 class Uninstall(LifecycleFlow):
-    """Remove the files of one scope's manifest, then the folders they leave empty, then the manifest.
+    """Remove the engine's files of one scope, then the folders they leave empty, then the manifest.
 
     Attributes:
         COMMAND (ClassVar[str]): The name of the command.
@@ -39,6 +39,7 @@ class Uninstall(LifecycleFlow):
         REMOVE_EDITED_QUESTION (ClassVar[str]): The question asked for each file edited by hand.
         MANAGED (ClassVar[str]): The reason of an untouched managed file.
         EDITED_BY_HAND (ClassVar[str]): The reason of a managed file edited by hand.
+        TEAM_OWNED (ClassVar[str]): The reason of a file the team owns.
         roots (ScopeRoots): The root folder of each scope.
         scope (Optional[AiToolScope]): The scope to uninstall, ``None`` when the person gave none.
         dry_run (bool): Whether to list the files and remove nothing.
@@ -49,7 +50,10 @@ class Uninstall(LifecycleFlow):
         logger (Logger): The logger of the flow.
 
     Notes:
-        - **Only the files of the manifest are removed**, never ``harness.yaml``, the other scope or any other file.
+        - **Only the engine's files of the manifest are removed**, never ``harness.yaml``, the other scope or any
+          other file.
+        - **A team-owned file is shown as kept**, and never checked for drift, asked about, backed up or removed.
+          Its entry leaves only with the manifest, once no engine entry is left.
         - **A manifest entry is checked before anything is removed**: a path that leaves the root is refused.
         - **A file edited by hand is kept unless the person confirms it, and it is backed up first.**
         - Nothing is logged of a file but its path.
@@ -62,6 +66,7 @@ class Uninstall(LifecycleFlow):
     )
     MANAGED: ClassVar[str] = "managed file"
     EDITED_BY_HAND: ClassVar[str] = "edited by hand"
+    TEAM_OWNED: ClassVar[str] = "team-owned, left in place"
 
     def __init__(
         self,
@@ -149,21 +154,29 @@ class Uninstall(LifecycleFlow):
             Tuple[ChangePreview, List[str], List[str], List[str]]: The preview, the paths to remove, the drifted
                 paths and the paths already missing.
         """
-        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.files}).check()
+        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.engine_files}).check()
         problems = {
             finding.path for finding in report.findings if finding.state in (DriftState.DRIFTED, DriftState.UNREADABLE)
         }
         missing = {finding.path for finding in report.findings if finding.state == DriftState.MISSING}
-        removable = sorted(entry.path for entry in manifest.files if entry.path not in problems | missing)
+        removable = sorted(entry.path for entry in manifest.engine_files if entry.path not in problems | missing)
         drifted = sorted(problems)
         changes = [FileChange(path=path, kind=ChangeKind.REMOVED, reason=self.MANAGED) for path in removable]
         changes += [FileChange(path=path, kind=ChangeKind.DRIFTED, reason=self.EDITED_BY_HAND) for path in drifted]
+        changes += [
+            FileChange(path=entry.path, kind=ChangeKind.KEPT, reason=self.TEAM_OWNED) for entry in manifest.team_files
+        ]
         preview = ChangePreview(
             scope=manifest.scope,
             manifest=self._manifest_location(),
             changes=changes,
         )
-        self.logger.debug("Planned %d removals and %d kept files.", len(removable), len(drifted))
+        self.logger.debug(
+            "Planned %d removals, %d edited files and %d team-owned files.",
+            len(removable),
+            len(drifted),
+            len(manifest.team_files),
+        )
         return preview, removable, drifted, sorted(missing)
 
     def _confirmed_drifted(self, drifted: List[str]) -> List[str]:
@@ -275,16 +288,16 @@ class Uninstall(LifecycleFlow):
             self.logger.info("Removed the overrides folder %s.", folder)
 
     def _update_manifest(self, root: Path, manifest: Manifest, kept: List[str]) -> None:
-        """Delete the manifest when nothing is left, or save it with the entries kept.
+        """Delete the manifest when no engine entry is left, or save it with the entries kept.
 
         Args:
             root (Path): The root of the scope.
             manifest (Manifest): The manifest read at the start.
-            kept (List[str]): The paths still managed.
+            kept (List[str]): The paths of the engine's files still managed.
         """
         location = ManifestFile().location(root)
         if kept:
-            files = [entry for entry in manifest.files if entry.path in kept]
+            files = [entry for entry in manifest.files if entry.is_team_owned or entry.path in kept]
             ManifestFile().save(manifest.model_copy(update={"files": files}), location)
             return
         location.unlink(missing_ok=True)
@@ -307,7 +320,7 @@ class Uninstall(LifecycleFlow):
             missing (List[str]): The managed files already gone.
 
         Returns:
-            Tuple[int, List[str]]: The number of files removed and the paths kept.
+            Tuple[int, List[str]]: The number of files removed and the paths of the engine's files kept.
         """
         stamp = self._backup_stamp()
         if confirmed:
@@ -315,7 +328,7 @@ class Uninstall(LifecycleFlow):
         removed, failed = self._unlink(root, [*removable, *confirmed])
         self._prune(root, [*removed, *missing])
         self._purge(root)
-        everything = {entry.path for entry in manifest.files}
+        everything = {entry.path for entry in manifest.engine_files}
         kept = sorted(everything - set(removed) - set(missing))
         self._update_manifest(root, manifest, kept)
         self.logger.info("Removed %d files, kept %d, %d failed.", len(removed), len(kept), len(failed))
@@ -329,8 +342,8 @@ class Uninstall(LifecycleFlow):
         """Uninstall the harness from one scope.
 
         Returns:
-            ExitCode: ``SUCCESS`` when every managed file was removed or there was nothing to do, ``FAILURE`` when a
-                file was kept or the removal was not confirmed.
+            ExitCode: ``SUCCESS`` when every file of the engine was removed or there was nothing to do, ``FAILURE``
+                when one was kept or the removal was not confirmed.
 
         Raises:
             SELifecycleScopeMissing: If no scope was given.

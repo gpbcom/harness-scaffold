@@ -12,6 +12,7 @@ from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.report.exception import (
     SEDoneReportInvalidBase,
     SEDoneReportInvalidChanged,
+    SEDoneReportInvalidReused,
     SEDoneReportInvalidTicket,
     SEDoneReportInvalidVerdicts,
 )
@@ -28,6 +29,7 @@ class DoneReport(BaseModel):
         base (Optional[str]): The reference the ticket was merged onto, such as ``origin/develop``.
         changed (List[str]): The changed relative POSIX paths.
         verdicts (List[DoneVerdict]): The verdict of each check, at least one.
+        reused (bool): Whether the verdict of the last passing run was reused, the code being unchanged.
     """
 
     model_config = ConfigDict(
@@ -44,6 +46,11 @@ class DoneReport(BaseModel):
     base: Optional[str] = Field(default=None, description="The reference the ticket was merged onto.")
     changed: List[str] = Field(default=[], description="The changed relative POSIX paths.")
     verdicts: List[DoneVerdict] = Field(description="The verdict of each check, at least one.")
+
+    reused: bool = Field(
+        default=False,
+        description="Whether the verdict of the last passing run was reused, the code being unchanged.",
+    )
 
     @field_validator("ticket", mode="before")
     def validate_ticket(cls, value: JsonValue) -> str:
@@ -144,6 +151,25 @@ class DoneReport(BaseModel):
                     "Fix that verdict's field.",
                 ) from error
         return verdicts
+
+    @field_validator("reused", mode="before")
+    def validate_reused(cls, value: Optional[JsonValue]) -> bool:
+        """Check that ``reused`` is a boolean, and turn ``None`` into ``False``.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            bool: The flag.
+
+        Raises:
+            SEDoneReportInvalidReused: If the value is no boolean.
+        """
+        if value is None:
+            return False
+        if not isinstance(value, bool):
+            raise SEDoneReportInvalidReused(f"Invalid reused: {value!r}.", "Must be a boolean.")
+        return value
 
     ############################
     # Publicly Exposed Methods #

@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional
 
 import pytest
 
 from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.report.report import DoneReport
 from hscaffold.model.module.ticket.done.verdict.verdict import DoneVerdict
+from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
 from hscaffold.model.module.ticket.verdict.enums import CheckStatus
 from hscaffold.module.ticket.verdict.record.record import VerdictRecordBuilder
 from tests.module.ticket.verdict.verdict.helpers import (
@@ -75,3 +76,64 @@ class TestVerdictRecordBuilder:
         assert builder.build(passing, {}, {}).passed is True
         assert builder.build(failing, {}, {}).passed is False
         assert builder.build(skipping, {}, {}).passed is passing.passed
+
+    def test_build_copies_the_code_the_files_and_the_base_commit(self) -> None:
+        record = VerdictRecordBuilder().build(
+            sample_report(), {}, {}, code="a" * 64, files=("src/pkg/a.py", "tests/"), base_commit="b" * 40
+        )
+
+        assert record.code == "a" * 64
+        assert record.files == ["src/pkg/a.py", "tests/"]
+        assert record.base_commit == "b" * 40
+
+    def test_build_without_a_code_has_no_file_and_no_base_commit(self) -> None:
+        record = VerdictRecordBuilder().build(sample_report(), {}, {})
+
+        assert record.code is None
+        assert record.files == []
+        assert record.base_commit is None
+
+    @pytest.mark.parametrize("output", ["docs/tickets/T1.01/tests-evidences/lint.txt", None])
+    def test_check_gives_one_check_of_a_verdict(self, output: Optional[str]) -> None:
+        verdict = a_failed("lint", [a_failure("src/a.py", 1, "Wrong")])
+
+        check = VerdictRecordBuilder().check(verdict, ("tool", "lint"), output)
+
+        assert check.name == "lint"
+        assert check.command == ["tool", "lint"]
+        assert check.exit_code == 1
+        assert check.status == CheckStatus.FAILED
+        assert check.output == output
+        assert check.reason == verdict.reason
+        assert check.failures == verdict.failures
+
+    @pytest.mark.parametrize(
+        ("status", "exit_code", "expected"),
+        [
+            (CheckStatus.PASSED, 0, DoneStatus.PASSED),
+            (CheckStatus.SKIPPED, None, DoneStatus.NOT_APPLICABLE),
+            (CheckStatus.FAILED, 1, DoneStatus.FAILED),
+            (CheckStatus.TIMED_OUT, None, DoneStatus.FAILED),
+        ],
+    )
+    def test_the_verdict_of_each_check(
+        self, status: CheckStatus, exit_code: Optional[int], expected: DoneStatus
+    ) -> None:
+        check = VerdictCheck(
+            name="lint",
+            command=["tool", "lint"],
+            exit_code=exit_code,
+            status=status,
+            output="lint.txt",
+            reason="Because.",
+            failures=[a_failure("src/a.py", 1, "Wrong")],
+        )
+
+        verdict = VerdictRecordBuilder().verdict(check)
+
+        assert verdict.status == expected
+        assert verdict.name == check.name
+        assert verdict.exit_code == exit_code
+        assert verdict.reason == check.reason
+        assert verdict.failures == check.failures
+        assert verdict.evidence is None

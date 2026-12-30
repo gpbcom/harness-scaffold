@@ -28,7 +28,11 @@ if sys.argv[1:] == ["--version"]:
 prompt = sys.stdin.read()
 with Path(os.environ["WORKER_LOG"]).open("a", encoding="utf-8") as log:
     log.write(prompt + "\\n")
-answer = {"verdict": "approve", "findings": []} if prompt.startswith("Agent: reviewer") else {"status": "done"}
+answer = {"status": "done"}
+if prompt.startswith("Agent: reviewer"):
+    answer = {"verdict": "approve", "findings": []}
+if prompt.startswith("Agent: explainer"):
+    answer = {"explain": "# Explanation\\n", "implementation": "# Implementation\\n"}
 sys.stdout.write(json.dumps({"result": json.dumps(answer), "is_error": False}))
 """
 

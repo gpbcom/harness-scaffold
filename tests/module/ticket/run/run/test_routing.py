@@ -44,7 +44,7 @@ class TestTicketRunRouting:
         asyncio.run(run.execute())
 
         assert run.exit_code == ExitCode.SUCCESS
-        assert first.served() == [("K01", "mid"), ("K02", "mid"), ("K03", "light")]
+        assert first.served() == [("K01", "mid"), ("K02", "mid"), ("K03", "light"), (TICKET, "mid")]
         assert second.served() == [(TICKET, "strong")]
         assert [line["agent"] for line in second.runs() if line["event"] == "start"] == ["reviewer"]
 
@@ -80,7 +80,7 @@ class TestTicketRunRouting:
 
         assert run.exit_code == ExitCode.SUCCESS
         assert run.routing is None
-        assert [task_id for task_id, _ in adapter.served()] == ["K01", "K02", "K03", TICKET]
+        assert [task_id for task_id, _ in adapter.served()] == ["K01", "K02", "K03", TICKET, TICKET]
         journal = json.loads(self._journal_path(root).read_text(encoding="utf-8"))
         assert [task["id"] for task in journal["tasks"]] == ["K01", "K02", "K03"]
         assert all("tool" not in task for task in journal["tasks"])

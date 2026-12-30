@@ -16,8 +16,8 @@
 
 > [!NOTE]
 > **Status:** the six layers are built. `hscaffold` runs `upgrade`, `uninstall`, `doctor`, `init`, `interview`, `rule`,
-> `credentials`, `hook`, `spec`, `ticket`, `board` and `adopt` (its scan, with `--scan-only`). A ticket is built up to the approval of its plan: `ticket run` does not yet
-> run the agents. `board` holds the branch verdicts and the prune (`board branches`, `board prune`), the rest of P6 is to
+> `credentials`, `hook`, `spec`, `ticket`, `board` and `adopt` (its scan, with `--scan-only`). A ticket runs in waves, is reviewed and explained, then waits for the person's
+> code review: `ticket run` commits and pushes nothing. `board` holds the branch verdicts and the prune (`board branches`, `board prune`), the rest of P6 is to
 > come. The module `adoption` holds the scan (T7.01), its extraction and installation are to come, the module `qa` holds no code yet, and the GitLab project-management adapter is to come.
 
 ## 📑 Table of contents

@@ -7,8 +7,20 @@ class SEInvalidVerdictRecordException(SEInvalidModelException):
     """Exception raised when an invalid VerdictRecord is provided."""
 
 
+class SEVerdictRecordInvalidBaseCommit(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``base_commit`` is provided."""
+
+
 class SEVerdictRecordInvalidChecks(SEInvalidVerdictRecordException):
     """Exception raised when an invalid ``checks`` is provided."""
+
+
+class SEVerdictRecordInvalidCode(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``code`` is provided."""
+
+
+class SEVerdictRecordInvalidFiles(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``files`` is provided."""
 
 
 class SEVerdictRecordInvalidPassed(SEInvalidVerdictRecordException):

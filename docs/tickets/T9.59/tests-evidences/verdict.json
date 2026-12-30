@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.59",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/model/module/ticket/done/report/exception/__init__.py src/hscaffold/model/module/ticket/done/report/exception/done_report_exceptions.py src/hscaffold/model/module/ticket/done/report/report.py src/hscaffold/model/module/ticket/explanation/__init__.py src/hscaffold/model/module/ticket/explanation/answer/__init__.py src/hscaffold/model/module/ticket/explanation/answer/answer.py src/hscaffold/model/module/ticket/explanation/answer/exception/__init__.py src/hscaffold/model/module/ticket/explanation/answer/exception/explanation_answer_exceptions.py src/hscaffold/model/module/ticket/verdict/record/exception/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/verdict_record_exceptions.py src/hscaffold/model/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/done/check/check.py src/hscaffold/module/ticket/done/check/link/__init__.py src/hscaffold/module/ticket/done/check/link/link.py src/hscaffold/module/ticket/explanation/__init__.py src/hscaffold/module/ticket/explanation/exception/__init__.py src/hscaffold/module/ticket/explanation/exception/ticket_explanation_errors.py src/hscaffold/module/ticket/explanation/explanation.py src/hscaffold/module/ticket/review/diff/diff.py src/hscaffold/module/ticket/review/review.py src/hscaffold/module/ticket/run/exception/__init__.py src/hscaffold/module/ticket/run/exception/ticket_run_errors.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/verdict/fingerprint/__init__.py src/hscaffold/module/ticket/verdict/fingerprint/fingerprint.py src/hscaffold/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/verdict/verdict.py tests/command/ticket/helpers.py tests/command/ticket/test_run.py tests/e2e/parity/review/test_done.py tests/e2e/parity/review/test_review.py tests/e2e/parity/run/test_fix.py tests/e2e/parity/run/test_wave.py tests/e2e/parity/start/test_rule.py tests/model/module/ticket/done/report/test_report.py tests/model/module/ticket/explanation/answer/test_answer.py tests/model/module/ticket/verdict/record/test_record.py tests/module/ticket/done/check/link/test_link.py tests/module/ticket/done/check/reuse/helpers.py tests/module/ticket/done/check/reuse/test_reuse.py tests/module/ticket/explanation/exception/test_ticket_explanation_errors.py tests/module/ticket/explanation/stand_in_explainer.py tests/module/ticket/explanation/test_explanation.py tests/module/ticket/group/run/test_assignee.py tests/module/ticket/group/run/test_run.py tests/module/ticket/review/diff/test_snapshot.py tests/module/ticket/review/fix/test_fix.py tests/module/ticket/review/fix/test_routing.py tests/module/ticket/review/review/scope/stand_in_diff_agent.py tests/module/ticket/review/review/scope/stand_in_writing_fixer.py tests/module/ticket/review/review/scope/test_scope.py tests/module/ticket/run/exception/test_ticket_run_errors.py tests/module/ticket/run/run/explanation/test_explanation.py tests/module/ticket/run/run/test_routing.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/verdict/fingerprint/test_fingerprint.py tests/module/ticket/verdict/record/test_record.py tests/module/ticket/verdict/verdict/void/test_void.py docs/technical/parity.md docs/tickets/T9.59/EXPLAIN.md docs/tickets/T9.59/IMPLEMENTATION.md docs/tickets/T9.59/PLAN.md docs/tickets/T9.59/PROGRESS.md docs/tickets/T9.59/REVIEW.md docs/tickets/T9.59/TICKET.md docs/tickets/T9.59/tests-evidences/planner-facts.md src/hscaffold/README.md src/hscaffold/conf/README.md src/hscaffold/conf/templates/ticket/explanation/explain.md src/hscaffold/model/module/ticket/README.md src/hscaffold/module/README.md src/hscaffold/module/ticket/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/ticket/done/report/exception/__init__.py src/hscaffold/model/module/ticket/done/report/exception/done_report_exceptions.py src/hscaffold/model/module/ticket/done/report/report.py src/hscaffold/model/module/ticket/explanation/__init__.py src/hscaffold/model/module/ticket/explanation/answer/__init__.py src/hscaffold/model/module/ticket/explanation/answer/answer.py src/hscaffold/model/module/ticket/explanation/answer/exception/__init__.py src/hscaffold/model/module/ticket/explanation/answer/exception/explanation_answer_exceptions.py src/hscaffold/model/module/ticket/verdict/record/exception/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/verdict_record_exceptions.py src/hscaffold/model/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/done/check/check.py src/hscaffold/module/ticket/done/check/link/__init__.py src/hscaffold/module/ticket/done/check/link/link.py src/hscaffold/module/ticket/explanation/__init__.py src/hscaffold/module/ticket/explanation/exception/__init__.py src/hscaffold/module/ticket/explanation/exception/ticket_explanation_errors.py src/hscaffold/module/ticket/explanation/explanation.py src/hscaffold/module/ticket/review/diff/diff.py src/hscaffold/module/ticket/review/review.py src/hscaffold/module/ticket/run/exception/__init__.py src/hscaffold/module/ticket/run/exception/ticket_run_errors.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/verdict/fingerprint/__init__.py src/hscaffold/module/ticket/verdict/fingerprint/fingerprint.py src/hscaffold/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/verdict/verdict.py tests/command/ticket/helpers.py tests/command/ticket/test_run.py tests/e2e/parity/review/test_done.py tests/e2e/parity/review/test_review.py tests/e2e/parity/run/test_fix.py tests/e2e/parity/run/test_wave.py tests/e2e/parity/start/test_rule.py tests/model/module/ticket/done/report/test_report.py tests/model/module/ticket/explanation/answer/test_answer.py tests/model/module/ticket/verdict/record/test_record.py tests/module/ticket/done/check/link/test_link.py tests/module/ticket/done/check/reuse/helpers.py tests/module/ticket/done/check/reuse/test_reuse.py tests/module/ticket/explanation/exception/test_ticket_explanation_errors.py tests/module/ticket/explanation/stand_in_explainer.py tests/module/ticket/explanation/test_explanation.py tests/module/ticket/group/run/test_assignee.py tests/module/ticket/group/run/test_run.py tests/module/ticket/review/diff/test_snapshot.py tests/module/ticket/review/fix/test_fix.py tests/module/ticket/review/fix/test_routing.py tests/module/ticket/review/review/scope/stand_in_diff_agent.py tests/module/ticket/review/review/scope/stand_in_writing_fixer.py tests/module/ticket/review/review/scope/test_scope.py tests/module/ticket/run/exception/test_ticket_run_errors.py tests/module/ticket/run/run/explanation/test_explanation.py tests/module/ticket/run/run/test_routing.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/verdict/fingerprint/test_fingerprint.py tests/module/ticket/verdict/record/test_record.py tests/module/ticket/verdict/verdict/void/test_void.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1802308-T9.59-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.59",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.59",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.59/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

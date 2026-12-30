@@ -46,6 +46,8 @@ the work in progress. A private repository of a free account has no branch prote
 **Check:** the tests of `tests/harness/gitflow/`, `tests/ci/workflows/test_gitflow_workflows.py` (among them
 `test_automerge_runs_again_when_any_workflow_that_checks_a_pull_request_finishes`: every workflow with a
 `pull_request` trigger is listed in the `workflow_run` of `automerge.yml`), `tests/ci/release/test_automerge.py`
-(among them `test_a_merge_that_fails_for_a_moment_is_made_again`) and `tests/ci/close_done/` (the issues,
-epics, phases and milestones a merge finished are closed) pass;
+(among them `test_a_merge_that_fails_for_a_moment_is_made_again`), `tests/ci/close_done/` (the issues,
+epics, phases and milestones a merge finished are closed) and `tests/ci/workflows/test_ci_workflow.py` (among them
+`test_the_test_job_leaves_room_above_its_slowest_runs`: the `checks` job of `ci.yml` has 45 minutes at least, so a
+passing run is never cut and never holds the merge, L-169, L-205) pass;
 `git log --merges develop` shows a merge of a pull request per ticket.

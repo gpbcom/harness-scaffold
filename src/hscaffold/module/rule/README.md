@@ -365,6 +365,9 @@ index entries, its entry in `rules.packs`, and its stored copy. A language pack 
 rule when it was added. It only shrinks. At each `rule check`, [`RuleBacklogFile.review`](pack/backlog/backlog.py) lists the
 files of the project, judges the rule's provable enforcers on the files in its scope, and rewrites the backlog to keep only
 the files that still break it. A file that was fixed leaves the backlog and cannot come back without being a new break.
+The files are listed through [`GitProcess`](../../core/git/process/process.py) (`ls-files --cached --others --exclude-standard -z`),
+so a name with non-ASCII characters keeps its UTF-8 bytes, and the folders are walked only when Git cannot list them
+([REQ-T03-09](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)).
 
 - **A new break gives `rule-broken`.** A file outside the backlog that breaks the rule is a finding, and it fails the
   check.
@@ -540,7 +543,7 @@ The seven hooks:
 | `guard-git` | `board` | yes | [`hook/guard/git/git.py`](hook/guard/git/git.py) | Refuses a shell command that changes a long-lived branch ([BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)), an action a person reserves (REQ-T08-04), or the bypass setting. |
 | `guard-ownership` | `tickets` | yes | [`hook/guard/ownership/ownership.py`](hook/guard/ownership/ownership.py) | Refuses a write to a file another task of the same wave owns ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)). |
 | `guard-role` | `tickets` | yes | [`hook/guard/role/role.py`](hook/guard/role/role.py) | In CI, refuses a tool or command the agent's role does not list (REQ-T13-05). Locally it allows everything. |
-| `sync-branches` | `board` | no | [`hook/guard/branch/branch.py`](hook/guard/branch/branch.py) | Starts the branch synchronisation in the background when a session starts. Always allows. |
+| `sync-branches` | `board` | no | [`hook/guard/branch/branch.py`](hook/guard/branch/branch.py) | Starts `hscaffold board prune --rebase-live` in the background when a session starts, the console script looked up on the `PATH`, and returns at once. Always allows. |
 
 The modules `rules`, `board` and `tickets` are the switches of `modules` in `harness.yaml`. A hook whose module is off
 runs nothing and exits `0`.
@@ -579,10 +582,13 @@ or command prefixes allows the call, and a command of the actions reserved to a 
 allows with the message `No ownership is checked: the wave plan does not exist yet.`. A working folder in no worker
 worktree, or a task that is not in the plan, is allowed with a message too. A plan that cannot be read is refused.
 
-**Sync-branches until the branch verdicts exist.** The hook has no command by default, so it allows with the message
-`The branches were not synchronised: the branch verdicts do not exist yet.`. The command that prunes and rebases the
-branches is built by P6. When a command is set but cannot start, the hook allows with `The branches could not be
-synchronised.`.
+**Sync-branches in the background.** By default the hook runs `hscaffold board prune --rebase-live`, which prunes and
+rebases the local branches. [`BranchSyncJobFactory`](hook/guard/branch/job/factory/factory.py) builds the job that starts it
+with `subprocess.Popen` in the folder of the event, and the hook returns at once, so the session does not wait for it. Only
+the program's name is logged. `NO_COMMAND_MESSAGE`, `The branches were not synchronised: no synchronisation command is
+set.`, is given only when the command is empty. When the command is set but cannot start, the hook allows with `The
+branches could not be synchronised.`. The command is not run through a shell, and the program is looked up on the `PATH`
+where the hook runs ([REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md), [D63](../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md)).
 
 **Errors.** Every hook error is in the `SEHook*Error` family of [`hook_errors.py`](hook/exception/hook_errors.py), under
 `SEHookError`, which is `ExitCode.FAILURE`:
@@ -802,8 +808,9 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
    and nothing is saved.
 3. **Backlog.** [`RuleBacklog`](draft/backlog/backlog.py) lists the regular files that the globs of the scope cover, leaving
    out the harness's own files and the pages. It judges them with the same enforcers, at most eight at once. The files
-   that already break the rule are written to the `backlog` of the rule file. When the scope covers a file, the rule is
-   saved as a `warning`, whatever its severity.
+   that already break the rule are written to the `backlog` of the rule file. The files are listed through
+   [`GitProcess`](../../core/git/process/process.py), untranslated and with no prompt, and the folders are walked when Git
+   cannot list them. When the scope covers a file, the rule is saved as a `warning`, whatever its severity.
 4. **Preview.** The files to write, with their severity and their backlog, are printed. Nothing is written yet.
 5. **Ask.** The person is asked to save the rule, or passes `--yes`. Without a terminal, and for an agent that did not pass
    `--yes`, nothing is written and the command prints the `--yes` line to run. A refusal leaves every file as it was.

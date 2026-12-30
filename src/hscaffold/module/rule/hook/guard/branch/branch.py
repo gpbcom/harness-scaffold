@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Optional, Sequence
+from typing import ClassVar, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
@@ -21,32 +21,35 @@ class SyncBranchesHook(Hook):
         NAME (ClassVar[HookName]): The name the hook answers to.
         MODULE (ClassVar[str]): The key of ``ModulesConfig`` that switches the hook.
         TIME_LIMIT_S (ClassVar[Optional[float]]): The time the engine gives the hook, in seconds.
-        NO_COMMAND_MESSAGE (ClassVar[str]): The message when there is no command.
+        COMMAND (ClassVar[Tuple[str, ...]]): The synchronisation command run by default.
+        NO_COMMAND_MESSAGE (ClassVar[str]): The message when the command is empty.
         FAILED_MESSAGE (ClassVar[str]): The message when the command could not be started.
-        command (Optional[Sequence[str]]): The command that synchronises the branches, none by default.
+        command (Sequence[str]): The command that synchronises the branches.
         logger (Logger): The logger of the hook.
 
     Notes:
         - The hook always allows.
-        - The command is built by P6, so none is set by default.
+        - By default the command is ``hscaffold board prune --rebase-live``.
+        - Its program is the ``hscaffold`` console script, looked up on the ``PATH`` where the hook runs.
         - **Only the program's name is ever logged.**
     """
 
     NAME: ClassVar[HookName] = HookName.SYNC_BRANCHES
     MODULE: ClassVar[str] = "board"
     TIME_LIMIT_S: ClassVar[Optional[float]] = 9.0
-    NO_COMMAND_MESSAGE: ClassVar[str] = "The branches were not synchronised: the branch verdicts do not exist yet."
+    COMMAND: ClassVar[Tuple[str, ...]] = ("hscaffold", "board", "prune", "--rebase-live")
+    NO_COMMAND_MESSAGE: ClassVar[str] = "The branches were not synchronised: no synchronisation command is set."
     FAILED_MESSAGE: ClassVar[str] = "The branches could not be synchronised."
 
     def __init__(self, command: Optional[Sequence[str]] = None, logger: Optional[Logger] = None) -> None:
         """Create the hook.
 
         Args:
-            command (Optional[Sequence[str]]): The program and its arguments, none by default.
+            command (Optional[Sequence[str]]): The program and its arguments, ``COMMAND`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
-        self.command = command
+        self.command = list(self.COMMAND) if command is None else list(command)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################

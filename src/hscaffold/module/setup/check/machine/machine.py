@@ -9,10 +9,11 @@ from pathlib import Path
 from typing import ClassVar, List, Mapping, Optional, Sequence
 
 # First-party imports
+from hscaffold.core.git.command.factory.factory import GitCommandFactory
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.model.module.setup.check.result.enums import CheckStatus
 from hscaffold.model.module.setup.check.result.result import CheckResult
-from hscaffold.module.setup.check.machine.probe.factory.factory import MachineProbeFactory
 from hscaffold.module.setup.exception import SESetupFolderUnwritableError, SESetupGitMissingError
 
 
@@ -26,6 +27,9 @@ class MachineCheck:
         probe (ModeProbe): Tells the mode and the width of the terminal.
         environment (Mapping[str, str]): The environment, whose ``PATH`` is where Git is looked up.
         logger (Logger): The logger of the check.
+
+    Notes:
+        - ``git --version`` runs through ``GitCommand``, as every Git call does (REQ-T03-09, D63).
     """
 
     GIT_EXECUTABLE: ClassVar[str] = "git"
@@ -105,10 +109,17 @@ class MachineCheck:
         if path is None:
             self.logger.warning("Git is not on the path.")
             return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
-        probe = MachineProbeFactory([path, "--version"], self.VERSION_TIMEOUT_S).create()
-        await probe.execute()
-        version = probe.output
-        if probe.exit_code != 0 or not version:
+        cwd = self.folder
+        while not cwd.is_dir() and cwd != cwd.parent:
+            cwd = cwd.parent
+        command = GitCommandFactory(os.path.abspath(path), ["--version"], cwd, self.VERSION_TIMEOUT_S).create()
+        try:
+            await command.execute()
+        except SEGitError as error:
+            self.logger.warning("Git cannot be run (%s).", type(error).__name__)
+            return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
+        version = command.stdout.decode("utf-8", errors="replace").strip()
+        if command.exit_code != 0 or not version:
             self.logger.warning("Git gave no version.")
             return CheckResult(name="Git", status=CheckStatus.FAIL, detail="not found")
         self.logger.debug("Found Git at %s.", path)

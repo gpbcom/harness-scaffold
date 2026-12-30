@@ -19,6 +19,7 @@ from hscaffold.model.module.board.branch.enums import BranchLocation
 from hscaffold.model.module.board.branch.report.report import BranchReport
 from hscaffold.model.module.board.branch.verdict.verdict import BranchVerdict
 from hscaffold.module.board.branch.backup.backup import BranchBackup
+from hscaffold.module.board.branch.forward.forward import BranchForward
 from hscaffold.module.board.branch.rebase.rebase import BranchRebase
 from hscaffold.module.board.branch.repository.repository import BranchRepository
 from hscaffold.module.board.branch.survey.survey import BranchSurvey
@@ -39,7 +40,8 @@ class BranchPrune(BoardFlow):
         RESTORE (ClassVar[str]): The line that gives the command to restore the branches.
         FORCE_REFUSED (ClassVar[str]): The line printed when ``force`` is given.
         dry_run (bool): Whether nothing is written or deleted.
-        rebase_live (bool): Whether the live branches are rebased afterwards.
+        rebase_live (bool): Whether the live branches are rebased afterwards, and the checked-out branch
+            fast-forwarded.
         force (bool): Whether ``--force`` was given, which changes no verdict.
         host (Optional[GitHostAdapter]): The host given, ``None`` until the survey asks for it.
         logger (Logger): The logger of the flow.
@@ -47,6 +49,7 @@ class BranchPrune(BoardFlow):
     Notes:
         - **The bundle is written before the first deletion**, and a failed bundle deletes nothing.
         - A failure keeps what is left of the branch and the next branch goes on.
+        - **The branch checked out in the main checkout is never deleted**, as the survey keeps a branch in use.
     """
 
     NOTHING: ClassVar[str] = "There is no branch to delete."
@@ -76,7 +79,7 @@ class BranchPrune(BoardFlow):
         Args:
             root (Path): The project root.
             dry_run (bool): Write and delete nothing.
-            rebase_live (bool): Rebase the live branches afterwards.
+            rebase_live (bool): Rebase the live branches and fast-forward the checked-out branch afterwards.
             force (bool): Whether ``--force`` was given.
             host (Optional[GitHostAdapter]): The Git host, built from the configuration when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
@@ -179,10 +182,11 @@ class BranchPrune(BoardFlow):
     ############################
 
     async def prune(self) -> ExitCode:
-        """Survey, back up, delete and rebase.
+        """Survey, back up, delete, rebase and fast-forward.
 
         Returns:
-            ExitCode: ``SUCCESS``, or ``FAILURE`` when a deletion or a rebase failed or ``force`` was given.
+            ExitCode: ``SUCCESS``, or ``FAILURE`` when a deletion, a rebase or the fast-forward failed or ``force``
+                was given.
 
         Raises:
             SEBranchBackupFailed: If the bundle cannot be written, nothing having been deleted.
@@ -220,5 +224,9 @@ class BranchPrune(BoardFlow):
             rebase = BranchRebase(survey.repository, self.console)
             rebased = await rebase.rebase(report.live(), report.base, report.base_reference)
             succeeded = succeeded and rebased
+            forward = BranchForward(survey.repository, self.console)
+            protected = [config.git.main_branch, config.git.development_branch]
+            forwarded = await forward.forward(protected, report.base, report.base_reference)
+            succeeded = succeeded and forwarded
         self.logger.info("Pruned %d branches.", len(doomed))
         return ExitCode.SUCCESS if succeeded else ExitCode.FAILURE

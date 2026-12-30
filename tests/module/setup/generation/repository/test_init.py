@@ -67,7 +67,7 @@ class TestRepositoryInit:
         (tmp_path / ".git").mkdir()
         repository = self.executed(tmp_path, str(tmp_path / "missing"))
         assert repository.reason == RepositoryInit.ALREADY_REPOSITORY
-        assert repository.process is None
+        assert repository.command is None
 
     @pytest.mark.parametrize("has_git_folder", [True, False])
     def test_initialize_decides_from_the_git_folder(self, tmp_path: Path, has_git_folder: bool) -> None:
@@ -107,9 +107,10 @@ class TestRepositoryInit:
         repository = RepositoryInit(tmp_path, str(script))
         with pytest.raises(SERepositoryInitGitFailed) as raised:
             asyncio.run(repository.execute())
-        assert "took more than" in str(raised.value)
-        assert repository.process is not None
-        assert repository.process.returncode is not None
+        assert "took longer than" in str(raised.value)
+        assert repository.command is not None
+        assert repository.command.process is not None
+        assert repository.command.process.returncode is not None
 
     def test_close_before_initialize_is_safe(self, tmp_path: Path) -> None:
         asyncio.run(RepositoryInit(tmp_path).close())

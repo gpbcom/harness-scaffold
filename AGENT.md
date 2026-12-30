@@ -7,8 +7,7 @@ REQ-T01-06). Where they differ, this section wins.
 images, front ends, CI/CD, `@simpleerp`), the FastAPI application of "Lifecycle and factories", "Harness code" and the
 graphify graphs of "READMEs".
 The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-technical/repository-layout.md`. The
-bootstrap harness of T0.04 (`.claude/`, `tests/harness/`, `.github/scripts/bootstrap_ci/`, `tests/ci/`) is SimpleERP's,
-copied (D34), under its "Harness code" rules: Python 3.13 and Linux only, removed once P5 is done.
+bootstrap harness of T0.04 is SimpleERP's, copied (D34), under its "Harness code" rules, as `CLAUDE.md` says.
 
 **Reversed:** SimpleERP has no command line, but the engine IS one:
 
@@ -45,8 +44,8 @@ classes of a file share a folder of its name.
 `spec/init.py`, never `spec_init.py`; `folder/folder.py` is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`, `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`,
 `enums.py`, `tests/harness/`, `tests/ci/`.
 
-**Loggers:** a class that logs stores its own logger, `self.logger = logger if logger else getLogger(__name__)`,
-never handed to `super().__init__`: each logs under its own module's name.
+**Loggers:** a class that logs stores its own logger (see Logging below), never handed to `super().__init__`: each
+logs under its own module's name.
 
 **Exceptions:** only the roots `SEException`, `SEError` and `SEInvalidModelException` fit no grouped file; they are in
 `core/exception/base_exceptions.py`.
@@ -104,6 +103,7 @@ it) fails its rule exactly once and names the file. `fixtures/clean/` and a new 
 | `task-node` | File shape: a `TaskNode` works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
 | `runnable-factory` | Lifecycle: a runnable is built only in `factory/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
 | `process-runnable` | Lifecycle: only an `AsyncRunnable`, one per run, starts a process | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
+| `git-command` | Git calls (REQ-T03-09): only `GitCommand` of `core/git/` starts `git` | `scanner/git/call.py` | `fixtures/git-command/` |
 | `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |
 | `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |
 | `command-logic` | a command class holds no logic and calls a module | `scanner/command/logic.py` | `fixtures/command-logic/` |

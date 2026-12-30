@@ -19,7 +19,7 @@
 > [!NOTE]
 > **Status: partly built, in phase [P6](../../../../docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).**
 > T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), T6.06
-> builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
+> builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`, and its `refresh`), and
 > T6.03 builds the board in the terminal (`hscaffold board`), the flow [`view/`](view/), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
@@ -204,8 +204,9 @@ The branch verdicts are read-only. Only `prune` writes, and it does so in a fixe
 
 ```mermaid
 flowchart TD
-    create[hscaffold board create] --> creation[BoardCreation: the roadmap on the tool]
+    create[hscaffold board create or refresh] --> creation[BoardCreation: the roadmap on the tool]
     creation --> outline[BoardOutline: phases, epics, tickets]
+    creation --> update[refresh: update changed items, keep labels and assignees, never close or delete]
     creation --> file[BoardFile: .hscaffold/board.json]
     creation --> tool[ProjectToolAdapter: create, link, board address]
     cmd[hscaffold board branches / prune] --> flow[BoardFlow: harness.yaml]
@@ -218,6 +219,7 @@ flowchart TD
     prune --> bak[BranchBackup: bundle, verified]
     prune --> del[delete: host copy, worktree, local, tracking]
     prune --> reb[BranchRebase: live branches]
+    prune --> fwd[BranchForward: checked-out work branch, fast-forward only]
 ```
 
 1. **Survey.** `BranchSurvey` checks that the folder is in a repository, fetches the remote's branches into their
@@ -238,6 +240,15 @@ flowchart TD
 7. **Rebase.** With `--rebase-live`, `BranchRebase` rebases each live branch onto the base, one after the other. A
    branch with a worktree is rebased there, another in a temporary worktree beside the checkout, so the main checkout
    is never touched. A dirty worktree or a conflict is left as it was.
+8. **Fast-forward.** Still with `--rebase-live`, `BranchForward` ([`branch/forward/`](branch/forward/forward.py)) moves the
+   branch checked out in the repository's folder forward to the development branch, but only when it holds no commit of
+   its own and Git can do it as a fast-forward (`merge --ff-only`, with automatic stashing turned off). A branch that
+   holds commits of its own, or that Git cannot fast-forward without touching uncommitted work, is left as it is and
+   reported as skipped. Uncommitted work is never discarded, the main and development branches are never moved, and
+   nothing is reset, rebased, force-pushed or pushed. A Git failure is reported and makes the command fail. The rule is
+   [BR-F5-16](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md)
+   and [REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
+   (D63), as the class's docstring names them.
 
 ### How a card moves
 
@@ -438,10 +449,11 @@ of the host, once the checks pass.
 | Option | Effect |
 | --- | --- |
 | `--dry-run` | Prints what would be deleted (and rebased with `--rebase-live`). Writes no bundle and deletes nothing |
-| `--rebase-live` | Rebases the live branches onto the base afterwards. Nothing is pushed |
+| `--rebase-live` | Rebases the live branches onto the base afterwards, then fast-forwards the checked-out work branch to the development branch when it holds no commit of its own. Nothing is pushed |
 | `--force` | Changes no verdict. It prints that the main and the development branches are never rebased, reset, force-pushed or deleted, and the command then fails |
 
-**Nothing is pushed**: a rebase moves local branches only, and a deletion of a host copy is the only remote change.
+**Nothing is pushed**: a rebase or a fast-forward moves local branches only, and a deletion of a host copy is the only remote change.
+The main and development branches are never rebased, reset or force-pushed.
 
 ### Limits
 
@@ -644,6 +656,20 @@ classDiagram
    `.hscaffold/board.json` is written. A failed run therefore resumes where it stopped, and an item already recorded is
    never created again. A failure of the tool raises `SEBoardCreationToolFailed` and says to run the command again.
 8. **Address.** When the tool gives a board address, it is written to the file and printed.
+
+### How `board refresh` works
+
+`hscaffold board refresh [--dry-run]` runs the same `BoardCreation` after the roadmap has changed
+([UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md),
+[BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)).
+It creates the new items and their links, as `create` does, and then:
+
+- **Updates** each registered item whose page changed its title, its parent or its prerequisites. Its labels and its
+  assignee are left as they are, and the register keeps its place in the roadmap order.
+- **Never closes or deletes** an item whose page left the roadmap: it stays on the board as it is.
+- **Writes nothing with `--dry-run`**: it prints how many items would be created and updated, and stops there.
+
+The register is changed in place by `BoardRegister.replaced`, and each update is written at once, as the creation is.
 
 The command prints a line with the counts of created items, existing items and links made. A tool that cannot do a
 step (a degraded operation) is reported as a warning, with what is done instead, and the run goes on.

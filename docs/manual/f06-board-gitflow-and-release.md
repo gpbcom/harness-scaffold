@@ -35,6 +35,7 @@ Commands:
   branches  Print the verdict of every branch, local and on the host.
   prune     Delete the branches whose verdict allows it, after a backup...
   create    Create the board of the roadmap on the project-management...
+  refresh   Create the new items of the roadmap and update those whose...
   gantt     Draw the parallel plan of the roadmap, check it, calibrate...
   publish   Push the current branch and open its pull request with the...
   sync      Recompute the column of every card from the repository and...
@@ -68,6 +69,20 @@ Options:
 ```
 
 The only option is `--dry-run`. It prints how many items would be created and writes nothing. Without it, the command creates the items on the tool, and a run that stops half way keeps what it created, so the next run continues from there.
+
+When the roadmap changes after the board was created, `hscaffold board refresh` brings the board up to date. It creates the new items, updates every item whose title or body differs from the roadmap pages, and keeps the labels and assignees a person added to an item. The specification is the alternative flow 3a of [UC-F6-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md). Its option `--dry-run` prints how many items would be created or updated, and writes nothing.
+
+```console
+$ hscaffold board refresh --help
+Usage: hscaffold board refresh [OPTIONS]
+
+  Create the new items of the roadmap and update those whose pages changed,
+  keeping what a person added.
+
+Options:
+  --dry-run  Print how many items would be created, and write nothing.
+  --help     Show this message and exit.
+```
 
 ## Move the cards as the tickets progress
 

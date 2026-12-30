@@ -15,7 +15,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** 58 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
+> **Status:** 60 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
 > rules (command line, layers, packs and adapters) are among them. The rules kept by review (see below) have no test.
 
 ## 📑 Table of contents
@@ -79,7 +79,7 @@ speaks of `models/` and `commands/`): the scanner is the authority.
 
 ```mermaid
 flowchart LR
-    pytest[pytest] --> catalog[RuleCatalog: 57 ConventionRule]
+    pytest[pytest] --> catalog[RuleCatalog: 60 ConventionRule]
     catalog --> repo[test_repository_conventions: scanner on the repository]
     catalog --> broken[test_broken_fixtures: scanner on each fixture]
     catalog --> empty[test_new_package: scanner on empty packages]
@@ -92,7 +92,7 @@ flowchart LR
 1. **A rule is a `ConventionRule`.** [`catalog/rule.py`](catalog/rule.py) is a frozen dataclass of `rule_id`, `scanner`
    (a `RuleScanner` class) and `culprit` (text the broken fixture's one breach must hold). It derives `scanner_path`
    from the scanner's module and `fixture_folder` as `tests/convention/fixtures/<rule_id>`.
-2. **[`catalog/rule_catalog.py`](catalog/rule_catalog.py)** is `RuleCatalog`: `rules()` lists the 57 rules and
+2. **[`catalog/rule_catalog.py`](catalog/rule_catalog.py)** is `RuleCatalog`: `rules()` lists the 60 rules and
    `rule_ids()` their ids. Adding a rule means a scanner, a fixture folder, a line here and a row in `AGENT.md`.
 3. **A scanner is a `RuleScanner`** ([`base/rule.py`](base/rule.py)), built on a root folder. `breaches()` returns
    sorted `path:line text` strings, and an empty list means a pass. The base reads `src/hscaffold/` (`source_files`),
@@ -191,6 +191,7 @@ Each scanner path is relative to this folder. The fixture column lists the broke
 | `print-call` | No `print` in `src/` | [`scanner/style/print.py`](scanner/style/print.py) (`PrintScanner`) | [`fixtures/print-call/`](fixtures/print-call/): `fixtures/print-call/src/hscaffold/pkg/printer.py.txt` |
 | `pytest-files` | A `test_*.py` holds exactly one `Test*` class, and `tests/` has no `__init__.py` | [`scanner/style/pytest_file.py`](scanner/style/pytest_file.py) (`PytestFileScanner`) | [`fixtures/pytest-files/`](fixtures/pytest-files/): `fixtures/pytest-files/tests/test_something.py.txt` |
 | `async-test` | No `async def test_`, no `pytest_asyncio` import and no coroutine hook in a conftest | [`scanner/lifecycle/async_test.py`](scanner/lifecycle/async_test.py) (`AsyncTestScanner`) | [`fixtures/async-test/`](fixtures/async-test/): `fixtures/async-test/tests/test_fetch.py.txt` |
+| `git-command` | No process started with the program `git` (a `"git"` constant or a list or tuple starting with it) in `src/` outside `core/git/`: every Git call runs through `GitCommand`, untranslated and never prompting (REQ-T03-09, [requirement](../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)) | [`scanner/git/call.py`](scanner/git/call.py) (`GitCallScanner`) | [`fixtures/git-command/`](fixtures/git-command/): `fixtures/git-command/src/hscaffold/pkg/clone.py.txt` |
 
 ### The clean fixture
 
@@ -243,6 +244,7 @@ tests/convention/
     ├── entity/                     # one-class-per-entity, sibling-folders
     ├── enumeration/                # enum-folder, enum-order, enum-placement, enum-tests, enum-unique
     ├── exception/                  # exception-exports, exception-names, exception-shape
+    ├── git/                        # git-command
     ├── importing/                  # future-import, import-groups, import-placement
     ├── layout/                     # layer-imports, pack-adapter-imports (and test_layer_import.py)
     ├── lifecycle/                  # async-test, process-runnable, runnable-factory, runnable-lifecycle, task-node

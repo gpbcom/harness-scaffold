@@ -19,6 +19,7 @@ from hscaffold.model.module.board.register.register import BoardRegister
 
 PHASE = {"roadmap-id": "P6", "kind": "phase", "title": "Phase 6", "tool-id": "I_P6"}
 TICKET = {"roadmap-id": "T6.01", "kind": "ticket", "title": "Ticket", "tool-id": "I_T601", "parent": "E6.1"}
+EPIC = {"roadmap-id": "E6.1", "kind": "epic", "title": "Epic", "tool-id": "I_E61", "parent": "P6"}
 
 
 class TestBoardRegister:
@@ -121,6 +122,31 @@ class TestBoardRegister:
     def test_located_refuses_an_empty_url(self) -> None:
         with pytest.raises(SEBoardRegisterInvalidUrl):
             BoardRegister().located("")
+
+    def test_replaced_swaps_the_item_at_the_same_position_and_keeps_the_url(self) -> None:
+        original = BoardRegister.model_validate({"url": "https://example.org/board", "items": [PHASE, TICKET, EPIC]})
+        renamed = BoardRecord.model_validate({**TICKET, "title": "Renamed"})
+        replaced = original.replaced(renamed)
+        assert [item.roadmap_id for item in replaced.items] == ["P6", "T6.01", "E6.1"]
+        assert replaced.items[1] == renamed
+        assert replaced.items[0] == original.items[0]
+        assert replaced.items[2] == original.items[2]
+        assert replaced.url == "https://example.org/board"
+
+    def test_replaced_with_an_unknown_roadmap_id_gives_an_equal_register(self) -> None:
+        original = BoardRegister.model_validate({"url": "https://example.org/board", "items": [PHASE]})
+        assert original.replaced(BoardRecord.model_validate(TICKET)) == original
+
+    def test_replaced_leaves_the_original_unchanged(self) -> None:
+        original = BoardRegister.model_validate({"items": [PHASE, TICKET]})
+        replaced = original.replaced(BoardRecord.model_validate({**TICKET, "title": "Renamed"}))
+        assert replaced is not original
+        assert original.items[1].title == "Ticket"
+
+    def test_replaced_refuses_an_item_without_tool_id(self) -> None:
+        register = BoardRegister.model_validate({"items": [PHASE]})
+        with pytest.raises(SEBoardRegisterItemWithoutToolId):
+            register.replaced(BoardRecord.model_validate({**PHASE, "tool-id": None}))
 
     def test_the_model_is_frozen(self) -> None:
         register = BoardRegister()

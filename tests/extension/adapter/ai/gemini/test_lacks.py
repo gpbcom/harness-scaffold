@@ -17,7 +17,9 @@ class TestGeminiAdapterLacks:
     def test_gemini_lacks_structured_output_reasoning_levels_and_the_turn_limit_in_order(self) -> None:
         lacks = GeminiAdapter().lacks()
 
-        assert [lack.capability for lack in lacks] == [
+        found = [lack.capability for lack in lacks]
+        assert found.count(AdapterCapability.SKILL_INVOCATION) == 1
+        assert [capability for capability in found if capability != AdapterCapability.SKILL_INVOCATION] == [
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
@@ -25,7 +27,8 @@ class TestGeminiAdapterLacks:
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
 
     def test_the_derived_lacks_have_the_texts_of_the_interface(self) -> None:
-        reasoning, turns = GeminiAdapter().lacks()[1:]
+        lacks = GeminiAdapter().lacks()
+        _, reasoning, turns = [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION]
 
         assert reasoning.replacement == "The tier's model alone, with the provider's default reasoning."
         assert reasoning.message == "Gemini CLI has no setting for a reasoning level, so the level is ignored."
@@ -61,11 +64,12 @@ class TestGeminiAdapterLacks:
     def test_no_capability_gap_is_left_unreported(self) -> None:
         assert GeminiAdapter().capability_gaps() == []
 
-    def test_the_capabilities_are_every_one_but_structured_output_reasoning_levels_and_the_turn_limit(self) -> None:
+    def test_the_capabilities_leave_out_structured_output_reasoning_the_turn_limit_and_invocation(self) -> None:
         expected = frozenset(AdapterCapability) - {
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
+            AdapterCapability.SKILL_INVOCATION,
         }
 
         assert expected == GeminiAdapter.CAPABILITIES

@@ -33,12 +33,13 @@ class TestOpenCodeLacks:
             max_turns=max_turns,
         )
 
-    def test_the_lacks_are_exactly_the_six_capabilities_opencode_is_missing(self) -> None:
+    def test_the_lacks_are_exactly_the_seven_capabilities_opencode_is_missing(self) -> None:
         capabilities = [lack.capability.value for lack in OpenCodeAdapter().lacks()]
 
         assert sorted(capabilities) == [
             "hooks",
             "reasoning-levels",
+            "skill-invocation",
             "skills",
             "structured-output",
             "tool-limits",

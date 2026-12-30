@@ -82,6 +82,9 @@ class EchoAdapter(AiToolAdapter):
     def lacks(self) -> List[Lack]:
         return list(self.lack_list)
 
+    def agent_files(self, scope: AiToolScope) -> List[FileSpec]:
+        return []
+
     def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
         return AgentOutput(text=stdout)
 

@@ -73,7 +73,7 @@ class TestDoctorCommonLayer:
         lacks = AgentsMdAdapter().lacks()
         diagnostic = asyncio.run(doctor.diagnose())
         warnings = [check for check in diagnostic.checks if check.status == CheckStatus.WARN]
-        assert len(lacks) == 10
+        assert len(lacks) == 11
         assert [(check.subject, check.detail) for check in warnings] == [("agents-md", lack.message) for lack in lacks]
 
     def test_each_replacement_is_in_the_printed_report(self, roots: ScopeRoots) -> None:

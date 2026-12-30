@@ -17,8 +17,8 @@
 > [!NOTE]
 > **Status:** the adapter is written by T1.08 (tasks K07 to K10). Its declarations, its templates and its output reader
 > are in this folder, and it is registered under the `gemini` name of the `hscaffold.ai_tools` entry point of
-> [`pyproject.toml`](../../../../../../pyproject.toml). Its templates hold two placeholder agents
-> (`planner`, `implementer`), three skills and two commands. The rules come with P3, and the agents'
+> [`pyproject.toml`](../../../../../../pyproject.toml). Its agents and skills come from the neutral packs
+> and its own templates hold the instructions, the settings and two commands. The rules come with P3, and the agents'
 > real work with P5 ([roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md)).
 
 > [!WARNING]
@@ -60,8 +60,8 @@ CLI as its constants describe it, and the open question is the reason to check t
   same instructions, agents, skills, commands, hooks and permissions as a team that uses Claude Code or Codex
   ([REQ-T05-04](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md),
   [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  Today the templates hold two placeholder agents (`planner` and `implementer`), three skills (`hscaffold`, `interview` and `rule-add`) and two commands
-  (`ticket-plan` and `ticket-run`), and four hooks in `settings.json` (`guard-git` and `guard-confirm` before a shell command, `guard-ownership` before a write, `format-edited` after one). The rules come with
+  Today the agents and the skills come from the neutral packs, rendered by `render_agent()` and `agent_files()`, and
+  the templates hold the instructions, the settings and two commands (`ticket-plan` and `ticket-run`), and four hooks in `settings.json` (`guard-git` and `guard-confirm` before a shell command, `guard-ownership` before a write, `format-edited` after one). The rules come with
   P3, and the agents' real work with P5.
 - **The requirements interview is a skill at both scopes.** The adapter installs the `interview` skill at project
   scope, in `.gemini/skills/interview/SKILL.md`, and at global scope, in `~/.gemini/skills/interview/SKILL.md`
@@ -134,6 +134,25 @@ The rules go into `GEMINI.md`. [`rule/layout.py`](rule/layout.py) names that pat
 7. **The version is checked.** The base class runs `gemini --version` within `VERSION_TIMEOUT_S`, 10 seconds for this
    adapter, and returns the first non-empty line, or nothing with a warning.
 
+### Agents and skills from the neutral packs
+
+The agents and the skills are not written by hand for Gemini CLI. The neutral agent and skill packs are rendered into its files ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)):
+
+- `agent_files()` lists one file per copy of each agent of the pack, and `render_agent()` writes each agent as Markdown with a YAML front matter: the name, the description, the model of the agent's tier (`model_for_tier()`) and the tool names of its generic tools (`agent_tools()`, from `TOOL_NAMES`), one item of a YAML list.
+- `skill_files()` lists one file per copy of each skill of the pack, and the command skills of [`I-T05-01`](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) come with them.
+- `finish_file()` drops the `side-effects` line of each skill and command file. Gemini CLI has no setting that leaves a skill to the person, so a skill with side effects gets no invocation setting, and the base class reports that lack.
+
+```mermaid
+flowchart LR
+    pack[Neutral agent and skill packs] --> files[agent_files and skill_files]
+    files --> render[render_agent: the tools as a YAML list]
+    render --> finish[finish_file: side-effects line dropped]
+    finish --> out[Gemini CLI files at the scope]
+    lacks[lacks: what the tool cannot do] -.-> out
+```
+
+What Gemini CLI lacks is reported by `lacks()` with what replaces it, never dropped silently ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The generated files follow the vendor's published practice ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+
 ### The files at each scope
 
 | Scope | Root | Files |
@@ -186,15 +205,14 @@ project's name). At the global scope the root is `~/.gemini` and the `.gemini/` 
 | --- | --- | --- | --- | --- |
 | [`GEMINI.md`](../../../../conf/templates/adapter/ai/gemini/GEMINI.md) | Instructions | `GEMINI.md` | `~/.gemini/GEMINI.md` | Generic instructions for every Gemini CLI session: read a file before changing it, keep changes small, never commit, merge, rebase, stash, reset or push, and call `hscaffold` for what the harness manages. The rule block is placed in it by `GeminiRuleLayout` |
 | [`settings.json`](../../../../conf/templates/adapter/ai/gemini/settings.json) | Permissions (also the hooks) | `.gemini/settings.json`, repository only, merged key by key | Not written | `tools.exclude`: the six Git commands as `run_shell_command(git ...)`; a `BeforeTool` hook on `run_shell_command` running `hscaffold hook guard-git` and another running `hscaffold hook guard-confirm`, and one on `write_file\|replace` running `hscaffold hook guard-ownership`; an `AfterTool` hook on `write_file\|replace` running `hscaffold hook format-edited`; and an empty `mcpServers` |
-| [`agents/planner.md`](../../../../conf/templates/adapter/ai/gemini/agents/planner.md) | Agent | `.gemini/agents/planner.md` | `~/.gemini/agents/planner.md` | Front matter: model `gemini-2.5-pro`, read and search tools only. Body: a placeholder, its instructions come with a later phase |
-| [`agents/implementer.md`](../../../../conf/templates/adapter/ai/gemini/agents/implementer.md) | Agent | `.gemini/agents/implementer.md` | `~/.gemini/agents/implementer.md` | Front matter: model `gemini-2.5-flash`, every tool including `replace`, `write_file` and `run_shell_command`. The same placeholder body |
 | [`skills/hscaffold/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/hscaffold/SKILL.md) | Skill | `.gemini/skills/hscaffold/SKILL.md` | `~/.gemini/skills/hscaffold/SKILL.md` | Run `hscaffold --help`, call the command the work needs, and report its output as it is |
 | [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/interview/SKILL.md) | Skill | `.gemini/skills/interview/SKILL.md` | `~/.gemini/skills/interview/SKILL.md` | The requirements interview: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; a proposal is marked `(Proposed)`; each answer is written to `docs/INTERVIEW.md` with the person's name and the date; the generation of the specifications is never started |
 | [`skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/gemini/skills/rule-add/SKILL.md) | Skill | `.gemini/skills/rule-add/SKILL.md` | `~/.gemini/skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
 | [`commands/ticket-plan.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-plan.toml) | Command | `.gemini/commands/ticket-plan.toml` | `~/.gemini/commands/ticket-plan.toml` | A `description` and a `prompt`: plan the ticket given after the prompt, write its plan, and stop for a person's approval |
 | [`commands/ticket-run.toml`](../../../../conf/templates/adapter/ai/gemini/commands/ticket-run.toml) | Command | `.gemini/commands/ticket-run.toml` | `~/.gemini/commands/ticket-run.toml` | A `description` and a `prompt`: run the approved plan of the ticket given, and stop for a person's code review |
 
-The agents name the models of the strong and mid tiers in their front matter; the light tier has no agent here. The
+The agents come from the neutral agent pack, rendered with the model of their tier and Gemini CLI's tool list. Their
+files are listed in the table of the scope's files above, under `.gemini/agents/`. The
 instructions file is not repository only, so unlike Claude Code's it is also written at the global scope.
 
 ### Reading the instruction files
@@ -257,6 +275,8 @@ The budgets are the catalogue's, as the owner confirms them.
 | Structured output | Gemini CLI cannot hold its answer to a JSON schema | The orchestrator parses the answer text of the JSON envelope as the result |
 | Reasoning levels | Gemini CLI has no option for a thinking budget | The level is ignored, and the Gemini CLI uses its own default |
 | Turn limit | Gemini CLI has no turn-limit option | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
+
+Gemini CLI's agents come only from the agent pack, through `agent_files()` and `render_agent()`: no per-tool agent template remains, so no `gemini-agent-*` template id is looked up.
 
 ## 🕸️ Code graph
 

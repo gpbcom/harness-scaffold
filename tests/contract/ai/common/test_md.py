@@ -9,6 +9,7 @@ import pytest
 
 # First-party imports
 import hscaffold
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -25,7 +26,7 @@ from tests.contract.ai.contract import AiAdapterContract
 
 class TestAgentsMdAdapter:
     contract = AiAdapterContract()
-    NAMES = ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
+    NAMES = tuple(SkillPackFile().names())
 
     def _command_names(self) -> List[str]:
         return [command.name for command in AgentsMdAdapter().commands().person_commands()]
@@ -33,7 +34,7 @@ class TestAgentsMdAdapter:
     def _expected(self) -> List[Tuple[FileKind, str, str]]:
         found = [(FileKind.INSTRUCTIONS, "AGENTS.md", "agents-md-instructions")]
         for name in self.NAMES:
-            found.append((FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"agents-md-skill-{name}"))
+            found.append((FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"skill/{name}"))
         for name in self._command_names():
             found.append((FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"agents-md-command-{name}"))
         return found
@@ -111,7 +112,7 @@ class TestAgentsMdAdapter:
 
         paths = [template.path.resolve() for template in AgentsMdAdapter().templates()]
 
-        expected = [folder / "AGENTS.md"] + [folder / "skills" / name / "SKILL.md" for name in self.NAMES]
+        expected = [folder / "AGENTS.md"] + [SkillPackFile().path(name).resolve() for name in self.NAMES]
         expected += [root / "command" / f"{name}.md" for name in self._command_names()]
         assert paths == expected
 

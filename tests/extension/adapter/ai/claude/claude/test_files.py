@@ -8,16 +8,22 @@ from typing import List
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 
 
 class TestClaudeCodeAdapterFiles:
+    def _agent_names(self) -> List[str]:
+        return [kind.value for kind in AgentPackFile().read().kinds]
+
     def _expected_project(self) -> List[FileSpec]:
         specs = [
             FileSpec(
@@ -27,26 +33,6 @@ class TestClaudeCodeAdapterFiles:
                 template_version="1",
                 repository_only=True,
             )
-        ]
-        specs += [
-            FileSpec(
-                kind=FileKind.AGENT,
-                path=f".claude/agents/{name}.md",
-                template=f"claude-code/agents/{name}",
-                template_version="1",
-                repository_only=False,
-            )
-            for name in ClaudeCodeAdapter.AGENT_NAMES
-        ]
-        specs += [
-            FileSpec(
-                kind=FileKind.SKILL,
-                path=f".claude/skills/{name}/SKILL.md",
-                template=f"claude-code/skills/{name}",
-                template_version="1",
-                repository_only=False,
-            )
-            for name in ClaudeCodeAdapter.SKILL_NAMES
         ]
         specs.append(
             FileSpec(
@@ -84,15 +70,34 @@ class TestClaudeCodeAdapterFiles:
                 repository_only=True,
             )
         )
+        specs += [
+            FileSpec(
+                kind=FileKind.AGENT,
+                path=f".claude/agents/{name}.md",
+                template=f"agent/{name}",
+                template_version="1",
+                repository_only=False,
+            )
+            for name in self._agent_names()
+        ]
+        specs += [
+            FileSpec(
+                kind=FileKind.SKILL,
+                path=f".claude/skills/{name}/SKILL.md",
+                template=f"skill/{name}",
+                template_version="1",
+                repository_only=False,
+            )
+            for name in SkillPackFile().names()
+        ]
         return specs + ClaudeCodeAdapter().command_files(AiToolScope.PROJECT)
 
     def test_the_project_files_are_exactly_those_of_the_interface(self, harness_config: HarnessConfig) -> None:
         assert ClaudeCodeAdapter().files(harness_config, AiToolScope.PROJECT) == self._expected_project()
 
     def test_the_global_files_end_with_the_command_skills(self, harness_config: HarnessConfig) -> None:
-        names = ClaudeCodeAdapter.AGENT_NAMES
-        expected_paths = [f"agents/{name}.md" for name in names] + [
-            f"skills/{name}/SKILL.md" for name in ClaudeCodeAdapter.SKILL_NAMES
+        expected_paths = [f"agents/{name}.md" for name in self._agent_names()] + [
+            f"skills/{name}/SKILL.md" for name in SkillPackFile().names()
         ]
         expected_paths += [spec.path for spec in ClaudeCodeAdapter().command_files(AiToolScope.GLOBAL)]
         specs = ClaudeCodeAdapter().files(harness_config, AiToolScope.GLOBAL)
@@ -115,22 +120,29 @@ class TestClaudeCodeAdapterFiles:
         adapter = ClaudeCodeAdapter()
         by_id = {template.id: template for template in adapter.templates()}
         for spec in adapter.files(harness_config, scope):
+            if spec.kind == FileKind.AGENT:
+                continue
             assert spec.template in by_id
             assert by_id[spec.template].path.is_file()
 
-    def test_the_own_templates_are_sorted_by_id_and_there_are_twenty_two(self) -> None:
+    def test_the_own_templates_are_sorted_by_id_and_there_are_twelve(self) -> None:
         adapter = ClaudeCodeAdapter()
         commands = {template.id for template in adapter.command_templates()}
         ids = [template.id for template in adapter.templates() if template.id not in commands]
         assert ids == sorted(ids)
-        assert len(ids) == 22
+        assert len(ids) == 12
 
     @pytest.mark.parametrize("scope", [AiToolScope.PROJECT, AiToolScope.GLOBAL])
     def test_every_template_renders_without_error(self, harness_config: HarnessConfig, scope: AiToolScope) -> None:
         adapter = ClaudeCodeAdapter()
         renderer = TemplateRenderer(adapter.templates())
         for spec in adapter.files(harness_config, scope):
-            renderer.render(spec.template, harness_config)
+            if spec.kind == FileKind.AGENT:
+                agent = AgentPackFile().read().agent(AgentKind(spec.template.removeprefix("agent/")))
+                assert agent is not None
+                assert adapter.render_agent(agent)
+            else:
+                renderer.render(spec.template, harness_config)
 
     def test_the_settings_hold_permissions_and_the_catalogue_hooks(self, harness_config: HarnessConfig) -> None:
         adapter = ClaudeCodeAdapter()

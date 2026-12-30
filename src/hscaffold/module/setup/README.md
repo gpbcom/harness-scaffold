@@ -522,7 +522,9 @@ flowchart TD
 5. **Skip the modules not built yet.** A `module:<name>` step is skipped with the reason `module not available yet`, and the
    generation goes on.
 6. **Write each AI tool's harness.** [`StepFiles.render_harness()`](generation/step/file/file.py) renders the templates of the adapter at its
-   scope. Then [`RuleRender`](../rule/render/render.py) places the rules of the project and of its chosen language packs into
+   scope, each adapter file through [`AdapterFileRender`](../../engine/managed/render/render.py): the neutral override of
+   its agent or skill first, then the tool's shaping, then the per-tool override, the same order as an upgrade, so that
+   both write the same bytes ([REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), [D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)). Then [`RuleRender`](../rule/render/render.py) places the rules of the project and of its chosen language packs into
    the instruction file of each chosen tool, shortened to the tool's limit, before the overrides merge. The rules are
    written at the project scope only, never at the global one, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
    requires. Each rendered file is listed in the manifest with its template and kind, as [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)

@@ -23,6 +23,7 @@ CAPABILITIES = [
     ("STRUCTURED_OUTPUT", "structured-output"),
     ("REASONING_LEVELS", "reasoning-levels"),
     ("TURN_LIMIT", "turn-limit"),
+    ("SKILL_INVOCATION", "skill-invocation"),
 ]
 KINDS = [
     ("INSTRUCTIONS", "instructions"),

@@ -2,7 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+
+# Third-party imports
+import yaml
 
 # First-party imports
 from hscaffold.core.instruction.reader import InstructionReader
@@ -13,6 +16,7 @@ from hscaffold.extension.adapter.ai.gemini.rule.layout import GeminiRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
@@ -29,7 +33,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         DISPLAY_NAME (ClassVar[str]): ``Gemini CLI``.
         EXECUTABLE (ClassVar[str]): ``gemini``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the structured output, the
-            reasoning levels and the turn limit.
+            reasoning levels, the turn limit and the skill invocation.
         GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
         TOOL_FOLDER (ClassVar[str]): The folder of the tool files at the project scope.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
@@ -38,7 +42,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
         SCOPE_PRECEDENCE (ClassVar[Tuple[AiToolScope, ...]]): The order the scopes are read in, the first winning.
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
-            repository-only flag of each file.
+            repository-only flag of each file the adapter writes itself. The agents and the skills come from the
+            neutral packs.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.gemini`` at the project scope.
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.gemini/settings.json`` at the
             project scope.
@@ -53,8 +58,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         ALLOWED_TOOLS_OPTION (ClassVar[str]): The option that lists the allowed tools.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
-        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output, the reasoning levels
-            and the turn limit.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output.
         output_reader (GeminiOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -62,6 +66,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         - ``instruction_reader`` gives the ``GeminiInstructionReader``, which follows the ``@path`` includes.
         - The thinking budget of each reasoning level is in the ``google`` catalogue, but the Gemini CLI has no
           option to pass it, nor a turn limit, so the base reports both as lacks.
+        - Gemini CLI has no setting to leave a skill to the person, so the base reports that lack too.
     """
 
     ID: ClassVar[str] = "gemini"
@@ -72,6 +77,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         AdapterCapability.STRUCTURED_OUTPUT,
         AdapterCapability.REASONING_LEVELS,
         AdapterCapability.TURN_LIMIT,
+        AdapterCapability.SKILL_INVOCATION,
     }
     GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.gemini"
     TOOL_FOLDER: ClassVar[str] = ".gemini"
@@ -95,11 +101,6 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
     TEMPLATES: ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]] = (
         (FileKind.INSTRUCTIONS, "gemini", "gemini-instructions", False),
         (FileKind.PERMISSIONS, "settings", "gemini-settings", True),
-        (FileKind.AGENT, "planner", "gemini-agent-planner", False),
-        (FileKind.AGENT, "implementer", "gemini-agent-implementer", False),
-        (FileKind.SKILL, "hscaffold", "gemini-skill-hscaffold", False),
-        (FileKind.SKILL, "interview", "gemini-skill-interview", False),
-        (FileKind.SKILL, "rule-add", "gemini-skill-rule-add", False),
         (FileKind.COMMAND, "ticket-plan", "gemini-command-ticket-plan", False),
         (FileKind.COMMAND, "ticket-run", "gemini-command-ticket-run", False),
     )
@@ -236,3 +237,28 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             Optional[HookMapping]: A new ``GeminiHookMapping``.
         """
         return GeminiHookMapping()
+
+    def render_agent(self, agent: AgentDefinition) -> str:
+        """Render the file of one agent, its tools listed one by one in the front matter.
+
+        Args:
+            agent (AgentDefinition): The agent.
+
+        Returns:
+            str: The front matter of name, description, model and tools, then the body.
+
+        Raises:
+            SEAdapterTierUnknown: When Gemini CLI has no model for the agent's tier.
+
+        Notes:
+            - The base class writes the tools as one string, but an agent file of Gemini CLI holds a YAML list.
+        """
+        front: Dict[str, Union[str, List[str]]] = {
+            "name": agent.kind.value,
+            "description": agent.description,
+            "model": self.model_for_tier(agent.tier),
+            "tools": self.agent_tools(agent),
+        }
+        header = yaml.safe_dump(front, sort_keys=False, allow_unicode=True, width=self.FRONT_MATTER_WIDTH_CHARS)
+        self.logger.debug("Rendered the %s agent for %s.", agent.kind.value, self.ID)
+        return f"---\n{header}---\n\n{self.agent_body(agent)}"

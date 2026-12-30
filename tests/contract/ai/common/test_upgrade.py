@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 
 from hscaffold.command.hscaffold import HscaffoldCommand
 from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -22,7 +23,7 @@ from hscaffold.module.setup.generation.step.file.file import StepFiles
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
 START = "<!-- hscaffold:rules:start -->"
 END = "<!-- hscaffold:rules:end -->"
-SKILLS = ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
+SKILLS = tuple(SkillPackFile().names())
 COMMAND_SKILLS = (
     "tickets-open",
     "tickets-plan",

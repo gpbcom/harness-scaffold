@@ -18,6 +18,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestCodexAdapterSurfaces:
@@ -54,6 +55,14 @@ class TestCodexAdapterSurfaces:
         spec = next(spec for spec in adapter.files(self._config(), AiToolScope.PROJECT) if spec.path == path)
         return self._template_file(spec.template).read_text(encoding="utf-8")
 
+    def _content(self, template: str) -> bytes:
+        if not template.startswith("agent/"):
+            return self._template_file(template).read_bytes()
+        adapter = CodexAdapter()
+        agent = adapter.agent_pack().agent(AgentKind(template.removeprefix("agent/")))
+        assert agent is not None
+        return adapter.render_agent(agent).encode("utf-8")
+
     def _generate(self, project: Path) -> Manifest:
         adapter = CodexAdapter()
         batch: List[Tuple[ManagedFile, bytes]] = []
@@ -65,7 +74,7 @@ class TestCodexAdapterSurfaces:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, self._template_file(spec.template).read_bytes()))
+            batch.append((managed, self._content(spec.template)))
         return Generation(project, AiToolScope.PROJECT, "0.0.0").generate(batch)
 
     def _covers(self, paths: List[str], surface: Tuple[str, str]) -> bool:

@@ -20,6 +20,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestAntigravityAdapterSurfaces:
@@ -54,8 +55,17 @@ class TestAntigravityAdapterSurfaces:
             AppConfigFile().section("adapter", "ai", "antigravity", "templates")
         )["templates"]
         paths = {str(entry["id"]): folder / str(entry["file"]) for entry in catalogue}
-        paths.update({command.id: command.path for command in AntigravityAdapter().command_templates()})
+        paths.update({found.id: found.path for found in AntigravityAdapter().templates()})
         return paths[template]
+
+    def _content(self, template: str) -> bytes:
+        owner, _, name = template.partition("/")
+        adapter = AntigravityAdapter()
+        if owner != adapter.AGENT_TEMPLATE_PREFIX:
+            return self._template_file(template).read_bytes()
+        agent = adapter.agent_pack().agent(AgentKind(name))
+        assert agent is not None
+        return adapter.render_agent(agent).encode("utf-8")
 
     def _template_text(self, path: str) -> str:
         adapter = AntigravityAdapter()
@@ -73,7 +83,7 @@ class TestAntigravityAdapterSurfaces:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, self._template_file(spec.template).read_bytes()))
+            batch.append((managed, self._content(spec.template)))
         return Generation(project, AiToolScope.PROJECT, "0.0.0").generate(batch)
 
     def _covers(self, paths: List[str], surface: Tuple[str, str]) -> bool:

@@ -14,6 +14,7 @@ from hscaffold.model.core.skill.command.exception import (
     SEHarnessCommandInvalidConfirms,
     SEHarnessCommandInvalidKind,
     SEHarnessCommandInvalidName,
+    SEHarnessCommandInvalidSideEffects,
     SEHarnessCommandInvalidSummary,
     SEHarnessCommandInvalidWords,
     SEHarnessCommandNoWords,
@@ -33,9 +34,16 @@ class HarnessCommand(BaseModel):
         kind (CommandKind): Who runs the command.
         confirms (bool): Whether the command asks the person a confirmation.
         summary (str): One sentence that says what the command does.
+        side_effects (bool): Whether the command has side effects outside the working copy, keyed ``side-effects``.
     """
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        frozen=True,
+        validate_by_alias=True,
+        validate_by_name=True,
+        serialize_by_alias=True,
+    )
 
     NAME_PATTERN: ClassVar[str] = r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
     WORD_PATTERN: ClassVar[str] = r"^[a-z][a-z0-9-]*$"
@@ -47,6 +55,11 @@ class HarnessCommand(BaseModel):
     kind: CommandKind = Field(description="Who runs the command.")
     confirms: bool = Field(default=False, description="Whether the command asks the person a confirmation.")
     summary: str = Field(description="One sentence that says what the command does.")
+    side_effects: bool = Field(
+        default=False,
+        alias="side-effects",
+        description="Whether the command has side effects outside the working copy.",
+    )
 
     @field_validator("name", mode="before")
     def validate_name(cls, value: JsonValue) -> str:
@@ -174,6 +187,28 @@ class HarnessCommand(BaseModel):
         raise SEHarnessCommandInvalidSummary(
             f"Invalid summary: {value!r}.",
             "Must be one sentence that says what the command does.",
+        )
+
+    @field_validator("side_effects", mode="before")
+    def validate_side_effects(cls, value: JsonValue) -> bool:
+        """Check whether the command has side effects.
+
+        Args:
+            value (JsonValue): The raw flag, or None.
+
+        Returns:
+            bool: The flag, ``False`` for None.
+
+        Raises:
+            SEHarnessCommandInvalidSideEffects: If it is not a boolean.
+        """
+        if value is None:
+            return False
+        if isinstance(value, bool):
+            return value
+        raise SEHarnessCommandInvalidSideEffects(
+            f"Invalid side-effects: {value!r}.",
+            "Must be true or false.",
         )
 
     @model_validator(mode="after")

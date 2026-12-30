@@ -14,9 +14,10 @@ from hscaffold.engine.managed.exception import SETemplateVariableMissing
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.gemini import gemini
 from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 
 
 class TestTemplateCatalog:
@@ -47,8 +48,19 @@ class TestTemplateCatalog:
     def _render(self, template_id: str) -> str:
         return TemplateRenderer(self._templates()).render(template_id, self._config()).text
 
-    def _front_matter(self, template_id: str) -> Dict[str, JsonValue]:
-        text = self._render(template_id)
+    def _agent_front_matter(self, kind: AgentKind) -> Dict[str, JsonValue]:
+        adapter = GeminiAdapter()
+        agent = adapter.agent_pack().agent(kind)
+        assert agent is not None
+        text = adapter.render_agent(agent)
+        assert text.startswith("---\n")
+        return yaml.safe_load(text.split("---\n", 2)[1])
+
+    def _skill_front_matter(self, name: str) -> Dict[str, JsonValue]:
+        adapter = GeminiAdapter()
+        spec = next(spec for spec in adapter.skill_files(AiToolScope.PROJECT) if spec.template == f"skill/{name}")
+        renderer = TemplateRenderer(adapter.skill_templates())
+        text = adapter.finish_file(spec, renderer.render(spec.template, self._config()).text)
         assert text.startswith("---\n")
         return yaml.safe_load(text.split("---\n", 2)[1])
 
@@ -132,12 +144,12 @@ class TestTemplateCatalog:
         assert "hscaffold hook guard-confirm --tool gemini" in commands
 
     @pytest.mark.parametrize(
-        ("template_id", "tier"),
-        [("gemini-agent-planner", AgentTier.STRONG), ("gemini-agent-implementer", AgentTier.MID)],
+        ("kind", "tier"),
+        [(AgentKind.PLANNER, AgentTier.STRONG), (AgentKind.IMPLEMENTER, AgentTier.MID)],
     )
-    def test_an_agent_has_its_name_description_model_and_tools(self, template_id: str, tier: AgentTier) -> None:
-        meta = self._front_matter(template_id)
-        assert meta["name"] == template_id.removeprefix("gemini-agent-")
+    def test_an_agent_has_its_name_description_model_and_tools(self, kind: AgentKind, tier: AgentTier) -> None:
+        meta = self._agent_front_matter(kind)
+        assert meta["name"] == kind.value
         assert isinstance(meta["description"], str)
         assert meta["description"]
         assert meta["model"] == GeminiAdapter().model_for_tier(tier)
@@ -149,15 +161,15 @@ class TestTemplateCatalog:
 
     def test_the_planner_gets_only_the_read_and_search_tools(self) -> None:
         allowed = set(GeminiAdapter.TOOL_NAMES[AgentTool.READ]) | set(GeminiAdapter.TOOL_NAMES[AgentTool.SEARCH])
-        tools = self._front_matter("gemini-agent-planner")["tools"]
+        tools = self._agent_front_matter(AgentKind.PLANNER)["tools"]
         assert isinstance(tools, list)
         assert set(tools) <= allowed
 
-    def test_the_skill_is_named_hscaffold(self) -> None:
-        assert self._front_matter("gemini-skill-hscaffold")["name"] == "hscaffold"
-
-    def test_the_interview_skill_is_named_interview(self) -> None:
-        assert self._front_matter("gemini-skill-interview")["name"] == "interview"
+    @pytest.mark.parametrize("name", ["hscaffold", "interview", "rule-add"])
+    def test_a_skill_of_the_pack_keeps_its_name(self, name: str) -> None:
+        front = self._skill_front_matter(name)
+        assert front["name"] == name
+        assert "side-effects" not in front
 
     @pytest.mark.parametrize("template_id", ["gemini-command-ticket-plan", "gemini-command-ticket-run"])
     def test_a_command_parses_as_toml_with_a_description_and_a_prompt(self, template_id: str) -> None:

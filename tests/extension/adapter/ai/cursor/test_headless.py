@@ -108,7 +108,13 @@ class TestCursorAdapterHeadless:
         specs = CursorAdapter(executable=missing_executable).files(harness_config, AiToolScope.PROJECT)
         paths = [spec.path for spec in specs]
 
-        assert len(specs) == 17 + len(CursorAdapter().command_files(AiToolScope.PROJECT))
+        adapter = CursorAdapter()
+        shared = [
+            *adapter.agent_files(AiToolScope.PROJECT),
+            *adapter.skill_files(AiToolScope.PROJECT),
+            *adapter.command_files(AiToolScope.PROJECT),
+        ]
+        assert len(specs) == 9 + len(shared)
         assert "AGENTS.md" in paths
         assert any(path.startswith(".cursor/") for path in paths)
         assert any(path.startswith(".grok/") for path in paths)
@@ -127,7 +133,7 @@ class TestCursorAdapterHeadless:
 
         assert agent_request.prompt not in caplog.text
 
-    def test_cursor_lacks_structured_output_tiers_tool_limits_reasoning_levels_and_the_turn_limit(self) -> None:
+    def test_cursor_lacks_output_schemas_tiers_tool_limits_levels_turns_and_skill_invocation(self) -> None:
         lacking = {lack.capability for lack in CursorAdapter().lacks()}
 
         assert lacking == {
@@ -136,4 +142,5 @@ class TestCursorAdapterHeadless:
             AdapterCapability.TOOL_LIMITS,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
+            AdapterCapability.SKILL_INVOCATION,
         }

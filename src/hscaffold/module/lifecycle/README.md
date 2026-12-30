@@ -163,7 +163,11 @@ The upgrade flow, in the order it runs:
    project scope, the flow first refuses the engine's own repository (`OwnRepositoryGuard.check`, see
    [the approval package](#the-approval-package)).
 2. **Render the scope.** [`ScopeRender`](upgrade/render/render.py) renders every managed file of the scope from its
-   templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. The header that opts a file in
+   templates, and merges the overrides of `.hscaffold/overrides/` on top with `render`. Each adapter file is rendered by
+   [`AdapterFileRender`](../../engine/managed/render/render.py) in a fixed order: the neutral override of its agent or
+   skill ([`NeutralOverride`](../../engine/managed/override/neutral/neutral.py)), then the tool's shaping, then the
+   per-tool override merged on top. The preview of step 3 lists every rendered file that changes, as
+   [BR-F3-07](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md) requires ([UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md), [REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md)). The header that opts a file in
    is read in the comment style that the chosen language packs declare for its type. `render_raw` renders the same
    files before any override is merged, and returns a `RawFile` for each one, its path, text, tool, template and kind,
    sorted by path: it is the new render that the

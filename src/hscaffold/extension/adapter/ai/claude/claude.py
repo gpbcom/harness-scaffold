@@ -20,6 +20,7 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
@@ -54,8 +55,11 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         RULE_INDEX_NAME (ClassVar[str]): The name of the rule index.
         PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the project scope holds.
         GLOBAL_KINDS (ClassVar[Tuple[FileKind, ...]]): The kinds the global scope holds.
-        AGENT_NAMES (ClassVar[Tuple[str, ...]]): The names of the agents.
-        SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
+        INVOCATION_SETTING (ClassVar[Optional[Tuple[str, str]]]): ``disable-model-invocation: true``, which leaves a
+            skill with side effects for the person to start.
+        SKILL_DESCRIPTION_MAX (ClassVar[Optional[int]]): The length of a skill description Claude Code shows.
+        QUESTION_SKILL_TEMPLATE (ClassVar[str]): The template of the skill that asks the person questions.
+        QUESTION_TOOL_NOTE (ClassVar[str]): The section added to that skill, which names Claude Code's question tool.
         HOOK_EVENTS (ClassVar[Dict[str, str]]): The Claude Code event of each hook.
         HOOK_COMMAND_PREFIX (ClassVar[str]): The start of every hook command.
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool names of each generic tool.
@@ -73,7 +77,9 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     Notes:
         - ``instruction_reader`` gives the ``ClaudeCodeInstructionReader``, which follows the ``@path`` includes.
         - Claude Code lacks nothing, so ``LACKS`` stays empty.
-        - Each harness command a person runs is a skill, rendered at ``.claude/skills/<name>/SKILL.md``.
+        - The agents and skills are those of the neutral packs: agents at ``.claude/agents/<kind>.md``, skills and
+          the skill of each harness command a person runs at ``.claude/skills/<name>/SKILL.md``.
+        - The neutral skills name no tool, so ``finish_file`` adds the question tool to the interview skill.
     """
 
     ID: ClassVar[str] = "claude-code"
@@ -83,6 +89,10 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     CATALOG_PROVIDER: ClassVar[Optional[str]] = "anthropic"
     REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--effort", "{value}")
     TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--max-turns", "{value}")
+    INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]] = ("disable-model-invocation", "true")
+    SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]] = 1536
+    QUESTION_SKILL_TEMPLATE: ClassVar[str] = "skill/interview"
+    QUESTION_TOOL_NOTE: ClassVar[str] = "\n## Claude Code\n\n- Ask each question with the `AskUserQuestion` tool.\n"
     TEMPLATE_PREFIX: ClassVar[str] = "claude-code"
     GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.claude"
     GLOBAL_FOLDER: ClassVar[str] = ".claude"
@@ -139,22 +149,6 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         FileKind.SKILL,
         FileKind.COMMAND,
     )
-    AGENT_NAMES: ClassVar[Tuple[str, ...]] = (
-        "planner",
-        "reviewer",
-        "efficiency-analyst",
-        "implementer",
-        "test-writer",
-        "frontend-implementer",
-        "integrator",
-        "ticket-writer",
-        "explainer",
-        "doc-writer",
-        "scribe",
-        "verifier",
-        "runner",
-    )
-    SKILL_NAMES: ClassVar[Tuple[str, ...]] = ("board", "interview", "release", "rule-add")
     HOOK_EVENTS: ClassVar[Dict[str, str]] = {
         "guard-git": "PreToolUse",
         "guard-confirm": "PreToolUse",
@@ -243,23 +237,17 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         """List the kind, name, template id and repository-only flag of each file.
 
         Returns:
-            List[Tuple[FileKind, str, str, bool]]: The instructions, the agents, the skills, then the settings, the
-                rule index, the CI settings and the MCP servers, in the order of the specification.
+            List[Tuple[FileKind, str, str, bool]]: The instructions, the settings, the rule index, the CI settings
+                and the MCP servers, in the order of the specification.
         """
         prefix = self.TEMPLATE_PREFIX
         rows: List[Tuple[FileKind, str, str, bool]] = [
-            (FileKind.INSTRUCTIONS, self.INSTRUCTIONS_FILE, f"{prefix}/instructions", True)
+            (FileKind.INSTRUCTIONS, self.INSTRUCTIONS_FILE, f"{prefix}/instructions", True),
+            (FileKind.PERMISSIONS, "settings", f"{prefix}/settings", True),
+            (FileKind.RULE, self.RULE_INDEX_NAME, f"{prefix}/rules/index", True),
+            (FileKind.CI, "ci-settings", f"{prefix}/ci-settings", True),
+            (FileKind.PERMISSIONS, self.MCP_NAME, f"{prefix}/mcp", True),
         ]
-        rows.extend((FileKind.AGENT, name, f"{prefix}/agents/{name}", False) for name in self.AGENT_NAMES)
-        rows.extend((FileKind.SKILL, name, f"{prefix}/skills/{name}", False) for name in self.SKILL_NAMES)
-        rows.extend(
-            [
-                (FileKind.PERMISSIONS, "settings", f"{prefix}/settings", True),
-                (FileKind.RULE, self.RULE_INDEX_NAME, f"{prefix}/rules/index", True),
-                (FileKind.CI, "ci-settings", f"{prefix}/ci-settings", True),
-                (FileKind.PERMISSIONS, self.MCP_NAME, f"{prefix}/mcp", True),
-            ]
-        )
         self.logger.debug("Claude Code has %d files.", len(rows))
         return rows
 
@@ -333,13 +321,19 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         return ClaudeCodeHookMapping()
 
     def templates(self) -> List[Template]:
-        """List the templates of the adapter, sorted by id, then those of the command skills.
+        """List the templates of the adapter, sorted by id, then those of the command skills and of the skills.
 
         Returns:
-            List[Template]: One template per file of the templates folder, then one per harness command skill.
+            List[Template]: One template per file of the templates folder, one per harness command skill, then one
+                per skill of the neutral pack.
 
         Raises:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+
+        Notes:
+            - An agent file has no template: it is rendered from the neutral pack by ``render_agent``.
         """
         folder = self._templates_folder()
         paths: Dict[str, str] = {
@@ -349,16 +343,13 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             "ci-settings": "ci/settings.json",
             "mcp": "mcp.json",
         }
-        for name in self.AGENT_NAMES:
-            paths[f"agents/{name}"] = f"agents/{name}.md"
-        for name in self.SKILL_NAMES:
-            paths[f"skills/{name}"] = f"skills/{name}.md"
         found = [
             Template(id=f"{self.TEMPLATE_PREFIX}/{key}", version=self.TEMPLATE_VERSION, path=folder / value)
             for key, value in paths.items()
         ]
         found.sort(key=lambda template: template.id)
         found.extend(self.command_templates())
+        found.extend(self.skill_templates())
         self.logger.debug("Claude Code holds %d templates.", len(found))
         return found
 
@@ -398,6 +389,28 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
                 problems.append(f"hook command not in the catalogue: {command}")
         self.logger.debug("Claude Code settings hold %d problems.", len(problems))
         return sorted(problems)
+
+    def finish_file(self, spec: FileSpec, text: str) -> str:
+        """Shape the rendered text of a skill or command file for Claude Code.
+
+        Args:
+            spec (FileSpec): The file.
+            text (str): The rendered text.
+
+        Returns:
+            str: The text finished by the base adapter, with the question tool named at the end of the interview skill.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+            SESkillPackUnreadable: When the skills cannot be read.
+            SESkillPackInvalid: When a skill is invalid.
+        """
+        finished = super().finish_file(spec, text)
+        if spec.kind != FileKind.SKILL or spec.template != self.QUESTION_SKILL_TEMPLATE:
+            self.logger.debug("Claude Code adds no tool name to %s.", spec.path)
+            return finished
+        self.logger.debug("Claude Code names its question tool in %s.", spec.path)
+        return f"{finished.rstrip()}\n{self.QUESTION_TOOL_NOTE}"
 
     def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path:
         """Give the folder a scope is written in.

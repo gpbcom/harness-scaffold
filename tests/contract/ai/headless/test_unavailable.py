@@ -20,7 +20,7 @@ from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestHeadlessUnavailable:
-    CURSOR_FILES = 17
+    CURSOR_OWN_FILES = 9
 
     def test_a_missing_executable_is_reported_with_the_fix(
         self, missing_adapter: AiToolAdapter, tool_case: Dict[str, str], record_path: Path, worktree_folder: Path
@@ -41,4 +41,7 @@ class TestHeadlessUnavailable:
 
         files = adapter.files(harness_config, AiToolScope.PROJECT)
 
-        assert len(files) == self.CURSOR_FILES + len(adapter.command_files(AiToolScope.PROJECT))
+        packed = [*adapter.agent_files(AiToolScope.PROJECT), *adapter.skill_files(AiToolScope.PROJECT)]
+        commands = adapter.command_files(AiToolScope.PROJECT)
+        assert packed
+        assert len(files) == self.CURSOR_OWN_FILES + len(packed) + len(commands)

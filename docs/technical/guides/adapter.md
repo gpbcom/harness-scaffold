@@ -273,6 +273,11 @@ class SampleToolAdapter(AiToolAdapter[SampleOutputReader]):
             "The engine asks for the structured result in the prompt.",
             "The Sample tool has no structured output.",
         ),
+        (
+            AdapterCapability.SKILL_INVOCATION,
+            "The person starts a command by asking for it, and the instructions file tells the tool to wait.",
+            "The Sample tool has no setting that leaves a skill for the person to start.",
+        ),
     )
     TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {
         AgentTier.STRONG: "sample-large",
@@ -352,8 +357,8 @@ requires. Every capability of `AdapterCapability` must be in one of two places:
 - the `lacks` method, when it does not, which returns a `Lack` with a replacement and a message.
 
 The `capability_gaps` method lists any capability in neither place, and the contract check fails on it. A capability is never in both
-places. The sample lists seven capabilities in `LACKS`, implements three, and the base class adds the reasoning-levels and
-turn-limit lacks, so all twelve are accounted for.
+places. The sample lists eight capabilities in `LACKS`, implements three, and the base class adds the reasoning-levels and
+turn-limit lacks, so all thirteen are accounted for.
 
 A Git host and a project-management tool do the same with a `Degradation` instead of a `Lack`. A `Degradation` holds the
 operation the host could not do, why, and what a person does instead, and the `off` flag marks plain Git's own Off. The

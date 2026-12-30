@@ -48,6 +48,7 @@ class TestGeminiAdapterScopes:
                     AdapterCapability.STRUCTURED_OUTPUT,
                     AdapterCapability.REASONING_LEVELS,
                     AdapterCapability.TURN_LIMIT,
+                    AdapterCapability.SKILL_INVOCATION,
                 }
             ),
             key=lambda capability: capability.value,

@@ -15,17 +15,13 @@ import hscaffold.extension.adapter.ai.antigravity.antigravity as adapter_module
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 
-AGENT_IDS = ["antigravity-agent-planner", "antigravity-agent-implementer"]
-SKILL_IDS = [
-    "antigravity-skill-hscaffold",
-    "antigravity-skill-ticket-plan",
-    "antigravity-skill-ticket-run",
-    "antigravity-skill-rule-add",
-]
+AGENT_KINDS = [AgentKind.PLANNER, AgentKind.IMPLEMENTER]
+SKILL_NAMES = ["hscaffold", "ticket-plan", "ticket-run", "rule-add"]
 
 
 class TestTemplateCatalog:
@@ -55,16 +51,28 @@ class TestTemplateCatalog:
         ]
         return TemplateRenderer(templates).render(template_id, self._config()).text
 
-    def _front_matter(self, template_id: str) -> Dict[str, JsonValue]:
-        lines = self._render(template_id).splitlines()
+    def _front_matter(self, text: str) -> Dict[str, JsonValue]:
+        lines = text.splitlines()
         assert lines[0] == "---"
         end = lines.index("---", 1)
         return yaml.safe_load("\n".join(lines[1:end]))
 
+    def _agent(self, kind: AgentKind) -> str:
+        adapter = AntigravityAdapter()
+        agent = adapter.agent_pack().agent(kind)
+        assert agent is not None
+        return adapter.render_agent(agent)
+
+    def _skill(self, name: str) -> str:
+        adapter = AntigravityAdapter()
+        spec = next(spec for spec in adapter.skill_files(AiToolScope.PROJECT) if spec.template == f"skill/{name}")
+        renderer = TemplateRenderer(adapter.skill_templates())
+        return adapter.finish_file(spec, renderer.render(spec.template, self._config()).text)
+
     def test_the_catalogue_matches_the_adapter_templates_row_by_row(self) -> None:
         entries = self._entries()
         rows = AntigravityAdapter.TEMPLATES
-        assert len(entries) == len(rows) == 11
+        assert len(entries) == len(rows) == 5
         for entry, (kind, name, template, repository_only) in zip(entries, rows, strict=True):
             assert entry["id"] == template
             assert entry["version"] == "1"
@@ -77,18 +85,12 @@ class TestTemplateCatalog:
         for entry in self._entries():
             assert (self._folder() / str(entry["file"])).is_file()
 
-    def test_the_catalogued_files_are_the_eleven_of_the_interface(self) -> None:
+    def test_the_catalogued_files_are_the_five_of_the_interface(self) -> None:
         files = [entry["file"] for entry in self._entries()]
         assert files == [
             "AGENTS.md",
             "rules/hscaffold.md",
             "rules.json",
-            "agents/planner.md",
-            "agents/implementer.md",
-            "skills/hscaffold/SKILL.md",
-            "skills/ticket-plan/SKILL.md",
-            "skills/ticket-run/SKILL.md",
-            "skills/rule-add/SKILL.md",
             "hooks.json",
             "mcp-config.json",
         ]
@@ -105,7 +107,7 @@ class TestTemplateCatalog:
         for entry in self._entries():
             assert self._render(str(entry["id"])).strip()
 
-    @pytest.mark.parametrize("template_id", ["antigravity-instructions", *AGENT_IDS, *SKILL_IDS])
+    @pytest.mark.parametrize("template_id", ["antigravity-instructions"])
     def test_a_template_that_goes_global_holds_no_placeholder(self, template_id: str) -> None:
         entry = next(entry for entry in self._entries() if entry["id"] == template_id)
         text = (self._folder() / str(entry["file"])).read_text(encoding="utf-8")
@@ -144,38 +146,39 @@ class TestTemplateCatalog:
         assert not text.startswith("---")
 
     @pytest.mark.parametrize(
-        ("template_id", "tier", "tools"),
+        ("kind", "tier", "tools"),
         [
-            ("antigravity-agent-planner", AgentTier.STRONG, (AgentTool.READ, AgentTool.SEARCH)),
-            ("antigravity-agent-implementer", AgentTier.MID, tuple(AgentTool)),
+            (AgentKind.PLANNER, AgentTier.STRONG, (AgentTool.READ, AgentTool.SEARCH)),
+            (AgentKind.IMPLEMENTER, AgentTier.MID, tuple(AgentTool)),
         ],
     )
     def test_an_agent_opens_with_its_name_description_model_and_tools(
-        self, template_id: str, tier: AgentTier, tools: Tuple[AgentTool, ...]
+        self, kind: AgentKind, tier: AgentTier, tools: Tuple[AgentTool, ...]
     ) -> None:
-        front = self._front_matter(template_id)
-        assert front["name"] == template_id.removeprefix("antigravity-agent-")
+        front = self._front_matter(self._agent(kind))
+        assert front["name"] == kind.value
         assert str(front["description"]).strip()
         assert front["model"] == AntigravityAdapter.TIER_MODELS[tier]
         names = [name for tool in tools for name in AntigravityAdapter.TOOL_NAMES[tool]]
         listed = front["tools"]
-        items: List[str] = (
-            [item.strip() for item in listed.split(",")]
-            if isinstance(listed, str)
-            else [str(item) for item in listed]
-            if isinstance(listed, list)
-            else []
-        )
-        assert sorted(items) == sorted(names)
+        assert isinstance(listed, list)
+        assert sorted(str(item) for item in listed) == sorted(names)
 
-    @pytest.mark.parametrize("template_id", SKILL_IDS)
-    def test_a_skill_opens_with_its_name_and_description(self, template_id: str) -> None:
-        front = self._front_matter(template_id)
-        assert front["name"] == template_id.removeprefix("antigravity-skill-")
+    @pytest.mark.parametrize("name", SKILL_NAMES)
+    def test_a_skill_opens_with_its_name_and_description(self, name: str) -> None:
+        front = self._front_matter(self._skill(name))
+        assert front["name"] == name
         assert str(front["description"]).strip()
+        assert "side-effects" not in front
 
-    @pytest.mark.parametrize("template_id", [*AGENT_IDS, *SKILL_IDS])
-    def test_an_agent_or_skill_has_a_body_after_its_front_matter(self, template_id: str) -> None:
-        lines = self._render(template_id).splitlines()
+    @pytest.mark.parametrize("kind", AGENT_KINDS)
+    def test_an_agent_has_a_body_after_its_front_matter(self, kind: AgentKind) -> None:
+        lines = self._agent(kind).splitlines()
+        end = lines.index("---", 1)
+        assert "".join(lines[end + 1 :]).strip()
+
+    @pytest.mark.parametrize("name", SKILL_NAMES)
+    def test_a_skill_has_a_body_after_its_front_matter(self, name: str) -> None:
+        lines = self._skill(name).splitlines()
         end = lines.index("---", 1)
         assert "".join(lines[end + 1 :]).strip()

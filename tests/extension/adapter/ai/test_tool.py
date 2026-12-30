@@ -146,9 +146,15 @@ class TestAiToolAdapter:
         assert "instructions" in str(caught.value)
 
     def test_files_of_the_declared_kinds_are_given_back(self, harness_config: HarnessConfig) -> None:
-        specs = [a_file(FileKind.INSTRUCTIONS), a_file(FileKind.AGENT)]
+        specs = [
+            a_file(FileKind.INSTRUCTIONS).model_copy(update={"path": "docs/instructions.md"}),
+            a_file(FileKind.AGENT),
+        ]
+        adapter = StubAiToolAdapter(file_specs=specs)
 
-        assert StubAiToolAdapter(file_specs=specs).files(harness_config, AiToolScope.PROJECT) == specs
+        files = adapter.files(harness_config, AiToolScope.PROJECT)
+
+        assert files == specs + adapter.agent_files(AiToolScope.PROJECT)[:1]
 
     def test_capability_gaps_lists_a_capability_neither_provided_nor_reported(
         self, caplog: pytest.LogCaptureFixture

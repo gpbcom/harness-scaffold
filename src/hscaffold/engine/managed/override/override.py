@@ -5,7 +5,7 @@ import json
 import tomllib
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Dict, FrozenSet, Iterable, List, Mapping, MutableMapping, Optional
+from typing import ClassVar, Dict, FrozenSet, Iterable, List, Mapping, MutableMapping, Optional, Tuple
 
 # Third-party imports
 import tomlkit
@@ -38,6 +38,7 @@ class OverrideFolder:
         STYLES_SECTION (ClassVar[str]): The section of ``app.yaml`` with the comment style of formats of no language.
         TEAM_OWNED_CAUSE (ClassVar[str]): The cause of the refusal of an override of a team-owned file.
         TEAM_OWNED_ACTION (ClassVar[str]): What the team does instead of overriding its own file.
+        NEUTRAL_FOLDERS (ClassVar[Tuple[str, ...]]): The first folders of the overrides of the neutral source.
         root (Path): The root of the scope.
         team_owned (FrozenSet[str]): The team-owned paths of the scope, with ``/`` separators.
         path (Path): The overrides folder.
@@ -54,6 +55,8 @@ class OverrideFolder:
         - The same inputs give the same bytes.
         - An extended TOML target keeps the generated text's comments and key order, and a merge that does not read
           back with ``tomllib`` to the merged data is refused.
+        - An override under a folder of ``NEUTRAL_FOLDERS`` applies to the neutral source, never to a tool's file:
+          ``read`` reads it, but it is no target, no orphan and is left out of ``merge_all``.
     """
 
     DEFAULT_FOLDER: ClassVar[str] = ".hscaffold/overrides"
@@ -67,6 +70,7 @@ class OverrideFolder:
     TEAM_OWNED_ACTION: ClassVar[str] = (
         "The team edits its own file directly: move the change into {path} and remove the override."
     )
+    NEUTRAL_FOLDERS: ClassVar[Tuple[str, ...]] = ("agent", "skill")
 
     def __init__(
         self,
@@ -498,6 +502,19 @@ class OverrideFolder:
             raise self._escapes(target)
         return file
 
+    def _files(self) -> List[str]:
+        """List every file of the overrides folder, the neutral ones included.
+
+        Returns:
+            List[str]: The paths relative to the folder, with ``/`` separators, sorted.
+        """
+        if not self.path.is_dir():
+            self.logger.debug("The overrides folder %s does not exist.", self.path)
+            return []
+        found = sorted(file.relative_to(self.path).as_posix() for file in self.path.rglob("*") if file.is_file())
+        self.logger.debug("Found %d override files.", len(found))
+        return found
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -603,17 +620,35 @@ class OverrideFolder:
                     case OverrideFormat.TEXT:
                         return self._merge_text(generated, override)
 
+    def is_neutral(self, target: str) -> bool:
+        """Tell whether a target is an override of the neutral source.
+
+        Args:
+            target (str): The target path, a backslash read as ``/``.
+
+        Returns:
+            bool: ``True`` when its first folder is in ``NEUTRAL_FOLDERS``.
+        """
+        return PurePosixPath(self._normalise(target)).parts[:1] in [(name,) for name in self.NEUTRAL_FOLDERS]
+
     def targets(self) -> List[str]:
-        """List the target of every file of the overrides folder.
+        """List the target of every override of a tool's file.
+
+        Returns:
+            List[str]: The paths relative to the folder, with ``/`` separators, sorted, never a neutral one.
+        """
+        found = [target for target in self._files() if not self.is_neutral(target)]
+        self.logger.debug("Found %d override targets.", len(found))
+        return found
+
+    def neutral_targets(self) -> List[str]:
+        """List the overrides of the neutral source.
 
         Returns:
             List[str]: The paths relative to the folder, with ``/`` separators, sorted.
         """
-        if not self.path.is_dir():
-            self.logger.debug("The overrides folder %s does not exist.", self.path)
-            return []
-        found = sorted(file.relative_to(self.path).as_posix() for file in self.path.rglob("*") if file.is_file())
-        self.logger.debug("Found %d override files.", len(found))
+        found = [target for target in self._files() if self.is_neutral(target)]
+        self.logger.debug("Found %d neutral overrides.", len(found))
         return found
 
     def read(self, target: str) -> Optional[Override]:
@@ -694,7 +729,7 @@ class OverrideFolder:
         skipped: Dict[str, str] = {}
         for path in sorted(rendered):
             try:
-                override = self.read(path)
+                override = None if self.is_neutral(path) else self.read(path)
                 if override is None:
                     merged[path] = rendered[path]
                     continue

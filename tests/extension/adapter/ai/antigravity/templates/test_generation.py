@@ -23,6 +23,7 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestTemplateGeneration:
@@ -48,7 +49,7 @@ class TestTemplateGeneration:
                 Template(id=str(entry["id"]), version=str(entry["version"]), path=templates_folder / str(entry["file"]))
                 for entry in catalogue
             ]
-            + AntigravityAdapter().command_templates()
+            + AntigravityAdapter().templates()
         )
         specs = AntigravityAdapter().files(config, scope)
         batch = []
@@ -59,9 +60,23 @@ class TestTemplateGeneration:
                 kind=ManagedFileKind(spec.kind.value),
                 template=spec.template,
             )
-            batch.append((managed, renderer.render(spec.template, config).text.encode("utf-8")))
+            batch.append((managed, self._text(renderer, spec, config).encode("utf-8")))
         folder.mkdir(parents=True, exist_ok=True)
         return Generation(folder, scope, "0.1.0").generate(batch), specs
+
+    def _text(self, renderer: TemplateRenderer, spec: FileSpec, config: HarnessConfig) -> str:
+        adapter = AntigravityAdapter()
+        owner, _, name = spec.template.partition("/")
+        if owner != adapter.AGENT_TEMPLATE_PREFIX:
+            return adapter.finish_file(spec, renderer.render(spec.template, config).text)
+        agent = adapter.agent_pack().agent(AgentKind(name))
+        assert agent is not None
+        return adapter.render_agent(agent)
+
+    def _expected_count(self, scope: AiToolScope, own: int) -> int:
+        adapter = AntigravityAdapter()
+        neutral = len(adapter.agent_files(scope)) + len(adapter.skill_files(scope))
+        return own + neutral + len(adapter.command_files(scope))
 
     def _global_root(self, tmp_path: Path) -> Path:
         return tmp_path / "home" / ".gemini" / "config"
@@ -69,7 +84,7 @@ class TestTemplateGeneration:
     def test_the_project_generation_writes_every_file(self, tmp_path: Path) -> None:
         project = tmp_path / "project"
         _manifest, specs = self._generate(project, AiToolScope.PROJECT)
-        assert len(specs) == 11 + len(AntigravityAdapter().command_files(AiToolScope.PROJECT))
+        assert len(specs) == self._expected_count(AiToolScope.PROJECT, 5)
         for spec in specs:
             assert (project / spec.path).is_file()
 
@@ -97,7 +112,7 @@ class TestTemplateGeneration:
     def test_the_global_generation_writes_every_file_in_the_scope_root(self, tmp_path: Path) -> None:
         root = self._global_root(tmp_path)
         manifest, specs = self._generate(root, AiToolScope.GLOBAL)
-        assert len(specs) == 7 + len(AntigravityAdapter().command_files(AiToolScope.GLOBAL))
+        assert len(specs) == self._expected_count(AiToolScope.GLOBAL, 1)
         for spec in specs:
             assert (root / spec.path).is_file()
             assert manifest.is_managed(spec.path)

@@ -20,6 +20,8 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestCursorAdapterSurfaces:
@@ -59,13 +61,22 @@ class TestCursorAdapterSurfaces:
             AppConfigFile().section("adapter", "ai", "cursor", "templates")
         )["templates"]
         paths = {str(entry["id"]): folder / str(entry["file"]) for entry in catalogue}
-        paths.update({command.id: command.path for command in CursorAdapter().command_templates()})
+        paths.update({found.id: found.path for found in CursorAdapter().templates()})
         return paths[template]
 
     def _template_text(self, path: str) -> str:
         adapter = CursorAdapter()
         spec = next(spec for spec in adapter.files(self._config(), AiToolScope.PROJECT) if spec.path == path)
         return self._template_file(spec.template).read_text(encoding="utf-8")
+
+    def _content(self, spec: FileSpec) -> bytes:
+        adapter = CursorAdapter()
+        owner, _, name = spec.template.partition("/")
+        if owner != adapter.AGENT_TEMPLATE_PREFIX:
+            return self._template_file(spec.template).read_bytes()
+        agent = adapter.agent_pack().agent(AgentKind(name))
+        assert agent is not None
+        return adapter.render_agent(agent).encode("utf-8")
 
     def _generate(self, project: Path) -> Manifest:
         adapter = CursorAdapter()
@@ -78,7 +89,7 @@ class TestCursorAdapterSurfaces:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, self._template_file(spec.template).read_bytes()))
+            batch.append((managed, self._content(spec)))
         return Generation(project, AiToolScope.PROJECT, "0.0.0").generate(batch)
 
     def _covers(self, paths: List[str], surface: Tuple[str, str]) -> bool:

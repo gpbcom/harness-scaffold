@@ -8,6 +8,8 @@ from typing import Dict, List
 import pytest
 
 # First-party imports
+from hscaffold.core.agent.pack.pack import AgentPackFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
@@ -17,15 +19,27 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.extension.adapter.ai.enums import FileKind
+from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestClaudeCodeAdapterInstallation:
+    def _text(
+        self, adapter: ClaudeCodeAdapter, renderer: TemplateRenderer, spec: FileSpec, config: HarnessConfig
+    ) -> str:
+        if spec.kind == FileKind.AGENT:
+            agent = AgentPackFile().read().agent(AgentKind(spec.template.removeprefix("agent/")))
+            assert agent is not None
+            return adapter.render_agent(agent)
+        return renderer.render(spec.template, config).text
+
     def _install(self, config: HarnessConfig, scope: AiToolScope, project: Path, home: Path) -> Manifest:
         adapter = ClaudeCodeAdapter()
         renderer = TemplateRenderer(adapter.templates())
         batch = []
         for spec in adapter.files(config, scope):
-            rendered = renderer.render(spec.template, config)
+            text = self._text(adapter, renderer, spec, config)
             managed = ManagedFile(
                 path=spec.path,
                 tool=adapter.ID,
@@ -33,7 +47,7 @@ class TestClaudeCodeAdapterInstallation:
                 template=spec.template,
                 override=None,
             )
-            batch.append((managed, rendered.text.encode("utf-8")))
+            batch.append((managed, text.encode("utf-8")))
         return Generation(adapter.scope_folder(scope, project, home), scope, "0.1.0").generate(batch)
 
     def _folders(self, tmp_path: Path) -> Dict[str, Path]:
@@ -57,15 +71,14 @@ class TestClaudeCodeAdapterInstallation:
         self, harness_config: HarnessConfig, tmp_path: Path
     ) -> None:
         folders = self._folders(tmp_path)
-        adapter = ClaudeCodeAdapter()
         self._install(harness_config, AiToolScope.PROJECT, folders["project"], folders["home"])
         project = folders["project"]
         assert (project / "CLAUDE.md").is_file()
         assert (project / ".claude" / "settings.json").is_file()
         assert (project / ".claude" / "rules" / "index.md").is_file()
-        for name in adapter.AGENT_NAMES:
+        for name in [kind.value for kind in AgentPackFile().read().kinds]:
             assert (project / ".claude" / "agents" / f"{name}.md").is_file()
-        for name in adapter.SKILL_NAMES:
+        for name in SkillPackFile().names():
             assert (project / ".claude" / "skills" / name / "SKILL.md").is_file()
 
     def test_project_manifest_lists_exactly_the_files_of_the_scope(
@@ -87,12 +100,11 @@ class TestClaudeCodeAdapterInstallation:
         self, harness_config: HarnessConfig, tmp_path: Path
     ) -> None:
         folders = self._folders(tmp_path)
-        adapter = ClaudeCodeAdapter()
         self._install(harness_config, AiToolScope.GLOBAL, folders["project"], folders["home"])
         claude = folders["home"] / ".claude"
-        for name in adapter.AGENT_NAMES:
+        for name in [kind.value for kind in AgentPackFile().read().kinds]:
             assert (claude / "agents" / f"{name}.md").is_file()
-        for name in adapter.SKILL_NAMES:
+        for name in SkillPackFile().names():
             assert (claude / "skills" / name / "SKILL.md").is_file()
 
     def test_global_manifest_lists_exactly_the_files_written(

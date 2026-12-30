@@ -72,6 +72,9 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`generation/claim/`](generation/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
 | [`override/`](override/) | `OverrideFolder` | Reads the project's overrides folder and merges each override into the text rendered for its target, and refuses an override of a team-owned file |
 | [`override/merge/`](override/merge/) | `ThreeWayMerge` | Merges the team's override and the engine's new render over the previous render, line by line, and lists each overlap, in memory |
+| [`agent/`](agent/) | `AgentPackResolver` | Resolves the neutral agent pack of the project once: the shipped pack, each pinned pack replacing the kinds it holds, with no Git and no network |
+| [`override/neutral/`](override/neutral/) | `NeutralOverride` | Applies the overrides of the neutral source, the agents and the skills under `.hscaffold/overrides/agent/` and `skill/`, before any AI tool adapter renders them |
+| [`render/`](render/) | `AdapterFileRender` | Gives the text of one file of an AI tool adapter, the same for an upgrade and an init: neutral override, then the tool's shaping |
 | [`override/merge/`](override/merge/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
 | [`drift/`](drift/) | `DriftCheck` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](file/settings/) | `SettingsFile` | Merges, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
@@ -733,6 +736,42 @@ prints each one as a warning and the batch is written unchanged. In a terminal, 
 chooses which files to leave out, and a confirmation that defaults to No makes the choice final. A typed answer is
 never logged or kept.
 
+### 🧭 Rendering an adapter file
+
+[`AdapterFileRender`](render/render.py) gives the text of one file of an AI tool adapter (REQ-T05-15, I-T07-01). The
+order is fixed, and an upgrade and an init call it the same way, so they write the same bytes:
+
+```mermaid
+flowchart TD
+    render[AdapterFileRender.render: one file of an adapter] --> agent{an agent of the neutral pack?}
+    agent -->|yes| neutral[NeutralOverride.agent: the neutral override of the instructions]
+    neutral --> shape[adapter.render_agent: the tool's shaping]
+    agent -->|no| template[TemplateRenderer.render: the file's template]
+    template --> skill{a skill?}
+    skill -->|yes| neutralskill[NeutralOverride.skill: the neutral override of the skill]
+    skill -->|no| plain[text unchanged]
+    shape --> finish[adapter.finish_file: the tool's shaping of the file]
+    neutralskill --> finish
+    plain --> finish
+    finish --> text[text of the file]
+    text --> tool[ScopeRender: the per-tool override merged last]
+```
+
+1. **Read the agent pack.** [`AgentPackResolver.resolve()`](agent/agent.py) reads the shipped pack of
+   [`conf/app.yaml`](../../conf/README.md), then replaces each kind by the one of each pinned pack, once per run.
+2. **Apply the neutral override.** [`NeutralOverride`](override/neutral/neutral.py) merges the override of an agent,
+   `agent/<kind>.md`, or of a skill, `skill/<name>/SKILL.md`, from `.hscaffold/overrides/` into its text. It keeps the
+   paths it applied, and logs only paths, never a content.
+3. **Shape the text for the tool.** The adapter renders the agent with `render_agent` and finishes every file with
+   `finish_file`, so each AI coding tool gets its own form of the same neutral text.
+4. **Merge the per-tool override.** The override of a file for one tool is merged last, by
+   [`OverrideFolder`](override/override.py), in the scope renderer of the upgrade and the init.
+
+The order is the one of [UC-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md): the neutral override comes first, then the tool's shaping, then the
+override of the person for the tool. The upgrade preview lists each rendered file that changes before anything is
+written, as [BR-F3-07](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md) requires, and the upgrade is [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md). The layout of the overrides is
+[I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), and the agent pack is [REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md).
+
 ### 🚦 Errors
 
 The refusals of the folder come in eight families, all derived from `SEError`, so the command line ends with exit code
@@ -785,6 +824,9 @@ src/hscaffold/engine/managed/
 ├── .graphify/                               # The code graph of this folder, drawn by readmes.py
 ├── README.md                                # This page
 ├── __init__.py                              # Makes the package importable
+├── agent/                                   # The agent pack of the project: the shipped one, replaced by the pinned packs
+│   ├── __init__.py                          # Makes the package importable
+│   └── agent.py                             # AgentPackResolver: resolve the agent pack once, with no Git and no network
 ├── drift/                                   # The drift check of the managed files, and the printing of its report
 │   ├── __init__.py                          # Makes the package importable
 │   ├── drift.py                             # DriftCheck: compare each managed file with its hash, and print the findings
@@ -840,9 +882,15 @@ src/hscaffold/engine/managed/
 │           └── exception/                   # The MCP server error family
 │               ├── __init__.py              # Re-exports the errors through a sorted __all__
 │               └── mcp_server_errors.py     # SEMcpServerError and its four refusals
+├── render/                                  # The text of one file of an AI tool adapter, the same for an upgrade and an init
+│   ├── __init__.py                          # Makes the package importable
+│   └── render.py                            # AdapterFileRender: neutral override, then the tool's shaping of the text
 └── override/                                # The overrides folder, read and merged, never written
     ├── __init__.py                          # Makes the package importable
     ├── override.py                          # OverrideFolder: read each override, and replace, extend or merge its target by key
+    ├── neutral/                             # The overrides of the neutral source: agents and skills, merged before any tool
+    │   ├── __init__.py                      # Makes the package importable
+    │   └── neutral.py                       # NeutralOverride: merge each agent's and skill's override into its text
     ├── exception/                           # The override error family
     │   ├── __init__.py                      # Re-exports the errors through a sorted __all__
     │   └── override_errors.py               # SEOverrideError and SEOverrideInvalid

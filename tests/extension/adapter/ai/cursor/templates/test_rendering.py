@@ -13,11 +13,14 @@ from pydantic import JsonValue, TypeAdapter
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.core.skill.pack.pack import SkillPackFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.ai.cursor import cursor
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class TestCursorTemplatesRendering:
@@ -56,7 +59,7 @@ class TestCursorTemplatesRendering:
         end = lines.index("---", 1)
         return yaml.safe_load("\n".join(lines[1:end])), "\n".join(lines[end + 1 :])
 
-    @pytest.mark.parametrize("index", range(17))
+    @pytest.mark.parametrize("index", range(9))
     def test_every_template_renders(self, index: int, harness_config: HarnessConfig) -> None:
         template_id = CursorAdapter.TEMPLATES[index][2]
         assert self._render(template_id, harness_config).strip()
@@ -68,7 +71,7 @@ class TestCursorTemplatesRendering:
         assert text.startswith("# ")
         assert "demo" in text
         for entry in self._entries():
-            if entry["id"] != "cursor-instructions" and not str(entry["id"]).endswith("interview"):
+            if entry["id"] != "cursor-instructions":
                 assert "{{" not in (self._folder() / str(entry["file"])).read_text(encoding="utf-8")
 
     def test_the_rule_front_matter_holds_a_description_and_always_apply(self, harness_config: HarnessConfig) -> None:
@@ -79,10 +82,11 @@ class TestCursorTemplatesRendering:
         assert body.strip()
 
     @pytest.mark.parametrize(("name", "readonly"), [("planner", True), ("implementer", False)])
-    def test_an_agent_front_matter_holds_its_name_and_readonly_flag(
-        self, name: str, readonly: bool, harness_config: HarnessConfig
-    ) -> None:
-        meta, body = self._front_matter(self._render(f"cursor-agent-{name}", harness_config))
+    def test_an_agent_front_matter_holds_its_name_and_readonly_flag(self, name: str, readonly: bool) -> None:
+        adapter = CursorAdapter()
+        agent = adapter.agent_pack().agent(AgentKind(name))
+        assert agent is not None
+        meta, body = self._front_matter(adapter.render_agent(agent))
         assert meta["name"] == name
         assert isinstance(meta["description"], str)
         assert meta["description"].strip()
@@ -91,25 +95,24 @@ class TestCursorTemplatesRendering:
         assert "model" not in meta
         assert body.strip()
 
-    @pytest.mark.parametrize(
-        ("template_id", "name"),
-        [
-            ("cursor-skill-hscaffold", "hscaffold"),
-            ("grok-skill-hscaffold", "hscaffold"),
-            ("cursor-skill-interview", "interview"),
-            ("grok-skill-interview", "interview"),
-            ("cursor-skill-rule-add", "rule-add"),
-            ("grok-skill-rule-add", "rule-add"),
-        ],
-    )
+    @pytest.mark.parametrize("name", SkillPackFile().names())
     def test_a_skill_front_matter_holds_its_name_and_description(
-        self, template_id: str, name: str, harness_config: HarnessConfig
+        self, name: str, harness_config: HarnessConfig
     ) -> None:
-        meta, body = self._front_matter(self._render(template_id, harness_config))
-        assert meta["name"] == name
-        assert isinstance(meta["description"], str)
-        assert meta["description"].strip()
-        assert body.strip()
+        adapter = CursorAdapter()
+        renderer = TemplateRenderer(adapter.skill_templates())
+        specs = [spec for spec in adapter.skill_files(AiToolScope.PROJECT) if spec.template == f"skill/{name}"]
+
+        assert [spec.path for spec in specs] == [f".cursor/skills/{name}/SKILL.md", f".grok/skills/{name}/SKILL.md"]
+        for spec in specs:
+            text = adapter.finish_file(spec, renderer.render(spec.template, harness_config).text)
+            meta, body = self._front_matter(text)
+            assert meta["name"] == name
+            assert isinstance(meta["description"], str)
+            assert meta["description"].strip()
+            assert "side-effects" not in meta
+            assert "disable-model-invocation" not in meta
+            assert body.strip()
 
     @pytest.mark.parametrize(
         "template_id",

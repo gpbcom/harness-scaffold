@@ -17,8 +17,10 @@ from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 
 
 class TestAntigravityAdapterLacks:
-    def test_the_six_lacks_are_listed_in_order_with_their_texts(self) -> None:
-        assert AntigravityAdapter().lacks() == [
+    def test_the_lacks_of_the_tool_itself_are_listed_in_order_with_their_texts(self) -> None:
+        lacks = AntigravityAdapter().lacks()
+
+        assert [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION] == [
             Lack(
                 capability=AdapterCapability.COMMANDS,
                 replacement="The harness's commands are installed as skills in .agents/skills/.",
@@ -62,6 +64,12 @@ class TestAntigravityAdapterLacks:
                 message="Antigravity CLI has no turn limit, so the engine's time limit stands in for it.",
             ),
         ]
+
+    def test_the_lack_of_the_invocation_setting_is_reported_once(self) -> None:
+        capabilities = [lack.capability for lack in AntigravityAdapter().lacks()]
+
+        assert capabilities.count(AdapterCapability.SKILL_INVOCATION) == 1
+        assert AdapterCapability.SKILL_INVOCATION not in AntigravityAdapter.CAPABILITIES
 
     def test_no_capability_gap_is_left_unreported(self) -> None:
         assert AntigravityAdapter().capability_gaps() == []

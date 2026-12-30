@@ -15,6 +15,7 @@
 
 > [!NOTE]
 > **Status:** the models of the catalogue, its commands, their kinds and their exceptions exist, built by ticket T6.13.
+> The skill definitions of the neutral agent pack (`SkillDefinition`) exist beside them.
 > The catalogue is read by [`core/skill/`](../../../core/skill/README.md),
 > and checked against the skill files by [`engine/skill/`](../../../engine/skill/README.md).
 
@@ -38,6 +39,7 @@ is in [`core/skill/`](../../../core/skill/README.md), and the check of the skill
 | --- | --- |
 | Every harness command a person runs is a skill of each AI coding tool, from one catalogue | [REQ-T13-10](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) |
 | The decision behind it: a person's command is a skill, a terminal command is not | [D40](../../../../../docs/specs/06-decisions/product/d40-every-harness-command-is-a-skill.md) |
+| Each skill of the neutral agent pack is rendered for every AI tool, with its side effects stated | [REQ-T05-15](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md) |
 
 ## 💼 Business logic
 
@@ -50,6 +52,12 @@ is in [`core/skill/`](../../../core/skill/README.md), and the check of the skill
   exists, so it is listed for the terminal and never written as a skill.
 - **A person command always has its words.** It must name the words that follow `hscaffold`, so that its skill can run
   the right command line.
+- **A skill says whether it has side effects.** The `side-effects` flag, false by default, tells a person and an AI tool
+  whether the skill changes anything outside the working copy, such as a push or a board card. A flag that is not a
+  boolean is refused.
+- **A skill is named and described for its tool.** Its kebab-case name is the name of its folder, and its description says
+  what it does, then, in a later sentence, when to use it, starting with `Use when`, in at most 1536 characters
+  ([REQ-T05-15](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md)).
 
 ## ⚙️ How it works
 
@@ -75,6 +83,12 @@ classDiagram
         PERSON
         TERMINAL
     }
+    class SkillDefinition {
+        +name str
+        +description str
+        +side_effects bool
+        +body str
+    }
     HarnessCommandCatalog "1" *-- "many" HarnessCommand
     HarnessCommand --> CommandKind
 ```
@@ -87,8 +101,12 @@ classDiagram
    of one name, and gives the person commands or the terminal ones, in catalogue order.
 4. **The line of a command is built, not written.** `HarnessCommand.line()` joins the console script name `hscaffold` to its
    words, so every skill runs the same command line that the terminal runs.
-5. **Each error names its field.** The exceptions of [`command/exception/`](command/exception/harness_command_exceptions.py)
-   and [`catalog/exception/`](catalog/exception/harness_command_catalog_exceptions.py) all extend `SEInvalidModelException`,
+5. **The skill of the neutral pack is validated.** [`SkillDefinition`](definition/definition.py) checks its kebab-case
+   `name`, its `description` with its `Use when` sentence, its `side_effects` flag and its non-empty `body`, the
+   instructions read after the front matter of the skill file.
+6. **Each error names its field.** The exceptions of [`command/exception/`](command/exception/harness_command_exceptions.py),
+   [`catalog/exception/`](catalog/exception/harness_command_catalog_exceptions.py) and
+   [`definition/exception/`](definition/exception/skill_definition_exceptions.py) all extend `SEInvalidModelException`,
    so a caller can catch the family, or one field.
 
 ## 🕸️ Code graph
@@ -111,14 +129,18 @@ src/hscaffold/model/core/skill/
 ├── catalog/                              # The catalogue of the commands
 │   ├── catalog.py                        # HarnessCommandCatalog: the list, its names, person and terminal commands
 │   └── exception/                        # The catalogue's exceptions
-└── command/                              # One command of the harness
-    ├── command.py                        # HarnessCommand: its name, words, kind, confirmation and summary
-    ├── enums.py                          # CommandKind: person or terminal
-    └── exception/                        # The command's exceptions
+├── command/                              # One command of the harness
+│   ├── command.py                        # HarnessCommand: its name, words, kind, confirmation, side effects and summary
+│   ├── enums.py                          # CommandKind: person or terminal
+│   └── exception/                        # The command's exceptions
+└── definition/                           # One skill of the neutral agent pack
+    ├── definition.py                     # SkillDefinition: name, description, side effects and body
+    └── exception/                        # The definition's exceptions
 ```
 
 ## 📖 Related documentation
 
+- [REQ-T05-15, the neutral agent pack is rendered into every adapter](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md).
 - [REQ-T13-10, every harness command is a skill of each AI coding tool](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md).
 - [D40, every harness command is a skill](../../../../../docs/specs/06-decisions/product/d40-every-harness-command-is-a-skill.md).
 - [`core/skill/`, the reader of the catalogue](../../../core/skill/README.md).

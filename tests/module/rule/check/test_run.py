@@ -13,6 +13,7 @@ import yaml
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.rule.check.check import RuleCheck
 from hscaffold.module.rule.exception import SERuleRegistryUnreadableError, SERuleUnknownError
 
@@ -199,3 +200,56 @@ modules:
         flow, stream = self.flow(tmp_path)
         assert run(flow.check()) == ExitCode.FAILURE
         assert "FAIL unenforced" in " ".join(stream.getvalue().split())
+
+    def cite_an_unknown_lesson(self, root: Path, rule_id: str) -> None:
+        page = root / f".harness/rules/pages/{rule_id}.md"
+        self.write(page, page.read_text(encoding="utf-8") + "\nSee L-99.\n")
+
+    def test_a_project_with_no_lessons_page_and_no_citation_is_judged_as_before(self, tmp_path: Path) -> None:
+        self.project(tmp_path, ["RULE-1"], {"RULE-1": [("test", "tests/test_a.py")]})
+        flow, stream = self.flow(tmp_path)
+        assert run(flow.check()) == ExitCode.SUCCESS
+        output = " ".join(stream.getvalue().split())
+        assert "All 1 rules are enforced and within the budget." in output
+        assert "Lesson" not in output
+        assert not (tmp_path / "docs/tickets/LESSONS.md").exists()
+
+    def test_a_rule_page_that_cites_an_unknown_lesson_fails(self, tmp_path: Path) -> None:
+        self.project(tmp_path, ["RULE-1"], {"RULE-1": [("test", "tests/test_a.py")]})
+        self.cite_an_unknown_lesson(tmp_path, "RULE-1")
+        flow, stream = self.flow(tmp_path)
+        assert run(flow.check()) == ExitCode.FAILURE
+        output = stream.getvalue()
+        line = "Lesson  .harness/rules/pages/RULE-1.md: lesson citation unknown: L-99  FAIL"
+        assert line in output.splitlines()
+        assert "1 findings in rules, 0 in the index" in " ".join(output.split())
+
+    def test_a_lessons_page_with_an_id_used_twice_fails(self, tmp_path: Path) -> None:
+        self.project(tmp_path, ["RULE-1"], {"RULE-1": [("test", "tests/test_a.py")]})
+        icon = DocumentIcons().icon("not-started")
+        section = (
+            f'### <a id="l-01"></a>{icon} L-01: A gap\n\n- **Status:** {icon} Open\n- **Seen:** A.\n'
+            "- **What happened:** B.\n- **Cause:** C.\n- **Fix:** None yet.\n"
+        )
+        heading = f"## {DocumentIcons().icon('contents')} Lessons"
+        page = f"# Harness lessons\n\n{heading}\n\n{section}\n{section}"
+        self.write(tmp_path / "docs/tickets/LESSONS.md", page)
+        flow, stream = self.flow(tmp_path)
+        assert run(flow.check()) == ExitCode.FAILURE
+        assert "Lesson  docs/tickets/LESSONS.md: lesson id repeated: L-01  FAIL" in stream.getvalue().splitlines()
+
+    def test_an_empty_index_with_an_unknown_citation_prints_the_failed_line(self, tmp_path: Path) -> None:
+        self.project(tmp_path, [], {})
+        self.write(tmp_path / "agents/reviewer.md", "See L-99.\n")
+        flow, stream = self.flow(tmp_path)
+        assert run(flow.check()) == ExitCode.FAILURE
+        output = " ".join(stream.getvalue().split())
+        assert "Lesson agents/reviewer.md: lesson citation unknown: L-99 FAIL" in output
+        assert "1 findings in rules, 0 in the index" in output
+
+    def test_only_one_rule_reports_no_lesson_findings(self, tmp_path: Path) -> None:
+        self.project(tmp_path, ["RULE-1"], {"RULE-1": [("test", "tests/test_a.py")]})
+        self.cite_an_unknown_lesson(tmp_path, "RULE-1")
+        flow, stream = self.flow(tmp_path)
+        assert run(flow.check(only="RULE-1")) == ExitCode.SUCCESS
+        assert "Lesson" not in stream.getvalue()

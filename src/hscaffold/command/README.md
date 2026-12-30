@@ -26,7 +26,9 @@
 > checks the byte budget of what every session loads, and `rule budget` prints that measure. `rule add` saves a drafted
 > rule once it proves itself on its examples and the person approves it. The sub-group `rule pack`, built by T3.26, adds,
 > turns off, updates and removes the rule packs of a project, in [`rule/pack.py`](rule/pack.py); its command names are
-> Proposed, and may change before the roadmap settles them. The sub-group `spec`, built by T3.05,
+> Proposed, and may change before the roadmap settles them. The sub-group `rule lesson`, built by T9.63, records the
+> lessons of the harness the day they are met and closes them with their proof: `rule lesson add`, `rule lesson update`
+> and `rule lesson list --open`, in [`rule/lesson.py`](rule/lesson.py). The sub-group `spec`, built by T3.05,
 > creates the specifications folder from its templates with `spec init`, a page with its next free ID with `spec new`, and
 > checks the specifications with `spec check`, built by T3.07, in [`spec/`](spec/spec.py). `spec new` takes the option
 > `--variant list`, which makes a list view of a screen, and `spec init` also installs the GUI templates when a graphical interface is declared. The sub-command `spec impact`,
@@ -950,6 +952,7 @@ src/hscaffold/command/
 ├── rule/              # The rule group, its rule pack group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
+│   ├── lesson.py      # RuleLessonCommand: the lesson group, with add, update and list --open, calling LessonLog
 │   ├── pack.py        # RulePackCommand: the rule pack group, with add, off, update and remove
 │   ├── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
 │   └── status.py      # StatusLineCommand: the status-line command, calling StatusLine for the branch, the tickets and the board
@@ -1093,6 +1096,25 @@ success it prints the saved ID and the command that gives the rule to the tools,
 when the rule does not prove itself, the person declines, there is no terminal to ask, a saved rule has a finding, or
 an agent passes `--yes`, and with `2` when the draft cannot be read (the usage code). A rule that cannot be saved whole
 leaves every file as it was.
+
+`rule lesson` groups three commands that keep the lessons of the harness on its lessons page, the file `rules.lessons-file`
+(`docs/tickets/LESSONS.md` by default), whose head is the template `templates/rule/lesson-page.md`. The command is the only
+writer of that page ([REQ-T07-12](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md)).
+`RuleLessonCommand` holds no logic and calls `LessonLog` of [`module/rule/lesson/lesson.py`](../module/rule/lesson/lesson.py),
+which reads and writes the page with `LessonPageFile` of [`module/rule/lesson/page/page.py`](../module/rule/lesson/page/page.py)
+and checks the proof of a closed lesson with `LessonProof` of [`module/rule/lesson/proof/proof.py`](../module/rule/lesson/proof/proof.py).
+`LessonCheck` of [`module/rule/lesson/check/check.py`](../module/rule/lesson/check/check.py) runs only in `rule check`:
+
+| Command | Writes | Exit code |
+| --- | --- | --- |
+| `add TITLE [--seen S] [--what W] [--cause C]` | A new lesson, open, with the next free ID (such as `L-01`). Its title is the one line the person gives | `0` on success; `2` on a usage error |
+| `update ID [--status S] [--fix F] [--test P] [--rule R]` | The change of one lesson. Its status is one of the four of the lessons page: open, worked around, closed or by design. A lesson is closed only with its fix, a test that fails without it and the rule that lists that test | `0` on success; `1` when the lesson is closed without its proof; `2` on a usage error |
+| `list [--open]` | Nothing. It prints the lessons, or only those that are not closed | `0` on success; `2` on a usage error |
+
+`rule lesson` is the only writer of the lessons page, so the ID of a lesson never changes and no lesson is closed by hand.
+`rule check` refuses a page in another shape, and a lesson cited that the page does not hold. The page is checked by its
+icons too, with [`PageIconCheck`](../module/rule/icon/icon.py), and the lessons check of `rule check` runs on it
+([TKT-22](../../../docs/harness/rules/tkt-22.md)).
 
 `rule pack` groups four commands that choose the rule packs of a project ([UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)).
 `RulePackCommand` holds no logic and calls the modules of [`module/rule/pack/`](../module/rule/pack/install/install.py):

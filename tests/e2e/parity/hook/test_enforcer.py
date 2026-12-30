@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Callable, Dict, List, Tuple
 
 # Third-party imports
-import pytest
 import yaml
 from pydantic import JsonValue
 
@@ -95,7 +94,6 @@ class TestEnforcerParity:
         assert GapCheck().review(closed, registry) == []
         assert [finding.kind for finding in GapCheck().review(open_gap, registry)] == [FindingKind.TEST_MISSING]
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a record of lessons.")
     def test_the_engine_has_a_command_that_records_the_lessons(self) -> None:
         """Proves the parity row of ``.claude/scripts/reports/lessons.py``."""
         names = [command.name for command in HarnessCommandCatalogFile().read().commands]

@@ -76,6 +76,13 @@ class FindingKind(StrEnum):
         ENTRY_UNKNOWN: An enforcement entry names a rule that the index does not hold.
         EXAMPLES_MISSING: A rule has no broken and clean examples.
         FIX_MISSING: A gap was closed without its fix recorded.
+        ICON_MISSING: A generated document misses an icon of the icon list.
+        LESSON_CITATION_UNKNOWN: A file cites a lesson that the lessons page does not hold.
+        LESSON_ID_REPEATED: Two lessons of the lessons page share one id.
+        LESSON_PAGE_RESHAPED: The lessons page was changed otherwise than by its command.
+        LESSON_PAGE_UNREADABLE: The lessons page cannot be read.
+        LESSON_PART_MISSING: A lesson lacks one of its parts.
+        LESSON_PROOF_MISSING: A closed lesson lacks its proof.
         PACK_INVALID: A chosen rule pack has a pin, a stored copy or an engine range that is not valid.
         PAGE_MISSING: A rule has no page.
         PAGE_PART_MISSING: A rule's page lacks its Rule, Why or Check part.
@@ -105,6 +112,13 @@ class FindingKind(StrEnum):
     ENTRY_UNKNOWN = "entry-unknown"
     EXAMPLES_MISSING = "examples-missing"
     FIX_MISSING = "fix-missing"
+    ICON_MISSING = "icon-missing"
+    LESSON_CITATION_UNKNOWN = "lesson-citation-unknown"
+    LESSON_ID_REPEATED = "lesson-id-repeated"
+    LESSON_PAGE_RESHAPED = "lesson-page-reshaped"
+    LESSON_PAGE_UNREADABLE = "lesson-page-unreadable"
+    LESSON_PART_MISSING = "lesson-part-missing"
+    LESSON_PROOF_MISSING = "lesson-proof-missing"
     PACK_INVALID = "pack-invalid"
     PAGE_MISSING = "page-missing"
     PAGE_PART_MISSING = "page-part-missing"

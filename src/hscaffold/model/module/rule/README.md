@@ -533,6 +533,31 @@ The mechanism, in the order it runs:
     number of segments. It does not read `languages`
     ([`pack/backlog/backlog.py`](pack/backlog/backlog.py), [`scope/scope.py`](scope/scope.py)).
 
+### The lesson
+
+`Lesson` ([`lesson/lesson.py`](lesson/lesson.py)) is one lesson of the lessons page
+([REQ-T07-12](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md)).
+It holds the lesson's `number`, its one-line `title` without a `|`, its `date` as a real calendar day written
+`YYYY-MM-DD`, and its `status`, a `LessonStatus`. The text parts are `seen` (what was seen happening), `what`, `cause`
+and `fix`, which may be empty, while `seen`, `what` and `cause` must not be. `tests` and `rules` are lists of
+non-empty names with no backticks. Each text is stripped when it is validated, and `ident` returns the identifier of the
+lesson, the number written as the lessons page writes it. The model is frozen and refuses unknown keys, so the page
+reader and `LessonLog` work on a value that cannot change under them.
+
+`LessonStatus` ([`lesson/enums.py`](lesson/enums.py)) is the status of a lesson, one of `open`, `closed`, `by-design`
+and `worked-around`. Only a `closed` lesson needs its proof: its fix, its tests and its rules. A `by-design` gap is
+intended and stays, and a `worked-around` gap is avoided without being closed. The lesson's exceptions are in
+[`lesson/exception/lesson_exceptions.py`](lesson/exception/lesson_exceptions.py).
+
+The lesson finding kinds of [`enums.py`](enums.py) are the faults of the lessons page, named by `FindingKind`:
+`LESSON_CITATION_UNKNOWN` (a file cites a lesson the page does not hold), `LESSON_ID_REPEATED` (two lessons share an
+ID), `LESSON_PAGE_RESHAPED` (the page was changed other than by its command), `LESSON_PAGE_UNREADABLE` (the page cannot be
+read), `LESSON_PART_MISSING` (a lesson lacks one of its parts), and `LESSON_PROOF_MISSING` (a closed lesson lacks its
+proof). `ICON_MISSING` is the fault of the icons check of a generated document
+([REQ-T07-09](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
+Each kind is reported by [`LessonCheck`](../../../module/rule/lesson/check/check.py) or `PageIconCheck`, and `rule check`
+lists them with the other gaps of [UC-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md).
+
 ### The draft of a rule
 
 `RuleDraft` is the model of a rule written in the chat, before any of its files is written. Its `scope` is a
@@ -710,6 +735,10 @@ rule/
 │   │   └── exception/  # The errors of a decision
 │   └── event/          # HookEvent, what a tool sends to a hook
 │       └── exception/  # The errors of an event
+├── lesson/             # Lesson, one lesson of the lessons page, and its status
+│   ├── enums.py        # LessonStatus: open, closed, by-design or worked-around
+│   ├── lesson.py       # Number, title, date, status, seen, what, cause, fix, tests and rules
+│   └── exception/      # The errors of a lesson
 ├── pack/               # RulePack, the rule pack of harness.yaml, and what it holds
 │   ├── pack.py         # Name, version, source, signature, rules on and rules off
 │   ├── backlog/        # RuleBacklog, the files that already break a rule

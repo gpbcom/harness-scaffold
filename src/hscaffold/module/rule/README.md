@@ -34,7 +34,10 @@
 > `rules.efficiency` keys of `harness.yaml` are not wired yet. T6.15 documents the efficiency report of an epic
 > (`efficiency/epic/`, UC-F7-10): the facts of an epic, its check and its writing, which reuses the phase template and
 > the analyst of the phase. The `hscaffold rule efficiency` commands with `--epic` and the `rules.efficiency` keys of
-> `harness.yaml` are not wired yet.
+> `harness.yaml` are not wired yet. The lessons page (`lesson/`, REQ-T07-12) is written only by `hscaffold rule lesson`
+> (`add`, `update` and `list --open`), and `rule check` reports its faults. The icons check of a page (`icon/`) judges
+> the headings of the lessons page against the one icon list, through `LessonCheck`: no command runs it on any other
+> generated page yet.
 
 ## 📑 Table of contents
 
@@ -189,6 +192,15 @@ flowchart LR
     render --> index
     render --> packs[(language packs)]
     layout --> files[(instruction files of each tool)]
+    cmd --> lesson[LessonLog]
+    lesson --> lessonpage[LessonPageFile]
+    lessonpage --> lessonfile[(docs/tickets/LESSONS.md)]
+    lesson --> lessonproof[LessonProof]
+    check --> lessoncheck[LessonCheck]
+    lessoncheck --> lessonpage
+    lessoncheck --> lessonproof
+    lessoncheck --> icon[PageIconCheck]
+    icon --> lessonpage
 ```
 
 1. **The configuration.** [`RulesFlow`](flow.py) loads `harness.yaml` and refuses the run when the file is
@@ -803,6 +815,38 @@ headings (Rule, Why and Check) ([REQ-T07-09](../../../../docs/specs/03-technical
 The rule index, `index.md`, stays plain. Every session loads it, so it takes no icon of the list, which keeps it
 under its byte budget ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 
+### The lessons page
+
+A lesson is a gap of the harness that was found and recorded, with what it was seen doing, its cause, its fix and
+the tests and rules that now guard it. The lessons page holds them all, and `LessonPageFile`
+([`lesson/page/page.py`](lesson/page/page.py)) is its only reader and writer. It fills the head of the page from the
+template `conf/templates/rule/lesson-page.md`, takes its icons from the one list of the document module, and writes a
+summary row for each lesson before its section. Every other file of the harness only reads the page through this
+class.
+
+`LessonLog` ([`lesson/lesson.py`](lesson/lesson.py)) backs the three commands of `hscaffold rule lesson`: `add` records
+a new lesson as open, `update` changes its status, fix, test or rule, and `list --open` prints every lesson not closed,
+including the ones worked around or kept by design.
+A lesson closed without its proof is refused. The proof is what [`LessonProof`](lesson/proof/proof.py) checks: a
+closed lesson needs its fix written, each test it names to exist, and at least one of the rules it names to list each
+of those tests in the enforcement registry. The rule that a closed gap must come with its proof is
+[REQ-T07-12](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md),
+and closing a gap is the use case [UC-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md).
+
+`LessonCheck` ([`lesson/check/check.py`](lesson/check/check.py)) runs in `hscaffold rule check`, and [`RuleCheck`](check/check.py)
+adds its findings only when every rule is checked, never for `--only`. It reports the shape of the page, the lesson
+IDs that repeat, the parts a lesson lacks, the closed lessons without their proof, and any file of the harness that
+cites a lesson the page does not hold. The lesson kinds of [`FindingKind`](../../model/module/rule/enums.py) name each
+of these faults.
+
+### The icons check
+
+`PageIconCheck` ([`icon/icon.py`](icon/icon.py)) checks that every heading of a Markdown page starts with an icon of the
+document icon list ([REQ-T07-09](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
+It reports each heading that does not, under the `icon-missing` kind, and it can walk every Markdown page below a
+folder. `LessonCheck` is its only caller: it uses it to judge the icons of the lessons page, so a lesson page that
+drops an icon fails `rule check`. No command runs it on any other generated page yet.
+
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)
@@ -858,6 +902,16 @@ rule/
 ├── status/               # StatusLine: the line of the branch, the running tickets and the board
 ├── index/                # RuleIndexFile: the index read and appended, and rule new
 │   └── page/             # RulePageFile: the page of each rule, and its rule file (<ID>.yaml)
+├── icon/                 # PageIconCheck: the headings of a Markdown page that lack an icon of the document list
+│   ├── __init__.py       # The package
+│   └── icon.py           # PageIconCheck: reports the headings without an icon, of one page or a folder
+├── lesson/               # LessonLog, LessonPageFile, LessonProof and LessonCheck: the lessons page and its check
+│   ├── __init__.py       # The package
+│   ├── lesson.py         # LessonLog: lesson add, update and list --open
+│   ├── check/            # LessonCheck: the faults of the lessons page and the lessons the harness cites
+│   ├── exception/        # The SERuleLesson errors of the flow
+│   ├── page/             # LessonPageFile: the only reader and writer of the lessons page
+│   └── proof/            # LessonProof: what a closed lesson needs, its fix, its tests and its rules
 ├── pack/                 # RulePackInstall, RulePackRemoval, RulePackCheck: the rule packs, added, updated, turned off and checked
 │   ├── backlog/          # RuleBacklogFile: the backlog of a rule, read and shrunk at each check
 │   ├── check/            # RulePackCheck: the pins of the packs and the rules turned off that came back

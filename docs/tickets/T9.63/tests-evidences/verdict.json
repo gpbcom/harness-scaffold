@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.63",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/rule/lesson.py src/hscaffold/command/rule/rule.py src/hscaffold/model/core/config/rule/config.py src/hscaffold/model/core/config/rule/exception/__init__.py src/hscaffold/model/core/config/rule/exception/rules_config_exceptions.py src/hscaffold/model/module/rule/enums.py src/hscaffold/model/module/rule/lesson/__init__.py src/hscaffold/model/module/rule/lesson/enums.py src/hscaffold/model/module/rule/lesson/exception/__init__.py src/hscaffold/model/module/rule/lesson/exception/lesson_exceptions.py src/hscaffold/model/module/rule/lesson/lesson.py src/hscaffold/module/rule/check/check.py src/hscaffold/module/rule/icon/__init__.py src/hscaffold/module/rule/icon/icon.py src/hscaffold/module/rule/lesson/__init__.py src/hscaffold/module/rule/lesson/check/__init__.py src/hscaffold/module/rule/lesson/check/check.py src/hscaffold/module/rule/lesson/exception/__init__.py src/hscaffold/module/rule/lesson/exception/rule_lesson_errors.py src/hscaffold/module/rule/lesson/lesson.py src/hscaffold/module/rule/lesson/page/__init__.py src/hscaffold/module/rule/lesson/page/page.py src/hscaffold/module/rule/lesson/proof/__init__.py src/hscaffold/module/rule/lesson/proof/proof.py tests/command/rule/lesson/conftest.py tests/command/rule/lesson/test_add.py tests/command/rule/lesson/test_catalog.py tests/command/rule/lesson/test_list.py tests/command/rule/lesson/test_update.py tests/core/skill/catalog/test_catalog.py tests/e2e/parity/doc/test_icon.py tests/e2e/parity/hook/test_enforcer.py tests/model/core/config/rule/test_config.py tests/model/module/rule/lesson/test_enums.py tests/model/module/rule/lesson/test_lesson.py tests/model/module/rule/test_enums.py tests/module/rule/check/test_run.py tests/module/rule/icon/test_icon.py tests/module/rule/lesson/check/conftest.py tests/module/rule/lesson/check/test_check.py tests/module/rule/lesson/conftest.py tests/module/rule/lesson/exception/test_rule_lesson_errors.py tests/module/rule/lesson/page/helpers.py tests/module/rule/lesson/page/test_parse.py tests/module/rule/lesson/page/test_render.py tests/module/rule/lesson/proof/test_proof.py tests/module/rule/lesson/test_add.py tests/module/rule/lesson/test_list.py tests/module/rule/lesson/test_update.py docs/manual/f07-rules-and-enforcement.md docs/technical/parity.md docs/tickets/T9.63/EXPLAIN.md docs/tickets/T9.63/IMPLEMENTATION.md docs/tickets/T9.63/PLAN.md docs/tickets/T9.63/PROGRESS.md docs/tickets/T9.63/REVIEW.md docs/tickets/T9.63/TICKET.md docs/tickets/T9.63/tests-evidences/planner-facts.md src/hscaffold/command/README.md src/hscaffold/conf/README.md src/hscaffold/conf/templates/rule/lesson-page.md src/hscaffold/model/core/config/README.md src/hscaffold/model/module/rule/README.md src/hscaffold/module/rule/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/rule/lesson.py src/hscaffold/command/rule/rule.py src/hscaffold/model/core/config/rule/config.py src/hscaffold/model/core/config/rule/exception/__init__.py src/hscaffold/model/core/config/rule/exception/rules_config_exceptions.py src/hscaffold/model/module/rule/enums.py src/hscaffold/model/module/rule/lesson/__init__.py src/hscaffold/model/module/rule/lesson/enums.py src/hscaffold/model/module/rule/lesson/exception/__init__.py src/hscaffold/model/module/rule/lesson/exception/lesson_exceptions.py src/hscaffold/model/module/rule/lesson/lesson.py src/hscaffold/module/rule/check/check.py src/hscaffold/module/rule/icon/__init__.py src/hscaffold/module/rule/icon/icon.py src/hscaffold/module/rule/lesson/__init__.py src/hscaffold/module/rule/lesson/check/__init__.py src/hscaffold/module/rule/lesson/check/check.py src/hscaffold/module/rule/lesson/exception/__init__.py src/hscaffold/module/rule/lesson/exception/rule_lesson_errors.py src/hscaffold/module/rule/lesson/lesson.py src/hscaffold/module/rule/lesson/page/__init__.py src/hscaffold/module/rule/lesson/page/page.py src/hscaffold/module/rule/lesson/proof/__init__.py src/hscaffold/module/rule/lesson/proof/proof.py tests/command/rule/lesson/conftest.py tests/command/rule/lesson/test_add.py tests/command/rule/lesson/test_catalog.py tests/command/rule/lesson/test_list.py tests/command/rule/lesson/test_update.py tests/core/skill/catalog/test_catalog.py tests/e2e/parity/doc/test_icon.py tests/e2e/parity/hook/test_enforcer.py tests/model/core/config/rule/test_config.py tests/model/module/rule/lesson/test_enums.py tests/model/module/rule/lesson/test_lesson.py tests/model/module/rule/test_enums.py tests/module/rule/check/test_run.py tests/module/rule/icon/test_icon.py tests/module/rule/lesson/check/conftest.py tests/module/rule/lesson/check/test_check.py tests/module/rule/lesson/conftest.py tests/module/rule/lesson/exception/test_rule_lesson_errors.py tests/module/rule/lesson/page/helpers.py tests/module/rule/lesson/page/test_parse.py tests/module/rule/lesson/page/test_render.py tests/module/rule/lesson/proof/test_proof.py tests/module/rule/lesson/test_add.py tests/module/rule/lesson/test_list.py tests/module/rule/lesson/test_update.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1339501-T9.63-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.63",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.63",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.63/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

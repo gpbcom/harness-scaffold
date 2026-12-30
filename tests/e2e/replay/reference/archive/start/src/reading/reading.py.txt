@@ -1,0 +1,45 @@
+"""A reading list that keeps what its reader wants to read."""
+
+from __future__ import annotations
+
+from typing import ClassVar, Dict, List
+
+
+class ReadingList:
+    """Keeps titles in memory, each read or not."""
+
+    TITLES_MAX: ClassVar[int] = 50
+
+    def __init__(self) -> None:
+        """Start an empty list."""
+        self.titles: Dict[str, bool] = {}
+
+    def add(self, title: str) -> None:
+        """Put a title on the list.
+
+        Args:
+            title (str): The title.
+
+        Raises:
+            ValueError: If the list is full.
+        """
+        if title not in self.titles and len(self.titles) >= self.TITLES_MAX:
+            raise ValueError(f"The list holds at most {self.TITLES_MAX} titles.")
+        self.titles.setdefault(title, False)
+
+    def mark_read(self, title: str) -> None:
+        """Record that a title on the list has been read.
+
+        Args:
+            title (str): The title.
+        """
+        if title in self.titles:
+            self.titles[title] = True
+
+    def unread(self) -> List[str]:
+        """Give the titles that have not been read yet.
+
+        Returns:
+            List[str]: The titles.
+        """
+        return [title for title, read in self.titles.items() if not read]

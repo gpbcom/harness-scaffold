@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from reading.reading import ReadingList
+
+
+class TestArchive:
+    def test_an_archived_title_is_no_longer_unread(self) -> None:
+        reading = ReadingList()
+        reading.add("Emma")
+        reading.add("Dracula")
+
+        reading.archive("Emma")
+
+        assert reading.unread() == ["Dracula"]
+
+    def test_a_title_that_was_read_can_be_archived(self) -> None:
+        reading = ReadingList()
+        reading.add("Emma")
+        reading.add("Dracula")
+        reading.mark_read("Emma")
+
+        reading.archive("Emma")
+
+        assert reading.unread() == ["Dracula"]
+
+    def test_an_archived_title_frees_its_place_on_a_full_list(self) -> None:
+        reading = ReadingList()
+        for number in range(50):
+            reading.add(f"Title {number}")
+
+        reading.archive("Title 0")
+        reading.add("Emma")
+
+        assert "Emma" in reading.unread()
+        assert "Title 0" not in reading.unread()

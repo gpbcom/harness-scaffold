@@ -1,0 +1,142 @@
+# The plain session of the same AI tool: one agent, no workflow pack and no engine (REQ-T11-07, criterion 4).
+# Every agent call uses opus, the strong tier of model-catalog.anthropic in src/hscaffold/conf/app.yaml.
+# The instructions of the steps are not stated by the specifications: the maintainer confirms them before the full run.
+requires:
+- claude
+- git
+version:
+- claude
+- --version
+steps:
+  install:
+    new:
+    - kind: command
+      run:
+      - claude
+      - --version
+      interventions: 0
+    existing:
+    - kind: command
+      run:
+      - claude
+      - --version
+      interventions: 0
+  set-up:
+    new: []
+    existing: []
+  specify:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Write the specification of the work this brief asks for, with its acceptance criteria: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Write the specification of the work this brief asks for, with its acceptance criteria: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+  plan:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Plan how to build the work this brief asks for, as a list of tasks: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Plan how to build the work this brief asks for, as a list of tasks: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+  build:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Build the work this brief asks for, with its tests: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Build the work this brief asks for, with its tests: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 0
+  review:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Review the work done for this brief and fix what is wrong: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Review the work done for this brief and fix what is wrong: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 0
+  merge:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Commit the reviewed work of this brief in one commit: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Commit the reviewed work of this brief in one commit: {brief}'
+      - --model
+      - opus
+      - --output-format
+      - json
+      interventions: 1
+probes: {}

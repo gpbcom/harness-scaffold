@@ -2,10 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import ClassVar, List, Sequence, Tuple
+from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
 from tests.e2e.benchmark.score.matrix import ScoreMatrix
+from tests.e2e.benchmark.session.verdict import CriterionVerdict
 from tests.e2e.benchmark.spread.spread import MeasureSpread
 
 
@@ -17,6 +18,8 @@ class ResultPage:
         MODES (Tuple[str, ...]): The modes a run has.
         STAND_IN_LINE (str): What a run with stand-in agents says of its scores.
         SECTIONS (Tuple[str, ...]): The headings of the page, in order.
+        PLAIN_SESSION_SECTION (str): The heading that follows the gaps when there are verdicts against a plain
+            session.
     """
 
     TITLE: ClassVar[str] = "# The head-to-head against BMAD and OpenSpec: the result"
@@ -32,6 +35,7 @@ class ResultPage:
         "## Tokens and cost",
         "## Tracked, not scored",
     )
+    PLAIN_SESSION_SECTION: ClassVar[str] = "## Against a plain session"
 
     ############################
     # Internal Helpers Methods #
@@ -116,6 +120,23 @@ class ResultPage:
         rows = [[gap.criterion_id, gap.reason, gap.next_step] for gap in matrix.gaps]
         return self._table(["Criterion", "Reason", "Next step"], rows)
 
+    def _plain_session(self, verdicts: Sequence[CriterionVerdict]) -> List[str]:
+        """Write, for each criterion, whether the subject beats the plain session.
+
+        Args:
+            verdicts (Sequence[CriterionVerdict]): The verdicts.
+
+        Returns:
+            List[str]: The lines of the section.
+        """
+        rows: List[List[str]] = []
+        for verdict in verdicts:
+            values = (verdict.subject, verdict.baseline)
+            cells = ["not measured" if value is None else f"{value:.2f}" for value in values]
+            beaten = "not measured" if verdict.beaten is None else "yes" if verdict.beaten else "no"
+            rows.append([verdict.criterion_id, *cells, beaten])
+        return self._table(["Criterion", "Harness-Scaffold", "Plain session", "Harness-Scaffold beats it"], rows)
+
     def _spread(self, spreads: Sequence[MeasureSpread]) -> List[str]:
         """Write how the model measures spread across the runs.
 
@@ -155,7 +176,14 @@ class ResultPage:
     # Publicly Exposed Methods #
     ############################
 
-    def render(self, matrix: ScoreMatrix, spreads: Sequence[MeasureSpread], unstable: Sequence[str], mode: str) -> str:
+    def render(
+        self,
+        matrix: ScoreMatrix,
+        spreads: Sequence[MeasureSpread],
+        unstable: Sequence[str],
+        mode: str,
+        verdicts: Optional[Sequence[CriterionVerdict]] = None,
+    ) -> str:
         """Render the result, with no date, so that the same input gives the same text.
 
         Args:
@@ -163,6 +191,8 @@ class ResultPage:
             spreads (Sequence[MeasureSpread]): The spreads of the model measures.
             unstable (Sequence[str]): What differs between runs though no model decides it.
             mode (str): The mode of the run.
+            verdicts (Optional[Sequence[CriterionVerdict]]): The verdicts against a plain session, whose section follows
+                the gaps, or ``None`` for a page without it.
 
         Returns:
             str: The Markdown page.
@@ -182,8 +212,13 @@ class ResultPage:
             self._usage(matrix),
             [f"- {item}: tracked beside the result, not scored" for item in matrix.tracked],
         ]
+        headings = list(self.SECTIONS)
+        if verdicts is not None:
+            position = headings.index("## Gaps") + 1
+            headings.insert(position, self.PLAIN_SESSION_SECTION)
+            bodies.insert(position, self._plain_session(verdicts))
         lines = [self.TITLE]
-        for heading, body in zip(self.SECTIONS, bodies, strict=True):
+        for heading, body in zip(headings, bodies, strict=True):
             lines += ["", heading, "", *body]
         return "\n".join(lines) + "\n"
 

@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.description.description import AdapterDescription
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterKindUnsupported, SEAdapterScopeUnsupported
@@ -49,6 +50,14 @@ class TestCursorAdapterScopes:
                 ],
             )
         ]
+
+    def test_both_mcp_config_files_are_key_managed_and_are_listed_files(self, harness_config: HarnessConfig) -> None:
+        adapter = CursorAdapter()
+
+        key_managed = adapter.key_managed_paths(AiToolScope.PROJECT)
+
+        assert key_managed == [".cursor/mcp.json", ".grok/config.toml"]
+        assert set(key_managed) <= {spec.path for spec in adapter.files(harness_config, AiToolScope.PROJECT)}
 
     def test_the_description_names_cursor_and_its_seven_capabilities(self) -> None:
         capabilities = sorted(

@@ -30,7 +30,7 @@ class TestCodexAdapterSurfaces:
         (".codex/hooks.json", ""),
     )
     FOLDERS = [".codex"]
-    KEY_MANAGED: List[str] = []
+    KEY_MANAGED = [".codex/config.toml"]
     GLOBAL_DECLARED = False
 
     def _config(self) -> HarnessConfig:

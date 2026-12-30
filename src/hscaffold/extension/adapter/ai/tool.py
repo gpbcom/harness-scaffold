@@ -83,7 +83,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The folders the tool owns at each scope.
         FOLDER_EXCEPTIONS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The paths the engine never writes, at
             each scope.
-        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The JSON files merged key by key, at
+        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The JSON or TOML files merged key by key, at
             each scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): The instruction files and folders the tool reads.
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The folders of instruction and agent files, each
@@ -555,7 +555,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         return self._paths_at(self.FOLDER_EXCEPTIONS, scope, "folder exceptions")
 
     def key_managed_paths(self, scope: AiToolScope) -> List[str]:
-        """List the JSON settings files whose harness part is merged key by key with the team's keys.
+        """List the JSON or TOML settings files whose harness part is merged key by key with the team's keys.
 
         Args:
             scope (AiToolScope): The scope asked for.

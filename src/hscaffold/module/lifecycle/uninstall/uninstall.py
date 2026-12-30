@@ -5,7 +5,7 @@ import os
 import shutil
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Set, Tuple
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -14,10 +14,13 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
 from hscaffold.engine.managed.drift.drift import DriftCheck
+from hscaffold.engine.managed.exception import SESettingsFileError
+from hscaffold.engine.managed.file.key.key import KeyManagedFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.engine.managed.drift.finding.enums import DriftState
+from hscaffold.model.engine.managed.manifest.key.key import ManagedKey
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.module.lifecycle.change.change import FileChange
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
@@ -40,6 +43,7 @@ class Uninstall(LifecycleFlow):
         MANAGED (ClassVar[str]): The reason of an untouched managed file.
         EDITED_BY_HAND (ClassVar[str]): The reason of a managed file edited by hand.
         TEAM_OWNED (ClassVar[str]): The reason of a file the team owns.
+        HARNESS_KEYS (ClassVar[str]): The reason of an untouched file managed key by key.
         roots (ScopeRoots): The root folder of each scope.
         scope (Optional[AiToolScope]): The scope to uninstall, ``None`` when the person gave none.
         dry_run (bool): Whether to list the files and remove nothing.
@@ -47,6 +51,7 @@ class Uninstall(LifecycleFlow):
         purge_overrides (bool): Whether the overrides folder is removed too.
         console (TerminalConsole): The console everything is printed through.
         guard (OwnRepositoryGuard): The guard that refuses the engine's own repository with dogfooding off.
+        key_files (KeyManagedFile): The checker and cleaner of the key-managed files.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -56,6 +61,9 @@ class Uninstall(LifecycleFlow):
           Its entry leaves only with the manifest, once no engine entry is left.
         - **A manifest entry is checked before anything is removed**: a path that leaves the root is refused.
         - **A file edited by hand is kept unless the person confirms it, and it is backed up first.**
+        - **Only the harness's keys leave a key-managed file**, which is deleted when no other key remains, or when
+          it holds only the harness's part, even one with no key. Its entry leaves the manifest either way, and a
+          harness key changed by hand stays in the file.
         - Nothing is logged of a file but its path.
     """
 
@@ -67,6 +75,7 @@ class Uninstall(LifecycleFlow):
     MANAGED: ClassVar[str] = "managed file"
     EDITED_BY_HAND: ClassVar[str] = "edited by hand"
     TEAM_OWNED: ClassVar[str] = "team-owned, left in place"
+    HARNESS_KEYS: ClassVar[str] = "harness keys only"
 
     def __init__(
         self,
@@ -76,6 +85,7 @@ class Uninstall(LifecycleFlow):
         assume_yes: bool = False,
         purge_overrides: bool = False,
         console: Optional[TerminalConsole] = None,
+        key_files: Optional[KeyManagedFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -87,6 +97,7 @@ class Uninstall(LifecycleFlow):
             assume_yes (bool): Whether to remove without asking.
             purge_overrides (bool): Whether to remove the overrides folder too.
             console (Optional[TerminalConsole]): The console, a new one by default.
+            key_files (Optional[KeyManagedFile]): The handler of the key-managed files, a new one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(roots, scope, console)
@@ -95,6 +106,7 @@ class Uninstall(LifecycleFlow):
         self.assume_yes = assume_yes
         self.purge_overrides = purge_overrides
         self.guard = OwnRepositoryGuard()
+        self.key_files = key_files if key_files else KeyManagedFile()
 
     ############################
     # Internal Helpers Methods #
@@ -143,6 +155,42 @@ class Uninstall(LifecycleFlow):
                 )
         self.logger.debug("Checked %d manifest entries against the root.", len(manifest.files))
 
+    def _keys_of(self, manifest: Manifest) -> Dict[str, List[ManagedKey]]:
+        """Map each engine file managed key by key to the keys the harness wrote.
+
+        Args:
+            manifest (Manifest): The manifest of the scope.
+
+        Returns:
+            Dict[str, List[ManagedKey]]: The keys by path, without the files managed whole.
+        """
+        keys = {entry.path: entry.keys for entry in manifest.engine_files if entry.keys is not None}
+        self.logger.debug("Found %d key-managed files.", len(keys))
+        return keys
+
+    def _holds_only_harness(self, root: Path, path: str, digest: str) -> bool:
+        """Tell whether a key-managed file holds the harness's part and nothing else.
+
+        Args:
+            root (Path): The root of the scope.
+            path (str): The file's path relative to the root.
+            digest (str): The digest of the harness's part that the manifest entry holds.
+
+        Returns:
+            bool: True when the file exists and its content has that digest.
+
+        Raises:
+            OSError: If the file cannot be read.
+            SESettingsFileError: If the file cannot be parsed.
+        """
+        file = root / path
+        if not file.is_file():
+            self.logger.debug("%s is absent.", path)
+            return False
+        only = self.key_files.digest(self.key_files.part(path, file.read_bytes())) == digest
+        self.logger.debug("%s holds only the harness's part: %s.", path, only)
+        return only
+
     def _preview(self, root: Path, manifest: Manifest) -> Tuple[ChangePreview, List[str], List[str], List[str]]:
         """Build the preview of the removal and sort the files.
 
@@ -154,14 +202,23 @@ class Uninstall(LifecycleFlow):
             Tuple[ChangePreview, List[str], List[str], List[str]]: The preview, the paths to remove, the drifted
                 paths and the paths already missing.
         """
-        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.engine_files}).check()
+        keys = self._keys_of(manifest)
+        report = DriftCheck(
+            root,
+            {entry.path: entry.hash for entry in manifest.engine_files},
+            keys=keys,
+            key_files=self.key_files,
+        ).check()
         problems = {
             finding.path for finding in report.findings if finding.state in (DriftState.DRIFTED, DriftState.UNREADABLE)
         }
         missing = {finding.path for finding in report.findings if finding.state == DriftState.MISSING}
         removable = sorted(entry.path for entry in manifest.engine_files if entry.path not in problems | missing)
         drifted = sorted(problems)
-        changes = [FileChange(path=path, kind=ChangeKind.REMOVED, reason=self.MANAGED) for path in removable]
+        changes = [
+            FileChange(path=path, kind=ChangeKind.REMOVED, reason=self.HARNESS_KEYS if path in keys else self.MANAGED)
+            for path in removable
+        ]
         changes += [FileChange(path=path, kind=ChangeKind.DRIFTED, reason=self.EDITED_BY_HAND) for path in drifted]
         changes += [
             FileChange(path=entry.path, kind=ChangeKind.KEPT, reason=self.TEAM_OWNED) for entry in manifest.team_files
@@ -228,27 +285,34 @@ class Uninstall(LifecycleFlow):
                 self.logger.warning("No terminal to ask, and %s was not given.", self.YES_OPTION)
                 return ExitCode.FAILURE
 
-    def _unlink(self, root: Path, paths: List[str]) -> Tuple[List[str], List[str]]:
-        """Delete files, keeping the ones that cannot be deleted.
+    def _unlink(
+        self, root: Path, paths: List[str], keys: Dict[str, List[ManagedKey]], digests: Dict[str, str]
+    ) -> Tuple[List[str], List[str]]:
+        """Delete files, or the harness's keys of a key-managed one, keeping the ones that cannot be changed.
 
         Args:
             root (Path): The root of the scope.
             paths (List[str]): The paths to delete.
+            keys (Dict[str, List[ManagedKey]]): The keys of each key-managed path.
+            digests (Dict[str, str]): The manifest hash of each path.
 
         Returns:
-            Tuple[List[str], List[str]]: The paths removed and the paths kept.
+            Tuple[List[str], List[str]]: The paths no longer managed and the paths kept.
         """
         removed: List[str] = []
         kept: List[str] = []
         for path in paths:
             try:
-                (root / path).unlink(missing_ok=True)
-            except OSError as error:
+                if path in keys and not self._holds_only_harness(root, path, digests[path]):
+                    self.key_files.uninstall(root, path, keys[path])
+                else:
+                    (root / path).unlink(missing_ok=True)
+            except (OSError, SESettingsFileError) as error:
                 self.logger.warning("Kept %s after %s.", path, type(error).__name__)
                 self.console.line(LineKind.FAILED, f"Cannot remove {path}.")
                 kept.append(path)
                 continue
-            self.logger.debug("Removed %s.", path)
+            self.logger.debug("Removed the harness's part of %s.", path)
             removed.append(path)
         return removed, kept
 
@@ -320,19 +384,21 @@ class Uninstall(LifecycleFlow):
             missing (List[str]): The managed files already gone.
 
         Returns:
-            Tuple[int, List[str]]: The number of files removed and the paths of the engine's files kept.
+            Tuple[int, List[str]]: The number of files deleted and the paths of the engine's files kept.
         """
         stamp = self._backup_stamp()
         if confirmed:
             BackupFolder(root).save(confirmed, stamp)
-        removed, failed = self._unlink(root, [*removable, *confirmed])
+        digests = {entry.path: entry.hash for entry in manifest.engine_files}
+        removed, failed = self._unlink(root, [*removable, *confirmed], self._keys_of(manifest), digests)
         self._prune(root, [*removed, *missing])
         self._purge(root)
         everything = {entry.path for entry in manifest.engine_files}
         kept = sorted(everything - set(removed) - set(missing))
         self._update_manifest(root, manifest, kept)
-        self.logger.info("Removed %d files, kept %d, %d failed.", len(removed), len(kept), len(failed))
-        return len(removed), kept
+        deleted = sum(not (root / path).exists() for path in removed)
+        self.logger.info("Removed %d files, kept %d, %d failed.", deleted, len(kept), len(failed))
+        return deleted, kept
 
     ############################
     # Publicly Exposed Methods #

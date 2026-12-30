@@ -11,11 +11,13 @@ class OverrideFormat(StrEnum):
     Attributes:
         JSON: A JSON document.
         TEXT: Plain text.
+        TOML: A TOML document.
         YAML: A YAML document.
     """
 
     JSON = "json"
     TEXT = "text"
+    TOML = "toml"
     YAML = "yaml"
 
 

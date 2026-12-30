@@ -9,14 +9,22 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
-from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
+from hscaffold.engine.managed.exception import (
+    SEGenerationFileUnwritable,
+    SESettingsFileError,
+    SESettingsFileUnreadable,
+)
+from hscaffold.engine.managed.file.key.key import KeyManagedFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.generation.scan.mcp.mcp import McpServerCheck
 from hscaffold.engine.managed.generation.scan.scan import SafetyScan
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.engine.managed.settings.part.part import SettingsPart
 
 
 class Generation:
@@ -30,11 +38,18 @@ class Generation:
         manifest_file (ManifestFile): The reader and writer of the manifest.
         text_file (TextFile): The hasher of the content of a file.
         scan (SafetyScan): The scan of the skills and hooks of a batch, with its questions, before it is written.
+        key_files (KeyManagedFile): The catalogue and the merge of the files managed key by key.
+        mcp_check (McpServerCheck): The review of the MCP servers of a batch, before it is written.
         logger (Logger): The logger of the generation.
 
     Notes:
         - **No skill or hook is written without a scan**: it runs on every batch, and a file it leaves
           out is neither written nor listed in the manifest.
+        - **No MCP server is written without a review**: it runs after the scan, a file it leaves out is neither
+          written nor listed, and a literal credential refuses the whole batch.
+        - **A key-managed file is merged key by key, never replaced**: its entry lists the keys of the harness's
+          part and holds the digest of that part, not of the file.
+        - Every key-managed render and file on disk is parsed before anything is written.
         - **No content of a file is ever logged**, only paths and counts.
         - A file that is not in the batch is never read, rewritten or removed, the manifest file aside.
         - **A team-owned path is never written**, even when it is in the batch, and its entry is kept as it is.
@@ -48,6 +63,8 @@ class Generation:
         scope: AiToolScope,
         engine_version: str,
         scan: Optional[SafetyScan] = None,
+        key_files: Optional[KeyManagedFile] = None,
+        mcp_check: Optional[McpServerCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create a generation.
@@ -57,6 +74,8 @@ class Generation:
             scope (AiToolScope): The scope of the generation.
             engine_version (str): The version of the engine, written in the manifest.
             scan (Optional[SafetyScan]): The safety scan of a batch, a default one when None.
+            key_files (Optional[KeyManagedFile]): The files managed key by key, a default one when None.
+            mcp_check (Optional[McpServerCheck]): The review of the MCP servers, a default one when None.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.scope_root = scope_root
@@ -65,21 +84,57 @@ class Generation:
         self.manifest_file = ManifestFile()
         self.text_file = TextFile()
         self.scan = scan if scan else SafetyScan()
+        self.key_files = key_files if key_files else KeyManagedFile()
+        self.mcp_check = mcp_check if mcp_check else McpServerCheck()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _entry(self, file: ManagedFile, content: bytes) -> ManifestEntry:
+    def _parts(self, batch: Sequence[Tuple[ManagedFile, bytes]]) -> Dict[str, SettingsPart]:
+        """Parse the key-managed renders of a batch and check that their files on disk can be read.
+
+        Args:
+            batch (Sequence[Tuple[ManagedFile, bytes]]): The files and their content.
+
+        Returns:
+            Dict[str, SettingsPart]: The harness's part of each key-managed file, by path.
+
+        Raises:
+            SESettingsFileError: If a render or a file on disk of a key-managed path cannot be read or parsed.
+        """
+        parts: Dict[str, SettingsPart] = {}
+        for file, content in batch:
+            if self.key_files.spec(file.path) is None:
+                continue
+            parts[file.path] = self.key_files.part(file.path, content)
+            target = self.scope_root / file.path
+            if not target.exists():
+                continue
+            try:
+                text = self.text_file.read(target)
+            except SETextFileUnreadable as error:
+                self.logger.error("Cannot read %s: %s.", target, type(error).__name__)
+                raise SESettingsFileUnreadable(
+                    f"Cannot read {target}.",
+                    "Check that it is a file in UTF-8 that you may read.",
+                ) from error
+            self.key_files.handler(file.path).parse(file.path, text)
+        self.logger.debug("%d of %d files are managed key by key.", len(parts), len(batch))
+        return parts
+
+    def _entry(self, file: ManagedFile, content: bytes, part: Optional[SettingsPart]) -> ManifestEntry:
         """Build the manifest entry of one file.
 
         Args:
             file (ManagedFile): The file.
             content (bytes): Its content.
+            part (Optional[SettingsPart]): The harness's part of a key-managed file, None for a file managed whole.
 
         Returns:
-            ManifestEntry: The entry, with the hash of the content.
+            ManifestEntry: The entry, with the hash of the content and no keys, or the keys, possibly none, and the
+                digest of the part.
         """
         return ManifestEntry(
             path=file.path,
@@ -87,7 +142,8 @@ class Generation:
             kind=file.kind,
             template=file.template,
             override=file.override,
-            hash=self.text_file.digest(content),
+            keys=None if part is None else self.key_files.keys(part),
+            hash=self.text_file.digest(content) if part is None else self.key_files.digest(part),
         )
 
     def _engine_batch(
@@ -186,33 +242,40 @@ class Generation:
     def _write_all(
         self,
         batch: Sequence[Tuple[ManagedFile, bytes]],
+        parts: Dict[str, SettingsPart],
         created_files: List[Path],
         created_folders: List[Path],
         on_disk: List[ManifestEntry],
     ) -> None:
-        """Write the files of the batch in path order.
+        """Write the files of the batch in path order, merging the key-managed ones.
 
         Args:
             batch (Sequence[Tuple[ManagedFile, bytes]]): The files and their content.
+            parts (Dict[str, SettingsPart]): The harness's part of each key-managed file, by path.
             created_files (List[Path]): Filled with the files this call creates.
             created_folders (List[Path]): Filled with the folders this call creates.
             on_disk (List[ManifestEntry]): Filled with the entries of the files that remain with their content.
         """
         for file, content in sorted(batch, key=lambda item: item[0].path):
             target = self.scope_root / file.path
-            if target.is_file() and target.read_bytes() == content:
+            part = parts.get(file.path)
+            if part is None and target.is_file() and target.read_bytes() == content:
                 self.logger.info("Left %s unchanged.", target)
-                on_disk.append(self._entry(file, content))
+                on_disk.append(self._entry(file, content, part))
                 continue
             existed = target.exists()
             for folder in self._missing_folders(target.parent):
                 folder.mkdir()
                 created_folders.append(folder)
-            target.write_bytes(content)
+            written = True
+            if part is None:
+                target.write_bytes(content)
+            else:
+                written = self.key_files.write(self.scope_root, part)
             if not existed:
                 created_files.append(target)
-            on_disk.append(self._entry(file, content))
-            self.logger.info("Wrote %s.", target)
+            on_disk.append(self._entry(file, content, part))
+            self.logger.info("Wrote %s." if written else "Left %s unchanged.", target)
 
     def _recover(
         self,
@@ -247,14 +310,18 @@ class Generation:
         """Write a batch of files into the scope, then its manifest.
 
         Args:
-            files (Sequence[Tuple[ManagedFile, bytes]]): The files and their content, written as they are.
+            files (Sequence[Tuple[ManagedFile, bytes]]): The files and their content, written as they are,
+                but for the key-managed ones, which are merged key by key with the file on disk.
 
         Returns:
             Manifest: The manifest written.
 
         Raises:
             SEGenerationFileUnwritable: If a folder or a file cannot be written.
-            SETerminalNonInteractiveError: If the input ends before the person answers the scan review.
+            SESettingsFileError: If a key-managed render or file on disk cannot be read or parsed.
+            SEMcpServerCredentialRefused: If an MCP server holds a literal credential.
+            SEMcpServerFileUnparsable: If the MCP servers of a file of the batch cannot be read.
+            SETerminalNonInteractiveError: If the input ends before the person answers a review.
 
         Notes:
             - Reading the manifest or validating the batch raises before anything is written.
@@ -264,19 +331,20 @@ class Generation:
         self.logger.debug("Generating %d files in %s.", len(files), self.scope_root)
         current = self.manifest_file.read(self.scope_root)
         owned = self._engine_batch(current, files)
-        fresh = [self._entry(file, content) for file, content in owned]
+        parts = self._parts(owned)
+        fresh = [self._entry(file, content, parts.get(file.path)) for file, content in owned]
         manifest = self._manifest(self._merge(current, fresh))
-        batch = self.scan.review(owned)
+        batch = self.mcp_check.review(self.scope_root, self.scan.review(owned))
         if len(batch) != len(owned):
             self.logger.info("Left %d of %d files out of the write.", len(owned) - len(batch), len(owned))
-            fresh = [self._entry(file, content) for file, content in batch]
+            fresh = [self._entry(file, content, parts.get(file.path)) for file, content in batch]
             manifest = self._manifest(self._merge(current, fresh))
         created_files: List[Path] = []
         created_folders: List[Path] = []
         on_disk: List[ManifestEntry] = []
         try:
-            self._write_all(batch, created_files, created_folders, on_disk)
-        except OSError as error:
+            self._write_all(batch, parts, created_files, created_folders, on_disk)
+        except (OSError, SESettingsFileError) as error:
             self.logger.error("Cannot write the files in %s: %s.", self.scope_root, type(error).__name__)
             self._recover(current, on_disk, created_files, created_folders)
             raise SEGenerationFileUnwritable(

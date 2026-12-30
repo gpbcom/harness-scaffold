@@ -43,6 +43,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         RULES_FOLDER (ClassVar[str]): The folder of the rules.
         RULES_NAME (ClassVar[str]): The name of the rules file.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.codex`` at the project scope.
+        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.codex/config.toml`` at the
+            project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md`` and ``.codex``.
         AGENT_TIERS (ClassVar[Dict[str, AgentTier]]): The tier of each agent.
         SKILL_NAMES (ClassVar[Tuple[str, ...]]): The names of the skills.
@@ -65,8 +67,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         - ``instruction_reader`` gives the ``CodexInstructionReader``, which follows no include.
         - The models of the tiers come from the ``openai`` catalogue, and the reasoning level is passed as
           ``model_reasoning_effort``.
-        - Codex has the project scope only, no folder exception and no file merged key by key: its
-          ``config.toml`` is wholly managed.
+        - Codex has the project scope only and no folder exception: its ``config.toml`` is merged key by key with
+          the team's keys.
         - Each harness command is also a skill, at ``.agents/skills/<name>/SKILL.md``.
     """
 
@@ -105,6 +107,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
     RULES_FOLDER: ClassVar[str] = ".codex/rules"
     RULES_NAME: ClassVar[str] = "hscaffold"
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".codex",)}
+    KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (CONFIG_FILE,)}
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md", ".codex")
     AGENT_TIERS: ClassVar[Dict[str, AgentTier]] = {
         "planner": AgentTier.STRONG,

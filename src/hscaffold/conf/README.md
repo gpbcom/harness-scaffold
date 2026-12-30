@@ -97,6 +97,8 @@ its own section. The sections, and the code that reads each one:
 | Section | Holds | Read by |
 | --- | --- | --- |
 | `comment-styles` | The comment style of the formats of no language | [`engine/managed/override/override.py`](../engine/managed/override/override.py) |
+| `key-managed-files` | The files merged key by key, with the servers' key and the tool-list key of each | [`engine/managed/file/key/key.py`](../engine/managed/file/key/key.py) |
+| `mcp-check` | The package runners, field names and environment references an MCP server entry is checked against | [`engine/managed/generation/scan/mcp/mcp.py`](../engine/managed/generation/scan/mcp/mcp.py) |
 | `scan-patterns` | The patterns that the scan of the managed files looks for | [`engine/managed/generation/scan/scan.py`](../engine/managed/generation/scan/scan.py) |
 | `model-catalog` | The providers, their models and their tiers, one entry per provider (`model-catalog.<provider>`, such as `model-catalog.opencode`, the catalogue OpenCode reads when no provider is named, [REQ-T05-10](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)) | [`extension/catalog/provider/provider.py`](../extension/catalog/provider/provider.py) |
 | `vendor-words` | The words of the vendors that the registry knows | [`extension/registry/source/manifest/manifest.py`](../extension/registry/source/manifest/manifest.py) |
@@ -515,6 +517,30 @@ The four tools shipped are `board-show`, `ticket-status`, `progress-report` and 
 unknown operation, or an output model that does not exist, fails the contract suite `tests/contract/mcp/catalog/`, so the
 catalogue and the code cannot drift apart. The section is read by [`McpCatalog`](../module/mcp/catalog/catalog.py), and
 the entries are models of [`model/module/mcp/catalog/`](../model/module/mcp/catalog/entry/entry.py).
+
+### The key-managed files and the TOML comment style
+
+The `key-managed-files` section of [`app.yaml`](app.yaml) lists each file that an AI coding tool reads for its MCP servers
+or its settings, and that the engine merges key by key rather than writes whole (REQ-T07-11). Each entry holds the `path`
+of the file, its `format` (`json` or `toml`), and, where the file names them, the `servers` key that holds the MCP servers
+and the `tool-list` key that holds the tools a server enables. The harness writes only its own keys, so a team's servers,
+keys and comments stay in the file. The section is read by `KeyManagedFile` of
+[`engine/managed/file/key/`](../engine/managed/file/key/key.py), which the drift check and the upgrade both use.
+
+The `.toml` entries of `comment-styles` give the hash comment style, the same as `.yaml`. A TOML file merged key by key
+keeps the team's order and comments, and an override that begins with the `extend` header is merged table by table, as for
+JSON and YAML. The parser is `tomlkit`, a runtime dependency of the package, read by `TomlSettingsFile` of
+[`engine/managed/file/toml/`](../engine/managed/file/toml/toml.py).
+
+### The MCP checks
+
+The `mcp-check` section of [`app.yaml`](app.yaml) holds what an MCP server entry is checked against before the engine
+writes, merges or finds it (REQ-T13-14). It lists the `package-runners` a command may start (`npx`, `uvx`, `pipx run`,
+`bunx`, `docker run`), the `environment-reference` pattern a value must match to name a variable rather than hold a secret,
+and the `fields`: for each check, the field names a tool may use for the `command`, `args`, `env`, `url`, `headers` and
+`enabled-tools` of a server. `McpServerCheck` of
+[`engine/managed/generation/scan/mcp/mcp.py`](../engine/managed/generation/scan/mcp/mcp.py) reads the section once per run,
+so a new tool's field name is added here and not in the code.
 
 ## 🕸️ Code graph
 

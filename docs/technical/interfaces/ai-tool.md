@@ -26,7 +26,7 @@ The public operations an adapter provides or overrides. The two abstract private
 | `templates` | Lists the templates of the adapter, the command templates by default. |
 | `tool_folders` | Lists the folders the tool reads in one scope. |
 | `folder_exceptions` | Lists the folders of one scope that the harness leaves alone. |
-| `key_managed_paths` | Lists the paths of one scope whose keys the harness manages. |
+| `key_managed_paths` | Lists the JSON or TOML files of one scope whose keys the harness merges with the team's keys. |
 | `instruction_files` | Lists the instruction and agent files the tool already holds in a folder, read-only. |
 | `rule_layout` | Returns how the tool lays out its rules, or nothing when it has none. |
 | `hook_mapping` | Returns how the tool's hook events map to the harness's, or nothing when it has no hooks. |

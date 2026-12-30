@@ -39,6 +39,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         PATHS (ClassVar[Dict[Tuple[FileKind, str], str]]): The path of each file of ``TEMPLATES``, by kind and name.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The editor's folder and the command line's
             folder, at the project scope.
+        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.cursor/mcp.json`` and
+            ``.grok/config.toml`` at the project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md``.
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The rules of ``.cursor``, the rules of ``.grok``
             and the agents.
@@ -55,7 +57,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
           no include.
         - The ``cursor`` catalogue holds one model for every tier and no reasoning setting, and the command line has
           no option for a reasoning level or a turn limit, so the base reports both as lacks.
-        - No folder exception and no file managed key by key.
+        - No folder exception. ``.cursor/mcp.json`` and ``.grok/config.toml`` are merged key by key with the team's
+          keys.
         - Cursor and Grok Build are both served (Q14 open), so the skill of each harness command has two copies,
           ``cursor-<name>`` below ``.cursor/skills`` and ``grok-<name>`` below ``.grok/skills``.
         - The headless command line, ``grok -p`` with the prompt on stdin, is Proposed until Q9 is answered.
@@ -128,6 +131,9 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         (FileKind.PERMISSIONS, "grok-config"): ".grok/config.toml",
     }
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".cursor", ".grok")}
+    KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {
+        AiToolScope.PROJECT: (".cursor/mcp.json", ".grok/config.toml")
+    }
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md",)
     INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = (
         (".cursor/rules", "*.mdc"),

@@ -15,6 +15,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.progress.progress import ProgressTracker
+from hscaffold.engine.managed.file.key.key import KeyManagedFile
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -76,12 +77,17 @@ class TestSetupGeneration:
         self.write_config(roots)
         asyncio.run(self.generation(roots, output).generate())
         manifest = json.loads((roots.project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
-        entries = {entry["path"]: entry["hash"] for entry in manifest["files"]}
+        entries = {entry["path"]: entry for entry in manifest["files"]}
         assert "CLAUDE.md" in entries
         assert "pyproject.toml" in entries
-        for path, value in entries.items():
-            digest = hashlib.sha256((roots.project / path).read_bytes()).hexdigest()
-            assert value == f"sha256:{digest}"
+        for path, entry in entries.items():
+            content = (roots.project / path).read_bytes()
+            if "keys" in entry:
+                part = KeyManagedFile().part(path, content)
+                assert entry["hash"] == KeyManagedFile().digest(part)
+                assert entry["keys"] == [key.model_dump(mode="json") for key in KeyManagedFile().keys(part)]
+            else:
+                assert entry["hash"] == f"sha256:{hashlib.sha256(content).hexdigest()}"
 
     def test_the_plain_output_follows_the_generation_from_start_to_finish(
         self, roots: ScopeRoots, output: io.StringIO

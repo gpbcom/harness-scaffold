@@ -52,7 +52,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | `core/config/` | The sections of `harness.yaml` | [`core/config/`](core/config/README.md) |
 | `core/credential/`, `core/file/` | The credential token, the template and the kinds of managed file | [here](#credentials) |
 | `engine/brief/` | The catalogue of the briefs that take outside text, and the faults a template check finds | [here](#engine-briefs) |
-| `engine/managed/` | The managed files: manifest, drift, merge, overrides, rendered files | [`engine/managed/`](engine/managed/README.md) |
+| `engine/managed/` | The managed files: manifest and its keys, drift, merge, overrides, rendered files, MCP and settings checks | [`engine/managed/`](engine/managed/README.md) |
 | `engine/orchestrator/` | The orchestrator: runs, limits, worktrees | [`engine/orchestrator/`](engine/orchestrator/README.md) |
 | `extension/adapter/ai/`, `extension/adapter/git/` | The AI tool and Git host adapters' data | [here](#ai-coding-tool-adapters) |
 | `core/packaging/marketplace/` | The plugin bundle of the AI coding tools: the agent plugin manifest, the MCP servers, the tool layout | [here](#marketplace-plugin-bundle) |
@@ -1103,7 +1103,7 @@ model/
 │   └── packaging/                # marketplace/ agent, layout, mcp, server (own section above)
 ├── engine/
 │   ├── brief/                    # untrusted/ UntrustedBriefs, violation/ BriefViolation and BriefViolationKind
-│   ├── managed/                  # The managed files (own README)
+│   ├── managed/                  # The managed files, MCP and settings (own README)
 │   └── orchestrator/             # Runs, limits and worktrees (own README)
 ├── extension/
 │   ├── adapter/

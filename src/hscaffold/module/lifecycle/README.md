@@ -13,14 +13,17 @@
   <b>The lifecycle</b> of an installed harness: <b>upgrade</b> the engine and its managed files, <b>diagnose</b> the
   installation with <code>doctor</code>, and <b>uninstall</b> it from one scope, without ever touching a file it did not
   write. Every write is previewed first, and a file edited by hand is never overwritten silently, nor is a team's
-  override lost in a three-way merge.
+  override lost in a three-way merge. The MCP and settings files are merged <b>key by key</b>, so a team's own servers
+  and keys survive every command.
 </p>
 
 > [!NOTE]
 > **Status:** the flows of the lifecycle exist and are covered by their tests, built by the ticket that fills this
-> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`, and the approval package by `T3.30`, and the workflow flows of UC-F3-08 are in `workflow/`. The commands that call them are wired in the
-> command layer. What comes next: the rest of the engine's roadmap, in the
-> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`, and the approval package by `T3.30`, and the
+> workflow flows of UC-F3-08 are in `workflow/`. The key-by-key merge of the MCP and settings files, and the checks of
+> the team's MCP servers in `doctor`, are in the code; their requirements, REQ-T07-11 and REQ-T13-14, are still
+> proposed, awaiting the owner's confirmation. The commands that call these flows are wired in the command layer. What
+> comes next: the rest of the engine's roadmap, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -68,6 +71,8 @@ lifecycle goes through it, so that nothing is written without the person's appro
 | Merge an overridden managed file three ways, instead of overwriting it | [BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md), [REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md) |
 | Diagnose an installation, and write nothing but `team.me` in the personal settings | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Merge every MCP and settings file key by key, TOML included: the upgrade shows the switch, uninstall removes only the harness's keys | [REQ-T07-11](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) (proposed), [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Check the team's MCP servers in `doctor`, before they are written, and report the key-by-key drift | [REQ-T13-14](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md) (proposed), [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Show every change before it is written | [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
 | Write nothing without the person's approval | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
 | Refuse the engine's own repository unless dogfooding is on | [BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) |
@@ -103,11 +108,20 @@ lifecycle goes through it, so that nothing is written without the person's appro
   behaviour and asks the person ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
   With `--yes`, the team's text is kept at every overlap, the file is named, and the upgrade exits with `1`. Without a
   terminal, nothing is written and the unmerged changes are listed.
+- **The upgrade merges MCP and settings files key by key.** A file that the manifest lists with its keys (`.mcp.json`,
+  `.codex/config.toml`, `.gemini/settings.json`, and the other key-managed files of the tools) is merged, not replaced:
+  the harness's keys are written, and each team key keeps its value and its place. A file that was managed whole and is
+  now key-managed is listed as switched in the preview, and changes no byte the harness did not write
+  ([REQ-T07-11](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md)).
+  A team key that sets a harness key to another value is overwritten by the harness, and the drift check names that key.
 - **Uninstall removes only what the manifest lists.** A file the engine did not write stays, even inside the scope. A
   file edited by hand is kept unless the person confirms its removal, and the overrides folder is kept unless asked
   for ([BR-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)).
-- **Diagnosis writes nothing.** `doctor` reports every problem with the fix to apply, one line per finding, and its
-  exit code tells a script whether the installation is healthy ([S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)).
+  A key-managed file loses only the harness's keys: the team's keys stay, and the file is deleted only when no other key
+  remains. A harness key that the person changed by hand stays in the file, and its entry leaves the manifest.
+- **Diagnosis writes nothing but the recorded MCP answers.** In a terminal, `doctor` records the person's answers about
+  the team's MCP servers in `.hscaffold/mcp-answers.json`; the team's MCP files are only read. `doctor` reports every
+  problem with the fix to apply, one line per finding, and its exit code tells a script whether the installation is healthy ([S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)).
 - **Every command can run again.** A second run on the same input does nothing twice
   ([REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 - **A path that leaves the scope is refused.** A manifest entry that resolves outside the scope root stops the
@@ -129,8 +143,11 @@ flowchart TD
     merge --> offer{Already taken on disk?}
     offer -- yes, no overlap --> diff
     offer -- no, offered --> screen[UpgradePreview.display_merges: Merged three ways]
+    diff --> keys[KeyManagedFile.part: harness keys merged, team keys kept]
+    keys --> switch[UpgradePreview.display_key_switch: files switched to key by key]
     diff --> preview[UpgradePreview.display]
     preview --> screen
+    switch --> screen
     screen --> ask{Confirmed?}
     ask -- no, or no terminal --> stop[Nothing written, unmerged changes listed]
     ask -- yes --> questions[Per file, then per overlap: team recommended]
@@ -172,8 +189,10 @@ The upgrade flow, in the order it runs:
    A path that both a full adapter and the common layer (`agents-md`) would write stays the full adapter's: the lookup
    leaves it out of the common layer, as [REQ-T05-11](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md) says.
 5. **Preview.** [`UpgradePreview`](upgrade/preview/preview.py), built with the name of the command, prints the header, the pending
-   changes, the orphans and the drifted files through the terminal console, in `display(preview)`. Then
-   it prints the **Merged three ways** block, in `display_merges(offered)`: each engine change
+   changes, the orphans and the drifted files through the terminal console, in `display(preview)`. A key-managed file
+   is previewed as the text the write would leave on disk, its team keys kept, not as a whole-file replacement.
+   `display_key_switch(switched)` then lists each file that was managed whole and is now merged key by key, so the
+   person sees the switch before it happens. Then it prints the **Merged three ways** block, in `display_merges(offered)`: each engine change
    kept with the team's text, each overlap with both sides (the team's text first), and each engine change a declined
    merge leaves out.
 6. **Confirm, per file, then per overlap.** Without `--yes`, the person is asked first about each drifted file, then
@@ -246,7 +265,7 @@ file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-manag
    managed files. `--yes` answers the second and keeps the drifted files. A declined removal ends with `0`, and a run
    with no terminal and no `--yes` removes nothing and ends with `1`. A file the manifest lists but the disk lost is
    not removed again: its entry just leaves the manifest.
-4. Back up the hand-edited files the person confirmed, delete the files that go, then remove the folders they leave empty, deepest first, never the root. A file that cannot be deleted is named, kept in the manifest and makes the exit code `1`.
+4. Back up the hand-edited files the person confirmed, delete the files that go, then remove the folders they leave empty, deepest first, never the root. A key-managed file of the manifest is not deleted as a whole: only its harness keys are removed, through `KeyManagedFile`, and the file is deleted only when no team key remains. A file that cannot be deleted is named, kept in the manifest and makes the exit code `1`.
 5. Keep the overrides folder unless the person asks for it (`purge_overrides`). The manifest is deleted when nothing is left,
    or saved with the entries that were kept.
 
@@ -303,6 +322,13 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
+
+The drift lines of the `Project` section check the key-managed files key by key. A file the manifest lists with its keys
+is never compared by its whole-file hash: each harness key that the person changed by hand is one `FAIL` line, naming the
+key, so a team's own keys in the same file never fail the check. The MCP servers of those files are checked as well
+([REQ-T13-14](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md),
+proposed): each server the team wrote in a key-managed file gets a `WARN` line for each finding, naming the server and what
+it runs, with the fix of its kind. The entries are never rewritten or removed, and the file is read, not written.
 
 When the optional MCP library is not installed, the `Project` section gains one `info` line, with the subject `mcp`, the
 detail that `hscaffold mcp serve` cannot run, and the fix `pip install 'harness-scaffold[mcp]'`. An `info` line is neither

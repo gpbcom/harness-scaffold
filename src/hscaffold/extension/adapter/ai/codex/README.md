@@ -67,8 +67,8 @@ and is found through the registry of adapters, [I-T01-03](../../../../../../docs
   structured question, so each question comes as numbered options in plain text, the recommended one first
   ([S-F11-01](../../../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)).
 - **What the engine owns here.** At project scope the engine owns the whole `.codex/` folder (`tool_folders()`), and it
-  has no folder exception. No file is merged key by key (`key_managed_paths()` is empty): `.codex/config.toml` is a
-  managed file written whole. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The guard
+  has no folder exception. Its one key-managed file is `.codex/config.toml` (`key_managed_paths()`), a TOML file merged
+  key by key with the team's keys, so the team's own Codex settings survive a run. A forbidden push is refused by the prefix rules of `.codex/rules/hscaffold.rules`. The guard
   hook of `.codex/hooks.json` does not exist yet (see the warning above).
 - **The rules reach Codex in its own layout.** The rules of the harness are written into `AGENTS.md`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
@@ -204,7 +204,7 @@ the rules file. Codex declares no global scope, so nothing is written outside th
 | Template (in `conf/templates/adapter/ai/codex/`) | Kind | Written to | What it holds |
 | --- | --- | --- | --- |
 | [`AGENTS.md`](../../../../conf/templates/adapter/ai/codex/AGENTS.md) | Instructions | `AGENTS.md` | The project name as the title, a note that the harness manages the file, and where the Codex settings (`.codex/`) and the skills (`.agents/skills/`) are. The rule block is placed in it by `CodexRuleLayout` |
-| [`config.toml`](../../../../conf/templates/adapter/ai/codex/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Written whole, never merged |
+| [`config.toml`](../../../../conf/templates/adapter/ai/codex/config.toml) | Permissions | `.codex/config.toml` | `approval_policy = "on-request"`, `sandbox_mode = "workspace-write"` and an empty `[mcp_servers]` table. Key-managed: the harness's keys are merged into the file, and the team's other keys are kept |
 | [`hooks.json`](../../../../conf/templates/adapter/ai/codex/hooks.json) | Hook | `.codex/hooks.json` | `PreToolUse` runs `hscaffold hook guard-git --tool codex` then `hscaffold hook guard-confirm --tool codex`, `PostToolUse` runs `hscaffold hook format-edited --tool codex` |
 | [`rules/hscaffold.rules`](../../../../conf/templates/adapter/ai/codex/rules/hscaffold.rules) | Rule | `.codex/rules/hscaffold.rules` | One `prefix_rule(..., decision = "forbidden")` for each of `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and `git push` |
 | [`agents/<name>.toml`](../../../../conf/templates/adapter/ai/codex/agents/) (13) | Agent | `.codex/agents/<name>.toml` | `name`, `description`, the `model` of the agent's tier, and a placeholder `developer_instructions` that the harness replaces with the real ones |
@@ -297,7 +297,7 @@ src/hscaffold/extension/adapter/ai/codex/
 The adapter has no configuration file of its own. What it writes into a repository is set by the templates in
 `conf/templates/adapter/ai/codex/`. Its only scope is the project scope: a request for another scope is refused, with the supported scope
 named, as [REQ-T05-06](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-asks. The approval policy and the sandbox of Codex are written in `config.toml`.
+asks. The approval policy and the sandbox of Codex are set in `config.toml`, which is merged key by key rather than written whole.
 
 ## 📖 Related documentation
 

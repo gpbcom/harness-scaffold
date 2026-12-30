@@ -38,6 +38,11 @@
 > writes a team-owned path, `OverrideFolder` refuses an override of one, `ToolFolder.fix` names the two ways out of a
 > file nothing manages, and `OwnedFileReview` in [`drift/owned/`](drift/owned/) reviews the team-owned files that changed
 > since their hash was recorded.
+> T9.39 makes every key-managed file a key-by-key merge: `KeyManagedFile` picks the handler of each file from its suffix,
+> `SettingsFile` merges JSON and `TomlSettingsFile` merges TOML with the team's order, comments and formatting kept. The
+> MCP servers of the key-managed files are checked before they are written by `McpServerCheck`, and the person's answers
+> to its findings are kept in `.hscaffold/mcp-answers.json` by `McpAnswerFile`. Their refusals are the
+> `SEMcpServerError` family. Nothing is written for a team server before the person confirms it.
 > The models the folder reads are in [`model/engine/managed/`](../../model/engine/managed/README.md).
 
 ## 📑 Table of contents
@@ -70,6 +75,10 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`override/merge/`](override/merge/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
 | [`drift/`](drift/) | `DriftCheck` | Compares each managed file with its hash in the manifest, and writes nothing, then prints `No drift.` or each drifted, missing or unreadable file with its reason and fix |
 | [`settings/`](file/settings/) | `SettingsFile` | Merges, upgrades key by key, uninstalls and checks a JSON settings file, with the harness's part hashed and the team's keys never touched |
+| [`file/key/`](file/key/) | `KeyManagedFile` | The one entry point to the files managed key by key: their catalogue in `app.yaml`, and the choice of the JSON or the TOML handler by suffix |
+| [`file/toml/`](file/toml/) | `TomlSettingsFile` | Merges, removes and checks a TOML settings file key by key, as a `tomlkit` document, so the team's order, comments and formatting are kept |
+| [`generation/scan/mcp/`](generation/scan/mcp/) | `McpServerCheck` | Checks each MCP server entry before it is written (an unpinned package, a remote address, a literal credential), shows the command it runs, and asks the person about each finding |
+| [`generation/scan/mcp/answer/`](generation/scan/mcp/answer/) | `McpAnswerFile` | Reads and writes `.hscaffold/mcp-answers.json`, the answers the person gave to the MCP findings |
 | [`file/ignore/`](file/ignore/) | `GitIgnoreFile` | Lists the local files of a project in its `.gitignore`, appending only the missing lines |
 | [`drift/folder/`](drift/folder/) | `ToolFolder` | Names each file of an AI tool's folder that is neither managed nor an exception, as a drift finding, and names the two ways out of it |
 | [`drift/owned/`](drift/owned/) | `OwnedFileReview` | Reviews the team-owned files that changed since their recorded hash: scans them, asks the person, and returns the manifest to save |
@@ -96,6 +105,8 @@ beside [`config/`](../../core/config/README.md), and delivers the following spec
 | Check for hand-edited managed files | [UC-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) |
 | A hand-edited managed file fails the drift check and is never overwritten silently | [BR-F3-03](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md) |
 | The override file of a project | [E-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) |
+| Every MCP file is merged key by key, TOML included | [REQ-T07-11](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) |
+| MCP servers are checked before they are written | [REQ-T13-14](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md) |
 | The settings file is managed key by key, beside the team's own keys | [REQ-T13-03](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md) |
 | Personal settings are never written into the project | [REQ-T13-04](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md) |
 | Settings and hooks are checked | [REQ-T13-07](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md) |
@@ -173,6 +184,17 @@ decided in [D35](../../../../docs/specs/06-decisions/technical/d35-ai-tool-setti
 - **The team's keys survive every upgrade.** `SettingsFile.upgrade` merges the harness's keys into the settings file
   and keeps every other key, the team's own first, so a permission or a hook the team added stays
   ([REQ-T13-03](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
+- **Every MCP file keeps the team's servers.** A key-managed file that holds MCP servers, JSON or TOML, is merged key by
+  key, so a team's `[mcp_servers.<name>]` table survives an upgrade as its own keys do. An `extend` override of such a
+  file is merged key by key too, in TOML as in JSON and YAML: tables are merged and arrays appended
+  ([REQ-T07-11](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md)).
+- **An MCP server is checked before it is written.** `McpServerCheck` looks for a package runner with no exact version or
+  image digest, a remote address that is not `https`, and a literal credential in an environment value, a header or an
+  argument. Each finding is a question for the person, and the command or address each server runs is shown first
+  ([REQ-T13-14](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md)).
+- **A refused MCP answer is never assumed.** A finding the person has not answered is asked again next time. The
+  answers are stored in `.hscaffold/mcp-answers.json`, which holds no secret, and an unreadable or unwritable answers file
+  raises its own error, `SEMcpAnswerFileUnreadable` or `SEMcpAnswerFileUnwritable`.
 - **A second upgrade writes nothing.** The merged text is compared with the text read, and the file is written only when
   they differ, so an upgrade that changes no key leaves the file's bytes as they were
   ([REQ-T13-03](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)).
@@ -414,18 +436,18 @@ flowchart TD
    `SEOverrideInvalid` with the target's path and the problem. The merge then turns CRLF and CR line ends into LF, and
    removes a leading byte-order mark before it looks for the header.
 3. **Choose the format.** [`OverrideFolder.target_format`](override/override.py) reads the suffix of the
-   target: `.json` is merged as JSON, `.yaml` and `.yml` as YAML, and any other path as text.
+   target: `.json` is merged as JSON, `.yaml` and `.yml` as YAML, `.toml` as TOML, and any other path as text.
 4. **Replace or extend.** The default mode is **replace**: the override's text is written in place of the generated
    text. An override starts with the header `hscaffold-override: extend`, written in the comment form of its type,
    and then:
    - for a text, the override's text is appended after the generated text;
-   - for JSON or YAML, both documents must be mappings at the top. They are merged key by key: two mappings are
+   - for JSON, YAML or TOML, both documents must be mappings at the top. They are merged key by key: two mappings are
      merged in turn, two lists are joined with the override's items after the generated ones, and any other value of
      the override wins. JSON is written with two-space indent, its non-ASCII characters kept, and a final line feed.
      YAML is written with `safe_dump`, keeping the key order. A document that does not parse, or is not a mapping,
      raises `SEOverrideInvalid`.
    A text is joined with a line feed added first when the generated text does not end with one.
-   A **replace** override of a `.json`, `.yaml` or `.yml` target is parsed too, so that a replacement that is not valid
+   A **replace** override of a `.json`, `.yaml`, `.yml` or `.toml` target is parsed too, so that a replacement that is not valid
    JSON or YAML is refused with `SEOverrideInvalid` and its file skipped. Its text is then written unchanged.
    `OverrideFolder.header(path)` gives the extend header line of a target's type, and
    `OverrideFolder.three_way_header(path)` the three-way header line, each with no line end.
@@ -543,6 +565,52 @@ findings are gathered into a `DriftReport`, which is the only result: nothing is
 content of a file. `DriftCheck` is also a `TerminalView[DriftReport]` of the terminal kit, which
 then prints `No drift.` for a clean report, or each finding with its reason and fix, in `display(report)`. The exit code is the report's `exit_code`, `0` when clean and `1`
 otherwise.
+
+### 🔑 Writing and checking key-managed files
+
+[`KeyManagedFile`](file/key/key.py) is the one entry point to the files managed key by key. It reads the list of those
+files from `app.yaml`, once, and picks the handler of each path by its suffix: [`SettingsFile`](file/settings/settings.py)
+for a JSON file, [`TomlSettingsFile`](file/toml/toml.py) for a TOML file.
+
+```mermaid
+flowchart LR
+    GEN[Generation.generate] --> PART[KeyManagedFile.part: the harness's part of a render]
+    PART --> KEYS[KeyManagedFile.keys: one managed key per dotted path, with its hash]
+    KEYS --> DIG[KeyManagedFile.digest: the entry's digest]
+    GEN --> WRITE[KeyManagedFile.write: merge into the team's file]
+    WRITE --> JSON[SettingsFile.upgrade]
+    WRITE --> TOML[TomlSettingsFile.upgrade]
+    DRIFT[DriftCheck] --> KDRIFT[KeyManagedFile.drift: key by key, nothing written]
+    UNINST[Uninstall] --> KREM[KeyManagedFile.uninstall: remove the keys still holding the value]
+    GEN --> MCP[McpServerCheck.review: each server before its file is written]
+    MCP --> ANS[McpAnswerFile: the recorded answers]
+```
+
+1. **Split the render.** `Generation` gives each key-managed file of a batch to `KeyManagedFile.part`, which reads the
+   harness's part of the render: only the keys the harness writes, not the whole file.
+2. **List the keys.** `KeyManagedFile.keys` lists each managed key with the hash of its value, and `KeyManagedFile.digest`
+   computes the digest that the manifest entry of the part holds.
+3. **Write key by key.** `KeyManagedFile.write` merges the part into the team's file. The team's keys keep their values
+   and their order, and a second write that changes no key writes nothing.
+4. **Check the MCP servers.** Before a file that holds MCP servers is written, `McpServerCheck.review` shows every server
+   of the batch, asks about its findings and confirms the write. `McpServerCheck.review_team` checks the team's own
+   servers found on disk, and never writes their files.
+5. **Report drift and uninstall.** `KeyManagedFile.drift` compares each managed key with the manifest, without writing,
+   and `KeyManagedFile.uninstall` removes only the managed keys that still hold the value the harness wrote.
+
+#### The manifest keys
+
+A `ManifestEntry` of a key-managed file has a `keys` list. Each item is a `ManagedKey`: the dotted path of a key and the
+hash of its value. An entry managed whole has `keys` None, which is left out when the manifest is written (`exclude_none`),
+so a manifest without any key-managed file keeps the bytes it had before the field existed. An empty `keys` list is
+written and means key-managed: a file whose harness part holds no key yet shows no switch on its upgrade. The entry's `hash` is the
+digest of the part, not of the whole file, so the team's keys never make a managed file drift.
+
+#### Key-by-key drift
+
+`KeyManagedFile.drift` reports each managed key that is missing from the file or holds another value than the manifest
+records, with its dotted path. It never reports the team's own keys, and it creates, changes and deletes nothing. A key
+the team changed on purpose is reported as drift, and the fix is to move the change to the overrides folder.
 
 ### 🔑 Upgrading a settings file key by key
 
@@ -739,12 +807,18 @@ src/hscaffold/engine/managed/
 │   ├── manifest/                            # The reading and writing of manifest.json
 │   │   ├── __init__.py                      # Makes the package importable
 │   │   └── manifest.py                      # ManifestFile: read, validate, render and save
+│   ├── key/                                 # The key-managed files: their catalogue and the JSON or TOML handler by suffix
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── key.py                           # KeyManagedFile: list the managed keys, write, check drift and uninstall
 │   ├── settings/                            # The settings file managed key by key
 │   │   ├── __init__.py                      # Makes the package importable
 │   │   └── settings.py                      # SettingsFile: merge, upgrade, uninstall, digest and key report
-│   └── template/                            # The rendering of a template
+│   ├── template/                            # The rendering of a template
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── template.py                      # TemplateRenderer: find, fill and write a template
+│   └── toml/                                # The TOML settings file managed key by key
 │       ├── __init__.py                      # Makes the package importable
-│       └── template.py                      # TemplateRenderer: find, fill and write a template
+│       └── toml.py                          # TomlSettingsFile: merge, remove and check a TOML file, its order kept
 ├── generation/                              # The writing of one batch and its manifest
 │   ├── __init__.py                          # Makes the package importable
 │   ├── generation.py                        # Generation: write a batch, recover, save the manifest
@@ -754,9 +828,18 @@ src/hscaffold/engine/managed/
 │   └── scan/                                # The safety scan of skills and hooks before they are written
 │       ├── __init__.py                      # Makes the package importable
 │       ├── scan.py                          # SafetyScan: read the catalogue of app.yaml, scan each skill and hook, and ask about each finding
-│       └── exception/                       # The scan catalogue error family
-│           ├── __init__.py                  # Re-exports the errors through a sorted __all__
-│           └── scan_pattern_file_errors.py  # SEScanPatternFileError and its two refusals
+│       ├── exception/                       # The scan catalogue error family
+│       │   ├── __init__.py                  # Re-exports the errors through a sorted __all__
+│       │   └── scan_pattern_file_errors.py  # SEScanPatternFileError and its two refusals
+│       └── mcp/                             # The check of the MCP servers before they are written
+│           ├── __init__.py                  # Makes the package importable
+│           ├── mcp.py                       # McpServerCheck: check each server entry, show its command and ask about each finding
+│           ├── answer/                      # The answers the person gave to the MCP findings
+│           │   ├── __init__.py              # Makes the package importable
+│           │   └── answer.py                # McpAnswerFile: read and write .hscaffold/mcp-answers.json
+│           └── exception/                   # The MCP server error family
+│               ├── __init__.py              # Re-exports the errors through a sorted __all__
+│               └── mcp_server_errors.py     # SEMcpServerError and its four refusals
 └── override/                                # The overrides folder, read and merged, never written
     ├── __init__.py                          # Makes the package importable
     ├── override.py                          # OverrideFolder: read each override, and replace, extend or merge its target by key

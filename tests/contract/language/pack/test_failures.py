@@ -36,4 +36,4 @@ class TestLanguagePackContractFailures:
         with pytest.raises(AssertionError) as caught:
             LanguagePackContract().check_comment_styles(pack, harness_config)
 
-        assert ".fake, .toml" in str(caught.value)
+        assert str(caught.value).endswith("describe() gives no comment style for .fake.")

@@ -18,7 +18,9 @@ from hscaffold.engine.managed.exception.settings_file_errors import (
     SESettingsFileError,
     SESettingsFileUnparsable,
     SESettingsFileUnreadable,
+    SESettingsFileUnsupported,
     SESettingsFileUnwritable,
+    SESettingsSpecUnreadable,
 )
 from hscaffold.engine.managed.exception.template_errors import (
     SETemplateError,
@@ -41,7 +43,9 @@ __all__ = [
     "SESettingsFileError",
     "SESettingsFileUnparsable",
     "SESettingsFileUnreadable",
+    "SESettingsFileUnsupported",
     "SESettingsFileUnwritable",
+    "SESettingsSpecUnreadable",
     "SETemplateError",
     "SETemplateNotFound",
     "SETemplateVariableInvalid",

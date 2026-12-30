@@ -7,6 +7,7 @@ import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.engine.managed.file.key.key import KeyManagedFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.model.module.adoption.report.enums import ReportOutcome
 from hscaffold.model.module.adoption.review.decision.decision import ReviewDecision
@@ -88,8 +89,13 @@ class TestInstallConfirmation:
         assert manifest is not None
         entries = {entry.path: entry.hash for entry in manifest.files}
         assert written
+        key_files = KeyManagedFile()
         for path in written:
-            assert entries[path] == TextFile().digest((project / path).read_bytes())
+            content = (project / path).read_bytes()
+            if key_files.spec(path) is None:
+                assert entries[path] == TextFile().digest(content)
+            else:
+                assert entries[path] == key_files.digest(key_files.part(path, content))
         assert install.report is not None
         assert sorted(install.report.installed) == sorted(entries)
 

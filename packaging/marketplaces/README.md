@@ -128,7 +128,11 @@ flowchart LR
    program and no command skill.
 7. **The bundle is checked.** `PluginCheck.problems()` reads each tool's manifest, MCP file, catalogue and skills, and
    refuses any `hooks`, `hooks.json` or top-level `bin/` folder. It runs the tool's own check only for a plugin without
-   problems, and only when the validator's program is on the path ([`check.py`](check.py)).
+   problems, and only when the validator's program is on the path ([`check.py`](check.py)). That check is a
+   `FixedCommand`, built by `FixedCommandFactory` and run by the engine without a shell, bounded by its 120 s timeout
+   (`TIMEOUT_S`): its exit code decides, and its merged output is only logged. The engine runs it as the orchestrator's
+   fixed command ([REQ-T06-03](../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md))
+   and the exit codes and outputs stay as they were ([D47](../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 8. **The installer runs only after a yes.** The install skill runs `wheel.py`, which downloads the wheel into a
    temporary folder, compares its SHA-256 with `wheel.json`, and installs it with `uv tool install` or `pipx install`
    only when the two match. The temporary folder is removed whatever happens.

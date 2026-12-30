@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import os
 import platform
 import sys
@@ -20,8 +19,9 @@ from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.model.module.telemetry.enums import CommandOutcome, SystemFamily, TelemetryConsent
 from hscaffold.model.module.telemetry.event.event import TelemetryEvent
 from hscaffold.module.telemetry.consent.consent import TelemetryConsentFlow
-from hscaffold.module.telemetry.delivery.factory.factory import TelemetryDeliveryFactory
 from hscaffold.module.telemetry.queue.queue import TelemetryQueue
+from hscaffold.module.telemetry.worker.factory.factory import TelemetryWorkerFactory
+from hscaffold.module.telemetry.worker.worker import TelemetryWorker
 
 
 class Telemetry:
@@ -40,7 +40,9 @@ class Telemetry:
         console (TerminalConsole): The console the consent is asked through.
         version (PackageVersion): The reader of the engine's version.
         command (Optional[str]): The name of the command of this run, ``None`` until it is recorded.
-        delivery (Optional[Thread]): The daemon thread that delivers the queued events, ``None`` when none started.
+        worker (Optional[TelemetryWorker]): The worker that delivers this run's pending events, ``None`` when none
+            started.
+        delivery (Optional[Thread]): The thread of the worker, ``None`` when no worker ran.
         pending (Optional[Tuple[TelemetryQueue, str, int]]): The queue, the collector address and the number of
             events queued before the command began, to deliver once the command is known, ``None`` when there is
             nothing to deliver.
@@ -54,7 +56,7 @@ class Telemetry:
         - The constructor reads neither the working folder nor the home folder, so that ``--version`` works in a
           folder that was deleted.
         - The delivery waits for the command to be named, so that ``telemetry off`` never delivers what it turns off.
-        - The delivery thread is a daemon, never joined: the command does not wait for the collector.
+        - The worker's thread is a daemon, never joined: the command does not wait for the collector.
         - **The delivery sends only the events queued before the command began**, counted in ``_begin``: the event
           the command queues at its end may be added before the thread reads the queue, and waits for the next run.
     """
@@ -91,6 +93,7 @@ class Telemetry:
         self.console = console if console else TerminalConsole()
         self.version = version if version else PackageVersion()
         self.command: Optional[str] = None
+        self.worker: Optional[TelemetryWorker] = None
         self.delivery: Optional[Thread] = None
         self.pending: Optional[Tuple[TelemetryQueue, str, int]] = None
         self.logger = logger if logger else getLogger(__name__)
@@ -219,31 +222,20 @@ class Telemetry:
             self.console,
         )
 
-    def _deliver(self, queue: TelemetryQueue, address: str, count: int) -> None:
-        """Deliver the oldest queued events once, in the delivery thread, and never raise.
-
-        Args:
-            queue (TelemetryQueue): The queue to deliver.
-            address (str): The address of the collector.
-            count (int): The number of events queued before the command began, the only ones to deliver.
-        """
-        try:
-            delivery = TelemetryDeliveryFactory(queue, address, event_count=count).create()
-            asyncio.run(delivery.execute())
-        except Exception as error:  # noqa: BLE001
-            self.logger.info("The delivery thread failed: %s.", type(error).__name__)
-
     def _start_delivery(self, queue: TelemetryQueue, address: str, count: int) -> None:
-        """Start the daemon thread that delivers the oldest queued events, without waiting for it.
+        """Run the worker that delivers the oldest queued events, without waiting for it.
 
         Args:
             queue (TelemetryQueue): The queue to deliver.
             address (str): The address of the collector.
             count (int): The number of events queued before the command began, the only ones to deliver.
         """
-        self.delivery = Thread(target=self._deliver, args=(queue, address, count), daemon=True)
-        self.delivery.start()
-        self.logger.debug("Started the delivery thread for %d events.", count)
+        worker = TelemetryWorkerFactory(queue, address, event_count=count).create()
+        worker.execute()
+        self.worker = worker
+        self.delivery = worker.thread
+        if self.delivery is not None and self.delivery.ident is not None:
+            self.logger.debug("Started the delivery thread for %d events.", count)
 
     def _begin(self) -> None:
         """Do what telemetry does before a command, and never raise.

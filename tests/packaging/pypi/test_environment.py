@@ -7,6 +7,7 @@ import os
 import stat
 import subprocess
 import sys
+import time
 from pathlib import Path
 from types import ModuleType
 from typing import Optional
@@ -127,3 +128,35 @@ class TestToolEnvironment:
         completed = self._run(None)
         assert completed.returncode == 2
         assert "HSCAFFOLD_TOOL_FOLDER is not set." in completed.stdout
+
+    @NOT_WINDOWS
+    def test_what_the_child_writes_to_stderr_is_never_read_as_json(self, tmp_path: Path) -> None:
+        line = '{"pm-tool": ["jira"], "ai-tool": ["zed", "amp"]}'
+        body = f"""#!/bin/sh\necho '{{"language-pack": ["noise"]}}' >&2\necho '{line}'\n"""
+        listing = self._load().ToolEnvironment(self._stand_in(tmp_path, body=body)).listing()
+        assert [(entry.kind.value, entry.names) for entry in listing] == [
+            ("ai-tool", ["zed", "amp"]),
+            ("pm-tool", ["jira"]),
+        ]
+
+    @NOT_WINDOWS
+    def test_the_error_of_a_failing_child_carries_its_exit_code(self, tmp_path: Path) -> None:
+        folder = self._stand_in(tmp_path, body="#!/bin/sh\nexit 3\n")
+        with pytest.raises(subprocess.CalledProcessError) as raised:
+            self._load().ToolEnvironment(folder).listing()
+        assert raised.value.returncode == 3
+
+    @NOT_WINDOWS
+    def test_a_listing_longer_than_its_timeout_raises_a_timeout_error(self, tmp_path: Path) -> None:
+        folder = self._stand_in(tmp_path, body="#!/bin/sh\nexec sleep 30\n")
+        module = self._load()
+        module.ToolEnvironment.TIMEOUT_S = 0.5
+        started_s = time.monotonic()
+        with pytest.raises(TimeoutError):
+            module.ToolEnvironment(folder).listing()
+        assert time.monotonic() - started_s < 10
+
+    def test_the_listing_runs_through_the_registry_listing_runnable(self) -> None:
+        source = self.SCRIPT.read_text(encoding="utf-8")
+        assert "subprocess.run" not in source
+        assert "RegistryListingFactory" in source

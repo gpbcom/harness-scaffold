@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 import os
 import subprocess
@@ -10,6 +11,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
+from hscaffold.core.packaging.listing.factory.factory import RegistryListingFactory
 from hscaffold.model.core.packaging.freeze.listing.listing import KindListing
 
 
@@ -28,6 +30,8 @@ class ToolEnvironment:
           ``$(pipx environment --value PIPX_LOCAL_VENVS)/harness-scaffold``.
         - It is a script loaded by path and runs with the project, outside the tool's environment, as it returns the
           models of ``hscaffold.model.core.packaging.freeze``.
+        - The listing program is started by ``RegistryListing``, not ``FixedCommand``, which merges the standard
+          error into the output: the JSON is read from the standard output alone.
     """
 
     KIND: ClassVar[str] = "language-pack"
@@ -72,21 +76,21 @@ class ToolEnvironment:
 
         Raises:
             subprocess.CalledProcessError: When the listing script exits with a non-zero code.
+            TimeoutError: When the listing takes longer than ``TIMEOUT_S``.
+            FileNotFoundError: When the folder holds no interpreter.
         """
-        command = [str(self.interpreter()), str(self.LISTING)]
+        process = RegistryListingFactory(self.interpreter(), self.LISTING).create()
         try:
-            completed = subprocess.run(
-                command,
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=self.TIMEOUT_S,
-                env=dict(os.environ),
-            )
-        except subprocess.CalledProcessError as error:
-            self.logger.error("The listing exited with code %d.", error.returncode)
+            asyncio.run(asyncio.wait_for(process.execute(), self.TIMEOUT_S))
+        except TimeoutError:
+            self.logger.error("The listing took longer than %s seconds.", self.TIMEOUT_S)
             raise
-        parsed: Dict[str, List[str]] = json.loads(completed.stdout)
+        if process.exit_code:
+            self.logger.error("The listing exited with code %d.", process.exit_code)
+            raise subprocess.CalledProcessError(
+                process.exit_code, process.arguments, output=process.output, stderr=process.error_output
+            )
+        parsed: Dict[str, List[str]] = json.loads(process.output)
         listing = [KindListing.model_validate({"kind": kind, "names": parsed[kind]}) for kind in sorted(parsed)]
         self.logger.info("Read the listing of %d kinds.", len(listing))
         return listing

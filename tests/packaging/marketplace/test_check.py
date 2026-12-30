@@ -6,6 +6,7 @@ import os
 import shutil
 import stat
 import sys
+import time
 from pathlib import Path
 from types import ModuleType
 from typing import Dict, List, Optional
@@ -154,6 +155,12 @@ class TestPluginCheck:
         program.chmod(program.stat().st_mode | stat.S_IXUSR)
         monkeypatch.setenv("PATH", f"{program.parent}{os.pathsep}{os.environ.get('PATH', '')}")
         return record
+
+    def _validator(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str) -> None:
+        """Put a ``claude`` program first on ``PATH`` that runs the body."""
+        program = self._write(tmp_path / "bin" / "claude", f"#!{sys.executable}\nimport sys\nimport time\n{body}")
+        program.chmod(program.stat().st_mode | stat.S_IXUSR)
+        monkeypatch.setenv("PATH", f"{program.parent}{os.pathsep}{os.environ.get('PATH', '')}")
 
     def _empty_path(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         folder = tmp_path / "empty"
@@ -523,6 +530,32 @@ class TestPluginCheck:
         folder = self._plugin(tmp_path)
         assert self._check("claude-code", folder).own_check() is passed
         assert json.loads(record.read_text(encoding="utf-8")) == ["plugin", "validate", str(folder)]
+
+    @NOT_WINDOWS
+    def test_a_validator_that_runs_past_the_timeout_fails_the_own_check(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._validator(tmp_path, monkeypatch, "time.sleep(30)\n")
+        module = self._module()
+        monkeypatch.setattr(module.PluginCheck, "TIMEOUT_S", 1)
+        layout = ToolLayout.model_validate(self.LAYOUTS["claude-code"])
+        check = module.PluginCheck("claude-code", self._plugin(tmp_path), self.VERSION, layout)
+        started_s = time.monotonic()
+        assert check.own_check() is False
+        assert time.monotonic() - started_s < 10
+
+    @NOT_WINDOWS
+    @pytest.mark.parametrize(("code", "passed"), [(0, True), (1, False)])
+    def test_what_a_validator_writes_to_stderr_leaves_the_exit_code_deciding(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: int, passed: bool
+    ) -> None:
+        self._validator(tmp_path, monkeypatch, f"sys.stderr.write('a remark\\n')\nsys.exit({code})\n")
+        assert self._check("claude-code", self._plugin(tmp_path)).own_check() is passed
+
+    def test_the_own_check_is_run_by_a_fixed_command_and_not_by_the_script(self) -> None:
+        source = self.SCRIPT.read_text(encoding="utf-8")
+        assert "subprocess" not in source
+        assert "FixedCommandFactory" in source
 
     @NOT_WINDOWS
     def test_a_failed_own_check_fails_a_plugin_with_no_problems(

@@ -46,6 +46,7 @@ layer: it may use [`core/`](../../core/README.md) and [`model/`](../../model/REA
 | The statement of the fields, and the one-question consent | [REQ-T01-08](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md), criterion 2 |
 | The `telemetry` key of `harness.yaml` (Proposed) | [I-T01-02](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
 | The privacy rules: no telemetry call, nothing personal, nothing uploaded unredacted | [NFR-PRIV-01](../../../../docs/specs/05-non-functional/privacy.md) and [NFR-PRIV-04](../../../../docs/specs/05-non-functional/privacy.md) |
+| The one thread of the engine, owned by a runnable built by its factory (Proposed: `TelemetryWorker`) | [REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md), criterion 9 |
 
 ## 💼 Business logic
 
@@ -77,7 +78,7 @@ flowchart TD
     addr -- yes --> consent{Consent granted<br/>on this machine?}
     consent -- no --> run
     consent -- yes --> queued{Events queued?}
-    queued -- yes --> thread[[Daemon thread: POST the events]]
+    queued -- yes --> thread[[Daemon thread of TelemetryWorker: POST the events]]
     queued -- no --> run
     thread --> run
     run --> end_[Telemetry: after]
@@ -97,10 +98,12 @@ command, in a thread that nobody waits for.
 3. **Ask once, on a terminal.** When the key is on, the command is named and no consent is recorded yet, the flow in
    [`consent/consent.py`](consent/consent.py) prints the statement and asks. A yes stores `granted` through
    [`queue/queue.py`](queue/queue.py); a no, or no terminal, stores nothing.
-4. **Start the delivery.** When telemetry is active and events are queued, [`delivery/delivery.py`](delivery/delivery.py)
-   starts in a daemon thread that is never joined. It takes a lock, posts the events queued before the command began
-   (counted then, so that the command's own event waits for the next run) as JSON with a `User-Agent` that names no
-   Python version, and drops them only on a 2xx answer.
+4. **Start the delivery.** When telemetry is active and events are queued, [`TelemetryWorkerFactory`](worker/factory/factory.py)
+   builds a [`TelemetryWorker`](worker/worker.py), the one runnable of the engine that starts a thread (criterion 9 of
+   [REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)).
+   The worker's daemon thread, never joined, runs [`TelemetryDelivery`](delivery/delivery.py). It takes a lock, posts
+   the events queued before the command began (counted then, so that the command's own event waits for the next run)
+   as JSON with a `User-Agent` that names no Python version, and drops them only on a 2xx answer.
 5. **Run the command.** The command itself is never delayed by the delivery.
 6. **Queue the event after.** The outcome is `ok` for exit code 0, `refused` for 2 and 130 (the interrupt), and
    `failed` for any other code. [`queue/queue.py`](queue/queue.py) adds the event to the record, which keeps at most
@@ -153,13 +156,15 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/tele
 
 ```text
 telemetry/
-├── telemetry.py            # Telemetry: decides, builds the event, queues it, starts the delivery
+├── telemetry.py            # Telemetry: decides, builds the event, queues it, starts the worker
 ├── consent/                # TelemetryConsentFlow: the statement, the question, turning on and off
 ├── delivery/               # TelemetryDelivery, the POST of the queued events, a runnable of the engine
 │   └── factory/            # TelemetryDeliveryFactory, which builds a delivery
 ├── exception/              # SETelemetryError and its family, raised by the flows
 ├── queue/                  # TelemetryQueue: the record, its lock and its events on this machine
-└── statement/              # TelemetryStatement: the text that says what is sent
+├── statement/              # TelemetryStatement: the text that says what is sent
+└── worker/                 # TelemetryWorker, the one runnable that owns the daemon thread
+    └── factory/            # TelemetryWorkerFactory, which builds the worker
 ```
 
 ## 🚀 Usage
@@ -194,6 +199,7 @@ uv run pytest tests/telemetry -n 2
 
 ## 📖 Related documentation
 
+- [REQ-T01-10 Every class that does network input and output, or starts a thread or a process, is a runnable](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)
 - [REQ-T01-08 Telemetry, opt-in and off by default](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
 - [D50 Telemetry, opt-in and off by default](../../../../docs/specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md) and [Q5](../../../../docs/specs/07-questions/q5-telemetry.md)
 - [NFR-PRIV-01 to NFR-PRIV-07, privacy](../../../../docs/specs/05-non-functional/privacy.md)

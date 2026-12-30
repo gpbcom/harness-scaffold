@@ -71,7 +71,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-16` | `hscaffold.module.ticket.start.rule.area.area.StartArea` | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_two_tickets_of_one_area_do_not_run_in_the_same_checkout` | carried |  |  |
 | rule | `TKT-17` | `hscaffold.module.board.move.move.BoardMove` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_ticket_card_moves_with_its_epic_and_phase` | carried |  |  |
 | rule | `TKT-18` | `hscaffold.module.ticket.finish.finish.TicketFinish` | `tests/e2e/parity/review/test_push.py` | `TestPushParity.test_the_approved_code_is_checked_again_before_it_is_committed` | carried |  |  |
-| rule | `TKT-19` | sending another task's file to its owner from a hand-off | `tests/e2e/parity/run/test_fix.py` | `TestFixParity.test_the_rest_of_a_hand_off_is_applied_without_running_its_task_again` | failing |  |  |
+| rule | `TKT-19` | sending another task's file to its owner from a hand-off | `tests/e2e/parity/run/test_fix.py` | `TestFixParity.test_the_rest_of_a_hand_off_is_applied_without_running_its_task_again` | carried |  |  |
 | rule | `TKT-20` | `hscaffold.module.ticket.group.group.TicketGroup` | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_an_issue_number_names_its_ticket` | carried |  |  |
 | rule | `TKT-21` | `hscaffold.module.ticket.opening.check.check.TicketCheck` | `tests/e2e/parity/team/test_screen.py` | `TestScreenParity.test_a_front_end_ticket_with_no_screen_and_no_reason_is_a_problem` | carried |  |  |
 | rule | `TKT-22` | `hscaffold.module.rule.check.check.RuleCheck` | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_a_rule_without_an_enforcer_that_runs_is_a_gap` | carried |  |  |
@@ -149,7 +149,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-7`: The engine lacks a reasoning level for each agent kind.
 - `TKT-9`: The engine lacks a progress source that reads the journal of a run.
 - `TKT-10`: The engine lacks the overall time of a ticket and between its runs.
-- `TKT-19`: The engine lacks sending another task's file to its owner from a hand-off.
 - `TKT-28`: The engine lacks a workflow that merges a labelled pull request once its checks pass.
 - `TKT-29`: The engine lacks a check of the shape of each folder's README.
 - `TKT-31`: The engine lacks a refusal of removing the needs-maintainer-approval label.

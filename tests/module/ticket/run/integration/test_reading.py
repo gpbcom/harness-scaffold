@@ -51,7 +51,7 @@ class TestOneReadingOfTheGlobs:
         return owners[0] if len(set(owners)) == 1 else None
 
     def _integration_owner(self, tmp_path: Path, path: str) -> Optional[str]:
-        """The task for which the integration integrates a hand-off that writes the path."""
+        """The task whose hand-off the integration applies to the checkout when it writes the path."""
         integrated: List[str] = []
         for writer in TASKS:
             root = SampleRepository().create(tmp_path / writer)
@@ -77,7 +77,8 @@ class TestOneReadingOfTheGlobs:
             recorder.task_started(writer)
             recorder.task_ended(writer, JournalTaskState.HANDED_OFF, handoff.patch)
             refused = asyncio.run(integration.integrate([writer]))
-            if refused == []:
+            applied = root / path
+            if refused == [] and applied.is_file() and applied.read_text(encoding="utf-8") == "VALUE = 1\n":
                 integrated.append(writer)
         return integrated[0] if len(integrated) == 1 else None
 

@@ -17,6 +17,7 @@ from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
 from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
@@ -34,6 +35,8 @@ class TicketIntegration:
         TIMEOUT_S (ClassVar[int]): The time the integrator may take, in seconds.
         APPENDED_EVENT (ClassVar[str]): The event of a file appended to its task.
         CONFLICT_EVENT (ClassVar[str]): The event of a conflict the integrator resolved.
+        FORWARD_EVENT (ClassVar[str]): The event of a change forwarded to the owner of its file.
+        GIVEN_EVENT (ClassVar[str]): The event of a file given to a task by a proved claim.
         GRAPH_EVENT (ClassVar[str]): The event of a hand-off refused for holding code graphs.
         TESTS_AGENT (ClassVar[str]): The agent kind of the tasks that write the tests first.
         root (Path): The main checkout.
@@ -47,6 +50,7 @@ class TicketIntegration:
         git (GitProcess): The Git runner.
         graphs (CodeGraphPath): The reader that tells a code graph path.
         documents (TicketDocumentGuard): The guard of the ticket's own documents.
+        forwarded (List[ForwardedChange]): The forwarded changes not taken yet, in order.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -58,6 +62,8 @@ class TicketIntegration:
     TIMEOUT_S: ClassVar[int] = 3600
     APPENDED_EVENT: ClassVar[str] = "{task} added {path}, appended to its files"
     CONFLICT_EVENT: ClassVar[str] = "{task} conflicted on {paths}, resolved by the integrator"
+    FORWARD_EVENT: ClassVar[str] = "{task} changed {path} of {owner}, sent to its owner"
+    GIVEN_EVENT: ClassVar[str] = "{path} was given to {task}, its claim proved"
     GRAPH_EVENT: ClassVar[str] = (
         "{task} handed off the code graphs {paths}, refused: no ticket step writes a code graph"
     )
@@ -95,6 +101,7 @@ class TicketIntegration:
         self.git = GitProcess()
         self.graphs = CodeGraphPath()
         self.documents = TicketDocumentGuard(ticket_id)
+        self.forwarded: List[ForwardedChange] = []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -128,6 +135,21 @@ class TicketIntegration:
         else:
             self.logger.debug("The task %s is not handed off, so it is not recorded.", task_id)
 
+    def _own(self, task_id: str, path: str) -> None:
+        """Add a file, once, to the files of a task and to the own files of the journal.
+
+        Args:
+            task_id (str): The id of the task.
+            path (str): The path of the file.
+        """
+        owned = self.ownership.setdefault(task_id, [])
+        if path not in owned:
+            owned.append(path)
+        journal = self.recorder.journal()
+        if journal is not None and path not in journal.own_files:
+            self.recorder.save(journal.model_copy(update={"own_files": [*journal.own_files, path]}))
+        self.logger.debug("The file %s is one of %s.", path, task_id)
+
     def _append(self, appended: Dict[str, List[str]]) -> None:
         """Add the appended files to the ownership, the journal and the events.
 
@@ -141,10 +163,7 @@ class TicketIntegration:
         for task_id, paths in appended.items():
             self.documents.check(self._task(task_id), paths)
             for path in paths:
-                self.ownership.setdefault(task_id, []).append(path)
-                journal = self.recorder.journal()
-                if journal is not None and path not in journal.own_files:
-                    self.recorder.save(journal.model_copy(update={"own_files": [*journal.own_files, path]}))
+                self._own(task_id, path)
                 self.progress.add_event(self.APPENDED_EVENT.format(task=task_id, path=path))
                 self.logger.info("Appended %s to the files of %s.", path, task_id)
 
@@ -196,19 +215,20 @@ class TicketIntegration:
         """
         return (await self.git.call(["rev-parse", "HEAD"], self.root)).strip()
 
-    async def _apply_rest(self, task_id: str, owners: Dict[str, str], paths: str) -> None:
+    async def _apply_rest(self, task_id: str, owners: Dict[str, str], paths: str, forwarded: List[str]) -> None:
         """Apply the part of a conflicting patch that the integrator was not asked to resolve.
 
         Args:
             task_id (str): The task whose patch conflicted.
             owners (Dict[str, str]): The task that owns each conflicting path.
             paths (str): The conflicting paths, for the messages.
+            forwarded (List[str]): The files of the patch sent to their owners, never applied.
 
         Raises:
             SETicketRunConflictUnresolved: When the remaining part does not apply, the hand-off being kept.
         """
         handoff = await self.handoffs.load(task_id)
-        rest = [name for name in handoff.files if name not in owners]
+        rest = [name for name in handoff.files if name not in owners and name not in forwarded]
         if not rest:
             self.logger.debug("The patch of %s has no file besides the conflicting ones.", task_id)
             return
@@ -225,12 +245,13 @@ class TicketIntegration:
             ) from error
         self.logger.info("Applied %d more files of the patch of %s.", len(rest), task_id)
 
-    async def _resolve(self, task_id: str, owners: Dict[str, str]) -> None:
+    async def _resolve(self, task_id: str, owners: Dict[str, str], forwarded: List[str]) -> None:
         """Run the integrator on a patch that does not apply, in the main checkout.
 
         Args:
             task_id (str): The task whose patch conflicts.
             owners (Dict[str, str]): The task that owns each conflicting path.
+            forwarded (List[str]): The files of the patch sent to their owners.
 
         Raises:
             SETicketRunConflictUnresolved: When the agent fails, does not end done or moves HEAD.
@@ -258,7 +279,7 @@ class TicketIntegration:
                 f"The integrator did not resolve the conflict of {task_id} on {paths}.",
                 "Resolve the conflict by hand, then run the ticket again.",
             )
-        await self._apply_rest(task_id, owners, paths)
+        await self._apply_rest(task_id, owners, paths, forwarded)
         await self.handoffs.remove(task_id)
         self._record(task_id)
         self.progress.add_event(self.CONFLICT_EVENT.format(task=task_id, paths=paths))
@@ -278,6 +299,10 @@ class TicketIntegration:
         for task_id in result.integrated:
             self._record(task_id)
         self._append(result.appended)
+        for change in result.forwarded:
+            self.forwarded.append(change)
+            self.progress.add_event(self.FORWARD_EVENT.format(task=change.task, path=change.file, owner=change.owner))
+            self.logger.info("Forwarded the change of %s to %s to %s.", change.task, change.file, change.owner)
         for task_id, files in result.refused.items():
             refused[task_id] = HandoffRefusal(task=task_id, files=files)
             await self.handoffs.remove(task_id)
@@ -315,6 +340,32 @@ class TicketIntegration:
     # Publicly Exposed Methods #
     ############################
 
+    def give(self, task_id: str, path: str) -> None:
+        """Give a file to a task, its claim proved, as one of the task's and of the ticket's own files.
+
+        Args:
+            task_id (str): The id of the task.
+            path (str): The path of the file.
+
+        Raises:
+            SETicketRunConflictUnresolved: When the plan holds no such task.
+            SETicketRunDocumentClaimed: When the task would be given a document of the ticket.
+        """
+        self.documents.check(self._task(task_id), [path])
+        self._own(task_id, path)
+        self.progress.add_event(self.GIVEN_EVENT.format(path=path, task=task_id))
+        self.logger.info("Gave %s to %s.", path, task_id)
+
+    def take_forwarded(self) -> List[ForwardedChange]:
+        """Take the forwarded changes collected so far.
+
+        Returns:
+            List[ForwardedChange]: The changes, in order, no longer held by ``forwarded``.
+        """
+        taken, self.forwarded = self.forwarded, []
+        self.logger.debug("Took %d forwarded changes.", len(taken))
+        return taken
+
     async def integrate(self, task_ids: List[str]) -> List[HandoffRefusal]:
         """Integrate the pending hand-offs in the order given.
 
@@ -337,7 +388,8 @@ class TicketIntegration:
             if result.conflict_task is None:
                 break
             self.logger.warning("The patch of %s conflicts, the integrator runs.", result.conflict_task)
-            await self._resolve(result.conflict_task, result.conflict_owners)
+            aside = [change.file for change in result.forwarded if change.task == result.conflict_task]
+            await self._resolve(result.conflict_task, result.conflict_owners, aside)
             pending = list(result.pending)
         self.logger.info("Integrated %d tasks, %d refused.", len(task_ids) - len(refused), len(refused))
         return list(refused.values())

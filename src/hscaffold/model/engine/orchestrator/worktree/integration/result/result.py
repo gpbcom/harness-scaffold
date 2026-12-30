@@ -2,17 +2,22 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.engine.orchestrator.worktree.integration.forward.exception import (
+    SEInvalidForwardedChangeException,
+)
+from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
 from hscaffold.model.engine.orchestrator.worktree.integration.result.exception import (
     SEIntegrationResultConflictWithoutTask,
     SEIntegrationResultInvalidAppended,
     SEIntegrationResultInvalidConflictOwners,
     SEIntegrationResultInvalidConflictTask,
+    SEIntegrationResultInvalidForwarded,
     SEIntegrationResultInvalidIntegrated,
     SEIntegrationResultInvalidPending,
     SEIntegrationResultInvalidRefused,
@@ -34,6 +39,7 @@ class IntegrationResult(BaseModel):
         conflict_task (Optional[str]): The identifier of the task whose patch did not apply.
         conflict_owners (Dict[str, str]): Each conflicting path mapped to the task that owns it.
         pending (List[str]): The identifiers of the tasks not tried after the conflict.
+        forwarded (List[ForwardedChange]): The changes to other tasks' existing files, sent to their owners.
     """
 
     model_config = ConfigDict(
@@ -62,6 +68,9 @@ class IntegrationResult(BaseModel):
         default={}, description="Each conflicting path mapped to the task that owns it."
     )
     pending: List[str] = Field(default=[], description="The identifiers of the tasks not tried after the conflict.")
+    forwarded: List[ForwardedChange] = Field(
+        default=[], description="The changes to other tasks' existing files, sent to their owners."
+    )
 
     @field_validator("integrated", mode="before")
     def validate_integrated(cls, value: JsonValue) -> List[str]:
@@ -242,6 +251,29 @@ class IntegrationResult(BaseModel):
                 f"Invalid pending: {value!r}.", "Must be a list of task identifiers."
             )
         return items
+
+    @field_validator("forwarded", mode="before")
+    def validate_forwarded(cls, value: Union[JsonValue, List[ForwardedChange]]) -> List[ForwardedChange]:
+        """Check that ``forwarded`` is a list of forwarded changes or of their mappings.
+
+        Args:
+            value (Union[JsonValue, List[ForwardedChange]]): The raw input.
+
+        Returns:
+            List[ForwardedChange]: The changes, or an empty list for None.
+
+        Raises:
+            SEIntegrationResultInvalidForwarded: If the value is no list of forwarded changes.
+        """
+        if value is None:
+            return []
+        action = "Must be a list of forwarded changes."
+        if not isinstance(value, list):
+            raise SEIntegrationResultInvalidForwarded(f"Invalid forwarded: {value!r}.", action)
+        try:
+            return [ForwardedChange.model_validate(item) for item in value]
+        except (SEInvalidForwardedChangeException, ValidationError) as error:
+            raise SEIntegrationResultInvalidForwarded(f"Invalid forwarded: {value!r}.", action) from error
 
     @model_validator(mode="after")
     def validate_conflict(self) -> IntegrationResult:  # noqa: N804

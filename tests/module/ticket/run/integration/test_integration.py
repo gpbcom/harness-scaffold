@@ -105,8 +105,8 @@ class TestTicketIntegration:
 
     @pytest.mark.parametrize(
         ("path", "text"),
-        [("README.md", "# Taken\n"), ("docs/elsewhere.md", "Nobody owns this.\n")],
-        ids=["a-file-of-another-task", "a-file-of-no-task"],
+        [("docs/elsewhere.md", "Nobody owns this.\n")],
+        ids=["a-file-of-no-task"],
     )
     def test_a_patch_outside_its_task_is_refused_and_the_next_one_goes_on(
         self, tmp_path: Path, path: str, text: str
@@ -114,10 +114,9 @@ class TestTicketIntegration:
         root, integration, recorder, _, _ = self._wave(tmp_path)
         self._hand_off(root, recorder, "K01", {path: text})
         self._hand_off(root, recorder, "K03", {"tests/test_app.py": "X = 3\n"})
-        readme = (root / "README.md").read_text(encoding="utf-8")
         refused = asyncio.run(integration.integrate(["K01", "K03"]))
         assert refused == [HandoffRefusal(task="K01", files=[path])]
-        assert not (root / path).exists() or (root / path).read_text(encoding="utf-8") == readme
+        assert not (root / path).exists()
         assert self._state(recorder, "K01") == JournalTaskState.HANDED_OFF
         assert self._state(recorder, "K03") == JournalTaskState.INTEGRATED
         assert not self._pending(root, "K01")

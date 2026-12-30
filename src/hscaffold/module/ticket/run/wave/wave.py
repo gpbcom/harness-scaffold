@@ -15,13 +15,23 @@ from hscaffold.engine.orchestrator.worktree.handoff.exception import (
     SEHandoffUnreadableError,
 )
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
+from hscaffold.engine.orchestrator.worktree.ownership.ownership import FileOwnership
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.engine.orchestrator.fix.claim.claim import BlockerClaim
+from hscaffold.model.engine.orchestrator.fix.judgement.enums import ClaimDecision
+from hscaffold.model.engine.orchestrator.fix.judgement.judgement import ClaimJudgement
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
-from hscaffold.module.ticket.run.exception import SETicketRunTaskFailed
+from hscaffold.module.ticket.run.claim.claim import TicketClaims
+from hscaffold.module.ticket.run.exception import (
+    SETicketRunPlanChangeNeeded,
+    SETicketRunRebuildNeeded,
+    SETicketRunTaskFailed,
+)
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.worker.factory.factory import TaskWorkerFactory
@@ -38,7 +48,13 @@ class TicketWave:
         FIX_EVENT (ClassVar[str]): The event of a file fixed by its owner for a blocked task.
         REFUSED_INSTRUCTION (ClassVar[str]): The instruction of a task whose patch was refused.
         FIXED_INSTRUCTION (ClassVar[str]): The instruction of a task whose blocking files were fixed.
+        RETURNED_INSTRUCTION (ClassVar[str]): The instruction of a task whose claim was not proved.
+        GIVEN_INSTRUCTION (ClassVar[str]): The instruction of a task given the file it claimed.
+        HANDED_INSTRUCTION (ClassVar[str]): The instruction of a task whose claimed file went to another task.
+        FORWARD_INSTRUCTION (ClassVar[str]): The instruction of an owner sent the change another task made.
         ACTION (ClassVar[str]): What to do when a task stops the run.
+        REBUILD_ACTION (ClassVar[str]): What to do when the ticket must be rebuilt.
+        PLAN_ACTION (ClassVar[str]): What to do when the plan must change.
         root (Path): The main checkout.
         ticket_id (str): The ticket.
         tasks (List[PlanTask]): Every task of the plan.
@@ -53,6 +69,10 @@ class TicketWave:
         running (int): The number of workers running now.
         reported (Set[Tuple[str, str]]): The skipped loadings already written as events.
         handoffs (HandoffFile): The hand-offs of the ticket.
+        claims (TicketClaims): The proof of the blocker claims.
+        waiting (Dict[str, List[ClaimJudgement]]): The blocked tasks held until the owners of their files are
+            integrated.
+        held (List[ForwardedChange]): The forwarded changes whose owner is not integrated yet.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -66,7 +86,15 @@ class TicketWave:
     FIX_EVENT: ClassVar[str] = "{owner} fixed {path} for {task}"
     REFUSED_INSTRUCTION: ClassVar[str] = "Your patch changed files outside your task: {files}. Change only your files."
     FIXED_INSTRUCTION: ClassVar[str] = "The files that blocked you were fixed: {entries}. Continue your task."
+    RETURNED_INSTRUCTION: ClassVar[str] = "Your claim on {path} was not proved: {reason}"
+    GIVEN_INSTRUCTION: ClassVar[str] = "The file {path} is now yours. Change it as your task needs."
+    HANDED_INSTRUCTION: ClassVar[str] = "The file {path} is given to {owner}, which writes it. Continue your task."
+    FORWARD_INSTRUCTION: ClassVar[str] = (
+        "Task {task} changed {path}, a file of yours, in this way: {diff} Make the change if your task allows it."
+    )
     ACTION: ClassVar[str] = "Correct the cause, then run the ticket again."
+    REBUILD_ACTION: ClassVar[str] = "Rebuild the ticket on the development branch, then run it again."
+    PLAN_ACTION: ClassVar[str] = "Change the plan, have it approved, then run the ticket again."
 
     def __init__(
         self,
@@ -80,6 +108,7 @@ class TicketWave:
         load: TicketTestLoad,
         limit: LimitGate,
         routing: Optional[AgentRouting] = None,
+        claims: Optional[TicketClaims] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the wave runner.
@@ -95,6 +124,7 @@ class TicketWave:
             load (TicketTestLoad): What checks that the tests of a test-writer load.
             limit (LimitGate): The limit of agents at once.
             routing (Optional[AgentRouting]): The tool of each agent kind, every worker on ``adapter`` when ``None``.
+            claims (Optional[TicketClaims]): The proof of the claims, a new one for the ticket when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -110,6 +140,9 @@ class TicketWave:
         self.running = 0
         self.reported: Set[Tuple[str, str]] = set()
         self.handoffs = HandoffFile(root, ticket_id)
+        self.claims = claims if claims else TicketClaims(root, ticket_id, tasks, integration, load)
+        self.waiting: Dict[str, List[ClaimJudgement]] = {}
+        self.held: List[ForwardedChange] = []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -157,47 +190,177 @@ class TicketWave:
                 self.progress.add_event(text)
                 self.logger.debug("Reported the skipped loading of %s.", task_id)
 
-    def _owner(self, path: str, task_id: str) -> Optional[str]:
-        """Find the integrated task that owns a path.
+    def _entry(self, claim: BlockerClaim) -> str:
+        """Write a claim as the entry ``<path>: <change>`` its owner is sent.
 
         Args:
-            path (str): The path a task is blocked by.
-            task_id (str): The blocked task, whose own files are not an owner.
+            claim (BlockerClaim): The claim.
 
         Returns:
-            Optional[str]: The owner, the task itself when it owns the path, or ``None`` without an integrated owner.
+            str: The entry, the path alone when the claim says no change.
         """
-        self.logger.debug("Looking for the owner of %s for %s.", path, task_id)
-        for owner, files in self.integration.ownership.items():
-            if path not in files:
-                continue
-            if owner == task_id:
-                return owner
-            if self._state(owner) == JournalTaskState.INTEGRATED:
-                return owner
-        return None
+        return f"{claim.file}: {claim.change}" if claim.change else claim.file
 
-    def _entries(self, handoff_entries: List[str], task_id: str) -> Tuple[Dict[str, List[str]], List[str]]:
-        """Group the entries of a blocked task by the task that owns their path.
+    def _owners(self, judgements: List[ClaimJudgement]) -> Dict[str, List[str]]:
+        """Group the entries to fix by the owner of their file.
 
         Args:
-            handoff_entries (List[str]): The entries ``<path>: <change>``.
-            task_id (str): The blocked task.
+            judgements (List[ClaimJudgement]): The judgements of one blocked task.
 
         Returns:
-            Tuple[Dict[str, List[str]], List[str]]: The entries of each owner, and the paths with no owner.
+            Dict[str, List[str]]: The entries of each owner.
         """
-        self.logger.debug("Grouping %d entries of %s by owner.", len(handoff_entries), task_id)
         grouped: Dict[str, List[str]] = {}
-        orphans: List[str] = []
-        for entry in handoff_entries:
-            path = entry.split(":", 1)[0].strip()
-            owner = self._owner(path, task_id)
-            if owner is None:
-                orphans.append(path)
-            else:
-                grouped.setdefault(owner, []).append(entry)
-        return grouped, orphans
+        for judgement in judgements:
+            if judgement.decision == ClaimDecision.FIX and judgement.owner is not None:
+                grouped.setdefault(judgement.owner, []).append(self._entry(judgement.proof.claim))
+        self.logger.debug("The claims to fix go to %d owners.", len(grouped))
+        return grouped
+
+    def _taken(self, judgement: ClaimJudgement) -> ClaimJudgement:
+        """Give the file of a judgement to its new owner, unless a task has taken it since it was judged.
+
+        Args:
+            judgement (ClaimJudgement): The judgement of a claim.
+
+        Returns:
+            ClaimJudgement: The judgement, a fix by the owner when another task now owns the file.
+
+        Raises:
+            SETicketRunConflictUnresolved: When the plan holds no task of the new owner.
+            SETicketRunDocumentClaimed: When the new owner would be given a document of the ticket.
+        """
+        if judgement.decision != ClaimDecision.GIVE:
+            return judgement
+        claim = judgement.proof.claim
+        owner = FileOwnership(self.integration.ownership).owner(claim.file)
+        if owner is None:
+            self.claims.give(judgement)
+        elif owner == claim.task:
+            self.logger.debug("The task %s already owns %s.", claim.task, claim.file)
+        elif owner != judgement.owner:
+            self.logger.info("The file %s is now one of %s, which fixes it.", claim.file, owner)
+            return judgement.model_copy(update={"decision": ClaimDecision.FIX, "owner": owner})
+        return judgement
+
+    def _instruction(self, task_id: str, blocked_by: List[str], judgements: List[ClaimJudgement]) -> str:
+        """Write the instruction a blocked task is run again with.
+
+        Args:
+            task_id (str): The blocked task.
+            blocked_by (List[str]): The entries of its hand-off.
+            judgements (List[ClaimJudgement]): The judgements of its claims.
+
+        Returns:
+            str: One sentence for each returned or given file, and one for the fixed files.
+        """
+        parts: List[str] = []
+        fixed: List[str] = []
+        for judgement in judgements:
+            path = judgement.proof.claim.file
+            match judgement.decision:
+                case ClaimDecision.RETURN:
+                    parts.append(self.RETURNED_INSTRUCTION.format(path=path, reason=judgement.reason))
+                case ClaimDecision.GIVE if judgement.owner == task_id:
+                    parts.append(self.GIVEN_INSTRUCTION.format(path=path))
+                case ClaimDecision.GIVE:
+                    parts.append(self.HANDED_INSTRUCTION.format(path=path, owner=judgement.owner))
+                case ClaimDecision.FIX:
+                    fixed.append(self._entry(judgement.proof.claim))
+        if fixed or not parts:
+            parts.append(self.FIXED_INSTRUCTION.format(entries="; ".join(fixed or blocked_by)))
+        self.logger.debug("The task %s gets %d instructions.", task_id, len(parts))
+        return " ".join(dict.fromkeys(parts))
+
+    def _unblock(
+        self, task_id: str, blocked_by: List[str], judgements: List[ClaimJudgement], stopped: Set[ClaimDecision]
+    ) -> Optional[Tuple[str, bool]]:
+        """Act on the judgements of a blocked task, holding it when an owner has files to fix.
+
+        Args:
+            task_id (str): The blocked task.
+            blocked_by (List[str]): The entries of its hand-off.
+            judgements (List[ClaimJudgement]): The judgements of its claims.
+            stopped (Set[ClaimDecision]): The stopping decisions of the wave, completed here.
+
+        Returns:
+            Optional[Tuple[str, bool]]: The instruction to run the task again with, or the problem, and whether it is
+                final. ``None`` when the task is held in ``waiting``.
+
+        Raises:
+            SETicketRunConflictUnresolved: When the plan holds no task of a new owner.
+            SETicketRunDocumentClaimed: When a new owner would be given a document of the ticket.
+        """
+        if blocked_by and not judgements:
+            paths = ", ".join(entry.split(":", 1)[0].strip() for entry in blocked_by)
+            self.logger.warning("The task %s is blocked by entries that name no file.", task_id)
+            return f"{task_id} is blocked by {paths}, which no integrated task owns.", True
+        stops = [judgement for judgement in judgements if judgement.stops]
+        if stops:
+            stopped.update(judgement.decision for judgement in stops)
+            self.logger.warning("A claim of task %s stops the run.", task_id)
+            return " ".join(dict.fromkeys(judgement.reason for judgement in stops)), True
+        acted = [self._taken(judgement) for judgement in judgements]
+        if self._owners(acted):
+            self.waiting[task_id] = acted
+            self.logger.debug("The task %s waits for the owners of its files.", task_id)
+            return None
+        return self._instruction(task_id, blocked_by, acted), False
+
+    def _never_runs(self, owner: str, task_id: str, following: Dict[str, str]) -> bool:
+        """Tell whether an owner that is not integrated will never be, for the task that waits for it.
+
+        Args:
+            owner (str): The owner.
+            task_id (str): The waiting task.
+            following (Dict[str, str]): The tasks of the next round.
+
+        Returns:
+            bool: ``True`` when the owner is not to run again, or waits itself on ``task_id``.
+        """
+        seen: Set[str] = set()
+        left = [owner]
+        while left:
+            current = left.pop()
+            if current == task_id:
+                self.logger.debug("The task %s and %s wait for each other.", task_id, owner)
+                return True
+            if current in self.waiting and current not in seen:
+                seen.add(current)
+                left.extend(
+                    name
+                    for name in self._owners(self.waiting[current])
+                    if self._state(name) != JournalTaskState.INTEGRATED
+                )
+        self.logger.debug("Checked whether %s will run for %s.", owner, task_id)
+        return owner not in following and owner not in self.waiting
+
+    def _conclude(
+        self,
+        task_id: str,
+        problem: str,
+        is_final: bool,
+        attempts: Dict[str, int],
+        failures: Dict[str, str],
+        following: Dict[str, str],
+    ) -> None:
+        """Run a task again with its problem, or stop the run for it.
+
+        Args:
+            task_id (str): The task.
+            problem (str): Its problem, or the instruction to run it again with.
+            is_final (bool): Whether it is not to run again.
+            attempts (Dict[str, int]): How many times each task has run.
+            failures (Dict[str, str]): The problem of each task that stops the run, completed here.
+            following (Dict[str, str]): The tasks of the next round, completed here.
+        """
+        if is_final or attempts.get(task_id, 0) >= self.ATTEMPTS_MAX:
+            failures[task_id] = problem
+            self.logger.warning("The task %s stops the run.", task_id)
+        else:
+            following[task_id] = problem
+            self.progress.add_event(self.RETRY_EVENT.format(task=task_id, problem=problem))
+            self.logger.info("The task %s is run again.", task_id)
 
     def _settle(self, worker: TaskWorker, task_id: str) -> Optional[JournalTaskState]:
         """Record the end of a worker in the journal and its assumptions in the progress file.
@@ -306,20 +469,21 @@ class TicketWave:
         return results
 
     async def _fix(self, owner: str, task_id: str, entries: List[str]) -> str:
-        """Run an integrated owner once more on the entries of a blocked task, then integrate it.
+        """Run an integrated owner once more on the entries of another task, then integrate it.
 
         Args:
             owner (str): The integrated task that owns the files.
-            task_id (str): The blocked task.
+            task_id (str): The task the files are fixed for.
             entries (List[str]): The entries ``<path>: <change>`` of its files.
 
         Returns:
             str: The problem, empty when the owner fixed its files.
         """
+        paths = [entry.split(":", 1)[0].strip() for entry in entries]
         worker = await self._worker(self._task(owner), "\n".join(entries), False)
         handoff = worker.handoff
         if handoff is None or handoff.status != HandoffStatus.DONE:
-            problem = worker.problem or f"{owner} could not fix {', '.join(entries)}."
+            problem = worker.problem or f"{owner} could not fix {', '.join(paths)}."
             self.logger.warning("The fix of %s for %s failed.", owner, task_id)
             return problem
         refusals = await self.integration.integrate([owner])
@@ -327,42 +491,103 @@ class TicketWave:
         if refusal is not None:
             self.logger.warning("The fix of %s for %s was refused.", owner, task_id)
             return f"The fix of {owner} changed files outside its task: {', '.join(refusal.files)}."
-        for entry in entries:
-            path = entry.split(":", 1)[0].strip()
+        for path in paths:
             self.progress.add_event(self.FIX_EVENT.format(owner=owner, path=path, task=task_id))
+        self.logger.info("The task %s fixed %d files for %s.", owner, len(paths), task_id)
         return ""
 
-    async def _unblock(self, task_id: str, worker: TaskWorker) -> Tuple[str, bool]:
-        """Send the files that block a task to their owners.
+    async def _release(
+        self,
+        wave: List[str],
+        blocked: Dict[str, List[str]],
+        attempts: Dict[str, int],
+        failures: Dict[str, str],
+        following: Dict[str, str],
+    ) -> None:
+        """Fix the files of each held task whose owners are integrated, and stop those whose owner will not be.
 
         Args:
-            task_id (str): The blocked task.
-            worker (TaskWorker): Its worker.
-
-        Returns:
-            Tuple[str, bool]: The instruction to run the task again with, or the problem, and whether it is final.
+            wave (List[str]): The held tasks to look at, in plan order.
+            blocked (Dict[str, List[str]]): The entries of the hand-off of each held task.
+            attempts (Dict[str, int]): How many times each task has run.
+            failures (Dict[str, str]): The problem of each task that stops the run, completed here.
+            following (Dict[str, str]): The tasks of the next round, completed here.
         """
-        handoff = worker.handoff
-        blocked_by = list(handoff.blocked_by) if handoff else []
-        grouped, orphans = self._entries(blocked_by, task_id)
-        if orphans:
-            self.logger.warning("The task %s is blocked by files no integrated task owns.", task_id)
-            return f"{task_id} is blocked by {', '.join(orphans)}, which no integrated task owns.", True
-        for owner, entries in grouped.items():
-            if owner == task_id:
-                continue
-            problem = await self._fix(owner, task_id, entries)
-            if problem:
-                return f"{task_id} is blocked by {', '.join(blocked_by)}: {problem}", False
-        return self.FIXED_INSTRUCTION.format(entries="; ".join(blocked_by)), False
+        changed = True
+        while changed:
+            changed = False
+            for task_id in [name for name in wave if name in self.waiting]:
+                judgements = self.waiting[task_id]
+                owners = self._owners(judgements)
+                pending = [name for name in owners if self._state(name) != JournalTaskState.INTEGRATED]
+                lost = [name for name in pending if self._never_runs(name, task_id, following)]
+                if pending and not lost:
+                    continue
+                del self.waiting[task_id]
+                changed = True
+                if lost:
+                    paths = ", ".join(entry.split(":", 1)[0] for name in lost for entry in owners[name])
+                    problem = f"{task_id} is blocked by {paths}, which no integrated task owns."
+                    self._conclude(task_id, problem, True, attempts, failures, following)
+                    continue
+                problem = ""
+                for owner, entries in owners.items():
+                    problem = await self._fix(owner, task_id, entries)
+                    if problem:
+                        problem = f"{task_id} is blocked by {', '.join(blocked[task_id])}: {problem}"
+                        break
+                instruction = problem or self._instruction(task_id, blocked[task_id], judgements)
+                self._conclude(task_id, instruction, False, attempts, failures, following)
+        self.logger.debug("%d tasks are still held.", len(self.waiting))
 
-    async def _round(self, todo: Dict[str, str], attempts: Dict[str, int], failures: Dict[str, str]) -> Dict[str, str]:
+    async def _forward(self, failures: Dict[str, str], following: Dict[str, str]) -> None:
+        """Send each held change to its owner once the owner is integrated.
+
+        Args:
+            failures (Dict[str, str]): The problem of each task that stops the run, completed here.
+            following (Dict[str, str]): The tasks of the next round, without those that stop the run.
+
+        Notes:
+            - The same file of the same task is sent ``ATTEMPTS_MAX`` times at most, so that two owners never send
+              changes to each other without end.
+        """
+        sent: Dict[Tuple[str, str], int] = {}
+        while True:
+            change = next((c for c in self.held if self._state(c.owner) == JournalTaskState.INTEGRATED), None)
+            if change is None:
+                break
+            self.held.remove(change)
+            key = (change.task, change.file)
+            sent[key] = sent.get(key, 0) + 1
+            if sent[key] > self.ATTEMPTS_MAX:
+                problem = f"The change of {change.file} was forwarded too many times."
+            else:
+                text = self.FORWARD_INSTRUCTION.format(task=change.task, path=change.file, diff=change.diff)
+                problem = await self._fix(change.owner, change.task, [f"{change.file}: {text}"])
+                self.held.extend(self.integration.take_forwarded())
+            if problem:
+                failures[change.task] = problem
+                following.pop(change.task, None)
+                self.waiting.pop(change.task, None)
+                self.logger.warning("A forwarded change of task %s stops the run.", change.task)
+        self.logger.debug("%d forwarded changes are still held.", len(self.held))
+
+    async def _round(
+        self,
+        todo: Dict[str, str],
+        attempts: Dict[str, int],
+        failures: Dict[str, str],
+        entries: Dict[str, List[str]],
+        stopped: Set[ClaimDecision],
+    ) -> Dict[str, str]:
         """Run the tasks of one round, integrate their hand-offs and decide what runs next.
 
         Args:
             todo (Dict[str, str]): The instruction of each task to run.
             attempts (Dict[str, int]): How many times each task has run, raised here.
             failures (Dict[str, str]): The problem of each task that stops the run, completed here.
+            entries (Dict[str, List[str]]): The entries of the last blocked hand-off of each task, completed here.
+            stopped (Set[ClaimDecision]): The stopping decisions of the wave, completed here.
 
         Returns:
             Dict[str, str]: The instruction of each task to run in the next round.
@@ -387,32 +612,31 @@ class TicketWave:
                 ready.append(task_id)
                 if worker.handoff.status == HandoffStatus.BLOCKED:
                     blocked.append(task_id)
+                    entries[task_id] = list(worker.handoff.blocked_by)
         order = [task.id for task in self.tasks]
         ready.sort(key=order.index)
+        blocked.sort(key=order.index)
+        self.claims.next_round()
+        judged = {task_id: await self.claims.judge(task_id, entries[task_id]) for task_id in blocked}
         refusals = await self.integration.integrate(ready) if ready else []
+        self.held.extend(self.integration.take_forwarded())
         for refusal in refusals:
             problems[refusal.task] = self.REFUSED_INSTRUCTION.format(files=", ".join(refusal.files))
-            if refusal.task in blocked:
-                blocked.remove(refusal.task)
-        final: Set[str] = set()
-        for task_id in blocked:
-            problems[task_id], is_final = await self._unblock(task_id, workers[task_id])
-            if is_final:
-                final.add(task_id)
-        for task_id, worker in workers.items():
-            if worker.final:
+            judged.pop(refusal.task, None)
+        final: Set[str] = {task_id for task_id, worker in workers.items() if worker.final}
+        for task_id, judgements in judged.items():
+            outcome = self._unblock(task_id, entries[task_id], judgements, stopped)
+            if outcome is None:
+                continue
+            problems[task_id] = outcome[0]
+            if outcome[1]:
                 final.add(task_id)
         following: Dict[str, str] = {}
         for task_id in todo:
-            if task_id not in problems:
-                continue
-            problem = problems[task_id]
-            if task_id in final or attempts.get(task_id, 0) >= self.ATTEMPTS_MAX:
-                failures[task_id] = problem
-                self.logger.warning("The task %s stops the run.", task_id)
-            else:
-                following[task_id] = problem
-                self.progress.add_event(self.RETRY_EVENT.format(task=task_id, problem=problem))
+            if task_id in problems:
+                self._conclude(task_id, problems[task_id], task_id in final, attempts, failures, following)
+        await self._release(order, entries, attempts, failures, following)
+        await self._forward(failures, following)
         return following
 
     ############################
@@ -426,16 +650,28 @@ class TicketWave:
             wave (List[PlanTask]): The tasks of the wave.
 
         Raises:
+            SETicketRunRebuildNeeded: When a claimed file no task owns changed on the development branch.
+            SETicketRunPlanChangeNeeded: When a proved claim asks for a file that no task may take.
             SETicketRunTaskFailed: When a task failed, was refused or was blocked too many times, or is blocked by a
                 file that no integrated task owns, once the other hand-offs are integrated.
         """
         todo = {task.id: "" for task in wave if self._state(task.id) != JournalTaskState.INTEGRATED}
         attempts: Dict[str, int] = {}
         failures: Dict[str, str] = {}
+        entries: Dict[str, List[str]] = {}
+        stopped: Set[ClaimDecision] = set()
+        self.waiting = {}
         while todo:
-            todo = await self._round(todo, attempts, failures)
+            todo = await self._round(todo, attempts, failures, entries, stopped)
         self.logger.info("The wave of %d tasks ended with %d stopped.", len(wave), len(failures))
         if failures:
             cause = " ".join(f"{task_id}: {problem.rstrip('.')}." for task_id, problem in failures.items())
-            self.logger.error("The tasks %s stop the run.", ", ".join(failures))
+            names = ", ".join(failures)
+            if ClaimDecision.STOP_REBUILD in stopped:
+                self.logger.error("The tasks %s stop the run for a rebuild.", names)
+                raise SETicketRunRebuildNeeded(cause, self.REBUILD_ACTION)
+            if ClaimDecision.STOP_PLAN in stopped:
+                self.logger.error("The tasks %s stop the run for a plan change.", names)
+                raise SETicketRunPlanChangeNeeded(cause, self.PLAN_ACTION)
+            self.logger.error("The tasks %s stop the run.", names)
             raise SETicketRunTaskFailed(cause, self.ACTION)

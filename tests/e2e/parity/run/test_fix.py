@@ -93,14 +93,17 @@ class TestFixParity:
         tasks = self._chain()
         root = sample_project(tasks)
         intruding: Dict[str, JsonValue] = {"write": {"src/k01.py": "# worked around\n"}}
-        _, run = a_ticket_run(root, tmp_path / "stand-in", tasks, {"K02": [intruding, intruding]})
+        steps: Dict[str, List[Dict[str, JsonValue]]] = {
+            "K01": [{"write": {"src/k01.py": "# K01\n"}}, {"answer": {"status": "failed"}}],
+            "K02": [intruding],
+        }
+        _, run = a_ticket_run(root, tmp_path / "stand-in", tasks, steps)
 
         with pytest.raises(SETicketRunTaskFailed):
             asyncio.run(run.execute())
 
         assert (root / "src" / "k01.py").read_text(encoding="utf-8") == "# K01\n"
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks sending another task's file to its owner from a hand-off.")
     def test_the_rest_of_a_hand_off_is_applied_without_running_its_task_again(
         self, sample_project: ProjectMaker, tmp_path: Path
     ) -> None:
@@ -108,11 +111,19 @@ class TestFixParity:
         tasks = self._chain()
         root = sample_project(tasks)
         both: Dict[str, JsonValue] = {"write": {"src/k02.py": "# K02\n", "src/k01.py": "# changed by K02\n"}}
-        adapter, run = a_ticket_run(root, tmp_path / "stand-in", tasks, {"K02": [both]})
+        steps: Dict[str, List[Dict[str, JsonValue]]] = {
+            "K01": [{"write": {"src/k01.py": "# first\n"}}, {"write": {"src/k01.py": "# fixed\n"}}],
+            "K02": [both],
+        }
+        adapter, run = a_ticket_run(root, tmp_path / "stand-in", tasks, steps)
 
         asyncio.run(run.execute())
 
+        assert run.exit_code == ExitCode.SUCCESS
         assert self._started(adapter).count("K02") == 1
+        assert (root / "src" / "k02.py").read_text(encoding="utf-8") == "# K02\n"
+        assert (root / "src" / "k01.py").read_text(encoding="utf-8") == "# fixed\n"
+        assert any("K01 fixed src/k01.py for K02" in event for event in self._events(root))
 
     @pytest.mark.xfail(strict=True, reason="The engine lacks merging the fixers blocked by each other's files.")
     def test_two_tasks_blocked_by_each_other_s_files_do_not_stop_the_run(

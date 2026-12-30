@@ -532,6 +532,11 @@ while the wave goes on with the next task. A patch that fails `git apply --check
 there, the result names the task, maps each conflicting file to the first task that owns it, and lists the tasks not
 tried as `pending`. An applied task is removed from the pending folder.
 
+A change a task made to a file another task owns is **forwarded**, not refused, when the patch has a section for that
+existing file that is not a rename or a copy. `integrate` returns each one as a `ForwardedChange` for its owner, and
+applies the rest of the hand-off. A new file, a rename or a copy stays refused, as before, and an existing file that no
+task owns is still refused.
+
 The integration refuses a hand-off that deletes or moves a test written first, and leaves its task unintegrated
 ([BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)). The
 protected paths are the files of the test-writer tasks of the plan
@@ -718,6 +723,59 @@ flowchart LR
     O -- no owner --> A[Assumption, recorded]
 ```
 
+### The claims of a blocked task
+
+A hand-off may say that its task is blocked by a file, one entry `<path>: <change>` for each. Before any such file
+changes hands, each claim is proved on the ticket's tree and with the change of the blocked task, as
+[BR-F5-15](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-15-a-blocker-claim-is-proved-before-a-file-changes-hands.md)
+requires. The classes of the fix rounds are:
+
+- [`ClaimReader`](fix/claim/claim.py) reads the entries of a hand-off into claims. It uses [`FixRouter`](fix/router/router.py)
+  only to find the path that an entry names, and names no owner.
+- [`ClaimTarget`](fix/target/target.py) maps a claim to one test target, a test file or a node id, never a folder, a
+  glob or a whole suite. It takes the first of these that holds: the check the claim names, the claimed file when it is
+  a test, a test of the test-writers that the file's owner depends on, then a test of the test-writers that the blocked
+  task depends on directly.
+- [`ClaimProver`](fix/proof/proof.py) runs that target once on the ticket's tree, then once more with the change of the
+  blocked task, in a throwaway worktree that is removed whatever happens (TKT-27). It gives a `ClaimProof`.
+- [`ClaimCheck`](fix/check/check.py) is the one check that runs a target. The ticket module gives it its implementation,
+  `PackClaimCheck`.
+- [`DevelopmentDrift`](fix/drift/drift.py) tells whether the development branch changed a file since the ticket started.
+  A missing branch is no change.
+- [`ClaimJudge`](fix/judge/judge.py) decides what happens to the file of each claim.
+
+```mermaid
+flowchart LR
+    C[Claim of a blocked task] --> D{Development branch changed the unowned file?}
+    D -- yes --> RB[Stop: rebuild the ticket]
+    D -- no --> P[Prove: the target on the tree, then with the change]
+    P --> N{Proved?}
+    N -- no --> RT[Return to the worker, with the output]
+    N -- yes --> O{Owner of the file?}
+    O -- a task --> F[Fix by the owner]
+    O -- none --> G{Test-writer and source file?}
+    G -- no --> GV[Give to the blocked task]
+    G -- yes --> CD{Coding task of its fix?}
+    CD -- yes --> GC[Give to that coding task]
+    CD -- no --> SP[Stop: change the plan]
+```
+
+`ClaimJudge` applies its rules in this order, and the first that holds decides:
+
+1. A claim on the blocked task's own file, or on a file it lists, is **needless**: it runs no check, and it is given no
+   owner.
+2. A claim whose file the development branch changed, while no task owns it, stops the run for a rebuild.
+3. A claim not proved, whose target passes so that the check shows no problem, goes back to its worker with the output
+   of the check, whatever the owner of its file.
+4. A claim with an owner goes to that owner, which fixes the file.
+5. A claim on an unowned file that could not be proved stops the run, as no task can take the file.
+6. A test-writer's claim on a source file goes to a coding task of its fix, or stops the run for a plan change when no
+   coding task can take it.
+7. Any other proved claim is given to the blocked task.
+
+A check that cannot run is no proof: an unowned file then stops the run, and an owned file goes to its owner as above.
+The output of a check is kept, and is never logged, as it may quote the code of the tests.
+
 ### The file ownership
 
 [`FileOwnership`](worktree/ownership/ownership.py) is the one reading of the `files` entries of a plan. The ownership
@@ -794,8 +852,13 @@ orchestrator/
 ├── README.md                          # this page
 ├── __init__.py                        # the package marker, empty
 ├── fix/
-│   └── router/
-│       └── router.py                  # FixRouter: routes each blocker to the owner of its file (REQ-T06-10)
+│   ├── check/check.py                 # ClaimCheck: the one check that runs one test target of a claim (BR-F5-15)
+│   ├── claim/claim.py                 # ClaimReader: reads the blocked-by entries of a hand-off into claims
+│   ├── drift/drift.py                 # DevelopmentDrift: whether the development branch changed a file
+│   ├── judge/judge.py                 # ClaimJudge: decides what happens to the file of each claim
+│   ├── proof/proof.py                 # ClaimProver: runs a claim's target on the tree, then with the change
+│   ├── router/router.py               # FixRouter: routes each blocker to the owner of its file (REQ-T06-10)
+│   └── target/target.py               # ClaimTarget: maps a claim to its one test target
 ├── limit/
 │   ├── gate.py                        # LimitGate: over_machine_limit, startable, may_start
 │   ├── credit/                        # the one credit check per provider (REQ-T06-09)
@@ -872,7 +935,7 @@ orchestrator/
     │   ├── digest/digest.py           # FolderDigest: the digest of every file of a folder
     │   └── exception/scratch_errors.py          # SEScratchError and its three subclasses
     └── handoff/
-        ├── handoff.py                 # HandoffFile: save, load, remove and integrate the hand-offs
+        ├── handoff.py                 # HandoffFile: save, load, remove and integrate the hand-offs, forwarding changes
         └── exception/handoff_errors.py          # SEHandoffError and its three subclasses
 ```
 

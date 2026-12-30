@@ -20,9 +20,11 @@ from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
+from hscaffold.model.extension.adapter.ai.desktop.desktop import DesktopProfile
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
@@ -67,6 +69,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the structured output and
             the tool limits.
+        NOTIFY_LINE (ClassVar[str]): The line the person may add to their own ``~/.codex/config.toml``.
+        DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The notification, the scheduled
+            run and the conversation.
         output_reader (CodexOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -80,6 +85,13 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
           ``.agents/skills/<name>/SKILL.md``.
         - Codex has no front-matter setting that leaves a skill to the person, so each skill with side effects gets
           a policy file at ``.agents/skills/<name>/agents/openai.yaml``.
+        - The desktop capabilities are those the vendor documented on 2026-12-29 (REQ-T05-13): the plugin in
+          https://developers.openai.com/plugins/build/plugins.md, MCP in
+          https://learn.chatgpt.com/docs/extend/mcp, ``notify`` in
+          https://learn.chatgpt.com/docs/config-file/config-advanced, scheduled tasks in
+          https://learn.chatgpt.com/docs/automations and conversations in
+          https://learn.chatgpt.com/docs/app-server.
+        - **The engine never writes** ``NOTIFY_LINE`` (REQ-T13-04): it is only printed for the person.
     """
 
     ID: ClassVar[str] = "codex"
@@ -99,6 +111,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             AdapterCapability.TIERS,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.SKILL_INVOCATION,
+            AdapterCapability.PLUGIN_BUNDLE,
+            AdapterCapability.MCP_CLIENT,
         }
     )
     TEMPLATE_PREFIX: ClassVar[str] = "codex"
@@ -155,6 +169,31 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             AdapterCapability.TOOL_LIMITS,
             "The read-only or workspace-write sandbox, with the checks at hand-back and the Git hooks.",
             "Codex cannot limit the tools of one agent, so the sandbox and the checks limit its work.",
+        ),
+    )
+    NOTIFY_LINE: ClassVar[str] = 'notify = ["hscaffold", "hook", "notify", "--tool", "codex"]'
+    DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.NOTIFY,
+            "The engine's own sinks of orchestrator.notify, and the line "
+            f"{NOTIFY_LINE} that the person may add to their own ~/.codex/config.toml, which the engine never writes.",
+            "notify is ignored by {name} in a project's .codex/config.toml. "
+            "Replacement: The engine's own sinks of orchestrator.notify, and the line "
+            f"{NOTIFY_LINE} that the person may add to their own ~/.codex/config.toml, which the engine never writes.",
+        ),
+        (
+            AdapterCapability.SCHEDULED_RUN,
+            "board-schedule, which gives the steps and asks the app's chat after the person's yes.",
+            "Creating a scheduled run by file, command line or API is not documented for {name}. "
+            "Replacement: board-schedule, which gives the steps and asks the app's chat after the person's yes.",
+        ),
+        (
+            AdapterCapability.CONVERSATION,
+            "Every ticket stays reachable by its ID, each report naming the ticket, its pull request and the skill "
+            "to call.",
+            "A conversation that the app lists is not documented for {name}. "
+            "Replacement: Every ticket stays reachable by its ID, each report naming the ticket, its pull request "
+            "and the skill to call.",
         ),
     )
 
@@ -287,6 +326,29 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             Optional[HookMapping]: A new ``CodexHookMapping``.
         """
         return CodexHookMapping()
+
+    def desktop_profile(self) -> DesktopProfile:
+        """Say what the ChatGPT desktop app offers to Codex, and what it lacks.
+
+        Returns:
+            DesktopProfile: The plugin, the MCP file of the project and the unknown about the ``.codex`` folder, with
+                one lack per row of ``DESKTOP_LACKS``.
+        """
+        self.logger.debug("Codex describes its desktop profile.")
+        return DesktopProfile(
+            plugin_manifest="plugin.json",
+            plugin_marketplace=".claude-plugin/marketplace.json",
+            mcp_file=self.CONFIG_FILE,
+            mcp_key="mcp_servers",
+            unknowns=[
+                "Whether the ChatGPT desktop app reads the project's .codex/ folder as the command line does "
+                "is not documented."
+            ],
+            lacks=[
+                Lack(capability=capability, replacement=replacement, message=message.format(name=self.DISPLAY_NAME))
+                for capability, replacement, message in self.DESKTOP_LACKS
+            ],
+        )
 
     def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]:
         """List the files to generate at one scope, the policy files of the skills before the command files.

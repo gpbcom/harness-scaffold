@@ -19,9 +19,11 @@ from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.template.template import Template
+from hscaffold.model.extension.adapter.ai.desktop.desktop import DesktopProfile
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
@@ -34,7 +36,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         ID (ClassVar[str]): ``claude-code``.
         DISPLAY_NAME (ClassVar[str]): ``Claude Code``.
         EXECUTABLE (ClassVar[str]): ``claude``.
-        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the scheduled run and
+            the conversation.
         CATALOG_PROVIDER (ClassVar[Optional[str]]): ``anthropic``, the catalogue that holds the models of the tiers.
         REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--effort`` and its value.
         TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--max-turns`` and its value.
@@ -71,12 +74,19 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The settings and MCP files at the
             project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``CLAUDE.md`` and ``.claude``.
+        DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The scheduled run and the
+            conversation.
         output_reader (ClaudeCodeOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
     Notes:
         - ``instruction_reader`` gives the ``ClaudeCodeInstructionReader``, which follows the ``@path`` includes.
-        - Claude Code lacks nothing, so ``LACKS`` stays empty.
+        - Claude Code lacks only desktop capabilities, so ``LACKS`` stays empty.
+        - The desktop capabilities are those the vendor documented on 2026-12-29 (REQ-T05-13): the plugin and the
+          MCP file in https://code.claude.com/docs/en/plugins-reference.md, the ``Notification`` event in
+          https://code.claude.com/docs/en/hooks.md, scheduled tasks in
+          https://code.claude.com/docs/en/desktop-scheduled-tasks.md and conversations in
+          https://code.claude.com/docs/en/cli-reference.md.
         - The agents and skills are those of the neutral packs: agents at ``.claude/agents/<kind>.md``, skills and
           the skill of each harness command a person runs at ``.claude/skills/<name>/SKILL.md``.
         - The neutral skills name no tool, so ``finish_file`` adds the question tool to the interview skill.
@@ -85,7 +95,10 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     ID: ClassVar[str] = "claude-code"
     DISPLAY_NAME: ClassVar[str] = "Claude Code"
     EXECUTABLE: ClassVar[str] = "claude"
-    CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability)
+    CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability) - {
+        AdapterCapability.SCHEDULED_RUN,
+        AdapterCapability.CONVERSATION,
+    }
     CATALOG_PROVIDER: ClassVar[Optional[str]] = "anthropic"
     REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--effort", "{value}")
     TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--max-turns", "{value}")
@@ -156,6 +169,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         "format-edited": "PostToolUse",
         "check-touched": "SubagentStop",
         "sync-branches": "SessionStart",
+        "notify": "Notification",
     }
     HOOK_COMMAND_PREFIX: ClassVar[str] = "hscaffold hook "
     TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {
@@ -185,6 +199,22 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     }
     KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (SETTINGS_PATH, MCP_PATH)}
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = (INSTRUCTIONS_FILE, GLOBAL_FOLDER)
+    DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.SCHEDULED_RUN,
+            "board-schedule, which gives the steps and asks the app's chat after the person's yes.",
+            "Creating a scheduled run by file or API is not documented for {name}. "
+            "Replacement: board-schedule, which gives the steps and asks the app's chat after the person's yes.",
+        ),
+        (
+            AdapterCapability.CONVERSATION,
+            "Every ticket stays reachable by its ID, each report naming the ticket, its pull request and the skill "
+            "to call, with claude --from-pr <number> for a ticket with a pull request.",
+            "Creating a conversation that the app lists is not documented for {name}. "
+            "Replacement: Every ticket stays reachable by its ID, each report naming the ticket, its pull request "
+            "and the skill to call, with claude --from-pr <number> for a ticket with a pull request.",
+        ),
+    )
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
         """Create the adapter.
@@ -319,6 +349,27 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             Optional[HookMapping]: A new ``ClaudeCodeHookMapping``.
         """
         return ClaudeCodeHookMapping()
+
+    def desktop_profile(self) -> DesktopProfile:
+        """Say what the desktop side of Claude Code offers, and what it lacks.
+
+        Returns:
+            DesktopProfile: The plugin, the MCP file, the notification event and the pull request hint, with one
+                lack per row of ``DESKTOP_LACKS``.
+        """
+        self.logger.debug("Claude Code describes its desktop profile.")
+        return DesktopProfile(
+            plugin_manifest=".claude-plugin/plugin.json",
+            plugin_marketplace=".claude-plugin/marketplace.json",
+            mcp_file=self.MCP_PATH,
+            mcp_key="mcpServers",
+            notify_event=self.HOOK_EVENTS["notify"],
+            pull_request_hint="claude --from-pr {number}",
+            lacks=[
+                Lack(capability=capability, replacement=replacement, message=message.format(name=self.DISPLAY_NAME))
+                for capability, replacement, message in self.DESKTOP_LACKS
+            ],
+        )
 
     def templates(self) -> List[Template]:
         """List the templates of the adapter, sorted by id, then those of the command skills and of the skills.

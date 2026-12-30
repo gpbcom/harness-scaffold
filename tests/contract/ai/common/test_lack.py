@@ -2,7 +2,9 @@ from __future__ import annotations
 
 # First-party imports
 from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 
 
 class TestAgentsMdLack:
@@ -16,6 +18,23 @@ class TestAgentsMdLack:
 
         assert len(found) == len(expected)
         assert set(found) == expected
+
+    def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
+        adapter = AgentsMdAdapter()
+
+        assert adapter.lacks()[-5:] == [
+            Lack(capability=capability, replacement=replacement, message=message.format(name=adapter.DISPLAY_NAME))
+            for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+        ]
+        assert [lack.capability.value for lack in adapter.lacks()[-5:]] == [
+            "plugin-bundle",
+            "mcp-client",
+            "notify",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert all("not documented" in lack.message for lack in adapter.lacks()[-5:])
+        assert adapter.desktop_profile().has() == []
 
     def test_no_capability_is_left_without_an_implementation_or_a_replacement(self) -> None:
         assert AgentsMdAdapter().capability_gaps() == []

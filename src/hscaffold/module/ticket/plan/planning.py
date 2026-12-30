@@ -15,6 +15,7 @@ from hscaffold.engine.orchestrator.pack.choice.choice import WorkflowPackChoice
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.orchestrator.notify.enums import NotifyEvent
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
@@ -28,6 +29,7 @@ from hscaffold.module.ticket.exception import (
     SETicketPlanInvalid,
 )
 from hscaffold.module.ticket.flow import TicketFlow
+from hscaffold.module.ticket.notify.notify import TicketMomentNotifier
 from hscaffold.module.ticket.opening.check.check import TicketCheck
 from hscaffold.module.ticket.opening.opening import TicketOpening
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
@@ -62,6 +64,7 @@ class TicketPlanning(TicketFlow):
           (BR-F5-12).
         - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
         - The questions come after the view: they never refuse the plan and never change the exit code.
+        - A plan just written is then sent as ``plan-to-approve`` through the sinks of ``orchestrator.notify``.
         - **No ticket text or answer is logged**, only the ID, paths and counts.
     """
 
@@ -308,5 +311,9 @@ class TicketPlanning(TicketFlow):
             progress.add_event(move)
         progress.add_event(self.WRITTEN_EVENT.format(tasks=len(tasks), waves=len(plan.waves())))
         self._present(row, folder, plan)
+        profile = self.adapter.desktop_profile() if self.adapter else None
+        await TicketMomentNotifier(self.root).notify(
+            NotifyEvent.PLAN_TO_APPROVE, identifier, profile, moment=plan.digest()
+        )
         self.logger.info("Planned %s with %d tasks.", identifier, len(tasks))
         return ExitCode.SUCCESS

@@ -4,7 +4,7 @@ from __future__ import annotations
 import logging
 import os
 from logging import Logger, getLogger
-from typing import ClassVar, List, Mapping, Optional, Sequence
+from typing import ClassVar, List, Mapping, Optional, Sequence, Union
 
 # Third-party imports
 import keyring
@@ -31,7 +31,7 @@ class CredentialStore:
     """Reads, stores, removes and prints credential tokens, the environment first, then the keyring.
 
     Attributes:
-        SERVICE (ClassVar[str]): The keyring service, the username being the credential name.
+        SERVICE (ClassVar[str]): The keyring service, the username being the credential name or an entry's key.
         SET_COMMAND (ClassVar[str]): The command that stores a token.
         STORED (ClassVar[str]): The line printed once a token is stored.
         SHOWN (ClassVar[str]): The line printed to show a token, masked, with its source.
@@ -116,22 +116,30 @@ class CredentialStore:
         for mask in self._masks():
             mask.register(value)
 
-    def _keyring_failure(self, name: CredentialName, error: KeyringError, verb: str) -> SECredentialKeyringError:
+    def _keyring_failure(
+        self, name: Union[CredentialName, str], error: KeyringError, verb: str
+    ) -> SECredentialKeyringError:
         """Build the error of a keyring that is unavailable or failed.
 
         Args:
-            name (CredentialName): The credential.
+            name (Union[CredentialName, str]): The credential, or the key of a keyring entry that is no token.
             error (KeyringError): The failure of the keyring.
             verb (str): What was attempted, such as ``read``.
 
         Returns:
             SECredentialKeyringError: The error to raise.
         """
-        variable = CredentialToken.variable_of(name)
-        self.logger.debug("Building the keyring error of the %s token.", name.value)
+        if isinstance(name, CredentialName):
+            variable = CredentialToken.variable_of(name)
+            subject = f"the {name.value} token"
+            action = f"Run {self.SET_COMMAND} {name.value} on a machine with a keyring, or set {variable}."
+        else:
+            subject = f"the entry {name}"
+            action = f"Store the entry {name} of the service {self.SERVICE} on a machine with a keyring."
+        self.logger.debug("Building the keyring error of %s.", subject)
         return SECredentialKeyringError(
-            f"The keyring cannot be used to {verb} the {name.value} token ({type(error).__name__}).",  # noqa: E501
-            f"Run {self.SET_COMMAND} {name.value} on a machine with a keyring, or set {variable}.",
+            f"The keyring cannot be used to {verb} {subject} ({type(error).__name__}).",  # noqa: E501
+            action,
         )
 
     def _token(self, name: CredentialName, source: CredentialSource, value: str) -> CredentialToken:
@@ -200,6 +208,39 @@ class CredentialStore:
         self._register(stored.strip())
         self.logger.info("Read the %s token from the keyring.", name.value)
         return self._token(name, CredentialSource.KEYRING, stored.strip())
+
+    def read_entry(self, key: str) -> str:
+        """Read one keyring entry that ``harness.yaml`` names by a ``url-key``, such as a webhook's address.
+
+        Args:
+            key (str): The username of the entry, under the service ``SERVICE``.
+
+        Returns:
+            str: The stripped value, registered with the masks.
+
+        Raises:
+            SECredentialMissingError: If the keyring has no such entry, or a blank one.
+            SECredentialKeyringError: If the keyring is unavailable or fails.
+
+        Notes:
+            - **The value is a secret: only the key is logged.**
+            - No environment variable overrides an entry.
+        """
+        try:
+            stored = self._backend().get_password(self.SERVICE, key)
+        except KeyringError as error:
+            self.logger.error("The keyring cannot be used to read the entry %s: %s.", key, type(error).__name__)
+            raise self._keyring_failure(key, error, "read") from error
+        if stored is None or not stored.strip():
+            self.logger.error("No entry %s in the keyring.", key)
+            raise SECredentialMissingError(
+                f"No entry {key} in the keyring.",  # noqa: E501
+                f"Store its value in the keyring, under the service {self.SERVICE} and the username {key}.",
+            )
+        value = stored.strip()
+        self._register(value)
+        self.logger.info("Read the entry %s from the keyring.", key)
+        return value
 
     def save_token(self, name: CredentialName, token: str) -> None:
         """Store one token in the keyring.

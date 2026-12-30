@@ -1475,6 +1475,35 @@ schedule/
 └── plan/          # ParallelPlanBuilder: the parallel plan of the roadmap
 ```
 
+### The moments the ticket flow sends
+
+`TicketMomentNotifier` tells the person the moments of the ticket flow that need them, through the sinks of
+`orchestrator.notify`. The flow calls it at four moments:
+
+| Moment | Event | When | Told once per |
+| --- | --- | --- | --- |
+| The plan waits for approval | `plan-to-approve` | The planner has written `PLAN.md` and stops for the person | Task graph of the plan (its digest) |
+| The code waits for review | `code-to-review` | A run has finished the code and writes `**Push:** 🟡 Awaiting code review` | Run |
+| The run failed | `run-failed` | A run ends in failure | Run |
+| The run stopped | `run-stopped` | A run that passed its gates is stopped before it ends | Run |
+
+A run that a gate refuses, such as an unapproved plan, a missing tool or a push still awaiting its review, sends
+nothing.
+
+The notifier reads `harness.yaml` of the project root. With no `orchestrator.notify`, nothing is started, written or
+sent (D47): it returns before any work. Each moment is built into a notification by `NotificationBuilder`, which names the
+project, the ticket, the pull request and the address to open, then handed to `Notifier`. No session or thread of any AI
+coding tool is created.
+
+```mermaid
+flowchart TD
+    Flow["Ticket flow reaches a moment"] --> Settings{"orchestrator.notify set?"}
+    Settings -- "no" --> Silent["Nothing started, written or sent"]
+    Settings -- "yes" --> Build["NotificationBuilder"]
+    Build --> Notifier["Notifier.send"]
+    Notifier --> Sinks["Command and webhook sinks"]
+```
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)

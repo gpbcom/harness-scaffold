@@ -33,6 +33,7 @@ from hscaffold.module.rule.hook.guard.git.git import GuardGitHook
 from hscaffold.module.rule.hook.guard.ownership.ownership import GuardOwnershipHook
 from hscaffold.module.rule.hook.guard.role.role import GuardRoleHook
 from hscaffold.module.rule.hook.hook import Hook
+from hscaffold.module.rule.hook.notify.notify import NotifyHook
 from hscaffold.module.rule.hook.tool.tool import HookToolLookup
 
 
@@ -72,7 +73,7 @@ class HookFlow:
         """Create the flow.
 
         Args:
-            hooks (Optional[List[Hook]]): The hooks, the seven of the catalogue when ``None``.
+            hooks (Optional[List[Hook]]): The hooks, the eight of the catalogue when ``None``.
             source (Optional[TextIO]): The input stream, standard input when ``None``.
             out (Optional[TextIO]): The output stream, standard output when ``None``.
             err (Optional[TextIO]): The error stream, standard error when ``None``.
@@ -89,6 +90,7 @@ class HookFlow:
                 GuardGitHook(),
                 GuardOwnershipHook(),
                 GuardRoleHook(),
+                NotifyHook(),
                 SyncBranchesHook(),
             ]
         )

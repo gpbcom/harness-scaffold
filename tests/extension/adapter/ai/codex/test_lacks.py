@@ -20,18 +20,20 @@ class TestCodexAdapterLacks:
     def test_what_codex_lacks_is_listed_in_order(self) -> None:
         lacks = CodexAdapter().lacks()
 
-        assert [lack.capability for lack in lacks] == [
-            AdapterCapability.COMMANDS,
-            AdapterCapability.STRUCTURED_OUTPUT,
-            AdapterCapability.TOOL_LIMITS,
-            AdapterCapability.TURN_LIMIT,
+        assert [lack.capability.value for lack in lacks] == [
+            "commands",
+            "structured-output",
+            "tool-limits",
+            "turn-limit",
+            "notify",
+            "scheduled-run",
+            "conversation",
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
 
     def test_the_turn_limit_lack_names_the_time_limit_as_its_replacement(self) -> None:
-        lack = CodexAdapter().lacks()[-1]
+        lack = next(lack for lack in CodexAdapter().lacks() if lack.capability == AdapterCapability.TURN_LIMIT)
 
-        assert lack.capability == AdapterCapability.TURN_LIMIT
         assert lack.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
         assert lack.message == "Codex has no turn limit, so the engine's time limit stands in for it."
 

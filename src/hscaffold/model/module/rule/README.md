@@ -21,8 +21,8 @@
 > enums and their exceptions. T3.02 adds `RuleRendering`, the text of the rules for one AI coding tool, with its
 > exceptions. T3.03 adds the contract of a hook: `HookEvent`, what an AI coding tool sends to a hook, and
 > `HookDecision`, the verdict the hook returns, with the enums `HookName` and `HookVerdict`. T3.13 completes the hook
-> contract: `HookName` lists the seven hooks of the catalogue (`format-edited`, `check-touched`, `guard-confirm`,
-> `guard-git`, `guard-ownership`, `guard-role` and `sync-branches`), `HookMode` says whether a hook runs `local` or in the `ci`, and
+> contract: `HookName` lists the eight hooks of the catalogue (`format-edited`, `check-touched`, `guard-confirm`,
+> `guard-git`, `guard-ownership`, `guard-role`, `notify` and `sync-branches`), `HookMode` says whether a hook runs `local` or in the `ci`, and
 > `HookKind` names the moment a hook runs at. `HookEvent` gains the `mode`, the shell `command` and the `tool_name` a
 > guard reads. The hooks that use them, and the status line, are in the rules module
 > ([`module/rule/`](../../../module/rule/README.md)). T3.23 adds the rule file
@@ -99,7 +99,7 @@ one folder per entity (D580) rule asks:
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
 | [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile` | The byte budget of what every session loads: the files measured, their sizes, their limits and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
-| [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns, with the seven hooks of `HookName`, `guard-confirm` among them ([BR-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) |
+| [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns, with the eight hooks of `HookName`, `guard-confirm` and `notify` among them ([BR-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 
 [`enums.py`](enums.py) holds `EnforcerKind`, `FindingKind` and `RuleSeverity`, the enums of the folder, each sorted by
@@ -125,6 +125,7 @@ The models deliver the following specifications:
 | The change that closes a harness gap, with its fix and its tests | [UC-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | A rule written with its page and its index entry, its id never reused | [UC-F7-01](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md) |
 | The hook contract: the names of the hooks, their events and their decisions | [I-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md) |
+| The `notify` hook forwards a tool's notification to the sinks | [REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
 | A hook run after an edit, which formats or checks the edited files | [UC-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
@@ -234,6 +235,11 @@ The fields, their values and their rules:
 | `RuleRendering` | `text` | A string, kept byte for byte | none, required |
 | `RuleRendering` | `cut` | A list of non-empty keys, in index order; `null` gives an empty list | empty list |
 | `RuleRendering` | `bytes_max` | An integer of at least 1, or none when the tool has no limit | `None` |
+
+- **A tool's notification reaches the sinks through one hook.** `HookName.NOTIFY` (`notify`) forwards a
+  notification event of an AI coding tool to the sinks of `orchestrator.notify`. Its moment is
+  `HookKind.NOTIFICATION`, the moment the tool sends its own notification. What the sinks then do belongs to
+  the notification sink of the orchestrator ([REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
 
 ## ⚙️ How it works
 
@@ -394,6 +400,7 @@ classDiagram
         GUARD_GIT
         GUARD_OWNERSHIP
         GUARD_ROLE
+        NOTIFY
         SYNC_BRANCHES
     }
     class HookDecision {

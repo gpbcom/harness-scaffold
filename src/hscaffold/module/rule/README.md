@@ -898,6 +898,34 @@ It reports each heading that does not, under the `icon-missing` kind, and it can
 folder. `LessonCheck` is its only caller: it uses it to judge the icons of the lessons page, so a lesson page that
 drops an icon fails `rule check`. No command runs it on any other generated page yet.
 
+### The notify hook
+
+`hscaffold hook notify` is the `Notification` entry of the Claude Code settings (see [the conf folder](../../conf/README.md)).
+When an AI coding tool waits for the person's input, `NotifyHook` forwards that moment as `tool-needs-input` to the sinks
+of `orchestrator.notify`, through `Notifier` ([REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+
+```mermaid
+sequenceDiagram
+    participant Tool as AI coding tool
+    participant Hook as hscaffold hook notify
+    participant Config as harness.yaml
+    participant Notifier as Notifier
+    Tool->>Hook: Notification event (JSON on stdin)
+    Hook->>Config: Read orchestrator.notify
+    alt No settings, or unusable file
+        Hook-->>Tool: Allow, nothing sent
+    else Settings found
+        Hook->>Notifier: send tool-needs-input
+        Notifier-->>Hook: Ids told
+        Hook-->>Tool: Allow
+    end
+```
+
+- **No text of the tool's event is forwarded.** The engine writes the summary of the notification from its own template.
+- **The hook always allows.** Whether the notification is sent or not, the tool is never held, and an unreadable event
+  does not block it. The engine gives the hook 15 s.
+- **No settings, no send.** A folder without `harness.yaml`, or a file that cannot be used, sends nothing and logs why.
+
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)

@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import ClassVar, FrozenSet, List, Optional
 
 # Third-party imports
 import pytest
@@ -29,6 +29,15 @@ TURN_LACK = Lack(
 
 
 class TestLack:
+    DESKTOP: ClassVar[List[str]] = ["plugin-bundle", "mcp-client", "notify", "scheduled-run", "conversation"]
+
+    def _neither_level_nor_turns_nor_desktop(self) -> FrozenSet[AdapterCapability]:
+        return frozenset(
+            capability
+            for capability in AdapterCapability
+            if capability.value not in [*self.DESKTOP, "reasoning-levels", "turn-limit"]
+        )
+
     def _request(
         self, tmp_path: Path, reasoning: Optional[ReasoningLevel] = None, max_turns: Optional[int] = None
     ) -> AgentRequest:
@@ -48,19 +57,23 @@ class TestLack:
     def test_the_lacks_of_the_two_missing_capabilities_are_appended_in_order(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        capabilities = frozenset(AdapterCapability) - {AdapterCapability.REASONING_LEVELS, AdapterCapability.TURN_LIMIT}
-        monkeypatch.setattr(CatalogAiTool, "CAPABILITIES", capabilities)
+        monkeypatch.setattr(CatalogAiTool, "CAPABILITIES", self._neither_level_nor_turns_nor_desktop())
 
-        assert CatalogAiTool().lacks() == [REASONING_LACK, TURN_LACK]
+        lacks = CatalogAiTool().lacks()
+
+        assert lacks[:-5] == [REASONING_LACK, TURN_LACK]
+        assert [lack.capability.value for lack in lacks[-5:]] == self.DESKTOP
 
     def test_a_lack_row_of_the_adapter_is_not_doubled(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        capabilities = frozenset(AdapterCapability) - {AdapterCapability.REASONING_LEVELS, AdapterCapability.TURN_LIMIT}
-        monkeypatch.setattr(CatalogAiTool, "CAPABILITIES", capabilities)
+        monkeypatch.setattr(CatalogAiTool, "CAPABILITIES", self._neither_level_nor_turns_nor_desktop())
         monkeypatch.setattr(
             CatalogAiTool, "LACKS", ((AdapterCapability.REASONING_LEVELS, "Its own replacement.", "Its own message."),)
         )
 
-        assert CatalogAiTool().lacks() == [
+        lacks = CatalogAiTool().lacks()
+
+        assert [lack.capability.value for lack in lacks[-5:]] == self.DESKTOP
+        assert lacks[:-5] == [
             Lack(
                 capability=AdapterCapability.REASONING_LEVELS,
                 replacement="Its own replacement.",

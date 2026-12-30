@@ -25,6 +25,7 @@ ALL_NAMES = [
     "guard-git",
     "guard-ownership",
     "guard-role",
+    "notify",
     "sync-branches",
 ]
 
@@ -88,7 +89,7 @@ class TestHookFlow:
         assert flow.answer(None, True, "claude", HookMode.LOCAL) == ExitCode.SUCCESS
         return out.getvalue().splitlines()
 
-    def test_the_default_hooks_are_the_seven_of_the_catalogue(self) -> None:
+    def test_the_default_hooks_are_the_eight_of_the_catalogue(self) -> None:
         assert HookFlow().names() == ALL_NAMES
 
     def test_guard_confirm_refuses_an_agent_yes_through_the_tool_mapping(self, tmp_path: Path) -> None:
@@ -121,6 +122,7 @@ class TestHookFlow:
         assert modules["guard-git"] == "board"
         assert modules["guard-confirm"] == "tickets"
         assert modules["guard-role"] == "tickets"
+        assert modules["notify"] == "rules"
         assert set(modules.values()) <= {"rules", "tickets", "board"}
 
     def test_list_gives_the_event_or_the_lack_of_each_tool_of_the_configuration(self, tmp_path: Path) -> None:
@@ -135,6 +137,8 @@ class TestHookFlow:
         assert "  codex: not available, " in by_name["check-touched"]
         assert "  codex: not available, " in by_name["guard-ownership"]
         assert "  antigravity: not available" in by_name["guard-git"]
+        assert "  claude-code: Notification" in by_name["notify"]
+        assert "  codex: not available, " in by_name["notify"]
         assert by_name["guard-git"].index("claude-code") < by_name["guard-git"].index("codex")
         assert by_name["guard-git"].index("codex") < by_name["guard-git"].index("antigravity")
 
@@ -143,16 +147,16 @@ class TestHookFlow:
 
         lines = self.listing()
 
-        assert [line.split()[0] for line in lines[:7]] == ALL_NAMES
-        assert lines[7:] == [line for line in lines[7:] if line.startswith("status-line  codex: not available, ")]
-        assert len(lines) > 7
+        assert [line.split()[0] for line in lines[:8]] == ALL_NAMES
+        assert lines[8:] == [line for line in lines[8:] if line.startswith("status-line  codex: not available, ")]
+        assert len(lines) > 8
 
     def test_list_gives_no_tool_when_the_configuration_is_unusable(self, tmp_path: Path) -> None:
         (tmp_path / "harness.yaml").write_text("project: [unclosed", encoding="utf-8")
 
         lines = self.listing()
 
-        assert len(lines) == 7
+        assert len(lines) == 8
         assert all(len(line.split()) == 2 for line in lines)
 
     @pytest.mark.parametrize("name", ["nope", None])

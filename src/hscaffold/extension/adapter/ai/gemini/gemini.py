@@ -33,7 +33,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         DISPLAY_NAME (ClassVar[str]): ``Gemini CLI``.
         EXECUTABLE (ClassVar[str]): ``gemini``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the structured output, the
-            reasoning levels, the turn limit and the skill invocation.
+            reasoning levels, the turn limit, the skill invocation and the five desktop capabilities.
         GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
         TOOL_FOLDER (ClassVar[str]): The folder of the tool files at the project scope.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
@@ -67,6 +67,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         - The thinking budget of each reasoning level is in the ``google`` catalogue, but the Gemini CLI has no
           option to pass it, nor a turn limit, so the base reports both as lacks.
         - Gemini CLI has no setting to leave a skill to the person, so the base reports that lack too.
+        - No desktop capability is taken as documented (REQ-T05-13, criterion 5, read on 2026-12-29), so the
+          default desktop profile of the base lacks all five.
     """
 
     ID: ClassVar[str] = "gemini"
@@ -78,6 +80,11 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         AdapterCapability.REASONING_LEVELS,
         AdapterCapability.TURN_LIMIT,
         AdapterCapability.SKILL_INVOCATION,
+        AdapterCapability.PLUGIN_BUNDLE,
+        AdapterCapability.MCP_CLIENT,
+        AdapterCapability.NOTIFY,
+        AdapterCapability.SCHEDULED_RUN,
+        AdapterCapability.CONVERSATION,
     }
     GLOBAL_ROOT: ClassVar[Optional[str]] = "~/.gemini"
     TOOL_FOLDER: ClassVar[str] = ".gemini"

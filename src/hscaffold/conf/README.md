@@ -567,6 +567,21 @@ and the `fields`: for each check, the field names a tool may use for the `comman
 [`engine/managed/generation/scan/mcp/mcp.py`](../engine/managed/generation/scan/mcp/mcp.py) reads the section once per run,
 so a new tool's field name is added here and not in the code.
 
+### The notification entry of Claude Code
+
+The settings template of Claude Code, `adapter/ai/claude/settings.json`, has a `Notification` entry. It runs
+`hscaffold hook notify` with a timeout of 15 s, so that Claude Code tells the person when it waits for their input
+([REQ-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+The command sends nothing unless the project sets `orchestrator.notify` in its `harness.yaml`. The hook is described in
+[the rule module](../module/rule/README.md).
+
+```mermaid
+flowchart LR
+    Claude["Claude Code: Notification"] --> Entry["settings.json entry, timeout 15"]
+    Entry --> Hook["hscaffold hook notify"]
+    Hook --> Sinks["orchestrator.notify sinks, if set"]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of conf](.graphify/graph.svg)

@@ -33,7 +33,9 @@ The public operations an adapter provides or overrides. The two abstract private
 | `instruction_reader` | Returns the reader of the tool's instruction files, or nothing when the adapter reads none. |
 | `catalog` | Returns the model catalogue of the tool's provider, or nothing when it has none. |
 | `setting_for_reasoning` | Returns the setting of one reasoning level, or nothing when the tool has none. |
-| `lacks` | Lists the capabilities the tool lacks, each with what replaces it. |
+| `desktop_profile` | Says what the desktop side of the tool offers and what it lacks, all five desktop capabilities by default. |
+| `desktop_gaps` | Lists the desktop capabilities on which the adapter's capabilities and its desktop profile disagree. |
+| `lacks` | Lists the capabilities the tool lacks, each with what replaces it, the desktop ones included. |
 | `lacks_for` | Lists the lacks that apply to one agent request. |
 | `ci_lacks` | Lists the lacks that apply when the harness runs in the CI. |
 | `capability_gaps` | Lists the capabilities the interface names that the adapter neither implements nor lists as lacking. |
@@ -115,6 +117,10 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
 
     def setting_for_reasoning(self, level: ReasoningLevel) -> Optional[ReasoningSetting]: ...
 
+    def desktop_profile(self) -> DesktopProfile: ...
+
+    def desktop_gaps(self) -> List[AdapterCapability]: ...
+
     def lacks(self) -> List[Lack]: ...
 
     def lacks_for(self, request: AgentRequest) -> List[Lack]: ...
@@ -150,6 +156,16 @@ What a tool lacks is degraded and reported, never silently dropped
 The class declares each lack in `LACKS` as a capability, what replaces it and a message, and `CI_LACKS` for the lacks
 of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
 capability that the adapter neither implements nor lists as a lack fails the contract suite.
+
+## Desktop capabilities
+
+The desktop side of a tool has five capabilities: a plugin bundle, an MCP client, notifications, scheduled runs and
+named conversations
+([REQ-T05-13](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
+`desktop_profile()` describes them. By default it lacks all five, each with a replacement from `DESKTOP_LACKS` and a
+message saying that support is not documented: a capability is never assumed. An adapter overrides it to describe what
+its tool has. `lacks()` adds the profile's lacks of the capabilities the adapter does not declare, and `desktop_gaps()`
+lists the capabilities that the adapter declares and the profile does not have, or the reverse.
 
 ## Command skills
 
@@ -190,6 +206,7 @@ The models the operations take and return. Each is a Pydantic model of the engin
 | `AdapterDescription` | `hscaffold.model.extension.adapter.ai.description.description` |
 | `AgentOutput` | `hscaffold.model.extension.adapter.ai.run.output.output` |
 | `AgentRequest` | `hscaffold.model.extension.adapter.ai.run.request.request` |
+| `DesktopProfile` | `hscaffold.model.extension.adapter.ai.desktop.desktop` |
 | `FileSpec` | `hscaffold.model.extension.adapter.ai.file.spec.spec` |
 | `HarnessCommand` | `hscaffold.model.core.skill.command.command` |
 | `HarnessCommandCatalog` | `hscaffold.model.core.skill.catalog.catalog` |

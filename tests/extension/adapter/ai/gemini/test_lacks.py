@@ -8,7 +8,9 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLevel
 
@@ -23,17 +25,35 @@ class TestGeminiAdapterLacks:
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
+            *[capability for capability, _, _ in AiToolAdapter.DESKTOP_LACKS],
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
 
     def test_the_derived_lacks_have_the_texts_of_the_interface(self) -> None:
         lacks = GeminiAdapter().lacks()
-        _, reasoning, turns = [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION]
+        _, reasoning, turns = [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION][:3]
 
         assert reasoning.replacement == "The tier's model alone, with the provider's default reasoning."
         assert reasoning.message == "Gemini CLI has no setting for a reasoning level, so the level is ignored."
         assert turns.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
         assert turns.message == "Gemini CLI has no turn limit, so the engine's time limit stands in for it."
+
+    def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
+        adapter = GeminiAdapter()
+
+        assert adapter.lacks()[-5:] == [
+            Lack(capability=capability, replacement=replacement, message=message.format(name=adapter.DISPLAY_NAME))
+            for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+        ]
+        assert [lack.capability.value for lack in adapter.lacks()[-5:]] == [
+            "plugin-bundle",
+            "mcp-client",
+            "notify",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert all("not documented" in lack.message for lack in adapter.lacks()[-5:])
+        assert adapter.desktop_profile().has() == []
 
     def test_the_catalogue_provider_is_google(self) -> None:
         assert GeminiAdapter.CATALOG_PROVIDER == "google"
@@ -64,13 +84,15 @@ class TestGeminiAdapterLacks:
     def test_no_capability_gap_is_left_unreported(self) -> None:
         assert GeminiAdapter().capability_gaps() == []
 
-    def test_the_capabilities_leave_out_structured_output_reasoning_the_turn_limit_and_invocation(self) -> None:
+    def test_the_capabilities_leave_out_four_of_the_tool_and_the_five_of_the_desktop(self) -> None:
         expected = frozenset(AdapterCapability) - {
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
             AdapterCapability.SKILL_INVOCATION,
         }
+        desktop = {"plugin-bundle", "mcp-client", "notify", "scheduled-run", "conversation"}
+        expected = frozenset(capability for capability in expected if capability.value not in desktop)
 
         assert expected == GeminiAdapter.CAPABILITIES
 

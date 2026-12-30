@@ -33,4 +33,5 @@ class ClaudeCodeHookMapping(HookMapping):
         HookName.CHECK_TOUCHED: ("SubagentStop", None),
         HookName.SYNC_BRANCHES: ("SessionStart", None),
         HookName.GUARD_ROLE: ("PreToolUse", "*"),
+        HookName.NOTIFY: ("Notification", None),
     }

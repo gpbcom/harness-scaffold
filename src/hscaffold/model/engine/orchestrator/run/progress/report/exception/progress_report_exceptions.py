@@ -19,5 +19,9 @@ class SEProgressReportInvalidNumber(SEInvalidProgressReportException):
     """Exception raised when an invalid ``number`` is provided."""
 
 
+class SEProgressReportInvalidReach(SEInvalidProgressReportException):
+    """Exception raised when an invalid ``reach`` is provided."""
+
+
 class SEProgressReportInvalidSnapshot(SEInvalidProgressReportException):
     """Exception raised when an invalid ``snapshot`` is provided."""

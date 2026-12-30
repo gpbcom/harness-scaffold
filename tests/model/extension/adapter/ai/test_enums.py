@@ -24,6 +24,11 @@ CAPABILITIES = [
     ("REASONING_LEVELS", "reasoning-levels"),
     ("TURN_LIMIT", "turn-limit"),
     ("SKILL_INVOCATION", "skill-invocation"),
+    ("PLUGIN_BUNDLE", "plugin-bundle"),
+    ("MCP_CLIENT", "mcp-client"),
+    ("NOTIFY", "notify"),
+    ("SCHEDULED_RUN", "scheduled-run"),
+    ("CONVERSATION", "conversation"),
 ]
 KINDS = [
     ("INSTRUCTIONS", "instructions"),

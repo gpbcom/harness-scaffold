@@ -328,6 +328,7 @@ guard-confirm  tickets
 guard-git  board
 guard-ownership  tickets
 guard-role  tickets
+notify  rules
 sync-branches  board
 ```
 
@@ -340,7 +341,7 @@ Usage: hscaffold hook [OPTIONS] [name]
   Run a hook of the catalogue, with the AI tool's event on the standard input.
 
 Arguments:
-  name <check-touched|format-edited|guard-confirm|guard-git|guard-ownership|guard-role|sync-branches>
+  name <check-touched|format-edited|guard-confirm|guard-git|guard-ownership|guard-role|notify|sync-branches>
                                   Name of the hook to run.
 
 Options:

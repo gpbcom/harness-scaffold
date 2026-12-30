@@ -9,12 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.engine.orchestrator.reach.reach import TicketReach
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.enums import AgentLineState
 from hscaffold.model.engine.orchestrator.run.progress.machine.reading.reading import MachineReading
 from hscaffold.model.engine.orchestrator.run.progress.report.exception import (
     SEProgressReportInvalidLimits,
     SEProgressReportInvalidMachine,
     SEProgressReportInvalidNumber,
+    SEProgressReportInvalidReach,
     SEProgressReportInvalidSnapshot,
 )
 from hscaffold.model.engine.orchestrator.run.progress.run.snapshot.snapshot import RunSnapshot
@@ -29,6 +31,7 @@ class ProgressReport(BaseModel):
         snapshot (Optional[RunSnapshot]): What the journal says of the run, ``None`` when it could not be read.
         machine (MachineReading): The reading of the machine.
         limits (OrchestratorConfig): The limits the orchestrator keeps to.
+        reach (Optional[TicketReach]): The way the person reaches the ticket, ``None`` when there is none.
     """
 
     NUMBER_MIN: ClassVar[int] = 1
@@ -43,6 +46,7 @@ class ProgressReport(BaseModel):
     limits: OrchestratorConfig = Field(
         default_factory=OrchestratorConfig, description="The limits the orchestrator keeps to."
     )
+    reach: Optional[TicketReach] = Field(default=None, description="The way the person reaches the ticket.")
 
     @field_validator("number", mode="before")
     def validate_number(cls, value: Optional[JsonValue]) -> int:
@@ -148,6 +152,34 @@ class ProgressReport(BaseModel):
             raise SEProgressReportInvalidLimits(
                 f"Invalid limits: {value!r}.",
                 "Must make a valid orchestrator configuration.",
+            ) from error
+
+    @field_validator("reach", mode="before")
+    def validate_reach(cls, value: Optional[JsonValue]) -> Optional[TicketReach]:
+        """Check that the reach is ``None``, a reach or a dictionary that makes one.
+
+        Args:
+            value (Optional[JsonValue]): The raw reach.
+
+        Returns:
+            Optional[TicketReach]: The reach.
+
+        Raises:
+            SEProgressReportInvalidReach: If the value is neither, or the dictionary is refused.
+        """
+        if value is None or isinstance(value, TicketReach):
+            return value
+        if not isinstance(value, dict):
+            raise SEProgressReportInvalidReach(
+                f"Invalid reach: {value!r}.",
+                "Must be None or a ticket reach.",
+            )
+        try:
+            return TicketReach.model_validate(value)
+        except (ValidationError, SEInvalidModelException) as error:
+            raise SEProgressReportInvalidReach(
+                f"Invalid reach: {value!r}.",
+                "Must make a valid ticket reach.",
             ) from error
 
     ############################

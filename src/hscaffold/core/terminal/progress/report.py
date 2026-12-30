@@ -12,6 +12,7 @@ from rich.text import Text
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
+from hscaffold.model.engine.orchestrator.reach.reach import TicketReach
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.enums import AgentLineState
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.line import ProgressAgentLine
 from hscaffold.model.engine.orchestrator.run.progress.machine.reading.reading import MachineReading
@@ -29,6 +30,7 @@ class ProgressReportPrinter:
         GIB_BYTES (int): The number of bytes in one gibibyte.
         STATE_KINDS (Dict[AgentLineState, LineKind]): The kind of line of each agent state.
         STOPPED_WORD (str): The word that ends the header of a run that is not live.
+        REACH_LINE (str): The line that names how the person reaches the ticket.
         console (TerminalConsole): The console the report is printed through.
         logger (Logger): Logger of the printer.
 
@@ -51,6 +53,7 @@ class ProgressReportPrinter:
         AgentLineState.STOPPED: LineKind.SKIPPED,
     }
     STOPPED_WORD: ClassVar[str] = "stopped"
+    REACH_LINE: ClassVar[str] = "Reach: {parts}"
 
     def __init__(self, console: TerminalConsole, logger: Optional[Logger] = None) -> None:
         """Create the printer.
@@ -252,6 +255,19 @@ class ProgressReportPrinter:
         temporary = [self._temp_inodes(report.machine), self._temp_space(report.machine)]
         return "   ".join([agents, cpu, ram, *temporary, tasks])
 
+    def _reach(self, reach: TicketReach) -> str:
+        """Build the reach line.
+
+        Args:
+            reach (TicketReach): The way the person reaches the ticket.
+
+        Returns:
+            str: The ticket, its address, the skill to call and the hint, leaving out what is not known.
+        """
+        parts = [reach.ticket, reach.address, f"call {reach.skill} {reach.ticket}", reach.hint]
+        self.logger.debug("Built the reach line of %s.", reach.ticket)
+        return self.REACH_LINE.format(parts=" · ".join(part for part in parts if part is not None))
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -263,7 +279,7 @@ class ProgressReportPrinter:
             report (ProgressReport): The report.
 
         Returns:
-            List[str]: The header, a rule, the agent table, a rule and the machine line.
+            List[str]: The header, a rule, the agent table, a rule, the machine line and, with a reach, its line.
         """
         result = [self._header(report), self._rule()]
         if report.snapshot is not None:
@@ -273,6 +289,8 @@ class ProgressReportPrinter:
                 result.append("No agent is running.")
         result.append(self._rule())
         result.append(self._machine(report))
+        if report.reach is not None:
+            result.append(self._reach(report.reach))
         self.logger.debug("Built %d lines for report %d.", len(result), report.number)
         return result
 
@@ -294,9 +312,10 @@ class ProgressReportPrinter:
         else:
             renderer = self.console.renderer()
             first_agent = 3
+            last_rule = len(lines) - (2 if report.reach is None else 3)
             for index, line in enumerate(lines):
                 text = Text(line)
-                if index in (1, len(lines) - 2):
+                if index in (1, last_rule):
                     text.stylize(ThemeRole.MUTED.value)
                 elif first_agent <= index < first_agent + len(agents):
                     badge = self._badge(agents[index - first_agent])

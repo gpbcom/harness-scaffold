@@ -49,6 +49,11 @@ class TestGeminiAdapterScopes:
                     AdapterCapability.REASONING_LEVELS,
                     AdapterCapability.TURN_LIMIT,
                     AdapterCapability.SKILL_INVOCATION,
+                    AdapterCapability.PLUGIN_BUNDLE,
+                    AdapterCapability.MCP_CLIENT,
+                    AdapterCapability.NOTIFY,
+                    AdapterCapability.SCHEDULED_RUN,
+                    AdapterCapability.CONVERSATION,
                 }
             ),
             key=lambda capability: capability.value,

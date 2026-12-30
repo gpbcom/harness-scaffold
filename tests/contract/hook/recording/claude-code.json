@@ -24,6 +24,11 @@
     "cwd": "<cwd>",
     "agent_id": "K10"
   },
+  "notify": {
+    "cwd": "<cwd>",
+    "hook_event_name": "Notification",
+    "message": "Claude needs your permission to use Bash"
+  },
   "sync-branches": {
     "cwd": "<cwd>"
   },

@@ -130,13 +130,13 @@ class TestHookEvent:
         with pytest.raises(exception):
             HookEvent.model_validate(data)
 
-    def test_the_name_error_lists_the_seven_hook_names(self) -> None:
+    def test_the_name_error_lists_the_eight_hook_names(self) -> None:
         with pytest.raises(SEHookEventInvalidName) as raised:
             HookEvent.model_validate({"name": "unknown", "tool": "codex", "cwd": "/w"})
 
         assert (
-            "Must be one of check-touched, format-edited, guard-confirm, guard-git, guard-ownership, guard-role "
-            "or sync-branches." in str(raised.value)
+            "Must be one of check-touched, format-edited, guard-confirm, guard-git, guard-ownership, guard-role, "
+            "notify or sync-branches." in str(raised.value)
         )
 
     @pytest.mark.parametrize(
@@ -149,6 +149,7 @@ class TestHookEvent:
             ("check-touched", HookKind.AGENT_STOP),
             ("sync-branches", HookKind.SESSION_START),
             ("guard-role", HookKind.BEFORE_TOOL),
+            ("notify", HookKind.NOTIFICATION),
         ],
     )
     def test_each_hook_name_has_its_kind(self, name: str, kind: HookKind) -> None:

@@ -72,6 +72,17 @@
           }
         ]
       }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "hscaffold hook notify",
+            "timeout": 15
+          }
+        ]
+      }
     ]
   },
   "env": {

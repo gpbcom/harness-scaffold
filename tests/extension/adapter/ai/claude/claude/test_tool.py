@@ -35,18 +35,21 @@ def a_stdout(**changes: JsonValue) -> str:
 
 
 class TestClaudeCodeAdapterTool:
-    def test_describe_gives_the_id_the_name_the_scopes_and_every_capability(self) -> None:
+    def test_describe_gives_the_id_the_name_the_scopes_and_the_capabilities(self) -> None:
         description = ClaudeCodeAdapter().describe()
 
         assert description.id == "claude-code"
         assert description.name == "Claude Code"
         assert description.scopes == [AiToolScope.PROJECT, AiToolScope.GLOBAL]
-        assert set(description.capabilities) == set(AdapterCapability)
+        capabilities = {capability.value for capability in description.capabilities}
+        every = {capability.value for capability in AdapterCapability}
+        assert capabilities == every - {"scheduled-run", "conversation"}
+        assert {"plugin-bundle", "mcp-client", "notify"} <= capabilities
 
-    def test_nothing_is_lacking(self) -> None:
+    def test_only_the_scheduled_run_and_the_conversation_are_lacking(self) -> None:
         adapter = ClaudeCodeAdapter()
 
-        assert adapter.lacks() == []
+        assert [lack.capability.value for lack in adapter.lacks()] == ["scheduled-run", "conversation"]
         assert adapter.capability_gaps() == []
 
     def test_the_models_come_from_the_anthropic_catalogue(self) -> None:

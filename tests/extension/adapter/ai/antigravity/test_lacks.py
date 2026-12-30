@@ -10,6 +10,7 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
@@ -63,7 +64,28 @@ class TestAntigravityAdapterLacks:
                 replacement="The engine's time limit, the timeout_s of the request, stands in for the turns.",
                 message="Antigravity CLI has no turn limit, so the engine's time limit stands in for it.",
             ),
+            *[
+                Lack(capability=capability, replacement=replacement, message=message.format(name="Antigravity CLI"))
+                for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+            ],
         ]
+
+    def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
+        adapter = AntigravityAdapter()
+
+        assert adapter.lacks()[-5:] == [
+            Lack(capability=capability, replacement=replacement, message=message.format(name=adapter.DISPLAY_NAME))
+            for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+        ]
+        assert [lack.capability.value for lack in adapter.lacks()[-5:]] == [
+            "plugin-bundle",
+            "mcp-client",
+            "notify",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert all("not documented" in lack.message for lack in adapter.lacks()[-5:])
+        assert adapter.desktop_profile().has() == []
 
     def test_the_lack_of_the_invocation_setting_is_reported_once(self) -> None:
         capabilities = [lack.capability for lack in AntigravityAdapter().lacks()]

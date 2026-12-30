@@ -30,6 +30,8 @@ class ReleaseArtefactConfig(HarnessSection):
         NAME_PATTERN (ClassVar[str]): The pattern of a whole artefact name.
         PATH_PATTERN (ClassVar[str]): The pattern of a whole relative POSIX path that stays inside the project: no
             backslash, no ``..`` part, no leading ``/`` or ``~`` and no drive letter.
+        RESERVED_NAMES (ClassVar[Tuple[str, ...]]): The names no artefact may take, since a release definition
+            writes them for every artefact and for none.
         SHELL_OPERATORS (ClassVar[Tuple[str, ...]]): The shell operators a command may not hold as an argument.
         name (str): The name of the artefact.
         kind (ArtefactKind): What the artefact is.
@@ -53,6 +55,7 @@ class ReleaseArtefactConfig(HarnessSection):
     SECTION: ClassVar[str] = "release.artefacts"
     NAME_PATTERN: ClassVar[str] = r"[A-Za-z0-9][A-Za-z0-9._-]*"
     PATH_PATTERN: ClassVar[str] = r"(?![/~])(?![A-Za-z]:)(?!(?:[^/]*/)*\.\.(?:/|$))[^\\]+"
+    RESERVED_NAMES: ClassVar[Tuple[str, ...]] = ("all", "none")
     SHELL_OPERATORS: ClassVar[Tuple[str, ...]] = ("&&", "||", "|", ";", "&", ">", ">>", "<")
 
     name: str = Field(description="The name of the artefact.")
@@ -71,7 +74,7 @@ class ReleaseArtefactConfig(HarnessSection):
 
     @field_validator("name", mode="before")
     def validate_name(cls, value: JsonValue) -> str:
-        """Check that the name is a string that matches ``NAME_PATTERN``.
+        """Check that the name is a string that matches ``NAME_PATTERN`` and is not reserved.
 
         Args:
             value (JsonValue): The raw name.
@@ -80,10 +83,16 @@ class ReleaseArtefactConfig(HarnessSection):
             str: The stripped name.
 
         Raises:
-            SEReleaseArtefactConfigInvalidName: If the value is not a string, is empty or does not match.
+            SEReleaseArtefactConfigInvalidName: If the value is not a string, is empty, does not match or is one of
+                ``RESERVED_NAMES``.
         """
         if isinstance(value, str) and re.fullmatch(cls.NAME_PATTERN, value.strip()):
-            return value.strip()
+            if value.strip() not in cls.RESERVED_NAMES:
+                return value.strip()
+            raise SEReleaseArtefactConfigInvalidName(
+                f"Invalid release.artefacts.name: {value!r}.",
+                f"Must not be one of the reserved names {', '.join(cls.RESERVED_NAMES)}.",
+            )
         raise SEReleaseArtefactConfigInvalidName(
             f"Invalid release.artefacts.name: {value!r}.",
             "Use letters, digits, dots, underscores and hyphens, starting with a letter or a digit.",

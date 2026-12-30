@@ -60,6 +60,8 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`pm/`](pm/) | `ProjectManagementConfig` | `project-management` |
 | [`pm/column/`](pm/column/) | `ProjectManagementColumnsConfig`, the tool's column of each ticket state | `project-management.columns`, optional |
 | [`board/`](board/) | `BoardConfig`, the settings of the board | `board`, optional |
+| [`release/`](release/) | `ReleaseConfig`, the whole release section, with `ArtefactKind` | `release`, optional |
+| [`release/artefact/`](release/artefact/) | `ReleaseArtefactConfig`, one artefact a release builds | `release.artefacts` (each entry) |
 | [`language/`](language/) | `LanguageConfig`, one per language pack, and `LanguageCommandConfig`, one per command it sets | `languages` (each entry) |
 | [`language/toolchain/`](language/toolchain/) | `PackToolchains`, the toolchains one language pack declares, its default first | the packs' toolchains, checked against `languages` |
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
@@ -104,6 +106,7 @@ The models deliver the following specifications:
 | The states a screen is specified in | [UC-F10-02](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) |
 | Only a project with a graphical interface has mock-ups and screenshots | [BR-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
 | The column of each ticket state in the tool, and the closing of the done items | [REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md), [UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md) |
+| The optional release section, its artefacts and the page that defines the releases | [E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md), [REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md), [D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md), [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -213,8 +216,15 @@ The fields, their values and their defaults:
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
 | `project-management` | `columns` | An optional mapping from `backlog`, `ready`, `planned`, `running`, `in-review` and `done` to a non-empty column name of the tool. Two states may share one column, and an unknown key is refused ([REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)) | `Backlog`, `Ready`, `Planned`, `Running`, `In review`, `Done` |
 | `board` | `close-done` | A boolean. When true, the items of what is done are closed on the tool ([UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)) | `true` |
-| `release` | `artefacts` | A list of artefacts, each with a `name` (unique, starting with a letter or a digit) and a `kind`: `package`, `image`, `binary` or `archive`. Each kind reads its own keys, see [the release section](#the-release-section) | `[]` |
-| `release` | `artefacts-dir` | The folder the built artefacts are written to | `artefacts` |
+| `release` | `artefacts` | A list of artefacts, each name once. Each artefact takes the keys of the `release.artefacts` rows below, and each kind reads its own keys, see [the release section](#the-release-section) | `[]` |
+| `release` | `artefacts-dir` | A relative POSIX folder inside the project, with no `..`, no leading `/` or `~` and no drive letter, that the built artefacts are written to | `artefacts` |
+| `release` | `definitions-file` | A relative POSIX path inside the project ending in `.md`, the page that defines the releases ([D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md)). The model checks its form only and does not read the page | `docs/specs/00-vision/roadmap/releases.md` |
+| `release.artefacts` item | `name` | Required. Letters, digits, dots, underscores and hyphens, starting with a letter or a digit. `all` and `none` are reserved, and two artefacts may not share a name | none, required |
+| `release.artefacts` item | `kind` | Required. One of `package`, `image`, `binary` or `archive` ([`ArtefactKind`](release/enums.py)) | none, required |
+| `release.artefacts` item | `pack` | The id of the language pack that builds a `package`. Required for a `package`, refused for the other kinds | none |
+| `release.artefacts` item | `folder` | A relative POSIX folder inside the project, read for every kind | `.` |
+| `release.artefacts` item | `publish-to` | A non-empty index or registry address, read by the publication and not by the build, for any kind. Absent, the artefact is not published | none |
+| `release.artefacts` item | `credential-key` | The name of a keyring entry of the host, never the secret itself. A key ending in `-key` names a keyring entry rather than a credential | none |
 | `languages` item | `release` | A mapping with the commands of a pack's release: `version`, `build`, `files` (the patterns of the files the build makes) and `publish`, each `version`, `build` and `publish` a command with an optional `working-folder`. Only a pack that takes commands accepts it, the `generic` pack; the Python and TypeScript packs give their own | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, `opencode` (OpenCode, which runs any provider, [REQ-T05-12](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)), `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)), or `agents-md`, the common layer for any other tool | none, required |
@@ -353,6 +363,7 @@ classDiagram
         +orchestrator OrchestratorConfig
         +rules RulesConfig
         +gui GuiConfig
+        +release ReleaseConfig
     }
     class GuiConfig {
         +interfaces list
@@ -371,6 +382,22 @@ classDiagram
         +design_tokens str
         +screens_owner str
         +engine InterfaceEngine
+    }
+    class ReleaseConfig {
+        +artefacts list
+        +artefacts_dir str
+        +definitions_file str
+        +DEFINITIONS_FILE_DEFAULT str
+        +artefact_names() list
+    }
+    class ReleaseArtefactConfig {
+        +name str
+        +kind ArtefactKind
+        +pack str
+        +folder str
+        +publish_to str
+        +credential_key str
+        +command_arguments list
     }
     class CaptureConfig {
         +clock str
@@ -470,6 +497,8 @@ classDiagram
         +reason str
     }
     HarnessSection <|-- HarnessConfig
+    HarnessSection <|-- ReleaseConfig
+    HarnessSection <|-- ReleaseArtefactConfig
     HarnessSection <|-- OrchestratorConfig
     HarnessSection <|-- ProjectConfig
     HarnessSection <|-- GitConfig
@@ -485,6 +514,8 @@ classDiagram
     HarnessSection <|-- LanguageCommandConfig
     LanguageConfig o-- LanguageCommandConfig : commands, optional
     HarnessConfig *-- ProjectConfig
+    HarnessConfig *-- ReleaseConfig
+    ReleaseConfig *-- ReleaseArtefactConfig
     HarnessConfig *-- LanguageConfig
     HarnessConfig *-- GitConfig
     HarnessConfig *-- ProjectManagementConfig
@@ -667,8 +698,19 @@ steps of each artefact, archive the files and write their checksums. The release
 T9.66.
 ([REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md),
 [BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
-The section is optional: without it a release builds nothing. Its model is [`release/config.py`](release/config.py), and
-each artefact is a [`ReleaseArtefactConfig`](release/artefact/config.py).
+The section is optional: without it a release builds nothing. A file without `release` is read as before: `HarnessConfig.release`
+is `None`, and no other key changes. Its model is [`release/config.py`](release/config.py), and each artefact is a
+[`ReleaseArtefactConfig`](release/artefact/config.py).
+
+`definitions-file` names the Markdown page that defines the releases, [`ReleaseConfig.DEFINITIONS_FILE_DEFAULT`](release/config.py),
+which is `docs/specs/00-vision/roadmap/releases.md` when the key is left out. The page is a page of the project's
+specifications, as [D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md)
+sets it, and the model only checks that the path is a relative `.md` file inside the project.
+
+The artefacts are checked when the file is read: no two share a name, and each one's kind-specific keys are checked by
+[`ReleaseArtefactConfig`](release/artefact/config.py), which refuses a `package` without a `pack` and any key that
+another kind takes. The model's shape is in [E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md),
+and the artefacts a language pack builds are in [REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md).
 
 ```yaml
 release:
@@ -761,6 +803,18 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEGitConfigInvalidAutomergeLabel` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.automerge-label` of harness.yaml is invalid. |
 | `SEGitConfigInvalidDevelopmentBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.development-branch` of harness.yaml is invalid. |
 | `SEGitConfigInvalidHost` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.host` of harness.yaml is invalid. |
+| `SEInvalidReleaseConfigException` | [`release_config_exceptions.py`](release/exception/release_config_exceptions.py) | Base of the section: base class of every exception raised while validating the release section of harness.yaml. |
+| `SEReleaseConfigInvalidArtefacts` | [`release_config_exceptions.py`](release/exception/release_config_exceptions.py) | Raised when `release.artefacts` is not a list, or when two artefacts share a name. |
+| `SEReleaseConfigInvalidArtefactsDir` | [`release_config_exceptions.py`](release/exception/release_config_exceptions.py) | Raised when `release.artefacts-dir` is not a relative folder inside the project. |
+| `SEReleaseConfigInvalidDefinitionsFile` | [`release_config_exceptions.py`](release/exception/release_config_exceptions.py) | Raised when `release.definitions-file` is not a relative `.md` path inside the project. |
+| `SEInvalidReleaseArtefactConfigException` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Base of the section: base class of every exception raised while validating an item of `release.artefacts`. |
+| `SEReleaseArtefactConfigInvalidCommand` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `release.artefacts.command` is not one command line, or holds a line break, an unclosed quote or a shell operator. |
+| `SEReleaseArtefactConfigInvalidKind` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `release.artefacts.kind` is not `package`, `image`, `binary` or `archive`. |
+| `SEReleaseArtefactConfigInvalidName` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `release.artefacts.name` is empty, does not match the pattern, or is `all` or `none`. |
+| `SEReleaseArtefactConfigInvalidPath` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `folder`, `dockerfile` or `context` is not a relative path inside the project. |
+| `SEReleaseArtefactConfigInvalidPaths` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `outputs` or `paths` is not a list of relative paths inside the project. |
+| `SEReleaseArtefactConfigInvalidText` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when `pack`, `publish-to`, `credential-key`, `image` or `registry` is not a non-empty string. |
+| `SEReleaseArtefactConfigKindMismatch` | [`release_artefact_config_exceptions.py`](release/artefact/exception/release_artefact_config_exceptions.py) | Raised when an artefact lacks a setting its kind needs, or holds a setting of another kind. |
 | `SEInvalidSpecsConfigException` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Base of the section: base class of every exception raised while validating the specs section of harness.yaml. |
 | `SESpecsConfigInvalidChangeFormat` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.change-format` is neither `in-place` nor `delta`. |
 | `SESpecsConfigInvalidOwners` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.owners` is not a mapping of code folders to feature or technical owners. |

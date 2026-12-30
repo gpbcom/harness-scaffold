@@ -13,6 +13,7 @@ class SpecCheckName(StrEnum):
         IDS: The check of the IDs.
         LINKS: The check of the links.
         NAVIGATION: The check of the navigation.
+        RELEASES: The check of the releases page.
         SECTIONS: The check of the sections.
     """
 
@@ -20,6 +21,7 @@ class SpecCheckName(StrEnum):
     IDS = "ids"
     LINKS = "links"
     NAVIGATION = "navigation"
+    RELEASES = "releases"
     SECTIONS = "sections"
 
 

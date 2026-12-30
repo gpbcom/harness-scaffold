@@ -46,7 +46,7 @@ class TestFolderInit:
     )
     SPECS_OFF_TEXT = CONFIG_TEXT + "modules:\n  specs: false\n"
     SECTION_COUNT = 6
-    TEMPLATE_COUNT = 10
+    TEMPLATE_COUNT = 11
     USE_CASE = "docs/specs/_templates/use-case.md"
     OVERRIDE = ".hscaffold/overrides/docs/specs/_templates/use-case.md"
     MANIFEST = ".hscaffold/manifest.json"

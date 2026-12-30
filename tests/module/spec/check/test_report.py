@@ -80,6 +80,7 @@ class TestCheckReport:
             "links",
             "navigation",
             "flowcharts",
+            "releases",
         ]
         assert SpecCheck.WIDTH_COLS_MIN == 80
 

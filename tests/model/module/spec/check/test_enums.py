@@ -13,10 +13,18 @@ class TestEnums:
         assert SpecCheckName.IDS.value == "ids"
         assert SpecCheckName.LINKS.value == "links"
         assert SpecCheckName.NAVIGATION.value == "navigation"
+        assert SpecCheckName.RELEASES.value == "releases"
         assert SpecCheckName.SECTIONS.value == "sections"
 
     def test_the_enum_has_exactly_its_pinned_members(self) -> None:
-        assert [name.value for name in SpecCheckName] == ["flowcharts", "ids", "links", "navigation", "sections"]
+        assert [name.value for name in SpecCheckName] == [
+            "flowcharts",
+            "ids",
+            "links",
+            "navigation",
+            "releases",
+            "sections",
+        ]
 
     def test_every_value_maps_to_exactly_one_member(self) -> None:
         values = [name.value for name in SpecCheckName]

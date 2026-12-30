@@ -32,6 +32,7 @@ from hscaffold.model.module.board.release.enums import ReleaseState
 from hscaffold.model.module.board.release.record.record import ReleaseRecord
 from hscaffold.model.module.ticket.approval.enums import ApprovalKind
 from hscaffold.module.board.flow import BoardFlow
+from hscaffold.module.board.release.definition.listing.listing import ReleaseListing
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.board.release.exception import (
     SEReleaseBranchNotPushed,
@@ -76,10 +77,12 @@ class ReleaseFlow(BoardFlow):
         host (Optional[GitHostAdapter]): The host given, ``None`` until the flow asks for it.
         packs (Optional[PackSet]): The language packs, ``None`` for a new set.
         guard (Optional[ApprovalGuard]): The approval guard, ``None`` for one built from the configuration.
+        listing (bool): Whether the releases of the roadmap are only listed.
         logger (Logger): The logger of the flow.
 
     Notes:
         - **An agent never starts a release**, and the person confirms a release on the host (REQ-T08-04).
+        - **A listing starts nothing**, so an agent may list the releases (UC-F6-10, BR-F6-10).
         - **The flow never commits, merges, tags, pushes or creates a branch** (BR-F6-03).
         - No credential is logged or printed.
         - **A release asks the person named for it** in ``team.approvers.release`` before any suite runs or any
@@ -127,6 +130,7 @@ class ReleaseFlow(BoardFlow):
         packs: Optional[PackSet] = None,
         console: Optional[TerminalConsole] = None,
         guard: Optional[ApprovalGuard] = None,
+        listing: bool = False,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -140,6 +144,7 @@ class ReleaseFlow(BoardFlow):
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             guard (Optional[ApprovalGuard]): The approval guard, built from the configuration when ``None``.
+            listing (bool): List the releases of the roadmap and start nothing.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -149,6 +154,7 @@ class ReleaseFlow(BoardFlow):
         self.host = host
         self.packs = packs
         self.guard = guard
+        self.listing = listing
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -446,12 +452,14 @@ class ReleaseFlow(BoardFlow):
     ############################
 
     async def release(self) -> int:
-        """Release a version on the host, or write its files here.
+        """Release a version on the host, or write its files here, or list the releases of the roadmap.
 
         Returns:
             int: ``0`` on success, on a dry run, on a declined confirmation, on a degradation and on a time-out.
+                A listing gives ``1`` when the releases page is refused.
 
         Raises:
+            SEReleaseDefinitionPageUnreadable: If the releases page of a listing cannot be read.
             SEReleaseReserved: If an agent started the process.
             SEReleaseVersionRefused: If the version is refused.
             SEReleaseCredentialMissing: If the person's credential is missing or refused.
@@ -469,6 +477,10 @@ class ReleaseFlow(BoardFlow):
             SEApprovalUnwritable: If the approvals file cannot be written.
         """
         config = self.harness()
+        if self.listing:
+            code = await ReleaseListing(self.root, config, self.console).show()
+            self.logger.info("Listed the releases of the roadmap.")
+            return code
         self._refuse_agent()
         adapter = self.host if self.host else AdapterLookup().git_host(config, GitCaller.PERSON)
         history = ReleaseHistory(self.root)

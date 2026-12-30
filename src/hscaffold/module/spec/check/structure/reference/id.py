@@ -22,10 +22,13 @@ class SpecIdCheck(StructuralCheck):
         NAME (ClassVar[SpecCheckName]): The name of the check.
         OWNER_PART (ClassVar[str]): The pattern that reads the owner letter and number of an ID.
         TITLE_LEVEL (ClassVar[int]): The level of the heading of an item.
+        releases_page (Optional[str]): The releases page from the specifications folder, which needs no ID.
+        phases_folder (Optional[str]): The folder of the phase pages from the specifications folder, whose own
+            pages need no ID.
         logger (Logger): The logger of the check.
 
     Notes:
-        - BR-F4-01, BR-F4-02, E-F4-02 and step 4 of UC-F4-03.
+        - BR-F4-01, BR-F4-02, E-F4-02, step 4 of UC-F4-03 and acceptance criterion 1 of UC-F6-10.
         - **The text of a page is never logged**, only the number of findings.
     """
 
@@ -33,13 +36,23 @@ class SpecIdCheck(StructuralCheck):
     OWNER_PART: ClassVar[str] = r"^[A-Z]+-([A-Z])(\d+)-\d+$"
     TITLE_LEVEL: ClassVar[int] = 1
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        releases_page: Optional[str] = None,
+        phases_folder: Optional[str] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the check.
 
         Args:
+            releases_page (Optional[str]): The releases page from the specifications folder, ``None`` for none.
+            phases_folder (Optional[str]): The folder of the phase pages from the specifications folder, ``None``
+                for none.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
+        self.releases_page = releases_page
+        self.phases_folder = phases_folder
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -47,16 +60,20 @@ class SpecIdCheck(StructuralCheck):
     ############################
 
     def _name(self, document: SpecDocument, spec_id: Optional[str]) -> List[SpecFinding]:
-        """Report a page whose file name holds no ID.
+        """Report a page whose file name holds no ID, but the releases page and the phase pages.
 
         Args:
             document (SpecDocument): The page.
             spec_id (Optional[str]): The ID of the file name.
 
         Returns:
-            List[SpecFinding]: One finding when there is no ID, none otherwise.
+            List[SpecFinding]: One finding when a page that needs an ID has none, none otherwise.
         """
         if spec_id is not None:
+            return []
+        parent = document.relative.rpartition("/")[0]
+        if document.relative == self.releases_page or parent == self.phases_folder:
+            self.logger.debug("A roadmap page needs no ID in its file name.")
             return []
         self.logger.debug("A page has no ID in its file name.")
         message = "No ID in the file name. Start it with the ID of the page."

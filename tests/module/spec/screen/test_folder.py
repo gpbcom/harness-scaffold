@@ -41,7 +41,7 @@ class TestScreenFolder:
     LIST: ClassVar[str] = "docs/specs/_templates/gui-list.md"
     OVERRIDE: ClassVar[str] = ".hscaffold/overrides/docs/specs/_templates/gui-screen.md"
     OFF: ClassVar[str] = "Graphical interfaces: off, none is declared in harness.yaml."
-    TODAY_COUNT: ClassVar[int] = 18
+    TODAY_COUNT: ClassVar[int] = 19
 
     ############################
     # Internal Helpers Methods #

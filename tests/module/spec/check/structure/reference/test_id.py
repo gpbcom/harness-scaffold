@@ -241,3 +241,61 @@ class TestSpecIdCheck:
                 "NFR-F4-01 is also the ID of 05-non-functional/nfr-f4-01-size.md. Give one of them a new ID.",
             ),
         ]
+
+    @pytest.mark.parametrize("releases_page", ["00-vision/roadmap/releases.md", "00-vision/plan.md"])
+    def test_the_releases_page_needs_no_id_in_its_file_name(self, tmp_path: Path, releases_page: str) -> None:
+        tree = _tree(tmp_path, {releases_page: "# Releases\n"})
+
+        assert SpecIdCheck(releases_page=releases_page).check(tree) == []
+
+    def test_any_other_page_with_no_id_still_fails_beside_the_releases_page(self, tmp_path: Path) -> None:
+        releases_page = "00-vision/roadmap/releases.md"
+        files = {
+            releases_page: "# Releases\n",
+            "00-vision/releases.md": "# Releases\n",
+            f"{BR_DIR}/notes.md": "# Notes\n",
+        }
+
+        findings = SpecIdCheck(releases_page=releases_page).check(_tree(tmp_path, files))
+
+        assert _rows(findings) == [("00-vision/releases.md", 1, FOOTER), (f"{BR_DIR}/notes.md", 1, FOOTER)]
+
+    def test_the_citations_of_the_releases_page_are_still_checked(self, tmp_path: Path) -> None:
+        releases_page = "00-vision/roadmap/releases.md"
+        tree = _tree(tmp_path, {releases_page: "# Releases\n\nSee BR-F9-99.\n"})
+
+        findings = SpecIdCheck(releases_page=releases_page).check(tree)
+
+        assert _rows(findings) == [(releases_page, 3, "BR-F9-99 resolves to no page.")]
+
+    def test_with_no_releases_page_named_a_page_with_no_id_fails(self, tmp_path: Path) -> None:
+        releases_page = "00-vision/roadmap/releases.md"
+
+        assert _rows(_found(tmp_path, {releases_page: "# Releases\n"})) == [(releases_page, 1, FOOTER)]
+
+    def test_a_phase_page_needs_no_id_in_its_file_name(self, tmp_path: Path) -> None:
+        phases_folder = "00-vision/roadmap/phases"
+        tree = _tree(tmp_path, {f"{phases_folder}/01-p1-step.md": "# P1: Step 1\n"})
+
+        assert SpecIdCheck(phases_folder=phases_folder).check(tree) == []
+
+    def test_with_no_phases_folder_named_a_phase_page_fails(self, tmp_path: Path) -> None:
+        page = "00-vision/roadmap/phases/01-p1-step.md"
+
+        assert _rows(_found(tmp_path, {page: "# P1: Step 1\n"})) == [(page, 1, FOOTER)]
+
+    def test_a_page_in_a_sub_folder_of_the_phases_folder_still_fails(self, tmp_path: Path) -> None:
+        phases_folder = "00-vision/roadmap/phases"
+        page = f"{phases_folder}/sub/02-x.md"
+        tree = _tree(tmp_path, {page: "# X\n"})
+
+        assert _rows(SpecIdCheck(phases_folder=phases_folder).check(tree)) == [(page, 1, FOOTER)]
+
+    def test_the_citations_of_a_phase_page_are_still_checked(self, tmp_path: Path) -> None:
+        phases_folder = "00-vision/roadmap/phases"
+        page = f"{phases_folder}/01-p1-step.md"
+        tree = _tree(tmp_path, {page: "# P1: Step 1\n\nSee BR-F9-99.\n"})
+
+        findings = SpecIdCheck(phases_folder=phases_folder).check(tree)
+
+        assert _rows(findings) == [(page, 3, "BR-F9-99 resolves to no page.")]

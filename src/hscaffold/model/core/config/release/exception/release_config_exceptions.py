@@ -14,3 +14,7 @@ class SEReleaseConfigInvalidArtefacts(SEInvalidReleaseConfigException):
 
 class SEReleaseConfigInvalidArtefactsDir(SEInvalidReleaseConfigException):
     """Raised when ``release.artefacts-dir`` is invalid."""
+
+
+class SEReleaseConfigInvalidDefinitionsFile(SEInvalidReleaseConfigException):
+    """Raised when ``release.definitions-file`` is invalid."""

@@ -765,7 +765,8 @@ into the development branch.
 
 A release builds the artefacts its `harness.yaml` names under `release.artefacts` ([REQ-T02-07](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
 The steps are in [`release/artefact/`](release/artefact/), and they only render, write and check files: nothing in this
-folder publishes an artefact. The publication and the rendered release workflow belong to T9.66. The version of the
+folder publishes an artefact: the host's release job gathers, attaches and publishes them, as
+[the next section](#how-a-release-publishes-its-artefacts) shows. The version of the
 release is the one the flow chose, `x.y.z` ([BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
 
 ```mermaid
@@ -817,6 +818,89 @@ flowchart TD
 The errors all extend `SEArtefactError`, whose exit code is a failure: `SEArtefactFileMissingError`,
 `SEArtefactMetadataUnreadableError`, `SEArtefactPackMissingError` and `SEArtefactVersionMismatchError`, each in
 [`release/artefact/exception/artefact_errors.py`](release/artefact/exception/artefact_errors.py).
+
+### How a release publishes its artefacts
+
+Once the tag of a release exists, the host's release job hands its built files on. It gathers them, attaches them to the
+host's release or publishes one artefact, and it does so only on the host: a release made on a person's machine builds its
+files and prints the publications the person runs ([UC-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-11-make-a-release-when-its-step-is-reached.md),
+[FL-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-03-from-a-reached-step-to-a-published-release.md),
+[BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+The job is [`ReleaseHostJob`](release/job/job.py), and the publication decisions are in [`publish/`](release/publish/).
+
+```mermaid
+flowchart TD
+    tag[Tag of the release exists] --> artefact{Artefact named by the job}
+    artefact -->|none| gather[gather: copy the built files into release.artefacts-dir]
+    artefact -->|one, part of the release| gather
+    gather --> attach[attach: create the host release with the note and the files]
+    gather --> check[ArtefactIndex: SHA-256 of the file already published, folder addresses only]
+    check --> decide[ArtefactPublication.decide]
+    decide -->|same checksum| skip[SKIP: already published, nothing sent]
+    decide -->|other checksum| refuse[REFUSE: SEReleasePublicationRefused, nothing sent]
+    decide -->|no file yet| secret[check the secret of the credential key]
+    secret --> publish[run the publish step of the artefact]
+    attach --> held[ATTACHED when the host lists the file, else FAILED]
+    publish --> published[PUBLISHED with its address]
+```
+
+1. **Gather.** `ReleaseHostJob.gather` finds the files that the build steps of the workflow left in the folder that
+   `release.artefacts-dir` names, with `<version>` replaced by the version. `ReleaseHostJob.out_dir` gives that folder. The
+   job builds nothing itself: the files come from the build the pipeline ran before it, and each file becomes a
+   [`ReleaseArtefactRecord`](../../model/module/board/release/artefact/record/record.py) (E-F6-03) in the `BUILT` state.
+2. **Attach.** When the job names no artefact (the variable `HSCAFFOLD_RELEASE_ARTEFACT` is not set), `ReleaseHostJob.attach`
+   creates the host's release for the tag, with the notes of `docs/releases/v<version>/RELEASE_NOTES.md` as its body and the
+   files attached. It then lists the release's files, and each record becomes `ATTACHED` when the host holds its file, or
+   `FAILED` when it does not. The files are attached once the release exists, so a file is never published without its tag.
+3. **Publish.** When the job names one artefact that the release builds, `ReleaseHostJob.publish` runs
+   `ArtefactPublishRun`. The run first checks that the secret of the artefact's credential key is in the environment, and
+   refuses to start when it is not (`SEReleaseSecretMissing`); the secret's value is never logged. Then, when the address
+   the artefact publishes to is a path or a `file://` address, `ArtefactIndex` (its `FolderIndex`) reads the SHA-256 of each
+   file already published under the same name, and `ArtefactPublication.decide` gives each file one decision.
+   For an `http(s)` index or a registry, the engine reads no checksum: it does not know what the host holds, so it runs the
+   pack's publish command, and a refusal of that command is reported as `SEReleasePublicationFailed`. The `SKIP` and
+   `REFUSE` decisions therefore do not apply to a publication such as PyPI or a container registry:
+   - **`SKIP`** when the published file has the same checksum: it is printed as already published, and nothing is sent;
+   - **`REFUSE`** when another checksum is published under that name: the run stops with `SEReleasePublicationRefused`, and
+     no file is overwritten;
+   - **`PUBLISH`** when no file of that name is published yet: the publish step of the artefact runs, and each record
+     becomes `PUBLISHED` with its address.
+   - **`SKIP`** when the published file has the same checksum: it is printed as already published, and nothing is sent;
+   - **`REFUSE`** when another checksum is published under that name: the run stops with `SEReleasePublicationRefused`, and
+     no file is overwritten;
+   - **`PUBLISH`** when no file of that name is published yet: the publish step of the artefact runs, and each record
+     becomes `PUBLISHED` with its address.
+
+   The run publishes only when at least one file is not yet published: an artefact whose every file is already published is
+   skipped as a whole. A publish step that fails raises `SEReleasePublicationFailed`.
+4. **Checks before the workflow.** On the host, before the release workflow starts, `ReleaseFlow._check_secrets` asks the
+   host whether it holds the secret of every credential key that the published artefacts need, named by
+   `ArtefactPublication.secret_name`. A missing secret, or a host that cannot say, stops the release with
+   `SEReleaseSecretMissing` and nothing is started.
+5. **Note and list.** The release's notes are written with the other documents of the release. When the release has a
+   definition or built artefacts, `ReleaseNote` adds a table of the artefacts to `docs/releases/v<version>/ARTEFACTS.md`
+   (`ReleaseDocuments.artefacts_path`): each file with its checksum and its address, or the target of a file published
+   nowhere. The table is written only for a release with a definition or with built files.
+6. **Summary.** Before the person confirms a release, and on a dry run, `ReleaseSummary.lines` prints what the release will
+   do: each command it runs and, for each artefact, the commands that build and publish it.
+
+**A release that stops.** When a release of the roadmap is started, its definition line is printed at the end, in the form
+`<version>  <name>  <state>` (`ReleaseFlow._print_definition`):
+
+- **`released`** when the tag and the documents are made: after a local release written by the person, and after the host
+  job's release succeeds;
+- **`failed`** when the run failed before its tag, for instance when a suite or a build failed, or when the host's run ended
+  with a failure.
+
+The state is never stored: [`ReleaseStateReader`](release/definition/state/state.py) computes it again at each listing
+from the tags and the merged work, so a release whose run failed is `reached` or `pending` again, not `failed`. The line is printed for a release of the roadmap only; a release
+made by hand has none.
+
+**A publication that is skipped or refused.** A skipped publication is not an error: the job reports it as
+`Already published`, and the release goes on. A refused one is, because a file published under the same name with another
+checksum must not be silently replaced: the run stops, and the person decides what to do with the file on the host. The
+local release does not publish at all; it prints a `Not done: publish <artefact>` line for each artefact that has a publish
+step, with the command the person runs.
 
 ### The releases of the roadmap
 
@@ -882,6 +966,13 @@ flowchart TD
    | 0 | No page is defined, or the page is valid and every release is printed |
    | 1 | The page is refused: one `FAIL` line per refusal, then the sentence that no release is defined until it is fixed |
    | 2 | The page cannot be read: `SEReleaseDefinitionPageUnreadable` |
+
+   **The choice.** `ReleaseChoice.choose` picks the release a run makes ([UC-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-11-make-a-release-when-its-step-is-reached.md)).
+   With no version given, it proposes the first release that is reached and not released. A release asked for whose step is
+   not reached is refused with `SEReleaseNotReached`, and a release asked for while an earlier reached or failed one of the
+   page is not released yet is refused with `SEReleaseOutOfOrder`, so the releases of the page are made in their order.
+   A release builds the artefacts its definition names: `ReleaseChoice.artefact_names` gives every artefact declared when
+   the definition names none (or `all`), the names given, nothing for `none`, and every artefact declared for a release by hand.
 
    **Note:** `hscaffold spec check` runs the same `ReleaseDefinitionCheck` through
    [`SpecReleaseCheck`](../spec/check/structure/release/release.py), so the two commands refuse the same rows.

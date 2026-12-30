@@ -134,6 +134,21 @@ The capabilities each adapter declares are: GitHub and GitLab, every one; Bitbuc
 `check-status`, `pipeline`, `pull-requests` and `review-comments`; plain Git, none. The `review-comments` capability is
 `GitHostCapability.REVIEW_COMMENTS`, the reading and the answering of a pull request's review comments.
 
+## 📦 Releases, files and secrets
+
+`create_release(tag, notes, assets)` creates a release and attaches its files, and it is reserved to a person. Each
+host attaches them its own way, and an optional operation, `release_assets`, lists what is already attached, while
+`secret_exists` reads whether a CI secret of a name exists, never its value. The package `release/` of each host holds
+that code. The details of each host are in its own README and in
+[the Git host interface page](../../../../../docs/technical/interfaces/git-host.md#releases-files-and-secrets).
+
+| Host | Files of a release | Plain degradation when the host cannot |
+| --- | --- | --- |
+| [GitHub](github/README.md) | Uploaded to the release, through `uploads.github.com` | A `Degradation` names the files to attach by hand |
+| [GitLab](gitlab/README.md) | Uploaded to the generic package registry and linked to the release | The refused files are named |
+| [Bitbucket](bitbucket/README.md) | Uploaded to the Downloads of the repository, which has no releases | The refused files are named |
+| [Plain Git](plain/README.md) | Off: no release and no file | `Degradation` with `off` set |
+
 ## 💼 Business logic
 
 - **Work goes through a pull request, never a push to a long-lived branch.** `push_branch` and `delete_branch` refuse

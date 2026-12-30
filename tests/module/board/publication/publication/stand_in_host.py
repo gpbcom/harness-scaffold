@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Type, Union
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Type, Union
 
 # First-party imports
 from hscaffold.core.credential.exception import SECredentialMissingError
@@ -108,9 +108,9 @@ class StandInHost(GitHostAdapter):
         self.calls.append("start_workflow")
         return super().start_workflow(name, ref, inputs)
 
-    def create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    def create_release(self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None) -> Optional[Degradation]:
         self.calls.append("create_release")
-        return super().create_release(tag, notes)
+        return super().create_release(tag, notes, assets)
 
     def describe(self) -> GitHostDescription:
         self.calls.append("describe")

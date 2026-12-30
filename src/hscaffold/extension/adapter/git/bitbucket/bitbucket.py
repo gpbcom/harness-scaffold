@@ -3,11 +3,13 @@ from __future__ import annotations
 # Standard library imports
 from datetime import datetime
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
 # First-party imports
 from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
 from hscaffold.extension.adapter.git.bitbucket.reader.reader import BitbucketReader
+from hscaffold.extension.adapter.git.bitbucket.release.release import BitbucketDownloads
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -45,6 +47,7 @@ class BitbucketAdapter(GitHostAdapter):
         INSTEAD (ClassVar[Dict[str, str]]): What is done instead of each degraded operation.
         api (BitbucketApi): The HTTP client of the Bitbucket Cloud REST API.
         reader (BitbucketReader): The reads and writes of the repository.
+        downloads (BitbucketDownloads): The files of the releases and the pipeline variables.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -120,6 +123,7 @@ class BitbucketAdapter(GitHostAdapter):
         self.logger = logger if logger else getLogger(__name__)
         self.api = api if api else BitbucketApi(repository=config.repository, site=config.site)
         self.reader = BitbucketReader(self.api)
+        self.downloads = BitbucketDownloads(self.api)
 
     ############################
     # Internal Helpers Methods #
@@ -225,9 +229,43 @@ class BitbucketAdapter(GitHostAdapter):
         """
         return self._degraded("create_release")
 
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        """Upload the files of a release to the Downloads of the repository.
+
+        Args:
+            tag (str): The tag of the release.
+            assets (List[Path]): The files to attach.
+
+        Returns:
+            Optional[Degradation]: ``None`` when every file is there, else the degradation naming the refused ones.
+        """
+        return self.downloads.attach(tag, assets)
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        """List the files of the Downloads, which every release shares.
+
+        Args:
+            tag (str): The tag of the release.
+
+        Returns:
+            Union[List[str], Degradation]: The file names, sorted.
+        """
+        return self.downloads.names()
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        """Say whether the repository has a pipeline variable of a name.
+
+        Args:
+            name (str): The exact key of the variable.
+
+        Returns:
+            Union[bool, Degradation]: Whether it exists.
+        """
+        return self.downloads.secret_exists(name)
 
     def check_access(self) -> Union[GitAccess, Degradation]:
         """Check the access the token gives.

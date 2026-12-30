@@ -52,7 +52,7 @@ described below. A host that cannot do an operation returns a `Degradation` for 
 | `pipeline_files` | Gives the pipeline files the host runs. |
 | `start_workflow` | Starts one workflow. Reserved to a person. |
 | `follow_run` | Reads the current state of a workflow run. |
-| `create_release` | Creates one release. Reserved to a person. |
+| `create_release` | Creates one release and attaches its files. Reserved to a person. |
 
 The public methods `describe`, `reserved_operations`, `agent_operations` and `long_lived_branches` describe the adapter
 itself, and `check_caller`, `check_branch` and `degrade` are its guards and its degradation, as the signatures below show.
@@ -63,6 +63,55 @@ itself, and `check_caller`, `check_branch` and `degrade` are its guards and its 
 `set_branch_protection`, `start_workflow` and `create_release`. `check_caller` refuses each of them to an agent (the
 caller `GitCaller.AGENT`) with `SEGitHostReservedError`, and logs the refusal at `ERROR`. The other operations are the
 ones `agent_operations()` gives.
+
+## Releases, files and secrets
+
+`create_release(tag, notes, assets)` is reserved to a person, like the other reserved operations ([I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)). Its
+``assets`` argument is optional: none, or an empty list, creates the release alone. When files are given, the adapter
+creates the release, then attaches each file that is not on the host yet (`_attach_assets` in the interface, which a
+host overrides). The files are attached even when the release itself degrades, so the person is told of every file
+that is left to them. The release is created once and never replaced, and a file already attached is never sent
+again, so the call can run again (BR-F6-11, REQ-T02-07).
+
+Attaching files is optional. A host that cannot attach them returns the degradation of `_attach_assets`, which names
+the files to attach by hand. Two other operations are optional in the same way, and degrade until an adapter overrides
+them:
+
+- `release_assets(tag)` lists the sorted file names of a release, so that the engine knows what is already there;
+- `secret_exists(name)` says whether the host's CI holds a secret or variable of that exact name. It reads the name
+  only, never the value (the operation is not reserved).
+
+Both are optional reads that add no operation: neither is listed in `OPERATIONS` or in the table above, and the interface
+version is the same with them.
+
+The adapters that implement them, and what each host does with a file, are:
+
+| Host | Files of a release | Names of `release_assets` and `secret_exists` |
+| --- | --- | --- |
+| GitHub | Uploaded to the release, through `uploads.github.com` | The release's assets; the repository's Actions secrets |
+| GitLab | Uploaded to the generic package registry, and linked to the release | The release's asset links; the project's CI/CD variables |
+| Bitbucket | Uploaded to the Downloads of the repository, which has no releases | The Downloads; the pipeline variables |
+| Plain Git | Off: no file is attached, and the degradation says so | Off: nothing is read |
+
+The upload itself is one client call, ``GitHostClient.upload``, in the HTTP client of the adapters
+([`git.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/http/git.py)). It
+sends bytes with the token to an absolute address, and only to two kinds of host. An address must use the scheme of the
+REST API and carry no user before its host. Its host must be the host of the REST API, or one of the ``UPLOAD_HOSTS``
+of the adapter's client, which GitHub sets to `uploads.github.com`. Any other address is refused with
+`SEGitHostRefusedError`, before the token leaves.
+
+```mermaid
+flowchart LR
+    Engine[Engine: create_release] --> Guard[check_caller: a person only]
+    Guard --> Create[_create_release]
+    Create --> Attach{Files given?}
+    Attach -- no --> Done[None]
+    Attach -- yes --> Files[_attach_assets of the adapter]
+    Files --> Upload[GitHostClient.upload]
+    Upload --> Host{Host allowed?}
+    Host -- yes --> Remote[(Host release)]
+    Host -- no --> Refused[SEGitHostRefusedError]
+```
 
 ## Long-lived branches
 
@@ -139,7 +188,11 @@ class GitHostAdapter(ABC):
     def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]: ...
     def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]: ...
     def start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]: ...
-    def create_release(self, tag: str, notes: str) -> Optional[Degradation]: ...
+    def create_release(
+        self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None
+    ) -> Optional[Degradation]: ...
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]: ...
+    def secret_exists(self, name: str) -> Union[bool, Degradation]: ...
     def check_access(self) -> Union[GitAccess, Degradation]: ...
     def current_account(self) -> Union[GitAccount, Degradation]: ...
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]: ...

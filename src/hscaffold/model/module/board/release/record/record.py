@@ -8,11 +8,14 @@ from typing import ClassVar, Dict, List, Optional
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationInfo, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.module.board.release.artefact.record.record import ReleaseArtefactRecord
 from hscaffold.model.module.board.release.change.change import ReleaseChange
 from hscaffold.model.module.board.release.enums import ReleaseOutcome, ReleaseState
 from hscaffold.model.module.board.release.record.exception import (
+    SEReleaseRecordInvalidArtefacts,
     SEReleaseRecordInvalidBranch,
     SEReleaseRecordInvalidCommit,
+    SEReleaseRecordInvalidDefinition,
     SEReleaseRecordInvalidPath,
     SEReleaseRecordInvalidSuites,
     SEReleaseRecordInvalidTag,
@@ -42,6 +45,9 @@ class ReleaseRecord(BaseModel):
         report_path (str): The relative path of the test report.
         raw_reports_dir (str): The relative path of the folder of raw reports.
         pull_requests (List[int]): The numbers of the pull requests the release carries.
+        definition (Optional[str]): The version of the release definition the release makes, ``None`` for a release by
+            hand.
+        artefacts (List[ReleaseArtefactRecord]): The built files of the release, each file once.
         state (ReleaseState): Where the release is in its course.
     """
 
@@ -80,6 +86,8 @@ class ReleaseRecord(BaseModel):
     report_path: str = Field(description="The relative path of the test report.")
     raw_reports_dir: str = Field(description="The relative path of the raw reports.")
     pull_requests: List[int] = Field(default=[], description="The numbers of the pull requests the release carries.")
+    definition: Optional[str] = Field(default=None, description="The version of the release definition it makes.")
+    artefacts: List[ReleaseArtefactRecord] = Field(default=[], description="The built files of the release.")
     state: ReleaseState = Field(default=ReleaseState.REQUESTED, description="Where the release is in its course.")
 
     @model_validator(mode="before")
@@ -228,6 +236,50 @@ class ReleaseRecord(BaseModel):
         """
         return [] if value is None else value
 
+    @field_validator("definition", mode="before")
+    def validate_definition(cls, value: JsonValue, info: ValidationInfo) -> Optional[str]:
+        """Check that ``definition`` is ``None`` or the version of the release.
+
+        Args:
+            value (JsonValue): The raw input.
+            info (ValidationInfo): The fields already validated.
+
+        Returns:
+            Optional[str]: The stripped version of the definition, or ``None``.
+
+        Raises:
+            SEReleaseRecordInvalidDefinition: If the value is no string, is empty or is not the version.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not text or text != info.data.get("version"):
+            raise SEReleaseRecordInvalidDefinition(f"Invalid definition: {value!r}.", "Must be the version.")
+        return text
+
+    @field_validator("artefacts", mode="before")
+    def validate_artefacts(cls, value: JsonValue) -> List[JsonValue]:
+        """Check that ``artefacts`` is a list of artefact records, ``None`` giving the empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[JsonValue]: The artefacts, for Pydantic to build.
+
+        Raises:
+            SEReleaseRecordInvalidArtefacts: If the value is no list or holds an item that is no artefact record.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)) or not all(
+            isinstance(item, (dict, ReleaseArtefactRecord)) for item in value
+        ):
+            raise SEReleaseRecordInvalidArtefacts(
+                f"Invalid artefacts: {value!r}.", "Must be a list of artefact records."
+            )
+        return list(value)
+
     @field_validator("state", mode="before")
     def validate_state(cls, value: JsonValue) -> JsonValue:
         """Give ``None`` the state ``REQUESTED``.
@@ -273,4 +325,19 @@ class ReleaseRecord(BaseModel):
                 f"Invalid verdict: {self.verdict.value!r}.",
                 "Must be failed when a suite has a failure.",
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_artefact_files(self) -> ReleaseRecord:  # noqa: N804
+        """Check that no two artefacts name the same file.
+
+        Returns:
+            ReleaseRecord: The model.
+
+        Raises:
+            SEReleaseRecordInvalidArtefacts: If two artefacts have the same file.
+        """
+        files = [artefact.file for artefact in self.artefacts]
+        if len(set(files)) != len(files):
+            raise SEReleaseRecordInvalidArtefacts(f"Invalid artefacts: {files!r}.", "Must name each file once.")
         return self

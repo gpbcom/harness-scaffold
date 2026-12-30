@@ -17,6 +17,7 @@ from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.extension.adapter.git.gitlab.client.client import GitLabApi
 from hscaffold.extension.adapter.git.gitlab.reader.reader import GitLabReader
+from hscaffold.extension.adapter.git.gitlab.release.release import GitLabRelease
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -372,10 +373,22 @@ class GitLabAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: ``None``.
         """
-        operation = "create_release"
-        self.api.post(operation, self._path(operation, "/releases"), {"tag_name": tag, "description": notes})
-        self.logger.info("Created the release %s.", tag)
+        GitLabRelease(self.api).create(tag, notes)
+        self.logger.debug("The release %s is there.", tag)
         return None
+
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        """Attach files to one release, as release links to the generic package registry.
+
+        Args:
+            tag (str): The tag of the release.
+            assets (List[Path]): The files to attach, one at least.
+
+        Returns:
+            Optional[Degradation]: ``None``, or the degradation that names the refused files.
+        """
+        self.logger.debug("Attaching %d files to the release %s.", len(assets), tag)
+        return GitLabRelease(self.api).attach(tag, assets)
 
     ############################
     # Publicly Exposed Methods #
@@ -810,3 +823,27 @@ class GitLabAdapter(GitHostAdapter):
         data = self.api.get(operation, self._path(operation, f"/pipelines/{run.id}"))
         self.logger.debug("Followed the run %s.", run.id)
         return self.reader.to_run(self._object(operation, data), run.workflow)
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        """List the files linked to the release of a tag.
+
+        Args:
+            tag (str): The tag of the release.
+
+        Returns:
+            Union[List[str], Degradation]: The file names, sorted, none when the release does not exist.
+        """
+        self.logger.debug("Listing the files of the release %s.", tag)
+        return GitLabRelease(self.api).names(tag)
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        """Say whether the project holds a CI/CD variable of a name.
+
+        Args:
+            name (str): The name of the variable.
+
+        Returns:
+            Union[bool, Degradation]: Whether GitLab has the variable.
+        """
+        self.logger.debug("Looking for the variable %s.", name)
+        return GitLabRelease(self.api).secret_exists(name)

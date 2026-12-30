@@ -168,6 +168,13 @@ The adapter has five public methods of its own beyond the interface:
 when the folder is not a Git repository), `has_ref`, `commit_of` (`SEGitHostNotFoundError` when the reference is missing),
 `branches`, `push`, `delete` and `is_ancestor`, as used above.
 
+## 📦 Releases and secrets
+
+Plain Git has no host, so it creates no release and attaches no file. `create_release` and its file attachment answer
+an `off` degradation, after the reserved check that refuses an agent, and `release_assets` and `secret_exists` answer
+the same `off` degradation, so no CI secret is read. The person publishes the release and its files on their own host
+(see [the Git host interface page](../../../../../../docs/technical/interfaces/git-host.md#releases-files-and-secrets)).
+
 ## 🕸️ Code graph
 
 ![graphify graph of src/hscaffold/extension/adapter/git/plain](.graphify/graph.svg)

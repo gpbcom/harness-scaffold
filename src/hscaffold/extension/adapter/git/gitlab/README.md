@@ -187,6 +187,15 @@ It runs once per merge into the development branch, and not once per open merge 
 - **Off by default.** With the key false or absent, nothing changes
   ([D47](../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
+### Release files
+
+`GitLabRelease` in `release/release.py` creates the release, then sends each file that has no asset link yet to the
+generic package registry (`PUT`), and links it to the release as a `package` asset. A linked file is never sent again,
+and a file GitLab refuses is named in the degradation while the others go on. The upload uses the HTTP client of the
+REST API only, so no other host receives the token. `secret_exists` reads the CI/CD variable of the exact name, and
+never its value ([BR-F6-11](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md),
+[REQ-T02-07](../../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
+
 ## 🧾 Operations
 
 `GitLabAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py) on GitLab's REST API v4. GitLab

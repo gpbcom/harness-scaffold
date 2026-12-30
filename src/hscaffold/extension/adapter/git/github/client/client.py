@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import time
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
 # Third-party imports
@@ -31,6 +31,7 @@ class GitHubClient(GitHostClient):
         ENTERPRISE_API_PATH (ClassVar[str]): The REST path below an enterprise site.
         ENTERPRISE_GRAPHQL_PATH (ClassVar[str]): The GraphQL path below an enterprise site.
         API_VERSION (ClassVar[str]): The REST API version sent in each call.
+        UPLOAD_HOSTS (ClassVar[Tuple[str, ...]]): The host of public GitHub that receives the release files.
         PAGE_SIZE_ITEMS (ClassVar[int]): The page size asked of a list.
         NEXT_LINK (ClassVar[str]): The pattern of the ``rel="next"`` link.
         DENIED_CAUSE (ClassVar[str]): The cause of a refused token.
@@ -56,6 +57,7 @@ class GitHubClient(GitHostClient):
     ENTERPRISE_API_PATH: ClassVar[str] = "/api/v3"
     ENTERPRISE_GRAPHQL_PATH: ClassVar[str] = "/api/graphql"
     API_VERSION: ClassVar[str] = "2022-11-28"
+    UPLOAD_HOSTS: ClassVar[Tuple[str, ...]] = ("uploads.github.com",)
     PAGE_SIZE_ITEMS: ClassVar[int] = 100
     NEXT_LINK: ClassVar[str] = r'<([^>]+)>\s*;[^,]*rel="next"'
     DENIED_CAUSE: ClassVar[str] = "GitHub refused the github token."
@@ -105,6 +107,33 @@ class GitHubClient(GitHostClient):
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": self.API_VERSION,
         }
+
+    def _upload_host(self, operation: str, url: str) -> str:
+        """Check that an upload address may receive the token, and return its host.
+
+        Args:
+            operation (str): The operation the errors name.
+            url (str): The absolute address of the upload.
+
+        Returns:
+            str: The host name, in lower case.
+
+        Raises:
+            SEGitHostRefusedError: If the address may not receive the token.
+
+        Notes:
+            - **The token of an enterprise site is never sent to the hosts of public GitHub.**
+        """
+        host = super()._upload_host(operation, url)
+        if host in self.UPLOAD_HOSTS and self.api_address != self.PUBLIC_API:
+            raise self._unsupported(
+                SEGitHostRefusedError,
+                operation,
+                "The upload address of an enterprise site is on public GitHub.",
+                "Check git.site, then try again.",
+            )
+        self.logger.debug("The upload of %s goes to %s.", operation, host)
+        return host
 
     def _detail(self, body: JsonValue, status: int) -> str:
         """Return GitHub's message and the first error message of a refusal.

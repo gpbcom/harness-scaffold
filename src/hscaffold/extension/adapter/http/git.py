@@ -34,6 +34,8 @@ class GitHostClient(HttpClient[SEGitHostError]):
         FAILED_CAUSE (ClassVar[str]): The cause of a failure of the host.
         UNREACHABLE_ACTION (ClassVar[str]): What a person does about a request with no answer.
         NOT_JSON_ACTION (ClassVar[str]): What a person does about an answer that is not JSON.
+        UPLOAD_HOSTS (ClassVar[Tuple[str, ...]]): The host names, besides the one of the REST API, that may receive an
+            upload with the token.
         RATE_LIMITED (Type[SEGitHostError]): The error of a rate limit that outlasts the retries.
         REFUSED (Type[SEGitHostError]): The error of a refused call.
         UNAUTHORIZED (Type[SEGitHostError]): The error of a missing or refused token.
@@ -53,6 +55,7 @@ class GitHostClient(HttpClient[SEGitHostError]):
     FAILED_CAUSE: ClassVar[str] = "{service} answered with status {status}."
     UNREACHABLE_ACTION: ClassVar[str] = "Check the network and git.site, then try again."
     NOT_JSON_ACTION: ClassVar[str] = "Check git.site, then try again."
+    UPLOAD_HOSTS: ClassVar[Tuple[str, ...]] = ()
     RATE_LIMITED = SEGitHostRateLimitedError
     REFUSED = SEGitHostRefusedError
     UNAUTHORIZED = SEGitHostUnauthorizedError
@@ -133,6 +136,43 @@ class GitHostClient(HttpClient[SEGitHostError]):
             )
         return url
 
+    def _upload_host(self, operation: str, url: str) -> str:
+        """Check that an upload address may receive the token, and return its host.
+
+        Args:
+            operation (str): The operation the errors name.
+            url (str): The absolute address of the upload.
+
+        Returns:
+            str: The host name, in lower case.
+
+        Raises:
+            SEGitHostRefusedError: If the scheme is not the one of the REST API, or the host is neither the one of the
+                REST API nor one of ``UPLOAD_HOSTS``.
+
+        Notes:
+            - **An address with a user before its host is refused,** as two parsers may not read the same host in it.
+        """
+        api = urlsplit(self.api_address)
+        try:
+            target = urlsplit(url)
+            host = target.hostname
+            port = target.port
+        except ValueError:
+            self.logger.debug("The upload address of %s cannot be read.", operation)
+        else:
+            allowed = {api.hostname, *(name.lower() for name in self.UPLOAD_HOSTS)}
+            same_scheme = target.scheme == api.scheme and target.scheme in ("http", "https")
+            if same_scheme and "@" not in target.netloc and host and host in allowed:
+                self.logger.debug("The upload of %s may go to %s, port %s.", operation, host, port)
+                return host
+        raise self._unsupported(
+            SEGitHostRefusedError,
+            operation,
+            f"The upload address is not one that may receive the {self.SERVICE} token.",
+            "Check git.site, then try again.",
+        )
+
     def _detail(self, body: JsonValue, status: int) -> str:
         """Return what the body of a refusal says.
 
@@ -162,7 +202,8 @@ class GitHostClient(HttpClient[SEGitHostError]):
             SEGitHostRefusedError: If the host refuses the call for any other reason.
         """
         path = urlsplit(url).path
-        resource = url.partition("?")[0][len(self.api_address) :]
+        plain = url.partition("?")[0]
+        resource = plain[len(self.api_address) :] if plain.startswith(self.api_address + "/") else path
         self.logger.debug("%s answered %s %s with status %d.", self.SERVICE, method, path, status)
         if status in self.DENIED_STATUSES:
             raise self._unsupported(
@@ -253,6 +294,29 @@ class GitHostClient(HttpClient[SEGitHostError]):
             JsonValue: The parsed answer, ``None`` for an empty one.
         """
         return self._call(operation, method, self._url(path, query), body)[0]
+
+    def upload(self, operation: str, method: str, url: str, content_type: str, data: bytes) -> JsonValue:
+        """Send bytes, such as a release asset, with the token to an absolute address.
+
+        Args:
+            operation (str): The operation of the adapter interface that the errors name.
+            method (str): The HTTP method, ``POST`` or ``PUT``.
+            url (str): The address, of the host of the REST API or of one of ``UPLOAD_HOSTS``.
+            content_type (str): The ``Content-Type`` of the bytes.
+            data (bytes): The bytes.
+
+        Returns:
+            JsonValue: The parsed answer, ``None`` for an empty one.
+        """
+        host = self._upload_host(operation, url)
+        self.logger.debug("Uploading for %s: %s to %s, %d bytes.", operation, method, host, len(data))
+        headers = {**self._headers(self._token(operation)), "Content-Type": content_type}
+        status, _, raw = self._send(operation, method, url, headers, data)
+        if not 200 <= status < 300:
+            self._failure(operation, method, url, status, self._loaded(raw))
+        answer = self._decoded(operation, status, raw)
+        self.logger.info("Uploaded for %s: %s to %s, %d bytes.", operation, method, host, len(data))
+        return answer
 
     def user(self, operation: str) -> Tuple[JsonValue, List[str]]:
         """Read the account of the token and the scopes the host lists for it.

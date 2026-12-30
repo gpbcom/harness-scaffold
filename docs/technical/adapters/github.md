@@ -183,6 +183,40 @@ development branch and the person's answer, then starts the release workflow wit
 the workflow publishes the release with `gh release create`, the GitHub counterpart of the reserved `create_release`, after
 the merge of the release pull request.
 
+## Release files
+
+The engine attaches the files of a release itself: `create_release(tag, notes, assets)` of the interface creates the
+release, then `_attach_assets` uploads each file that is not on the release yet
+([I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)).
+The release is read with `GET {repo}/releases/tags/<tag>`, and created by `POST {repo}/releases` when it is missing;
+it is never replaced. The files already attached are listed with `GET {repo}/releases/<id>/assets`. Each missing file is
+then sent as the raw body of a `POST` to the `upload_url` of the release, with its name in the query string and the
+content type `application/octet-stream`. The upload goes to
+`uploads.github.com`, the only public upload host the client accepts; on an enterprise site the token never goes there,
+and the address is refused with `SEGitHostRefusedError` before any byte is sent
+([BR-F6-11](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md),
+[REQ-T02-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
+
+```mermaid
+sequenceDiagram
+    participant Engine
+    participant Release as GitHubRelease
+    participant Client as GitHubClient
+    participant GitHub as api.github.com
+    participant Uploads as uploads.github.com
+    Engine->>Release: create_release(tag, notes, assets)
+    Release->>GitHub: GET /repos/{repo}/releases/tags/{tag}
+    Release->>GitHub: POST /repos/{repo}/releases, when missing
+    Release->>GitHub: GET /repos/{repo}/releases/{id}/assets
+    loop each file not attached
+        Release->>Client: upload(POST, upload_url?name=file)
+        Client->>Uploads: bytes, with the token
+    end
+    Release-->>Engine: None, or a Degradation for the refused files
+```
+
+A file the host refuses does not stop the others: it is named in the degradation, which says to attach it by hand.
+
 ## Errors and rate limits
 
 Every failure raises one of the Git host errors, built with the adapter's identifier, the operation that failed, a cause

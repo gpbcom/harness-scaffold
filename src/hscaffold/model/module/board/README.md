@@ -554,11 +554,19 @@ The checks of a `ReleaseDefinition`:
 The model keeps the artefact names as written: it does not expand the words `all` and `none` of the page, whose constants
 are `ALL` and `NONE`. A field missing from the mapping is given the value `None`, so that its own check refuses it.
 
-**The state is computed, never stored.** `ReleaseDefinitionState` has three values: `pending` (the step is not reached),
-`reached` (the step is reached) and `released` (the tag exists). The reader that computes it from the roadmap, the
-development branch and the tags is not in this folder yet. `ReleaseStatus` refuses `left` for a release that is not pending
-(`SEReleaseStatusLeftMismatch`), and sorts the ticket ids of `left` by phase, then by ticket number. The lifecycle of
-E-F6-05 also names the states `releasing` and `failed`, which `ReleaseDefinitionState` does not hold yet.
+**The state is computed, never stored.** `ReleaseDefinitionState` has five values:
+
+| Value | Meaning | Set by |
+| --- | --- | --- |
+| `pending` | The step is not reached: its tickets left are listed in `left` | [`ReleaseStateReader`](../../../module/board/release/definition/state/state.py) |
+| `reached` | The step holds tickets and none is left open | `ReleaseStateReader` |
+| `released` | The tag `v<version>` exists | `ReleaseStateReader`, and the flow when it prints the end of a release |
+| `failed` | The last release run failed before its tag | The flow, when it prints the end of a failed run; a failed release is `reached` again at the next listing |
+| `releasing` | A release run is going on | Not set by any code yet |
+
+`ReleaseStatus` refuses `left` for a release that is not pending (`SEReleaseStatusLeftMismatch`), and sorts the ticket ids of
+`left` by phase, then by ticket number. `ReleaseChoice` treats a `failed` release as blocking the releases after it, as a
+`reached` one is.
 
 **The exceptions.** The errors of a definition are in [`release/definition/exception/`](release/definition/exception/release_definition_exceptions.py),
 with the base `SEInvalidReleaseDefinitionException`. The errors of a row are in [`release/definition/row/exception/`](release/definition/row/exception/release_row_exceptions.py),
@@ -579,6 +587,61 @@ The model is frozen and forbids unknown keys, as the other models of the folder.
 The checksum step, [`ArtefactChecksums`](../../../module/board/release/artefact/checksum/checksum.py), builds one
 `ArtefactFile` per built file and writes it as one line of `sha256sums.txt`. The errors are in
 [`release/artefact/file/exception/`](release/artefact/file/exception/artefact_file_exceptions.py).
+
+### The release record and its artefacts
+
+A release run writes one `ReleaseRecord` ([`release/record/record.py`](release/record/record.py)), which holds the version,
+the verdict, the suites and its `artefacts`: a list of `ReleaseArtefactRecord`, each
+built file of a release's artefacts, kept once per file ([E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md),
+[BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+
+```mermaid
+classDiagram
+    class ReleaseRecord {
+        +str version
+        +ReleaseOutcome verdict
+        +List~ReleaseArtefactRecord~ artefacts
+    }
+    class ReleaseArtefactRecord {
+        +str name
+        +ArtefactKind kind
+        +str file
+        +str sha256
+        +Optional~str~ publish_to
+        +Optional~str~ address
+        +ArtefactState state
+    }
+    class ArtefactState {
+        <<enumeration>>
+        attached
+        built
+        failed
+        published
+    }
+    class PublicationDecision {
+        <<enumeration>>
+        publish
+        refuse
+        skip
+    }
+    ReleaseRecord "1" *-- "0..*" ReleaseArtefactRecord
+    ReleaseArtefactRecord --> ArtefactState
+```
+
+- **`ReleaseArtefactRecord`** is frozen and forbids unknown keys. `name` is the artefact's name, `kind` an `ArtefactKind`
+  (`archive`, `binary`, `image` or `package`, from the configuration model), `file` the relative POSIX path of the built
+  file and `sha256` its digest in lower case. `publish_to` is where the artefact is published, when it is, and `address` is
+  where the file is attached or published. `state` is `built` when the record is made, then `attached`, `published` or
+  `failed` as the release's host job updates it. A missing `state` is `built`.
+- **Its checks** are one validator per field: a non-empty `name`, an `ArtefactKind` `kind`, a relative `file`, a 64
+  character `sha256`, a `publish_to` and an `address` that are `None` or non-empty, and an `ArtefactState` `state`. They raise
+  the errors of [`release/artefact/record/exception/`](release/artefact/record/exception/release_artefact_record_exceptions.py),
+  under `SEInvalidReleaseArtefactRecordException`.
+- **`ReleaseRecord.artefacts`** is empty when none is built, and its validator refuses a value that holds an item which is not
+  an artefact record. Its own check requires the files of the artefacts to be distinct.
+- **`PublicationDecision`** is what the publication of a built file decides: `publish` when no file is published under its
+  name, `skip` when it is published with the same checksum, and `refuse` when another checksum is published under it. These
+  are the values of [`ArtefactPublication.decide`](../../../module/board/release/publish/publish.py).
 
 ### The activity models
 

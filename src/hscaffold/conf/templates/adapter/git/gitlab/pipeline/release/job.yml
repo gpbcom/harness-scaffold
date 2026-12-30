@@ -1,0 +1,60 @@
+release:
+  stage: release
+  image: {{ image }}
+  needs: {{ needs }}
+  rules:
+    - if: $version
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - export VERSION="$version"
+    - export HSCAFFOLD_GITLAB_TOKEN="${RELEASE_TOKEN}"
+    - |
+      found=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+      if [ -n "$found" ]; then released=true; else released=false; fi
+{{ setups }}
+    - pip install harness-scaffold
+    - git checkout -B "{{ development-branch }}" "$CI_COMMIT_SHA"
+    - |
+      if [ "$released" = "true" ]; then
+        set -e
+        git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+        git checkout --detach "v$VERSION"
+      fi
+{{ version-steps }}
+{{ build-steps }}
+    - |
+      if [ "$released" != "true" ]; then hscaffold release "$VERSION" --local; fi
+    - |
+      if [ "$released" != "true" ]; then
+        set -e
+        git config user.name "release"
+        git config user.email "release@users.noreply.gitlab.com"
+        git checkout -b "release/$VERSION"
+        git add -u
+        git add -- CHANGELOG.md "{{ notes-dir }}/v$VERSION"
+        git commit -m "Release $VERSION"
+        git push "https://oauth2:${RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "release/$VERSION"
+        api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+        curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch=release/$VERSION" --data-urlencode "target_branch={{ main-branch }}" --data-urlencode "title=Release $VERSION" --data-urlencode "description=Release notes: {{ notes-dir }}/v$VERSION" --data-urlencode "labels=automerge" > /dev/null
+      fi
+    - |
+      if [ "$released" != "true" ]; then
+        set -e
+        api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+        for attempt in $(seq 1 120); do
+          state=$(curl --fail --silent --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests?source_branch=release/$VERSION&target_branch={{ main-branch }}" | python -c "import json,sys; print(json.load(sys.stdin)[0]['state'])")
+          if [ "$state" = "merged" ]; then break; fi
+          sleep 30
+        done
+        test "$state" = "merged"
+        curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/tags" --data-urlencode "tag_name=v$VERSION" --data-urlencode "ref={{ main-branch }}" > /dev/null
+      fi
+    - git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+    - hscaffold release "$VERSION" --local
+{{ publish-steps }}
+    - |
+      set -e
+      api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch={{ main-branch }}" --data-urlencode "target_branch={{ development-branch }}" --data-urlencode "title=Release $VERSION back" --data-urlencode "labels=automerge" > /dev/null || test "$released" = "true"
+      curl --fail --silent --show-error --request DELETE --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/branches/release%2F$VERSION" > /dev/null || test "$released" = "true"

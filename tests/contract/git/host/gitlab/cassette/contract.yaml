@@ -139,6 +139,12 @@ interactions:
           web_url: http://gitlab.example/hscaffold/demo/-/pipelines/31
           created_at: "2026-01-01T00:00:00.000Z"
           updated_at: "2026-01-01T00:00:00.000Z"
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/releases/v1
+    responses:
+      - status: 404
+        body:
+          message: 404 Release Not Found
   - method: POST
     path: /api/v4/projects/hscaffold%2Fdemo/releases
     responses:

@@ -1,0 +1,6 @@
+    # {{ name }}
+    - |
+      bash -ec "$(python3 -c 'import json, sys; print(json.load(sys.stdin))' <<'STEP'
+      {{ script }}
+      STEP
+      )"

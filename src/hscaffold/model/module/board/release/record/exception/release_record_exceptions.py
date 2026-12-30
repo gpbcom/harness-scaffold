@@ -8,12 +8,20 @@ class SEInvalidReleaseRecordException(SEInvalidModelException):
     """Exception raised when an invalid ReleaseRecord is provided."""
 
 
+class SEReleaseRecordInvalidArtefacts(SEInvalidReleaseRecordException):
+    """Exception raised when an invalid ``artefacts`` is provided."""
+
+
 class SEReleaseRecordInvalidBranch(SEInvalidReleaseRecordException):
     """Exception raised when an invalid ``branch`` is provided."""
 
 
 class SEReleaseRecordInvalidCommit(SEInvalidReleaseRecordException):
     """Exception raised when an invalid ``from_commit`` is provided."""
+
+
+class SEReleaseRecordInvalidDefinition(SEInvalidReleaseRecordException):
+    """Exception raised when an invalid ``definition`` is provided."""
 
 
 class SEReleaseRecordInvalidPath(SEInvalidReleaseRecordException):

@@ -238,6 +238,18 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("create_release")
 
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        """Answer that creating a release is off, so no file is attached.
+
+        Args:
+            tag (str): The tag of the release.
+            assets (List[Path]): The files left where they are.
+
+        Returns:
+            Optional[Degradation]: The off degradation.
+        """
+        return self.off("create_release")
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -598,3 +610,25 @@ class PlainGitAdapter(GitHostAdapter):
             Union[WorkflowRun, Degradation]: The off degradation.
         """
         return self.off("follow_run")
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        """Answer that the files of a release are off.
+
+        Args:
+            tag (str): The tag of the release.
+
+        Returns:
+            Union[List[str], Degradation]: The off degradation.
+        """
+        return self.off("release_assets")
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        """Answer that the CI secrets are off: none is read.
+
+        Args:
+            name (str): The name of the secret or variable.
+
+        Returns:
+            Union[bool, Degradation]: The off degradation.
+        """
+        return self.off("secret_exists")

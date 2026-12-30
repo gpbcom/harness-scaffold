@@ -1,0 +1,5 @@
+      - name: {{ name }}
+        run: hscaffold release "$VERSION" --local
+        env:
+          HSCAFFOLD_RELEASE_ARTEFACT: "{{ artefact }}"
+          {{ secret }}: ${{ secrets.{{ secret }} }}

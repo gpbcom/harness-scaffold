@@ -8600,3 +8600,8 @@ call-retry:
     factor: 2.0
     wait-s-max: 60.0
     retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+
+# The GitLab package registry the files of a release go to: the kind is the GitLab API's word for its generic registry.
+gitlab-package-registry:
+  kind: generic
+  package: release

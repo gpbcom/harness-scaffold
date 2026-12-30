@@ -116,6 +116,13 @@ worktree, and its hand-off is integrated in task order. The files of the ticket 
 for the person to review: the run never commits, and it needs an approved plan. The use case is
 [UC-F5-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).
 
+The option `--force` starts the held tickets on the person's word, the problems logged in their PROGRESS.md, but never a
+done ticket or one whose verified assignee is not the person; the start rule is
+[BR-F5-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md).
+The option `--no-pilots` starts the largest set of tickets that can run together at once, with no pilot ticket first; the
+rule is
+[BR-F5-17](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md).
+
 Run one ticket with `hscaffold ticket run T2.04`.
 
 ```console
@@ -130,7 +137,12 @@ Arguments:
                     T2.04 E2.1 P2.  [required]
 
 Options:
-  --help  Show this message and exit.
+  --force      Start the held tickets on your word, the problems logged in
+               their PROGRESS.md, never a done ticket or one you are not the
+               verified assignee of.
+  --no-pilots  Start the largest set of tickets at once, with no pilot ticket
+               first.
+  --help       Show this message and exit.
 ```
 
 > **In a terminal:** the run prints its progress as it goes, and the colours of the terminal show its status lines.

@@ -336,6 +336,7 @@ modules:
             "board",
             "release",
             "qa",
+            "tickets",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:

@@ -110,7 +110,6 @@ Not known.
         with pytest.raises(SEEfficiencyPhaseNotDoneError):
             asyncio.run(writing.write("P2"))
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a start gate on the report of a done phase.")
     def test_a_done_phase_without_its_report_holds_the_next_phase(self, tmp_path: Path) -> None:
         """Proves the parity row of ``TKT-30``."""
         root = a_repository(tmp_path / "project")

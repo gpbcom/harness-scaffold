@@ -22,6 +22,8 @@ class TicketGroupRunFactory(RunnableFactory[TicketGroupRun]):
         console (Optional[TerminalConsole]): The console to print through.
         adapter (Optional[AiToolAdapter]): The adapter that runs the agents.
         limit (Optional[LimitGate]): The limit of agents at once.
+        force (bool): Whether a held ticket starts on the person's word.
+        pilots (bool): Whether the pilot tickets of a phase start first.
         logger (Logger): The logger of the class.
     """
 
@@ -32,6 +34,8 @@ class TicketGroupRunFactory(RunnableFactory[TicketGroupRun]):
         console: Optional[TerminalConsole] = None,
         adapter: Optional[AiToolAdapter] = None,
         limit: Optional[LimitGate] = None,
+        force: bool = False,
+        pilots: bool = True,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the factory.
@@ -42,6 +46,8 @@ class TicketGroupRunFactory(RunnableFactory[TicketGroupRun]):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             adapter (Optional[AiToolAdapter]): The adapter, the configured one when ``None``.
             limit (Optional[LimitGate]): The limit of agents, a default gate when ``None``.
+            force (bool): Whether a held ticket starts on the person's word.
+            pilots (bool): Whether the pilot tickets of a phase start first.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -50,6 +56,8 @@ class TicketGroupRunFactory(RunnableFactory[TicketGroupRun]):
         self.console = console
         self.adapter = adapter
         self.limit = limit
+        self.force = force
+        self.pilots = pilots
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -63,4 +71,6 @@ class TicketGroupRunFactory(RunnableFactory[TicketGroupRun]):
             TicketGroupRun: A new run, not yet initialised.
         """
         self.logger.debug("Creating the run of %d references.", len(self.refs))
-        return TicketGroupRun(self.root, self.refs, self.console, self.adapter, self.limit)
+        return TicketGroupRun(
+            self.root, self.refs, self.console, self.adapter, self.limit, force=self.force, pilots=self.pilots
+        )

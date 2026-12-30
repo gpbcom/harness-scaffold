@@ -68,11 +68,11 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-13` | `hscaffold.module.rule.hook.format.format.FormatEditedHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_an_edited_file_alone_is_formatted` | carried |  |  |
 | rule | `TKT-14` | `hscaffold.module.ticket.explanation.explanation.TicketExplanation` | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_complete_run_writes_how_the_ticket_works_and_why` | carried |  |  |
 | rule | `TKT-15` | `hscaffold.module.rule.hook.guard.git.git.GuardGitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_an_agent_cannot_push_to_a_long_lived_branch` | carried |  |  |
-| rule | `TKT-16` | an area lock between the tickets of one checkout | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_two_tickets_of_one_area_do_not_run_in_the_same_checkout` | failing |  |  |
+| rule | `TKT-16` | `hscaffold.module.ticket.start.rule.area.area.StartArea` | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_two_tickets_of_one_area_do_not_run_in_the_same_checkout` | carried |  |  |
 | rule | `TKT-17` | `hscaffold.module.board.move.move.BoardMove` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_ticket_card_moves_with_its_epic_and_phase` | carried |  |  |
 | rule | `TKT-18` | `hscaffold.module.ticket.finish.finish.TicketFinish` | `tests/e2e/parity/review/test_push.py` | `TestPushParity.test_the_approved_code_is_checked_again_before_it_is_committed` | carried |  |  |
 | rule | `TKT-19` | sending another task's file to its owner from a hand-off | `tests/e2e/parity/run/test_fix.py` | `TestFixParity.test_the_rest_of_a_hand_off_is_applied_without_running_its_task_again` | failing |  |  |
-| rule | `TKT-20` | issue references in a group | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_an_issue_number_names_its_ticket` | failing |  |  |
+| rule | `TKT-20` | `hscaffold.module.ticket.group.group.TicketGroup` | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_an_issue_number_names_its_ticket` | carried |  |  |
 | rule | `TKT-21` | `hscaffold.module.ticket.opening.check.check.TicketCheck` | `tests/e2e/parity/team/test_screen.py` | `TestScreenParity.test_a_front_end_ticket_with_no_screen_and_no_reason_is_a_problem` | carried |  |  |
 | rule | `TKT-22` | `hscaffold.module.rule.check.check.RuleCheck` | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_a_rule_without_an_enforcer_that_runs_is_a_gap` | carried |  |  |
 | rule | `TKT-23` | `hscaffold.module.ticket.start.rule.rule.StartRule` | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_a_done_ticket_is_done_whatever_it_left_behind` | carried |  |  |
@@ -82,7 +82,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-27` | `hscaffold.engine.orchestrator.worktree.worktree.WorktreeFolder` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_a_run_that_stops_keeps_only_the_work_not_integrated_until_it_is` | carried |  |  |
 | rule | `TKT-28` | a workflow that merges a labelled pull request once its checks pass | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_the_labelled_pull_request_is_merged_by_the_pipeline` | failing |  |  |
 | rule | `TKT-29` | a check of the shape of each folder's README | `tests/e2e/parity/doc/test_readme.py` | `TestReadmeParity.test_a_readme_without_the_shape_of_the_root_one_is_reported` | failing |  |  |
-| rule | `TKT-30` | a start gate on the report of a done phase | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_a_done_phase_without_its_report_holds_the_next_phase` | failing |  |  |
+| rule | `TKT-30` | `hscaffold.module.ticket.start.rule.phase.phase.StartPhaseGate` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_a_done_phase_without_its_report_holds_the_next_phase` | carried |  |  |
 | rule | `TKT-31` | a refusal of removing the needs-maintainer-approval label | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | failing |  |  |
 | rule | `TKT-32` | a branch of each worker of its own | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_each_worker_works_on_its_own_team_branch` | failing |  |  |
 | rule | `TKT-33` | `hscaffold.extension.pack.python.python.PythonPack` | `tests/e2e/parity/hook/test_convention.py` | `TestConventionParity.test_the_code_rules_written_into_a_project_refuse_the_file_that_breaks_one` | carried |  |  |
@@ -92,7 +92,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | command | `tickets-approve` | `hscaffold.module.ticket.group.approval.approval.TicketGroupApproval` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_one_question_approves_the_awaiting_plans_of_a_group` | carried |  |  |
 | command | `tickets-claim` | `hscaffold.module.board.claim.claim.TicketClaim` | `tests/e2e/parity/start/test_assignee.py` | `TestAssigneeParity.test_nothing_is_planned_without_a_verified_and_confirmed_assignee` | carried |  |  |
 | command | `tickets-list` | a list of the open tickets | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_open_tickets_and_their_files_are_listed` | failing |  |  |
-| command | `tickets-check` | --force on ticket run | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_the_person_can_force_a_run_from_the_command_line` | failing |  |  |
+| command | `tickets-check` | `hscaffold.command.ticket.ticket.TicketCommand` | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_the_person_can_force_a_run_from_the_command_line` | carried |  |  |
 | command | `tickets-branches` | `hscaffold.module.board.branch.listing.listing.BranchListing` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_every_branch_gets_one_verdict_against_the_development_branch` | carried |  |  |
 | command | `tickets-prune` | `hscaffold.module.board.branch.prune.prune.BranchPrune` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_finished_branches_are_deleted_after_a_backup_that_restores_them` | carried |  |  |
 | command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | failing |  |  |
@@ -149,16 +149,12 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-7`: The engine lacks a reasoning level for each agent kind.
 - `TKT-9`: The engine lacks a progress source that reads the journal of a run.
 - `TKT-10`: The engine lacks the overall time of a ticket and between its runs.
-- `TKT-16`: The engine lacks an area lock between the tickets of one checkout.
 - `TKT-19`: The engine lacks sending another task's file to its owner from a hand-off.
-- `TKT-20`: The engine lacks issue references in a group.
 - `TKT-28`: The engine lacks a workflow that merges a labelled pull request once its checks pass.
 - `TKT-29`: The engine lacks a check of the shape of each folder's README.
-- `TKT-30`: The engine lacks a start gate on the report of a done phase.
 - `TKT-31`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `TKT-32`: The engine lacks a branch of each worker of its own.
 - `tickets-list`: The engine lacks a list of the open tickets.
-- `tickets-check`: The engine lacks --force on ticket run.
 - `tickets-sync`: The engine lacks a fast-forward of the checked-out branch to the development branch.
 - `tickets-setup`: The engine lacks a command that sets up git hooks.
 - `progress-review`: The engine lacks a command that times the person's code review.

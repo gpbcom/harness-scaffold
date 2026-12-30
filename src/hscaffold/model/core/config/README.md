@@ -45,6 +45,8 @@ T6.02 documents the `columns` section of `project-management`, which maps each t
 
 T3.37 documents the `change-format` key of `specs`, which chooses how a change to the specifications is proposed: `in-place`, the default, or `delta` ([`SpecChangeFormat`](spec/enums.py)).
 
+T9.57 documents the `tickets` section, with its `max-running` cap, which has no cap by default, and its `pilots` switch, `true` by default ([`TicketsConfig`](ticket/config.py)). It also documents the `efficiency` key of `rules`, with its `required-before-next-phase` switch, `true` by default ([`RuleEfficiencyConfig`](rule/efficiency/config.py)). `max-running`, `pilots` and the order by the work after a ticket are Proposed in [BR-F5-17](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md) and [BR-F5-08](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md).
+
 T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). T3.11 documents the `engine` key of each interface ([`InterfaceEngine`](interface/enums.py)) and the `capture` section, which pins the clock, the locale, the time zone and the timeout of a screenshot ([`CaptureConfig`](interface/capture/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
 
 `harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
@@ -70,6 +72,8 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
+| [`rule/efficiency/`](rule/efficiency/) | `RuleEfficiencyConfig`, the switch of the efficiency report gate | `rules.efficiency`, optional |
+| [`ticket/`](ticket/) | `TicketsConfig`, the cap on the tickets running at once and the pilot switch | `tickets`, optional (Proposed) |
 | [`spec/`](spec/) | `SpecsConfig`, with `SpecsRetroConfig` and `SpecChangeFormat` | `specs` |
 | [`interface/`](interface/) | `InterfaceConfig`, one per graphical interface, with `InterfaceKind` and `InterfaceEngine` | `gui.interfaces` (each entry) |
 | [`interface/device/`](interface/device/) | `DeviceConfig`, one per device a screen is drawn on | `gui.interfaces.devices` (each entry) |
@@ -107,6 +111,8 @@ The models deliver the following specifications:
 | Only a project with a graphical interface has mock-ups and screenshots | [BR-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
 | The column of each ticket state in the tool, and the closing of the done items | [REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md), [UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md) |
 | The optional release section, its artefacts and the page that defines the releases | [E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md), [REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md), [D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md), [I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) |
+| The cap on the tickets running at once, and the pilot tickets of a new kind (Proposed) | [BR-F5-17](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md), [BR-F5-08](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
+| The efficiency report of a phase is written before the next phase starts | [UC-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md), [D63](../../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -1067,9 +1073,15 @@ config/
 │   ├── budget/         # RuleBudgetConfig, the budget section under rules (Proposed)
 │   │   ├── config.py   # The session and index byte limits, and the reason
 │   │   └── exception/  # The errors of the budget section
+│   ├── efficiency/     # RuleEfficiencyConfig, the efficiency section under rules
+│   │   ├── config.py   # The required-before-next-phase switch
+│   │   └── exception/  # The errors of the efficiency section
 │   └── hook/           # RuleHooksConfig, the hooks section under rules
 │       ├── config.py   # Format, check and the fix rounds
 │       └── exception/  # The errors of the hooks section
+├── ticket/             # TicketsConfig, the tickets section: the cap on tickets at once and the pilot switch
+│   ├── config.py       # The max-running cap and the pilots switch, with their checks
+│   └── exception/      # The errors of the tickets section
 └── spec/               # SpecsConfig, the specs section: the owners of the code folders
     ├── config.py       # The owners map, its checks and its folder normalising
     ├── enums.py        # SpecChangeFormat, in-place or delta

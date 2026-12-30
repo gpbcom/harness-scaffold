@@ -28,6 +28,7 @@ from hscaffold.model.core.config.release.config import ReleaseConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.spec.config import SpecsConfig
 from hscaffold.model.core.config.team.config import TeamConfig
+from hscaffold.model.core.config.ticket.config import TicketsConfig
 
 
 class HarnessConfig(HarnessSection):
@@ -50,6 +51,7 @@ class HarnessConfig(HarnessSection):
         board (Optional[BoardConfig]): The board section, absent unless the file writes it.
         release (Optional[ReleaseConfig]): The release section, absent unless the file writes it.
         qa (Optional[QaConfig]): The qa section, absent unless the file writes it.
+        tickets (Optional[TicketsConfig]): The tickets section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -71,6 +73,7 @@ class HarnessConfig(HarnessSection):
     board: Optional[BoardConfig] = Field(default=None, description="The board section, absent unless written.")
     release: Optional[ReleaseConfig] = Field(default=None, description="The release section, absent unless written.")
     qa: Optional[QaConfig] = Field(default=None, description="The qa section, absent unless written.")
+    tickets: Optional[TicketsConfig] = Field(default=None, description="The tickets section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -198,6 +201,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, QaConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("tickets", mode="before")
+    def validate_tickets(cls, value: JsonValue) -> Union[JsonValue, TicketsConfig]:
+        """Leave the tickets section to ``TicketsConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw tickets section.
+
+        Returns:
+            Union[JsonValue, TicketsConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

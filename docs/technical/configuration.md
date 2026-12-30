@@ -131,6 +131,13 @@ is absent unless the file writes it, and then the model is `RulesConfig`, in
 Its defaults are `.harness/rules/index.md` for the index, `.harness/rules/pages` for the pages,
 `.harness/rules/enforcement.json` for the registry, `RULE` for the id prefix and 3 for the statement lines.
 
+The `efficiency` key of `rules` is the efficiency report gate. It holds one key:
+
+- `required-before-next-phase`: whether the next phase is held until the efficiency report of the phase before it is
+  written, `true` by default ([UC-F7-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+  It must be `true` or `false`. The model is `RuleEfficiencyConfig`, in
+  [`rule/efficiency/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/rule/efficiency/config.py).
+
 ### `specs`
 
 Holds the owner of each code folder and the settings of the retro-specification. It is absent unless the file writes it.
@@ -165,6 +172,20 @@ The section also holds two optional keys, both Proposed names of [D43](https://g
 
 Both keys are optional. A `harness.yaml` that writes neither behaves as today: the `default` pack runs on the tool the
 project chose, as [D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
+
+### `tickets`
+
+Says how the tickets of a group are started. It is absent unless the file writes it. The model is `TicketsConfig`, in
+[`ticket/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/ticket/config.py).
+Its keys are:
+
+- `max-running`: the most tickets that run at once, a whole number of at least 1. It has no cap by default, so the
+  largest set of tickets that can run together starts ([BR-F5-17](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md)).
+- `pilots`: whether a group that opens a phase starts one pilot ticket of each new kind first, `true` by default.
+
+`max-running`, `pilots` and the order by the work after a ticket are Proposed in
+[BR-F5-17](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md)
+and [BR-F5-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md).
 
 ### `gui`
 

@@ -167,6 +167,10 @@ class TestBenchmarkTable:
     def _by_first(self, text: str) -> Dict[str, List[str]]:
         return {cells[0].casefold(): cells[1:] for cells in self._split(text)}
 
+    def _by_criterion(self, text: str) -> Dict[str, List[str]]:
+        rows = [cells for cells in self._split(text) if cells[0] != "---"]
+        return {column[0].casefold(): list(column[1:]) for column in zip(*rows, strict=True)}
+
     def test_every_key_figure_has_a_label(self) -> None:
         assert set(BenchmarkTable.FIGURE_LABELS) == set(BenchmarkFile.FIGURES)
 
@@ -242,29 +246,26 @@ class TestBenchmarkTable:
 
     def _matrix_tables(self, text: str) -> Dict[str, Dict[str, List[str]]]:
         tables: Dict[str, Dict[str, List[str]]] = {}
-        title = ""
-        for line in text.splitlines():
-            if line.startswith("**"):
-                title = line.strip("*")
-                tables[title] = {}
-            elif line.startswith("|"):
-                cells = self._split(line)[0]
-                tables[title][cells[0]] = cells[1:]
+        for part in text.split("\n\n**"):
+            title, table = part.removeprefix("**").split("**\n\n")
+            tables[title] = self._by_criterion(table)
         return tables
 
-    def test_the_matrix_has_one_table_per_group_in_order_headed_by_the_scored_contenders(self, tmp_path: Path) -> None:
+    def test_the_matrix_has_one_table_per_group_in_order_with_the_scored_contenders_as_rows(
+        self, tmp_path: Path
+    ) -> None:
         text = BenchmarkTable().matrix(self._benchmark(), self._pending(tmp_path))
         lines = text.splitlines()
-        header = "| Criterion | BMAD | OpenSpec | Harness-Scaffold | Spec Kit |"
-        assert lines[:4] == ["**Delivery**", "", header, "| --- | --- | --- | --- | --- |"]
+        header = "| Tool | Approval gates | One commit per ticket |"
+        assert lines[:4] == ["**Delivery**", "", header, "| --- | --- | --- |"]
         assert [line for line in lines if line.startswith("**")] == [
             "**Delivery**",
             "**Specification**",
             "**Measured**",
         ]
-        assert lines.count(header) == 3
+        assert len([line for line in lines if line.startswith("| Tool |")]) == 3
         assert lines[lines.index("**Specification**") - 1] == ""
-        assert list(self._matrix_tables(text)["Delivery"])[2:] == ["Approval gates", "One commit per ticket"]
+        assert self._matrix_tables(text)["Delivery"]["tool"] == ["BMAD", "OpenSpec", "Harness-Scaffold", "Spec Kit"]
 
     @pytest.mark.parametrize(
         ("group", "title", "cells"),
@@ -283,7 +284,7 @@ class TestBenchmarkTable:
     )
     def test_each_cell_of_a_pending_matrix(self, tmp_path: Path, group: str, title: str, cells: List[str]) -> None:
         text = BenchmarkTable().matrix(self._benchmark(), self._pending(tmp_path))
-        assert self._matrix_tables(text)[group][title] == cells
+        assert self._matrix_tables(text)[group][title.casefold()] == cells
 
     @pytest.mark.parametrize(
         ("title", "cells"),
@@ -294,13 +295,13 @@ class TestBenchmarkTable:
     )
     def test_a_measured_row_takes_its_cells_from_the_result(self, tmp_path: Path, title: str, cells: List[str]) -> None:
         text = BenchmarkTable().matrix(self._benchmark(), self._measured(tmp_path))
-        assert self._matrix_tables(text)["Measured"][title] == cells
+        assert self._matrix_tables(text)["Measured"][title.casefold()] == cells
 
     def test_a_measured_row_the_result_lacks_reads_not_measured(self, tmp_path: Path) -> None:
         missing = Criterion(id="missing", title="Missing row", group="measured", head_to_head="no-such-row")
         benchmark = self._benchmark(criteria=[*self._criteria(), missing])
         text = BenchmarkTable().matrix(benchmark, self._measured(tmp_path))
-        assert self._matrix_tables(text)["Measured"]["Missing row"] == ["not measured"] * 3 + ["❔"]
+        assert self._matrix_tables(text)["Measured"]["missing row"] == ["not measured"] * 3 + ["❔"]
 
     def test_tools_lists_every_contender_but_the_engine_in_file_order(self) -> None:
         text = BenchmarkTable().tools(self._benchmark())
@@ -353,37 +354,39 @@ class TestBenchmarkTable:
     def _engine_cell(self, words: str, evidence: Optional[str]) -> Cell:
         return self._cell("harness-scaffold", "approval-gates", "✅")._replace(words=words, evidence=evidence)
 
-    def test_a_group_is_headed_by_the_scored_contenders_and_has_one_row_per_criterion(self, tmp_path: Path) -> None:
+    def test_a_group_is_headed_by_its_criteria_and_has_one_row_per_scored_contender(self, tmp_path: Path) -> None:
         text = BenchmarkTable().group(self._benchmark(), self._pending(tmp_path), "delivery")
         expected = [
-            "| Criterion | BMAD | OpenSpec | Harness-Scaffold | Spec Kit |",
-            "| --- | --- | --- | --- | --- |",
-            "| Approval gates | ✅ Some words. | 🟡 Some words. | ✅ Some words. | ❔ |",
-            "| One commit per ticket | ❌ Some words. | ❌ Some words. | ✅ Some words. | 🔌 Some words. |",
+            "| Tool | Approval gates | One commit per ticket |",
+            "| --- | --- | --- |",
+            "| BMAD | ✅ Some words. | ❌ Some words. |",
+            "| OpenSpec | 🟡 Some words. | ❌ Some words. |",
+            "| Harness-Scaffold | ✅ Some words. | ✅ Some words. |",
+            "| Spec Kit | ❔ | 🔌 Some words. |",
         ]
         assert text == "\n".join(expected)
 
     def test_a_criterion_without_an_engine_cell_is_unscored(self, tmp_path: Path) -> None:
         text = BenchmarkTable().group(self._benchmark(), self._pending(tmp_path), "specification")
-        assert self._by_first(text)["checks of wording"][2] == "unscored"
+        assert self._by_criterion(text)["checks of wording"][2] == "unscored"
 
     def test_the_words_of_a_cell_keep_to_one_cell_and_one_line(self, tmp_path: Path) -> None:
         benchmark = self._benchmark()._replace(cells=[self._engine_cell("A | B\nthen C.", None)])
         text = BenchmarkTable().group(benchmark, self._pending(tmp_path), "delivery")
-        assert text.splitlines()[2] == "| Approval gates | ❔ | ❔ | ✅ A \\| B then C. | ❔ |"
+        assert text.splitlines()[4] == "| Harness-Scaffold | ✅ A \\| B then C. | unscored |"
 
     def test_an_engine_cell_links_its_evidence_and_no_other_cell_does(self, tmp_path: Path) -> None:
         other = self._cell("bmad", "approval-gates", "✅")._replace(evidence="../manual/other.md")
         engine = self._engine_cell("Some words.", "../manual/gates.md")
         benchmark = self._benchmark()._replace(cells=[other, engine])
         text = BenchmarkTable().group(benchmark, self._pending(tmp_path), "delivery")
-        cells = self._by_first(text)["approval gates"]
+        cells = self._by_criterion(text)["approval gates"]
         assert cells[0] == "✅ Some words."
         assert cells[2] == "✅ Some words. ([evidence](../manual/gates.md))"
 
     def test_a_measured_row_of_a_group_takes_its_cells_from_the_result(self, tmp_path: Path) -> None:
         text = BenchmarkTable().group(self._benchmark(), self._measured(tmp_path), "measured")
-        assert self._by_first(text)["tokens used"] == ["1200.00", "1500.00", "900.00", "❌ Some words."]
+        assert self._by_criterion(text)["tokens used"] == ["1200.00", "1500.00", "900.00", "❌ Some words."]
 
     def test_an_unknown_group_is_refused(self, tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="stars"):

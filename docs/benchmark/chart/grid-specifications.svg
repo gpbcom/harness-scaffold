@@ -1,215 +1,616 @@
-<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1135" height="524" viewBox="0 0 1135 524" font-family="sans-serif">
-<title id="title">Score grid of the group Specifications, with 8 criteria as rows and 10 tools as columns, every cell of which the table below gives.</title>
-<desc id="desc">Spec model: Harness-Scaffold ✅, BMAD Method ✅, Spec Kit ✅, OpenSpec ✅, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo ❌, Task Master 🟡, Claude Code ❌. IDs and traceability: Harness-Scaffold ✅, BMAD Method ✅, Spec Kit 🟡, OpenSpec 🟡, GSD Core 🟡, Kiro 🟡, Superpowers ❌, Ruflo ❌, Task Master 🟡, Claude Code ❌. Elicitation: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit 🟡, OpenSpec 🟡, GSD Core ✅, Kiro 🟡, Superpowers ✅, Ruflo ❌, Task Master ❌, Claude Code 🟡. Defining the needs: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit ✅, OpenSpec 🟡, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo 🔌, Task Master 🟡, Claude Code ❌. Semantic ambiguity: Harness-Scaffold 🟡, BMAD Method 🟡, Spec Kit ✅, OpenSpec 🟡, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo ❌, Task Master 🟡, Claude Code 🟡. Entities and data model: Harness-Scaffold 🟡, BMAD Method 🟡, Spec Kit ✅, OpenSpec ❌, GSD Core 🟡, Kiro 🟡, Superpowers ❌, Ruflo 🔌, Task Master 🟡, Claude Code ❌. Personas: Harness-Scaffold 🟡, BMAD Method ❌, Spec Kit 🟡, OpenSpec ❌, GSD Core ❌, Kiro 🟡, Superpowers ❌, Ruflo ❔, Task Master 🟡, Claude Code ❌. Brownfield and reverse engineering: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit 🟡, OpenSpec ✅, GSD Core ✅, Kiro 🟡, Superpowers 🟡, Ruflo 🟡, Task Master 🟡, Claude Code 🟡.</desc>
-<rect x="0.5" y="0.5" width="1134" height="523" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
-<text x="296.00" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Harness-Scaffold</text>
-<text x="426.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">BMAD</text>
-<text x="426.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">Method</text>
-<text x="498.50" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Spec</text>
-<text x="498.50" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">Kit</text>
-<text x="580.50" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">OpenSpec</text>
-<text x="662.50" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">GSD</text>
-<text x="662.50" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">Core</text>
-<text x="725.50" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Kiro</text>
-<text x="822.00" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Superpowers</text>
-<text x="923.00" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Ruflo</text>
-<text x="1000.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Task</text>
-<text x="1000.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">Master</text>
-<text x="1082.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Claude</text>
-<text x="1082.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">Code</text>
-<text x="12.00" y="84.40" text-anchor="start" font-size="16" fill="#1f2328">Spec</text>
-<text x="12.00" y="104.40" text-anchor="start" font-size="16" fill="#1f2328">model</text>
-<rect x="208.00" y="65.00" width="176.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="296.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="386.00" y="65.00" width="80.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="426.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="468.00" y="65.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="498.50" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="531.00" y="65.00" width="99.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="580.50" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="632.00" y="65.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="662.50" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="695.00" y="65.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="725.50" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="758.00" y="65.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="822.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="888.00" y="65.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="923.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="960.00" y="65.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="65.00" width="80.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1082.00" y="94.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="12.00" y="136.40" text-anchor="start" font-size="16" fill="#1f2328">IDs and</text>
-<text x="12.00" y="156.40" text-anchor="start" font-size="16" fill="#1f2328">traceability</text>
-<rect x="208.00" y="117.00" width="176.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="296.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="386.00" y="117.00" width="80.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="426.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="468.00" y="117.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="498.50" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="531.00" y="117.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="580.50" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="632.00" y="117.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="662.50" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="695.00" y="117.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="725.50" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="758.00" y="117.00" width="128.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="822.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="888.00" y="117.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="923.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="960.00" y="117.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="117.00" width="80.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1082.00" y="146.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="12.00" y="188.40" text-anchor="start" font-size="16" fill="#1f2328">Elicitation</text>
-<rect x="208.00" y="169.00" width="176.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="169.00" width="80.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="426.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="468.00" y="169.00" width="61.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="498.50" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="531.00" y="169.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="580.50" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="632.00" y="169.00" width="61.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="662.50" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="695.00" y="169.00" width="61.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="725.50" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="758.00" y="169.00" width="128.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="822.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="888.00" y="169.00" width="70.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="923.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="960.00" y="169.00" width="80.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1000.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="1042.00" y="169.00" width="80.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1082.00" y="188.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<text x="12.00" y="220.40" text-anchor="start" font-size="16" fill="#1f2328">Defining</text>
-<text x="12.00" y="240.40" text-anchor="start" font-size="16" fill="#1f2328">the needs</text>
-<rect x="208.00" y="201.00" width="176.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="201.00" width="80.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="426.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="468.00" y="201.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="498.50" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="531.00" y="201.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="580.50" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="632.00" y="201.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="662.50" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="695.00" y="201.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="725.50" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="758.00" y="201.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="822.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="888.00" y="201.00" width="70.00" height="50.00" fill="#a9c9f5" stroke="#1f5fa8"/>
-<text x="923.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
-<rect x="960.00" y="201.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="201.00" width="80.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1082.00" y="230.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="12.00" y="272.40" text-anchor="start" font-size="16" fill="#1f2328">Semantic</text>
-<text x="12.00" y="292.40" text-anchor="start" font-size="16" fill="#1f2328">ambiguity</text>
-<rect x="208.00" y="253.00" width="176.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="253.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="426.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="468.00" y="253.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="498.50" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="531.00" y="253.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="580.50" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="632.00" y="253.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="662.50" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="695.00" y="253.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="725.50" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="758.00" y="253.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="822.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="888.00" y="253.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="923.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="960.00" y="253.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="253.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1082.00" y="282.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<text x="12.00" y="324.40" text-anchor="start" font-size="16" fill="#1f2328">Entities and</text>
-<text x="12.00" y="344.40" text-anchor="start" font-size="16" fill="#1f2328">data model</text>
-<rect x="208.00" y="305.00" width="176.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="305.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="426.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="468.00" y="305.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="498.50" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="531.00" y="305.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="580.50" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="632.00" y="305.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="662.50" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="695.00" y="305.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="725.50" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="758.00" y="305.00" width="128.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="822.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="888.00" y="305.00" width="70.00" height="50.00" fill="#a9c9f5" stroke="#1f5fa8"/>
-<text x="923.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
-<rect x="960.00" y="305.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="305.00" width="80.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1082.00" y="334.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="12.00" y="376.40" text-anchor="start" font-size="16" fill="#1f2328">Personas</text>
-<rect x="208.00" y="357.00" width="176.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="357.00" width="80.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="426.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="468.00" y="357.00" width="61.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="498.50" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="531.00" y="357.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="580.50" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="632.00" y="357.00" width="61.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="662.50" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="695.00" y="357.00" width="61.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="725.50" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="758.00" y="357.00" width="128.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="822.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<rect x="888.00" y="357.00" width="70.00" height="30.00" fill="#d3d7dc" stroke="#5f6368"/>
-<text x="923.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
-<rect x="960.00" y="357.00" width="80.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="357.00" width="80.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
-<text x="1082.00" y="376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="12.00" y="408.40" text-anchor="start" font-size="16" fill="#1f2328">Brownfield and</text>
-<text x="12.00" y="428.40" text-anchor="start" font-size="16" fill="#1f2328">reverse engineering</text>
-<rect x="208.00" y="389.00" width="176.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="296.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="386.00" y="389.00" width="80.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="426.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="468.00" y="389.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="498.50" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="531.00" y="389.00" width="99.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="580.50" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="632.00" y="389.00" width="61.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="662.50" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<rect x="695.00" y="389.00" width="61.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="725.50" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="758.00" y="389.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="822.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="888.00" y="389.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="923.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="960.00" y="389.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1000.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="1042.00" y="389.00" width="80.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="1082.00" y="418.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<rect x="12.00" y="452.00" width="24.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
-<text x="24.00" y="468.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
-<text x="48.00" y="468.40" text-anchor="start" font-size="16" fill="#1f2328">Deterministic or native</text>
-<rect x="292.80" y="452.00" width="24.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
-<text x="304.80" y="468.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
-<text x="328.80" y="468.40" text-anchor="start" font-size="16" fill="#1f2328">Through an extension</text>
-<rect x="544.80" y="452.00" width="24.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
-<text x="556.80" y="468.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
-<text x="580.80" y="468.40" text-anchor="start" font-size="16" fill="#1f2328">Prompt-only or partial</text>
-<rect x="816.00" y="452.00" width="24.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
-<text x="828.00" y="468.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
-<text x="852.00" y="468.40" text-anchor="start" font-size="16" fill="#1f2328">None</text>
-<rect x="914.40" y="452.00" width="24.00" height="24.00" fill="#d3d7dc" stroke="#5f6368"/>
-<text x="926.40" y="468.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
-<text x="950.40" y="468.40" text-anchor="start" font-size="16" fill="#1f2328">Unknown</text>
-<rect x="12.00" y="488.00" width="24.00" height="24.00" fill="#e4e7ea" stroke="#6e7378"/>
-<text x="24.00" y="504.40" text-anchor="middle" font-size="16" fill="#1f2328">➖</text>
-<text x="48.00" y="504.40" text-anchor="start" font-size="16" fill="#1f2328">Not compared</text>
-<rect x="187.20" y="488.00" width="24.00" height="24.00" fill="#f6f8fa" stroke="#80858b"/>
-<text x="199.20" y="504.40" text-anchor="middle" font-size="16" fill="#1f2328">·</text>
-<text x="223.20" y="504.40" text-anchor="start" font-size="16" fill="#1f2328">Not scored</text>
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1212" height="1504" viewBox="0 0 1212 1504" font-family="sans-serif">
+<title id="title">Score grid of the group Specifications, with 33 tools as rows and 8 criteria as columns, every cell of which the table below gives.</title>
+<desc id="desc">Spec model: Harness-Scaffold ✅, BMAD Method ✅, Spec Kit ✅, OpenSpec ✅, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo 🟡, Task Master 🟡, Claude Code ❌, Codex CLI ❌, GitHub Copilot ❌, Tessl 🔌, Everything Claude Code (ECC) 🟡, SuperClaude 🟡, PRPs (Wirasm/prp) 🟡, Spec Kitty ✅, Agent OS 🟡, Conductor ✅, AI Dev Tasks 🟡, Grok Build (formerly Cursor) ❌, Gemini CLI 🔌, Antigravity CLI 🔌, Devin ❌, Factory 🟡, Jules ❌, spec-workflow-mcp ✅, mattpocock/skills 🟡, OpenCode ❌, Pi 🔌, oh-my-openagent 🟡, oh-my-claudecode 🟡, Backpass ❌. IDs and traceability: Harness-Scaffold ✅, BMAD Method ✅, Spec Kit 🟡, OpenSpec 🟡, GSD Core 🟡, Kiro 🟡, Superpowers 🟡, Ruflo 🟡, Task Master 🟡, Claude Code ❌, Codex CLI ❌, GitHub Copilot ❌, Tessl 🔌, Everything Claude Code (ECC) 🟡, SuperClaude ❌, PRPs (Wirasm/prp) 🟡, Spec Kitty ✅, Agent OS ❌, Conductor 🟡, AI Dev Tasks 🟡, Grok Build (formerly Cursor) ❌, Gemini CLI ❌, Antigravity CLI ❌, Devin ❌, Factory ❌, Jules ❌, spec-workflow-mcp 🟡, mattpocock/skills 🟡, OpenCode ❌, Pi ❌, oh-my-openagent ❌, oh-my-claudecode 🟡, Backpass ❌. Elicitation: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit 🟡, OpenSpec 🟡, GSD Core ✅, Kiro 🟡, Superpowers ✅, Ruflo ❌, Task Master ❌, Claude Code 🟡, Codex CLI 🟡, GitHub Copilot 🟡, Tessl 🔌, Everything Claude Code (ECC) ✅, SuperClaude ✅, PRPs (Wirasm/prp) ✅, Spec Kitty ✅, Agent OS 🟡, Conductor 🟡, AI Dev Tasks 🟡, Grok Build (formerly Cursor) 🟡, Gemini CLI 🟡, Antigravity CLI ✅, Devin 🟡, Factory 🟡, Jules 🟡, spec-workflow-mcp ❌, mattpocock/skills ✅, OpenCode 🟡, Pi 🔌, oh-my-openagent 🟡, oh-my-claudecode ✅, Backpass ❌. Defining the needs: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit ✅, OpenSpec 🟡, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo 🔌, Task Master 🟡, Claude Code ❌, Codex CLI 🟡, GitHub Copilot 🟡, Tessl 🔌, Everything Claude Code (ECC) ✅, SuperClaude 🟡, PRPs (Wirasm/prp) ✅, Spec Kitty ✅, Agent OS 🟡, Conductor ✅, AI Dev Tasks ✅, Grok Build (formerly Cursor) 🟡, Gemini CLI 🔌, Antigravity CLI 🟡, Devin ❌, Factory ❌, Jules ❌, spec-workflow-mcp ✅, mattpocock/skills ✅, OpenCode ❌, Pi 🔌, oh-my-openagent 🟡, oh-my-claudecode ✅, Backpass ❌. Semantic ambiguity: Harness-Scaffold 🟡, BMAD Method 🟡, Spec Kit ✅, OpenSpec 🟡, GSD Core ✅, Kiro ✅, Superpowers 🟡, Ruflo ❌, Task Master 🟡, Claude Code 🟡, Codex CLI 🟡, GitHub Copilot 🟡, Tessl 🔌, Everything Claude Code (ECC) 🟡, SuperClaude 🟡, PRPs (Wirasm/prp) 🟡, Spec Kitty ✅, Agent OS 🟡, Conductor 🟡, AI Dev Tasks 🟡, Grok Build (formerly Cursor) 🟡, Gemini CLI ❌, Antigravity CLI 🟡, Devin 🟡, Factory ❌, Jules 🟡, spec-workflow-mcp ❌, mattpocock/skills 🟡, OpenCode ❌, Pi 🔌, oh-my-openagent 🟡, oh-my-claudecode ✅, Backpass ❌. Entities and data model: Harness-Scaffold 🟡, BMAD Method 🟡, Spec Kit ✅, OpenSpec ❌, GSD Core 🟡, Kiro 🟡, Superpowers ❌, Ruflo 🔌, Task Master 🟡, Claude Code ❌, Codex CLI ❌, GitHub Copilot ❌, Tessl ❌, Everything Claude Code (ECC) 🟡, SuperClaude 🟡, PRPs (Wirasm/prp) 🟡, Spec Kitty ✅, Agent OS ❌, Conductor ❌, AI Dev Tasks ❌, Grok Build (formerly Cursor) ❌, Gemini CLI ❌, Antigravity CLI ❌, Devin ❌, Factory ❌, Jules ❌, spec-workflow-mcp 🟡, mattpocock/skills 🟡, OpenCode ❌, Pi 🔌, oh-my-openagent ❌, oh-my-claudecode 🟡, Backpass ❌. Personas: Harness-Scaffold 🟡, BMAD Method ❌, Spec Kit 🟡, OpenSpec ❌, GSD Core ❌, Kiro 🟡, Superpowers ❌, Ruflo ❔, Task Master 🟡, Claude Code ❌, Codex CLI ❌, GitHub Copilot ❌, Tessl ❌, Everything Claude Code (ECC) 🟡, SuperClaude 🟡, PRPs (Wirasm/prp) 🟡, Spec Kitty ❔, Agent OS 🟡, Conductor 🟡, AI Dev Tasks ❌, Grok Build (formerly Cursor) ❌, Gemini CLI 🟡, Antigravity CLI ❌, Devin ❌, Factory 🟡, Jules ❌, spec-workflow-mcp 🟡, mattpocock/skills 🟡, OpenCode ❌, Pi ❌, oh-my-openagent ❌, oh-my-claudecode ❌, Backpass ❌. Brownfield and reverse engineering: Harness-Scaffold 🟡, BMAD Method ✅, Spec Kit 🟡, OpenSpec ✅, GSD Core ✅, Kiro 🟡, Superpowers 🟡, Ruflo 🟡, Task Master 🟡, Claude Code 🟡, Codex CLI 🟡, GitHub Copilot 🟡, Tessl 🟡, Everything Claude Code (ECC) ✅, SuperClaude 🟡, PRPs (Wirasm/prp) 🟡, Spec Kitty ❔, Agent OS ✅, Conductor ✅, AI Dev Tasks ❔, Grok Build (formerly Cursor) 🟡, Gemini CLI 🟡, Antigravity CLI 🟡, Devin ✅, Factory ✅, Jules 🟡, spec-workflow-mcp 🟡, mattpocock/skills 🟡, OpenCode 🟡, Pi ❌, oh-my-openagent 🟡, oh-my-claudecode 🟡, Backpass 🟡.</desc>
+<rect x="0.5" y="0.5" width="1211" height="1503" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<text x="224.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Spec</text>
+<text x="224.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">model</text>
+<text x="330.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">IDs and</text>
+<text x="330.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">traceability</text>
+<text x="465.00" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Elicitation</text>
+<text x="585.50" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Defining</text>
+<text x="585.50" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">the needs</text>
+<text x="696.50" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Semantic</text>
+<text x="696.50" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">ambiguity</text>
+<text x="822.00" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Entities and</text>
+<text x="822.00" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">data model</text>
+<text x="942.50" y="42.40" text-anchor="middle" font-size="16" fill="#1f2328">Personas</text>
+<text x="1096.50" y="32.40" text-anchor="middle" font-size="16" fill="#1f2328">Brownfield and</text>
+<text x="1096.50" y="52.40" text-anchor="middle" font-size="16" fill="#1f2328">reverse engineering</text>
+<text x="12.00" y="84.40" text-anchor="start" font-size="16" fill="#1f2328">Harness-Scaffold</text>
+<rect x="189.00" y="65.00" width="70.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="65.00" width="138.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="330.00" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="401.00" y="65.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="65.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="65.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="65.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="65.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="65.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="84.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="116.40" text-anchor="start" font-size="16" fill="#1f2328">BMAD</text>
+<text x="12.00" y="136.40" text-anchor="start" font-size="16" fill="#1f2328">Method</text>
+<rect x="189.00" y="97.00" width="70.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="97.00" width="138.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="330.00" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="401.00" y="97.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="97.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="97.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="97.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="97.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="97.00" width="205.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="126.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="168.40" text-anchor="start" font-size="16" fill="#1f2328">Spec</text>
+<text x="12.00" y="188.40" text-anchor="start" font-size="16" fill="#1f2328">Kit</text>
+<rect x="189.00" y="149.00" width="70.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="149.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="149.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="149.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="149.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="696.50" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="753.00" y="149.00" width="138.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="822.00" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="893.00" y="149.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="149.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="178.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="220.40" text-anchor="start" font-size="16" fill="#1f2328">OpenSpec</text>
+<rect x="189.00" y="201.00" width="70.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="201.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="201.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="201.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="201.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="201.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="201.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="201.00" width="205.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="220.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="252.40" text-anchor="start" font-size="16" fill="#1f2328">GSD</text>
+<text x="12.00" y="272.40" text-anchor="start" font-size="16" fill="#1f2328">Core</text>
+<rect x="189.00" y="233.00" width="70.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="233.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="233.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="233.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="233.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="696.50" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="753.00" y="233.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="233.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="233.00" width="205.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="262.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="304.40" text-anchor="start" font-size="16" fill="#1f2328">Kiro</text>
+<rect x="189.00" y="285.00" width="70.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="285.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="285.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="285.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="285.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="696.50" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="753.00" y="285.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="285.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="285.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="304.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="336.40" text-anchor="start" font-size="16" fill="#1f2328">Superpowers</text>
+<rect x="189.00" y="317.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="317.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="317.00" width="128.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="317.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="317.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="317.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="317.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="317.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="336.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="368.40" text-anchor="start" font-size="16" fill="#1f2328">Ruflo</text>
+<rect x="189.00" y="349.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="349.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="349.00" width="128.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="465.00" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="531.00" y="349.00" width="109.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="585.50" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="642.00" y="349.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="349.00" width="138.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="822.00" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="893.00" y="349.00" width="99.00" height="30.00" fill="#d3d7dc" stroke="#5f6368"/>
+<text x="942.50" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
+<rect x="994.00" y="349.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="368.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="400.40" text-anchor="start" font-size="16" fill="#1f2328">Task</text>
+<text x="12.00" y="420.40" text-anchor="start" font-size="16" fill="#1f2328">Master</text>
+<rect x="189.00" y="381.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="381.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="381.00" width="128.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="465.00" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="531.00" y="381.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="381.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="381.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="381.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="381.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="410.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="452.40" text-anchor="start" font-size="16" fill="#1f2328">Claude</text>
+<text x="12.00" y="472.40" text-anchor="start" font-size="16" fill="#1f2328">Code</text>
+<rect x="189.00" y="433.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="433.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="433.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="433.00" width="109.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="433.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="433.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="433.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="433.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="462.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="504.40" text-anchor="start" font-size="16" fill="#1f2328">Codex</text>
+<text x="12.00" y="524.40" text-anchor="start" font-size="16" fill="#1f2328">CLI</text>
+<rect x="189.00" y="485.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="485.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="485.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="485.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="485.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="485.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="485.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="485.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="514.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="556.40" text-anchor="start" font-size="16" fill="#1f2328">GitHub</text>
+<text x="12.00" y="576.40" text-anchor="start" font-size="16" fill="#1f2328">Copilot</text>
+<rect x="189.00" y="537.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="537.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="537.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="537.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="537.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="537.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="537.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="537.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="566.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="608.40" text-anchor="start" font-size="16" fill="#1f2328">Tessl</text>
+<rect x="189.00" y="589.00" width="70.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="224.00" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="261.00" y="589.00" width="138.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="330.00" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="401.00" y="589.00" width="128.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="465.00" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="531.00" y="589.00" width="109.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="585.50" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="642.00" y="589.00" width="109.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="696.50" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="753.00" y="589.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="589.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="589.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="608.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="640.40" text-anchor="start" font-size="16" fill="#1f2328">Everything</text>
+<text x="12.00" y="660.40" text-anchor="start" font-size="16" fill="#1f2328">Claude Code (ECC)</text>
+<rect x="189.00" y="621.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="621.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="621.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="621.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="621.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="621.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="621.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="621.00" width="205.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="650.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="692.40" text-anchor="start" font-size="16" fill="#1f2328">SuperClaude</text>
+<rect x="189.00" y="673.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="673.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="673.00" width="128.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="673.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="673.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="673.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="673.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="673.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="692.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="724.40" text-anchor="start" font-size="16" fill="#1f2328">PRPs</text>
+<text x="12.00" y="744.40" text-anchor="start" font-size="16" fill="#1f2328">(Wirasm/prp)</text>
+<rect x="189.00" y="705.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="705.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="705.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="705.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="705.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="705.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="705.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="705.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="734.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="776.40" text-anchor="start" font-size="16" fill="#1f2328">Spec</text>
+<text x="12.00" y="796.40" text-anchor="start" font-size="16" fill="#1f2328">Kitty</text>
+<rect x="189.00" y="757.00" width="70.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="757.00" width="138.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="330.00" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="401.00" y="757.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="757.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="757.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="696.50" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="753.00" y="757.00" width="138.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="822.00" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="893.00" y="757.00" width="99.00" height="50.00" fill="#d3d7dc" stroke="#5f6368"/>
+<text x="942.50" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
+<rect x="994.00" y="757.00" width="205.00" height="50.00" fill="#d3d7dc" stroke="#5f6368"/>
+<text x="1096.50" y="786.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
+<text x="12.00" y="828.40" text-anchor="start" font-size="16" fill="#1f2328">Agent</text>
+<text x="12.00" y="848.40" text-anchor="start" font-size="16" fill="#1f2328">OS</text>
+<rect x="189.00" y="809.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="809.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="809.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="809.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="809.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="809.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="809.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="809.00" width="205.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="838.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="880.40" text-anchor="start" font-size="16" fill="#1f2328">Conductor</text>
+<rect x="189.00" y="861.00" width="70.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="861.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="861.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="861.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="861.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="861.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="861.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="861.00" width="205.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="880.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="912.40" text-anchor="start" font-size="16" fill="#1f2328">AI Dev</text>
+<text x="12.00" y="932.40" text-anchor="start" font-size="16" fill="#1f2328">Tasks</text>
+<rect x="189.00" y="893.00" width="70.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="893.00" width="138.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="893.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="893.00" width="109.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="893.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="893.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="893.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="893.00" width="205.00" height="50.00" fill="#d3d7dc" stroke="#5f6368"/>
+<text x="1096.50" y="922.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
+<text x="12.00" y="964.40" text-anchor="start" font-size="16" fill="#1f2328">Grok Build</text>
+<text x="12.00" y="984.40" text-anchor="start" font-size="16" fill="#1f2328">(formerly Cursor)</text>
+<rect x="189.00" y="945.00" width="70.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="945.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="945.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="945.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="945.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="945.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="945.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="945.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="974.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1016.40" text-anchor="start" font-size="16" fill="#1f2328">Gemini</text>
+<text x="12.00" y="1036.40" text-anchor="start" font-size="16" fill="#1f2328">CLI</text>
+<rect x="189.00" y="997.00" width="70.00" height="50.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="224.00" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="261.00" y="997.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="997.00" width="128.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="997.00" width="109.00" height="50.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="585.50" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="642.00" y="997.00" width="109.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="997.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="997.00" width="99.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="997.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1026.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1068.40" text-anchor="start" font-size="16" fill="#1f2328">Antigravity</text>
+<text x="12.00" y="1088.40" text-anchor="start" font-size="16" fill="#1f2328">CLI</text>
+<rect x="189.00" y="1049.00" width="70.00" height="50.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="224.00" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="261.00" y="1049.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1049.00" width="128.00" height="50.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="1049.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="1049.00" width="109.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="1049.00" width="138.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1049.00" width="99.00" height="50.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1049.00" width="205.00" height="50.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1078.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1120.40" text-anchor="start" font-size="16" fill="#1f2328">Devin</text>
+<rect x="189.00" y="1101.00" width="70.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="1101.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1101.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="1101.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="1101.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="1101.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1101.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1101.00" width="205.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="1120.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="1152.40" text-anchor="start" font-size="16" fill="#1f2328">Factory</text>
+<rect x="189.00" y="1133.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="1133.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1133.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="1133.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="1133.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="1133.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1133.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="1133.00" width="205.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="1096.50" y="1152.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="12.00" y="1184.40" text-anchor="start" font-size="16" fill="#1f2328">Jules</text>
+<rect x="189.00" y="1165.00" width="70.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="1165.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1165.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="1165.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="1165.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="1165.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1165.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1165.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1184.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1216.40" text-anchor="start" font-size="16" fill="#1f2328">spec-workflow-mcp</text>
+<rect x="189.00" y="1197.00" width="70.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="224.00" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="261.00" y="1197.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="1197.00" width="128.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="465.00" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="531.00" y="1197.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="1197.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="1197.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="1197.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="1197.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1216.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1248.40" text-anchor="start" font-size="16" fill="#1f2328">mattpocock/skills</text>
+<rect x="189.00" y="1229.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="1229.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="1229.00" width="128.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="1229.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="1229.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="1229.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="1229.00" width="99.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="942.50" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="994.00" y="1229.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1248.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1280.40" text-anchor="start" font-size="16" fill="#1f2328">OpenCode</text>
+<rect x="189.00" y="1261.00" width="70.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="1261.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1261.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="1261.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="1261.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="1261.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1261.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1261.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1280.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1312.40" text-anchor="start" font-size="16" fill="#1f2328">Pi</text>
+<rect x="189.00" y="1293.00" width="70.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="224.00" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="261.00" y="1293.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1293.00" width="128.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="465.00" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="531.00" y="1293.00" width="109.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="585.50" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="642.00" y="1293.00" width="109.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="696.50" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="753.00" y="1293.00" width="138.00" height="30.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="822.00" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<rect x="893.00" y="1293.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1293.00" width="205.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="1096.50" y="1312.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<text x="12.00" y="1344.40" text-anchor="start" font-size="16" fill="#1f2328">oh-my-openagent</text>
+<rect x="189.00" y="1325.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="1325.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1325.00" width="128.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="465.00" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="531.00" y="1325.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="585.50" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="642.00" y="1325.00" width="109.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="696.50" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="753.00" y="1325.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1325.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1325.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1344.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1376.40" text-anchor="start" font-size="16" fill="#1f2328">oh-my-claudecode</text>
+<rect x="189.00" y="1357.00" width="70.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="224.00" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="261.00" y="1357.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="330.00" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="401.00" y="1357.00" width="128.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="465.00" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="531.00" y="1357.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="585.50" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="642.00" y="1357.00" width="109.00" height="30.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="696.50" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<rect x="753.00" y="1357.00" width="138.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="822.00" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="893.00" y="1357.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1357.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1376.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="12.00" y="1408.40" text-anchor="start" font-size="16" fill="#1f2328">Backpass</text>
+<rect x="189.00" y="1389.00" width="70.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="224.00" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="261.00" y="1389.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="330.00" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="401.00" y="1389.00" width="128.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="465.00" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="531.00" y="1389.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="585.50" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="642.00" y="1389.00" width="109.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="696.50" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="753.00" y="1389.00" width="138.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="822.00" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="893.00" y="1389.00" width="99.00" height="30.00" fill="#eea097" stroke="#b3261e"/>
+<text x="942.50" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<rect x="994.00" y="1389.00" width="205.00" height="30.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="1096.50" y="1408.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<rect x="12.00" y="1432.00" width="24.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="24.00" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">✅</text>
+<text x="48.00" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">Deterministic or native</text>
+<rect x="292.80" y="1432.00" width="24.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="304.80" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">🔌</text>
+<text x="328.80" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">Through an extension</text>
+<rect x="544.80" y="1432.00" width="24.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="556.80" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">🟡</text>
+<text x="580.80" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">Prompt-only or partial</text>
+<rect x="816.00" y="1432.00" width="24.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="828.00" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">❌</text>
+<text x="852.00" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">None</text>
+<rect x="914.40" y="1432.00" width="24.00" height="24.00" fill="#d3d7dc" stroke="#5f6368"/>
+<text x="926.40" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">❔</text>
+<text x="950.40" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">Unknown</text>
+<rect x="1041.60" y="1432.00" width="24.00" height="24.00" fill="#e4e7ea" stroke="#6e7378"/>
+<text x="1053.60" y="1448.40" text-anchor="middle" font-size="16" fill="#1f2328">➖</text>
+<text x="1077.60" y="1448.40" text-anchor="start" font-size="16" fill="#1f2328">Not compared</text>
+<rect x="12.00" y="1468.00" width="24.00" height="24.00" fill="#f6f8fa" stroke="#80858b"/>
+<text x="24.00" y="1484.40" text-anchor="middle" font-size="16" fill="#1f2328">·</text>
+<text x="48.00" y="1484.40" text-anchor="start" font-size="16" fill="#1f2328">Not scored</text>
 </svg>

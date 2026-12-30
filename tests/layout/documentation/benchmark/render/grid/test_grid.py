@@ -128,8 +128,8 @@ class TestScoreGrid:
 
     def _cells(self, root: ElementTree.Element) -> List[List[ElementTree.Element]]:
         rects = self._rects(root)
-        width = len(self.NAMES)
-        return [rects[row * width : (row + 1) * width] for row in range(len(self.TITLES))]
+        width = len(self.TITLES)
+        return [rects[row * width : (row + 1) * width] for row in range(len(self.NAMES))]
 
     def _swatches(self, root: ElementTree.Element) -> List[ElementTree.Element]:
         return self._rects(root)[len(self.TITLES) * len(self.NAMES) :]
@@ -202,9 +202,11 @@ class TestScoreGrid:
             (f"{self.SVG}desc", "desc"),
         ]
 
-    def test_more_tools_make_a_wider_image(self) -> None:
+    def test_more_tools_make_a_taller_image_of_the_same_width(self) -> None:
         more = [*self.NAMES, "Kiro by Amazon Web", "Aider Chat Assistant"]
-        assert self._view(self._draw(more))[0] > self._view(self._draw())[0]
+        width, height = self._view(self._draw())
+        assert self._view(self._draw(more))[0] == width
+        assert self._view(self._draw(more))[1] > height
 
     def test_an_opaque_background_covering_the_image_is_drawn_first(self) -> None:
         palette = ScorePalette()
@@ -227,6 +229,7 @@ class TestScoreGrid:
 
     def test_the_alternative_names_the_group_its_sizes_and_the_table_below(self) -> None:
         sentence = ScoreGrid().alternative(self._benchmark(), "delivery")
+        assert "10 tools as rows and 8 criteria as columns" in sentence
         assert "Delivery and its gates" in sentence
         assert re.search(r"\b(8|eight)\b", sentence)
         assert re.search(r"\b(10|ten)\b", sentence)
@@ -244,21 +247,21 @@ class TestScoreGrid:
         cells = self._cells(root)
         assert len(self._rects(root)) == len(self.TITLES) * len(self.NAMES) + len(ScoreGrid.LEGEND) + 1
         columns = [rect.get("x") for rect in cells[0]]
-        assert len(set(columns)) == len(self.NAMES)
-        for row, rects in enumerate(cells):
+        assert len(set(columns)) == len(self.TITLES)
+        for tool, rects in enumerate(cells):
             assert len({rect.get("y") for rect in rects}) == 1
             assert [rect.get("x") for rect in rects] == columns
-            for column, rect in enumerate(rects):
-                score = self._expected(row, column)
+            for criterion, rect in enumerate(rects):
+                score = self._expected(criterion, tool)
                 assert (rect.get("fill"), rect.get("stroke")) == (palette.fill(score), palette.stroke(score))
 
     def test_every_cell_holds_its_symbol_centred_and_an_absent_one_the_unscored_mark(self) -> None:
         root = self._draw()
         texts = self._texts(root)
-        for row, rects in enumerate(self._cells(root)):
-            for column, rect in enumerate(rects):
+        for tool, rects in enumerate(self._cells(root)):
+            for criterion, rect in enumerate(rects):
                 held = [text for text in texts if self._inside(rect, text)]
-                score = self._expected(row, column)
+                score = self._expected(criterion, tool)
                 assert [self._content(text) for text in held] == [score or ScoreGrid.UNSCORED_MARK]
                 centre = self._number(rect, "x") + self._number(rect, "width") / 2
                 assert held[0].get("text-anchor") == "middle"
@@ -278,21 +281,23 @@ class TestScoreGrid:
         width, _ = self._view(root)
         lefts = [self._number(rect, "x") for rect in self._cells(root)[0]]
         needed = [
-            max(layout.width_px(line, ScoreGrid.FONT_PX) for line in layout.wrap(name, ScoreGrid.FONT_PX, 2))
+            max(layout.width_px(line, ScoreGrid.FONT_PX) for line in layout.wrap(title, ScoreGrid.FONT_PX, 2))
             + 2 * ScoreGrid.PADDING_PX
-            for name in self.NAMES
+            for title in self.TITLES
         ]
         for index, (before, after) in enumerate(itertools.pairwise(lefts)):
-            assert after - before >= needed[index] - 0.1, self.NAMES[index]
+            assert after - before >= needed[index] - 0.1, self.TITLES[index]
         assert width - lefts[-1] >= needed[-1] - 2
 
-    def test_a_column_of_a_short_name_keeps_the_least_width(self) -> None:
-        lefts = [self._number(rect, "x") for rect in self._rects(self._draw(["A"] * len(self.NAMES)))]
-        columns = sorted(set(lefts[: len(self.NAMES)]))
-        assert len(columns) == len(self.NAMES)
+    def test_a_column_of_a_short_title_keeps_the_least_width(self) -> None:
+        benchmark = self._benchmark()
+        short = [criterion._replace(title="A") for criterion in benchmark.criteria]
+        root = ElementTree.fromstring(ScoreGrid().draw(benchmark._replace(criteria=short), "delivery"))
+        columns = [self._number(rect, "x") for rect in self._cells(root)[0]]
+        assert len(set(columns)) == len(self.TITLES)
         assert all(after - before >= ScoreGrid.CELL_PX_MIN - 0.1 for before, after in itertools.pairwise(columns))
 
-    def test_a_tool_that_is_not_scored_has_no_column(self) -> None:
+    def test_a_tool_that_is_not_scored_has_no_row(self) -> None:
         drawn = self._packed("".join(self._content(text) for text in self._texts(self._draw())))
         assert "UnscoredCompanion" not in drawn
 

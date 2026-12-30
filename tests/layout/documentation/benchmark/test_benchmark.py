@@ -17,17 +17,6 @@ class TestBenchmarkCheck:
     ROOT: ClassVar[Path] = Path(__file__).resolve().parents[4]
     FIXTURE: ClassVar[Path] = Path(__file__).resolve().parent / "fixture"
     WRITTEN_OVER: ClassVar[Tuple[str, ...]] = ("schema", "table", "chart")
-    CONTENDERS: ClassVar[Tuple[str, ...]] = (
-        "bmad",
-        "spec-kit",
-        "openspec",
-        "gsd-core",
-        "kiro",
-        "superpowers",
-        "ruflo",
-        "task-master",
-        "claude-code",
-    )
 
     def _put(self, source: Path, target: Path) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -126,16 +115,18 @@ class TestBenchmarkCheck:
         assert f"Sources read on {benchmark.date.isoformat()}." in header
         assert f"Version scored: {benchmark.engine_version}." in header
 
-    def test_the_matrix_scores_its_nine_contenders(self) -> None:
+    def test_the_matrix_has_one_row_per_contender_of_the_data(self) -> None:
         benchmark = BenchmarkFile(self.ROOT / BenchmarkCheck.FOLDER / BenchmarkCheck.DATA).read()
-        scored = {contender.id: contender.name for contender in benchmark.scored() if contender.id != benchmark.engine}
 
         matrix = self._published_block("matrix")
 
-        assert set(scored) == set(self.CONTENDERS)
-        header = next(line for line in matrix.splitlines() if line.startswith("| Criterion |"))
-        columns = [column.strip() for column in header.split("|")]
-        assert set(scored.values()) <= set(columns)
+        tables = matrix[matrix.index("**Identity**") :].split("| Tool |")[1:]
+        named = [
+            [line.split("|")[1].strip() for line in table.splitlines() if line.startswith("| ")] for table in tables
+        ]
+        names = [contender.name for contender in benchmark.contenders]
+        assert len(tables) == len(benchmark.matrix_groups())
+        assert [rows for rows in named if rows != ["---", *names]] == []
 
     def test_the_method_gives_the_symbols_in_their_order(self) -> None:
         method = self._published("The method")

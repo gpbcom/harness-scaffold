@@ -115,10 +115,10 @@ class TestBetterFit:
         assert BetterFit().uncovered("", benchmark) == ["spec-ids", "approval-gates"]
 
     def test_ten_bullet_lines_are_within_the_limit(self) -> None:
-        section = "\n".join(["- Another point."] * 10)
+        section = "\n".join(["- Another point."] * 15)
         benchmark = self._benchmark([("spec-ids", "Specifications with IDs", "✅", "✅", "❌")])
         assert BetterFit().uncovered(section, benchmark) == []
 
     def test_more_than_ten_bullet_lines_are_reported_first(self) -> None:
-        section = "\n".join(["- Another point."] * 11)
-        assert BetterFit().uncovered(section, self._one_row()) == ["lines 11", "spec-ids"]
+        section = "\n".join(["- Another point."] * 16)
+        assert BetterFit().uncovered(section, self._one_row()) == ["lines 16", "spec-ids"]

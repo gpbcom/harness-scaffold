@@ -183,7 +183,7 @@ class TestBenchmarkSections:
         return [Criterion("plans", "Plans the work", "planning", None)]
 
     def test_the_bounds_of_the_sections_are_stated(self) -> None:
-        assert BenchmarkSections.NEEDS_MAX == 10
+        assert BenchmarkSections.NEEDS_MAX == 15
         assert BenchmarkSections.PARTS == ("matrix", "ambiguity")
 
     def test_the_profiles_are_read_in_file_order(self, tmp_path: Path) -> None:

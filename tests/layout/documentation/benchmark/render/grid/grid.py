@@ -18,7 +18,7 @@ class ScoreGrid:
     Attributes:
         FONT_PX (ClassVar[int]): The size of every label.
         PADDING_PX (ClassVar[int]): The space around a label and around the drawing.
-        CELL_PX_MIN (ClassVar[int]): The least width of the column of one tool.
+        CELL_PX_MIN (ClassVar[int]): The least width of the column of one criterion.
         LINES_MAX (ClassVar[int]): The most lines of a title or a name.
         LEGEND (ClassVar[Dict[str, str]]): The words of each symbol, in the order of the legend.
         UNSCORED (ClassVar[str]): The words of a criterion with no cell.
@@ -30,6 +30,7 @@ class ScoreGrid:
 
     Notes:
         - The image is laid out from its content, so that no label is cut, turned or overlaps another.
+        - The tools are the rows, since there are far more of them than criteria in a group.
     """
 
     FONT_PX: ClassVar[int] = 16
@@ -229,10 +230,10 @@ class ScoreGrid:
         Raises:
             ValueError: If the group is unknown or the head-to-head measures its every criterion.
         """
-        rows = self._counted(len(self._rows(benchmark, group)), "criterion", "criteria")
         tools = self._counted(len(benchmark.scored()), "tool", "tools")
+        criteria = self._counted(len(self._rows(benchmark, group)), "criterion", "criteria")
         return (
-            f"Score grid of the group {benchmark.groups[group]}, with {rows} as rows and {tools} as columns, "
+            f"Score grid of the group {benchmark.groups[group]}, with {tools} as rows and {criteria} as columns, "
             "every cell of which the table below gives."
         )
 
@@ -253,24 +254,24 @@ class ScoreGrid:
         tools = benchmark.scored()
         titles = [self.layout.wrap(row.title, self.FONT_PX, self.LINES_MAX) for row in rows]
         names = [self.layout.wrap(tool.name, self.FONT_PX, self.LINES_MAX) for tool in tools]
-        label_px = self._room([line for lines in titles for line in lines])
-        columns = [max(self.CELL_PX_MIN, self._room(lines)) for lines in names]
+        label_px = self._room([line for lines in names for line in lines])
+        columns = [max(self.CELL_PX_MIN, self._room(lines)) for lines in titles]
         legend_px = max(
             self.SWATCH_PX + self._room([words]) + self.PADDING_PX for words in [*self.LEGEND.values(), self.UNSCORED]
         )
         width = max(label_px + sum(columns) + self.PADDING_PX, legend_px)
-        head_px = max((len(lines) for lines in names), default=1) * self.LINE_PX + self.PADDING_PX
+        head_px = max(len(lines) for lines in titles) * self.LINE_PX + self.PADDING_PX
         elements: List[str] = []
         left = label_px
-        for lines, column in zip(names, columns, strict=True):
+        for lines, column in zip(titles, columns, strict=True):
             elements.extend(self._block(left + column / 2, self.PADDING_PX, head_px, lines, "middle"))
             left += column
         top = self.PADDING_PX + head_px
-        for criterion, lines in zip(rows, titles, strict=True):
+        for tool, lines in zip(tools, names, strict=True):
             height = len(lines) * self.LINE_PX + self.PADDING_PX
             elements.extend(self._block(self.PADDING_PX, top, height, lines))
             left = label_px
-            for tool, column in zip(tools, columns, strict=True):
+            for criterion, column in zip(rows, columns, strict=True):
                 cell = benchmark.cell(tool.id, criterion.id)
                 score = cell.score if cell else None
                 elements.append(self._rect(left + 1, top + 1, column - 2, height - 2, score))

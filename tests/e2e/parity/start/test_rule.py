@@ -84,9 +84,6 @@ class TestStartRuleParity:
         assert sorted(run.started) == ["T1.01", "T1.02"]
         assert overlapped(run.timeline, "T1.01", "T1.02")
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks an area lock between the tickets of one checkout."
-    )
     def test_two_tickets_of_one_area_do_not_run_in_the_same_checkout(
         self, planned_project: ProjectFactory, ticket_row: RowReader, start_rule: RuleFactory
     ) -> None:
@@ -97,9 +94,6 @@ class TestStartRuleParity:
         verdict = asyncio.run(start_rule(root).judge(row, ["T1.01", "T1.02"], {"T1.01"}))
         assert verdict.state is StartState.HELD
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks the choice of the largest set of tickets to start."
-    )
     def test_the_largest_set_of_tickets_that_share_no_file_starts(
         self, tmp_path: Path, planned_project: ProjectFactory
     ) -> None:
@@ -111,9 +105,6 @@ class TestStartRuleParity:
         asyncio.run(run.execute())
         assert sorted(run.started) == ["T1.02", "T1.03"]
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks the check of a checkout behind its prerequisites."
-    )
     def test_a_checkout_without_a_merged_prerequisite_does_not_start_the_ticket(
         self, planned_project: ProjectFactory, ticket_row: RowReader, start_rule: RuleFactory
     ) -> None:
@@ -203,7 +194,6 @@ class TestStartRuleParity:
         assert verdict.state is StartState.HELD
         assert rule.force(row, verdict) == []
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError, reason="The engine lacks --force on ticket run.")
     def test_the_person_can_force_a_run_from_the_command_line(self) -> None:
         """Proves the parity rows of ``TKT-16`` and ``tickets-check``."""
         application = typer.main.get_command(HscaffoldCommand().application())

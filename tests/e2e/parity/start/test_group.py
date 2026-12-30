@@ -11,7 +11,6 @@ from hscaffold.model.module.board.record.record import BoardRecord
 from hscaffold.model.module.board.register.register import BoardRegister
 from hscaffold.module.board.board.file.file import BoardFile
 from hscaffold.module.ticket.group.approval.approval import TicketGroupApproval
-from hscaffold.module.ticket.group.exception import SETicketGroupReferenceUnknown
 from hscaffold.module.ticket.group.group import TicketGroup
 from hscaffold.module.ticket.group.planning.planning import TicketGroupPlanning
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -64,9 +63,6 @@ class TestGroupParity:
         assert self._approved(root, "T1.01")
         assert self._approved(root, "T1.02")
 
-    @pytest.mark.xfail(
-        strict=True, raises=SETicketGroupReferenceUnknown, reason="The engine lacks issue references in a group."
-    )
     def test_an_issue_number_names_its_ticket(self, roadmap_project: RoadmapFactory) -> None:
         """Proves the parity row of ``TKT-20``."""
         root = roadmap_project({"T1.01": []})

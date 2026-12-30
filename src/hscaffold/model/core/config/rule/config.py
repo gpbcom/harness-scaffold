@@ -18,6 +18,7 @@ from pydantic import (
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
+from hscaffold.model.core.config.rule.efficiency.config import RuleEfficiencyConfig
 from hscaffold.model.core.config.rule.exception import (
     SERulesConfigInvalidBudget,
     SERulesConfigInvalidDir,
@@ -59,6 +60,8 @@ class RulesConfig(HarnessSection):
         dir (Optional[str]): The folder of the rules, under the key ``dir``, or ``None``.
         start_severity (Optional[RuleSeverity]): The severity a new rule starts with, under the key
             ``start-severity``, or ``None``.
+        efficiency (Optional[RuleEfficiencyConfig]): The efficiency report section, under the key ``efficiency``,
+            or ``None``.
     """
 
     SECTION: ClassVar[str] = "rules"
@@ -80,6 +83,7 @@ class RulesConfig(HarnessSection):
     packs: Optional[List[RulePack]] = Field(default=None, description="The rule packs the project uses.")
     dir: Optional[str] = Field(default=None, description="The folder of the rules.")
     start_severity: Optional[RuleSeverity] = Field(default=None, description="The severity a new rule starts with.")
+    efficiency: Optional[RuleEfficiencyConfig] = Field(default=None, description="The efficiency report section.")
 
     @field_validator("index_path", mode="before")
     def validate_index_path(cls, value: JsonValue) -> JsonValue:
@@ -339,6 +343,20 @@ class RulesConfig(HarnessSection):
             "Give warning or error.",
         )
 
+    @field_validator("efficiency", mode="before")
+    def validate_efficiency(
+        cls, value: Union[JsonValue, RuleEfficiencyConfig]
+    ) -> Union[JsonValue, RuleEfficiencyConfig]:
+        """Keep the efficiency section as given, for the section to validate, ``None`` staying ``None``.
+
+        Args:
+            value (Union[JsonValue, RuleEfficiencyConfig]): The raw efficiency section.
+
+        Returns:
+            Union[JsonValue, RuleEfficiencyConfig]: The value, unchanged.
+        """
+        return value
+
     @model_serializer(mode="wrap")
     def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
         """Dump the section, leaving out each optional key while it is ``None``.
@@ -347,10 +365,11 @@ class RulesConfig(HarnessSection):
             handler (Callable): The default serialiser.
 
         Returns:
-            Dict[str, JsonValue]: The dump, without the unset ``packs``, ``dir`` and ``start-severity`` keys.
+            Dict[str, JsonValue]: The dump, without the unset ``packs``, ``dir``, ``start-severity`` and
+                ``efficiency`` keys.
         """
         data = handler(self)
-        unset = [name for name in ("packs", "dir", "start_severity") if getattr(self, name) is None]
+        unset = [name for name in ("packs", "dir", "start_severity", "efficiency") if getattr(self, name) is None]
         return {key: item for key, item in data.items() if key.replace("-", "_") not in unset}
 
     ############################
@@ -374,6 +393,15 @@ class RulesConfig(HarnessSection):
             RuleSeverity: ``start_severity``, or ``RuleSeverity.WARNING``.
         """
         return self.start_severity if self.start_severity is not None else RuleSeverity.WARNING
+
+    @property
+    def requires_efficiency_report(self) -> bool:
+        """Say whether the next phase waits for the efficiency report of the one before.
+
+        Returns:
+            bool: ``efficiency.required_before_next_phase``, or ``True`` when there is no ``efficiency`` section.
+        """
+        return self.efficiency is None or self.efficiency.required_before_next_phase
 
     def pack(self, name: str) -> Optional[RulePack]:
         """Find a pack by its name.

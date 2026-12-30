@@ -36,6 +36,8 @@ class TicketCommand(LifecycleCommand):
         SUBJECT_HELP (str): Help of the ``--subject`` option of ``ticket fixup``.
         PATHS_HELP (str): Help of the paths argument of ``ticket fixup``.
         DRY_RUN_HELP (str): Help of the ``--dry-run`` option of ``ticket fixup``.
+        FORCE_HELP (str): Help of the ``--force`` option of ``ticket run``.
+        NO_PILOTS_HELP (str): Help of the ``--no-pilots`` option of ``ticket run``.
         logger (Logger): Logger instance.
     """
 
@@ -55,6 +57,11 @@ class TicketCommand(LifecycleCommand):
     SUBJECT_HELP: ClassVar[str] = "What the fix-up fixes, written in the subject of its commit."
     PATHS_HELP: ClassVar[str] = "Paths to commit, relative to the root of the project."
     DRY_RUN_HELP: ClassVar[str] = "Show what would be done, without committing or pushing anything."
+    FORCE_HELP: ClassVar[str] = (
+        "Start the held tickets on your word, the problems logged in their PROGRESS.md, "
+        "never a done ticket or one you are not the verified assignee of."
+    )
+    NO_PILOTS_HELP: ClassVar[str] = "Start the largest set of tickets at once, with no pilot ticket first."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -144,15 +151,19 @@ class TicketCommand(LifecycleCommand):
         self,
         ctx: typer.Context,
         refs: Annotated[List[str], typer.Argument(metavar="REFS", help=TicketCommand.REFS_HELP)],
+        force: Annotated[bool, typer.Option("--force", help=TicketCommand.FORCE_HELP)] = False,
+        no_pilots: Annotated[bool, typer.Option("--no-pilots", help=TicketCommand.NO_PILOTS_HELP)] = False,
     ) -> None:
         """Run the approved plans of a group of tickets and leave their files uncommitted.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             refs (List[str]): References of the group.
+            force (bool): Whether a held ticket starts on the person's word.
+            no_pilots (bool): Whether no pilot ticket starts first.
         """
-        self.logger.debug("Ticket run, %d references.", len(refs))
-        run = TicketGroupRunFactory(self._roots().project, refs).create()
+        self.logger.debug("Ticket run, %d references, force %s, no pilots %s.", len(refs), force, no_pilots)
+        run = TicketGroupRunFactory(self._roots().project, refs, force=force, pilots=not no_pilots).create()
         asyncio.run(run.execute())
         self._leave(ctx, run.exit_code)
 

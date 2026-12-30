@@ -34,7 +34,11 @@
 > passed as `routing` to `TicketRun`, `TicketRunFactory`, `TicketWave` and `ReviewFixRound`), and by T9.55 for the
 > order of the sections and the screens of a front-end ticket in its check (`TicketCheck`), the interface a tests task
 > pins (`PlanArrangement`), the paths and the documents a run is given (`TicketRunGate`, `TicketDocumentGuard`) and the
-> events of a task that runs again (`TicketRun`).
+> events of a task that runs again (`TicketRun`), and by T9.57 for the area lock of the start rule (`StartArea`), the
+> check of a checkout behind a merged prerequisite (`StartCheckout`), the start gate on the efficiency report of a
+> done phase (`StartPhaseGate`), the largest set of tickets that start together (`TicketStartChoice`), the pilot
+> tickets of a phase (`TicketPilots`), the team's cap of `TicketGroupRun`, the issue references of a group
+> (`TicketGroup.issue`) and the flags `--force` and `--no-pilots` of `ticket run`.
 
 ## 📑 Table of contents
 
@@ -211,6 +215,17 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   [BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
 - **A phase ends only when all its tickets are done.** The end of a phase draws the graphs of every README folder, then
   writes the efficiency report of the phase ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+
+Three rules decide when a ticket may start. A ticket starts only when its areas do not overlap a ticket already
+running, and when the checkout it starts in holds the merged prerequisites it needs
+([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md),
+[BR-F5-16](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md)).
+A group starts the largest set of tickets that can run together, with the pilot tickets of a phase first
+([BR-F5-17](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md),
+[UC-F5-09](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
+A phase that is done must have a valid efficiency report before the next phase starts
+([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+The mechanism is decided in [D63](../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md).
 
 ## ⚙️ How it works
 
@@ -745,7 +760,8 @@ A group is the list of references that `hscaffold ticket run` receives. `TicketG
 in three steps:
 
 1. **Name the tickets.** Each reference is matched against the roadmap rows read by `Roadmap.rows()`: a ticket ID names
-   itself, an epic names the rows whose epic starts with it, and a phase names the rows of its phase, in
+   itself, an epic names the rows whose epic starts with it, a phase names the rows of its phase, and an issue
+   reference such as `#12` names the roadmap ID that its record of the board holds, read by `TicketGroup.issue`, in
    [`group/group.py`](group/group.py). A malformed reference or one that names no ticket raises
    `SETicketGroupReferenceUnknown`, and an empty list raises `SETicketGroupEmpty`.
 2. **Order them.** Each ticket is placed after its prerequisites inside the group. Among those that are ready, the lowest
@@ -760,21 +776,24 @@ after the start rule has judged it, so that a run already started resumes
 ### Starting a group of tickets
 
 `TicketGroupRun` loops until every ticket is started, left out or held. Each pass judges the pending tickets once, in
-group order, with `StartRule.judge`, and starts the ones that may run. It then waits for the first run to end before it
-judges again.
+group order, with `StartRule.judge`. The ready ones are then narrowed in three steps: the tickets of a phase wait for
+its pilot tickets, the largest set that can run together is chosen, and the team's cap holds the rest. The chosen
+tickets start, and the pass waits for the first run to end before it judges again.
 
 ```mermaid
 flowchart TD
     resolve[Resolve the group] --> pass[Judge each pending ticket once]
-    pass --> verdict{Verdict}
-    verdict -->|ready in the checkout| start[Start its run in the main checkout]
-    verdict -->|ready in a worktree| worktree[Start its run in its own worktree]
-    verdict -->|done or in review| left[Leave it out]
-    verdict -->|held| keep[Keep it pending, with its reasons]
+    pass --> ready{Ready tickets?}
+    ready -->|none| more
+    ready -->|some| pilots{Pilots of the phase still to run?}
+    pilots -->|yes| wait_pilots[Hold the other tickets of the phase behind the pilots]
+    pilots -->|no| largest[Choose the largest set that can run together]
+    wait_pilots --> largest
+    largest --> cap{Team cap reached?}
+    cap -->|yes| capped[Hold the tickets that only the cap leaves out]
+    cap -->|no| start[Start the chosen tickets in the checkout or in worktrees]
+    capped --> start
     start --> more{Runs going?}
-    worktree --> more
-    left --> more
-    keep --> more
     more -->|yes| wait[Wait for the first run to end, then record it]
     wait --> pass
     more -->|no, only the machine limit holds| poll[Sleep for the poll interval]
@@ -785,6 +804,43 @@ flowchart TD
 The run ends with success when no run stopped. A held ticket is reported with its reasons and does not fail the run.
 A run that raised or did not end with success is recorded as stopped and fails the run. Closing the group cancels every
 run still going ([`group/run/run.py`](group/run/run.py)).
+
+### Choosing the largest set and the pilots
+
+Two tickets conflict when one of their paths overlaps the other's, as `StartRule.conflicts` pairs them. Among the ready
+tickets, `TicketStartChoice.largest` finds the largest set with no conflict between its members. The search is exact:
+a group holds a few dozen tickets at most, so a branch and bound over bitmasks is fast enough
+([`group/choice/choice.py`](group/choice/choice.py)). When two sets have the same size, the one that comes first wins.
+`TicketStartChoice.order` therefore puts first the ticket with the most work after it, counting every ticket that needs it
+through its dependents.
+
+The pilot tickets of a phase are chosen by `TicketPilots` ([`group/pilot/pilot.py`](group/pilot/pilot.py)). The kind of an
+area is its first folder, such as `frontend`, and a single file has none. A kind is new when no ticket of an earlier phase
+has it. For each new kind, one ticket of the phase that writes it is a pilot, and it starts before the others of its
+phase. The other tickets of the phase wait until the pilots are merged, so that a new kind is rehearsed once before it
+runs in parallel. `ticket run --no-pilots` turns this off, and `TicketGroupRun` then starts the largest set of ready tickets that can run
+together, within the team's cap, without waiting for the pilots.
+
+The team's cap is the `tickets` section of `harness.yaml`. `TicketGroupRun` counts the runs already going against it, and
+a ready ticket that only the cap leaves out is held with the reason `The team's cap of {cap} tickets at once is reached.`
+([`group/run/run.py`](group/run/run.py)).
+
+### Locking areas, checking checkouts and gating phases
+
+The paths of a ticket are its plan files and its areas. `StartArea.paths` reads the areas from the backticked paths of
+the roadmap row ([`start/rule/area/area.py`](start/rule/area/area.py)). A folder ends with `/` and locks everything below
+it, while a file at the repository root, such as `mkdocs.yml`, locks that file only. `StartArea.held` gives the areas that
+a ticket holds.
+
+`StartCheckout.missing` lists the merged prerequisites that a checkout lacks ([`start/rule/checkout/checkout.py`](start/rule/checkout/checkout.py)).
+It reads the merge commits from the development branch, on the origin when it exists, and a ticket starts only in a
+checkout that holds each of them ([BR-F5-16](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md)).
+
+`StartPhaseGate.reason` holds every ticket of the next phase while the phase before it is done but its efficiency report is
+missing or not valid ([`start/rule/phase/phase.py`](start/rule/phase/phase.py)). The refusal names the phase and asks for the
+report to be written, then checked with `hscaffold rule efficiency check --phase <phase>`, which checks the report and does
+not write it. The gate is required by default, and the
+configuration can turn it off.
 
 ### Judging a ticket with the start rule
 
@@ -899,8 +955,8 @@ published and the start reads only the pull requests the Git host shows. The not
 other people's local work is not visible to such a project. No line prints that note yet, since `group/run/run.py` never
 reads `rule.notes`.
 
-`StartRule.force` is the rule's entry for a forced start. Nothing calls it yet, and no command or run passes `--force`
-to it. A forced start still names the people it overlaps: `StartTeam.forced` comments on the
+`StartRule.force` is the rule's entry for a forced start, and `ticket run --force` passes it to `TicketGroupRun`. Each
+reason it skips is logged in the `PROGRESS.md` of the ticket as one forced event, so the start stays traceable. A forced start still names the people it overlaps: `StartTeam.forced` comments on the
 item of each other ticket it overlaps, with the reasons. The record of the forced ticket is published as for any start,
 and **a record that cannot be published still refuses the start**. The assignee reason stays unforceable, as in
 [Judging a ticket with the start rule](#judging-a-ticket-with-the-start-rule).
@@ -1403,6 +1459,8 @@ ticket/
 ├── group/                          # Groups of tickets (UC-F5-09), see Resolving a group of tickets
 │   ├── group.py                    # TicketGroup: names the tickets of the references, orders them, leaves out the done
 │   ├── approval/approval.py        # TicketGroupApproval: approves the awaiting plans of a group, once the person confirms
+│   ├── choice/choice.py            # TicketStartChoice: the largest set of tickets with no conflict, by branch and bound (BR-F5-17)
+│   ├── pilot/pilot.py              # TicketPilots: the pilot ticket of each new kind of area that a phase opens
 │   ├── checkout/checkout.py        # TicketCheckout: the worktree of one ticket, beside the checkout, on its own branch
 │   ├── exception/ticket_group_errors.py # SETicketGroupError and its family, each with its exit code
 │   ├── merge/merge.py              # MergeableMerge: merges a mergeable file, the development text and the ticket's
@@ -1440,6 +1498,9 @@ ticket/
 │   └── exception/ticket_review_errors.py # SETicketReviewError and its family, each with its exit code
 ├── start/rule/                     # The start rule (BR-F5-08), see Judging a ticket with the start rule
 │   ├── rule.py                     # StartRule: judges one ticket, done, in review, held or ready, with its place
+│   ├── area/area.py                # StartArea: the areas a ticket locks, read from its roadmap row (BR-F5-08)
+│   ├── checkout/checkout.py        # StartCheckout: the merged prerequisites a checkout lacks (BR-F5-16)
+│   ├── phase/phase.py              # StartPhaseGate: holds a phase's first ticket until the efficiency report of the phase before
 │   ├── assignee/assignee.py        # StartAssignee: holds a ticket the person starting does not hold after the claim
 │   ├── done/done.py                # DoneTickets: the one definition of done of the start rule
 │   ├── mergeable/set.py            # MergeableFileSet: the files tickets may change at once, from the packs and app.yaml
@@ -1512,6 +1573,8 @@ await (
 ```
 
 `hscaffold ticket run <ID>` runs the finish of a ticket through `TicketGroupRun`, so the finish is not called by hand.
+`hscaffold ticket run <ID> --force` starts a held ticket on the person's word, and each reason it skips is logged in its
+`PROGRESS.md`. `--no-pilots` starts the largest set of ready tickets that can run together, without waiting for the pilot tickets.
 `hscaffold ticket fixup <ID> <PATHS>...` is run by the person from their own terminal, with the `--subject` it fixes.
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
@@ -1589,7 +1652,19 @@ on to its waves, its integrator and its review. The routing changes no configura
 | | `find(id)` | Reads one row with its prerequisites from the ticket graph, or raises `SETicketUnknown`, which suggests at most `NEAREST_MAX` (3) nearest IDs |
 | `TicketGroup` | `members(refs)` | Names every ticket the references name, done ones included, in prerequisite order. It raises `SETicketGroupEmpty` or `SETicketGroupReferenceUnknown` |
 | | `resolve(refs)` | Gives `members` without the done tickets, which go to `left_out` |
-| | `is_single(refs)` | Tells whether the references are one ticket ID |
+| `TicketGroup` | `is_single(refs)` | Tells whether the references are one ticket ID |
+| | `issue(reference)` | Gives the roadmap ID that an issue reference such as `#12` names, from the board file, or `None` |
+| `TicketStartChoice` | `order(tickets, rows)` | Orders the tickets so that the one with the most work after it comes first |
+| | `largest(...)` | Gives the largest set of tickets with no conflict, the first one found when sizes tie |
+| `TicketPilots` | `kind(area)`, `kinds(row)` | Give the kind of an area (its first folder), and the kinds that a ticket writes |
+| | `pilots(...)` | Gives the pilot ticket of each new kind that a phase opens |
+| `StartArea` | `paths(row)` | Gives the sorted areas of a row, a trailing `/` on a folder |
+| | `held(ticket_id)` | Gives the areas that one ticket locks |
+| `StartCheckout` | `missing(prerequisites, folder)` | Gives the merged prerequisites that a checkout lacks |
+| `StartPhaseGate` | `reason(row, done)` | Gives the refusal of a ticket that waits for the efficiency report of the phase before, or `None` |
+| | `previous(ticket_id)`, `tickets(phase, done)` | Give the phase before a ticket's own, and the tickets of a phase |
+| | `valid(phase)` | Tells whether the efficiency report of a phase is written and valid |
+| `StartRule` | `paths(row)`, `conflicts(rows)` | Give the paths a ticket holds, and the pairs of tickets whose paths overlap |
 | `TicketGroupRun` | `initialize()`, `run()`, `close()` | Claims the group, resolves it and builds the start rule, then starts each ticket as the rule allows. `close` cancels the runs still going |
 | `StartRule` | `judge(row, group, running)` | Gives the verdict of one ticket: `DONE`, `REVIEW`, `HELD` with its reasons, or `READY` with its place |
 | `StartRule` | `unforceable(verdict)` | Gives the reasons of a verdict that `--force` never skips: those of the assignee condition |
@@ -1727,4 +1802,10 @@ uv run pytest tests/module/ticket -n 2
 - [F5, tickets](../../../../docs/specs/02-functional/f05-tickets/README.md): the specification of the module.
 - [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the phases, epics and tickets that the rows come from.
 - [Repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the module sits in the package.
+- [BR-F5-08, the start rule](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) and
+  [BR-F5-17, the largest set](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md):
+  the rules of the start of a group.
+- [UC-F5-09, plan and run a group](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+  and [UC-F7-06, the efficiency report of a phase](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md).
+- [D63, the bootstrap harness's improvements become the engine's](../../../../docs/specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md).
 - [Rule module](../rule/README.md): the sibling module that writes the project's rules.

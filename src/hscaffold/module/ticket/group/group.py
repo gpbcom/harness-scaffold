@@ -9,6 +9,8 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.board.board.exception import SEBoardCreationFileInvalid
+from hscaffold.module.board.board.file.file import BoardFile
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.group.exception import SETicketGroupEmpty, SETicketGroupReferenceUnknown
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
@@ -22,20 +24,20 @@ class TicketGroup(TicketFlow):
         TICKET_REFERENCE (ClassVar[str]): The form of a ticket reference.
         EPIC_REFERENCE (ClassVar[str]): The form of an epic reference.
         PHASE_REFERENCE (ClassVar[str]): The form of a phase reference.
+        ISSUE_REFERENCE (ClassVar[str]): The form of an issue reference of the project-management tool.
         root (Path): The project root.
         console (TerminalConsole): The console of the flow.
         logger (Logger): The logger of the group.
         roadmap (Roadmap): The reader of the roadmap.
         done (Optional[DoneTickets]): The reader of the done tickets, built from the configuration when ``None``.
+        board (BoardFile): The reader of the board file, which links issues to roadmap items.
         left_out (List[str]): The done members the last ``resolve`` left out, in group order.
-
-    Notes:
-        - Issue references of a project-management tool are not resolved here.
     """
 
     TICKET_REFERENCE: ClassVar[str] = r"^T\d+\.\d{2}$"
     EPIC_REFERENCE: ClassVar[str] = r"^E\d+\.\d+$"
     PHASE_REFERENCE: ClassVar[str] = r"^P\d+$"
+    ISSUE_REFERENCE: ClassVar[str] = r"^(#[A-Za-z0-9][A-Za-z0-9-]*|[A-Z][A-Z0-9]*-\d+)$"
 
     def __init__(
         self,
@@ -43,6 +45,7 @@ class TicketGroup(TicketFlow):
         console: Optional[TerminalConsole] = None,
         roadmap: Optional[Roadmap] = None,
         done: Optional[DoneTickets] = None,
+        board: Optional[BoardFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the group resolver.
@@ -52,11 +55,13 @@ class TicketGroup(TicketFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             roadmap (Optional[Roadmap]): The roadmap reader, a new one when ``None``.
             done (Optional[DoneTickets]): The done reader, built at resolve time when ``None``.
+            board (Optional[BoardFile]): The board file reader, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.roadmap = roadmap if roadmap else Roadmap(root)
         self.done = done
+        self.board = board if board else BoardFile(root)
         self.left_out: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
@@ -71,12 +76,15 @@ class TicketGroup(TicketFlow):
             reference (str): A stripped reference.
 
         Returns:
-            str: ``T``, ``E`` or ``P``, or an empty text when the reference is malformed.
+            str: ``T``, ``E``, ``P`` or ``I`` (an issue), or an empty text when the reference is malformed.
         """
         for pattern in (self.TICKET_REFERENCE, self.EPIC_REFERENCE, self.PHASE_REFERENCE):
             if compile_pattern(pattern).fullmatch(reference):
                 self.logger.debug("A reference is of kind %s.", reference[0])
                 return reference[0]
+        if compile_pattern(self.ISSUE_REFERENCE).fullmatch(reference):
+            self.logger.debug("A reference is an issue reference.")
+            return "I"
         self.logger.debug("A reference is malformed.")
         return ""
 
@@ -91,7 +99,11 @@ class TicketGroup(TicketFlow):
             List[RoadmapTicketRow]: The rows named, empty when the reference is malformed or names none.
         """
         found: List[RoadmapTicketRow] = []
-        match self._kind(reference):
+        kind = self._kind(reference)
+        if kind == "I":
+            reference = self.issue(reference) or ""
+            kind = self._kind(reference)
+        match kind:
             case "T":
                 found = [row for row in rows if row.id == reference]
             case "E":
@@ -142,6 +154,29 @@ class TicketGroup(TicketFlow):
     # Publicly Exposed Methods #
     ############################
 
+    def issue(self, reference: str) -> Optional[str]:
+        """Give the roadmap ID an issue reference stands for.
+
+        Args:
+            reference (str): A stripped issue reference, such as ``#12`` or ``DEMO-7``.
+
+        Returns:
+            Optional[str]: The roadmap ID of the board record holding the issue, ``None`` when no record holds it or
+                the board file is missing or unreadable.
+        """
+        tool_id = reference.removeprefix("#")
+        try:
+            register = self.board.read()
+        except (SEBoardCreationFileInvalid, OSError) as error:
+            self.logger.warning("The board file cannot be read: %s.", type(error).__name__)
+            return None
+        for record in register.items:
+            if record.tool_id == tool_id:
+                self.logger.debug("An issue reference names %s.", record.roadmap_id)
+                return record.roadmap_id
+        self.logger.warning("No record of the board file holds an issue reference.")
+        return None
+
     def is_single(self, refs: Sequence[str]) -> bool:
         """Tell whether the references are one ticket ID.
 
@@ -157,7 +192,8 @@ class TicketGroup(TicketFlow):
         """Name every ticket the references name, done ones included.
 
         Args:
-            refs (Sequence[str]): The references: ticket IDs, epics such as ``E5.2`` and phases such as ``P5``.
+            refs (Sequence[str]): The references: ticket IDs, epics such as ``E5.2``, phases such as ``P5`` and
+                issues such as ``#12``.
 
         Returns:
             List[RoadmapTicketRow]: The tickets, each once, prerequisites first, else by phase then number.
@@ -183,7 +219,7 @@ class TicketGroup(TicketFlow):
             self.logger.error("%d references name no ticket.", len(unknown))
             raise SETicketGroupReferenceUnknown(
                 f"Unknown references: {', '.join(unknown)}.",
-                "Write each as a ticket (T5.06), an epic (E5.2) or a phase (P5) of the roadmap.",
+                "Write each as a ticket (T5.06), an epic (E5.2), a phase (P5) or an issue (#12) of the board.",
             )
         self.logger.info("The references name %d tickets.", len(chosen))
         return self._sorted(list(chosen.values()))

@@ -14,17 +14,22 @@ from hscaffold.model.module.ticket.start.enums import StartPlace, StartState
 from hscaffold.model.module.ticket.start.verdict.verdict import StartVerdict
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
+from hscaffold.module.ticket.group.checkout.checkout import TicketCheckout
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.start.rule.area.area import StartArea
 from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
+from hscaffold.module.ticket.start.rule.checkout.checkout import StartCheckout
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
 from hscaffold.module.ticket.start.rule.mergeable.set import MergeableFileSet
+from hscaffold.module.ticket.start.rule.phase.phase import StartPhaseGate
 from hscaffold.module.ticket.start.rule.record.record import TicketRunRecord
 from hscaffold.module.ticket.start.rule.team.team import StartTeam
 
 
 class StartRule:
-    """The start rule of one ticket (BR-F5-08, D52, BR-F5-09, BR-F9-04).
+    """The start rule of one ticket (BR-F5-08, BR-F5-16, BR-F5-17, D52, D63, BR-F5-09, BR-F9-04).
 
     Attributes:
         PLAN_REASON (ClassVar[str]): The reason of a plan that is missing or not approved.
@@ -33,6 +38,8 @@ class StartRule:
         UNMERGED_REASON (ClassVar[str]): The reason of a finished, unmerged prerequisite sharing a mergeable file.
         FILE_REASON (ClassVar[str]): The reason of a file held by another ticket.
         LIMIT_REASON (ClassVar[str]): The reason of a machine over its limits.
+        BEHIND_REASON (ClassVar[str]): The reason of a checkout that lacks the merge of a prerequisite.
+        FORCED_EVENT (ClassVar[str]): The event of a forced start, one per reason skipped.
         TICKETS_FOLDER (ClassVar[str]): The folder of the tickets, from the root.
         root (Path): The main checkout.
         config (HarnessConfig): The configuration of the harness.
@@ -42,6 +49,9 @@ class StartRule:
         record (TicketRunRecord): The record of the runs.
         assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
         team (Optional[StartTeam]): The team condition, no condition when ``None``.
+        areas (StartArea): The areas the tickets lock.
+        checkout (StartCheckout): The check of the merged prerequisites a checkout holds.
+        phase (StartPhaseGate): The gate on the efficiency report of the phase before.
         notes (List[str]): The notes of the team condition from the last judgement.
         logger (Logger): The logger of the class.
 
@@ -59,6 +69,11 @@ class StartRule:
     UNMERGED_REASON: ClassVar[str] = "Prerequisite {ticket} is finished but not merged, and shares {file}."
     FILE_REASON: ClassVar[str] = "{file} is held by {ticket}."
     LIMIT_REASON: ClassVar[str] = "The machine is over its limits."
+    BEHIND_REASON: ClassVar[str] = (
+        "The checkout lacks the merge of prerequisite {ticket}. "  # noqa: E501
+        "Bring it up to date with hscaffold board prune --rebase-live."
+    )
+    FORCED_EVENT: ClassVar[str] = "Started with --force past: {reason}"
     TICKETS_FOLDER: ClassVar[str] = "docs/tickets"
 
     def __init__(
@@ -71,6 +86,9 @@ class StartRule:
         record: Optional[TicketRunRecord] = None,
         assignee: Optional[StartAssignee] = None,
         team: Optional[StartTeam] = None,
+        areas: Optional[StartArea] = None,
+        checkout: Optional[StartCheckout] = None,
+        phase: Optional[StartPhaseGate] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rule.
@@ -85,6 +103,10 @@ class StartRule:
             assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
             team (Optional[StartTeam]): The team condition, when ``None`` one built from a configuration with a
                 team section, and no condition otherwise.
+            areas (Optional[StartArea]): The areas of the tickets, those of the roadmap of ``root`` when ``None``.
+            checkout (Optional[StartCheckout]): The checkout check, one on the development branch when ``None``.
+            phase (Optional[StartPhaseGate]): The phase gate, when ``None`` one that requires the report unless the
+                configuration's rules say otherwise.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -95,6 +117,10 @@ class StartRule:
         self.record = record if record else TicketRunRecord(root)
         self.assignee = assignee
         self.team = team if team or config.team is None else StartTeam(root, config)
+        self.areas = areas if areas else StartArea(root)
+        self.checkout = checkout if checkout else StartCheckout(root, config.git.development_branch)
+        required = config.rules.requires_efficiency_report if config.rules else True
+        self.phase = phase if phase else StartPhaseGate(root, required)
         self.notes: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
@@ -121,28 +147,6 @@ class StartRule:
             self.logger.warning("Skipping the unreadable plan of %s: %s", ticket_id, type(error).__name__)
             return []
         return sorted({path for task in tasks for path in task.files})
-
-    def _areas(self, row: RoadmapTicketRow) -> List[str]:
-        """Read the areas of one ticket, the paths between backticks in its ``where``.
-
-        Args:
-            row (RoadmapTicketRow): The ticket.
-
-        Returns:
-            List[str]: The sorted areas, written with ``/``.
-        """
-        return sorted({path.replace("\\", "/") for path in PlannerFacts.WHERE_PATH.findall(row.where)})
-
-    def _paths(self, row: RoadmapTicketRow) -> List[str]:
-        """Give the paths one ticket holds against other people: its plan files and its areas.
-
-        Args:
-            row (RoadmapTicketRow): The ticket.
-
-        Returns:
-            List[str]: The sorted paths, once each.
-        """
-        return sorted({*self._files(row.id), *self._areas(row)})
 
     def _prerequisite(self, ticket_id: str) -> str:
         """Give the reason of one prerequisite that is not done, naming its person when the team knows one.
@@ -191,8 +195,8 @@ class StartRule:
         """Judge the files shared with the kept holders.
 
         Args:
-            own (Sequence[str]): The files of the ticket's plan.
-            holders (Sequence[Tuple[str, List[str]]]): Each kept holder with its files.
+            own (Sequence[str]): The paths of the ticket.
+            holders (Sequence[Tuple[str, List[str]]]): Each kept holder with its paths.
 
         Returns:
             Tuple[List[str], bool]: The reasons of the files held, and whether a holder shares mergeable files only.
@@ -237,9 +241,68 @@ class StartRule:
                 self.logger.debug("Holder %s is a group ticket not started, left out.", holder)
         return kept
 
+    async def _behind(self, row: RoadmapTicketRow, merged: Set[str], place: StartPlace) -> List[str]:
+        """Give the reasons of the merged prerequisites that the checkout of the ticket lacks.
+
+        Args:
+            row (RoadmapTicketRow): The ticket judged.
+            merged (Set[str]): The merged tickets.
+            place (StartPlace): Where the ticket would start.
+
+        Returns:
+            List[str]: One reason per missing prerequisite, sorted.
+
+        Notes:
+            - A worktree that does not exist yet is not judged.
+        """
+        folder = self.root
+        if place is StartPlace.WORKTREE:
+            folder = TicketCheckout(self.root, row.id, self.config.git.development_branch).path()
+            if not folder.is_dir():
+                self.logger.debug("The worktree of %s does not exist yet, no checkout to judge.", row.id)
+                return []
+        missing = await self.checkout.missing(sorted(merged.intersection(row.prerequisites)), folder)
+        self.logger.debug("The checkout of %s lacks %d merges.", row.id, len(missing))
+        return [self.BEHIND_REASON.format(ticket=prerequisite) for prerequisite in missing]
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def paths(self, row: RoadmapTicketRow) -> List[str]:
+        """Give the paths one ticket holds: its plan files and its areas.
+
+        Args:
+            row (RoadmapTicketRow): The ticket.
+
+        Returns:
+            List[str]: The sorted paths, once each.
+        """
+        paths = sorted({*self._files(row.id), *self.areas.paths(row)})
+        self.logger.debug("%s holds %d paths.", row.id, len(paths))
+        return paths
+
+    def conflicts(self, rows: Sequence[RoadmapTicketRow]) -> List[Tuple[str, str]]:
+        """Pair the tickets of a group that cannot run together.
+
+        Args:
+            rows (Sequence[RoadmapTicketRow]): The tickets of the group.
+
+        Returns:
+            List[Tuple[str, str]]: One (earlier ID, later ID) pair, in the order of ``rows``, for each two tickets
+            that share a path that is not mergeable on both sides.
+        """
+        held = [(row.id, self.paths(row)) for row in rows]
+        found: List[Tuple[str, str]] = []
+        for index, (earlier, own) in enumerate(held):
+            for later, other in held[index + 1 :]:
+                if any(
+                    not (self.mergeable.is_mergeable(path) and self.mergeable.is_mergeable(shared))
+                    for path, shared in self.shared(own, other)
+                ):
+                    found.append((earlier, later))
+        self.logger.debug("Found %d conflicts among %d tickets.", len(found), len(held))
+        return found
 
     def shared(self, own: Sequence[str], held: Sequence[str]) -> List[Tuple[str, str]]:
         """Pair the paths that overlap.
@@ -295,17 +358,23 @@ class StartRule:
         Notes:
             - With a team, the people overlapped are told and the record is published, and **a record that cannot be
               published still refuses the start**.
+            - A start that nothing refuses is logged in the ticket's ``PROGRESS.md``, one event per reason skipped.
         """
         for reason in verdict.reasons:
             self.logger.warning("Forcing %s past: %s", row.id, reason)
         refusals = self.unforceable(verdict)
         if self.team is None:
             self.logger.debug("No team condition, nobody to tell about %s.", row.id)
-            return refusals
-        self.team.forced(row.id, verdict.reasons)
-        unpublished = self.team.publish(row.id, self._paths(row))
-        if unpublished is not None:
-            refusals.append(unpublished)
+        else:
+            self.team.forced(row.id, verdict.reasons)
+            unpublished = self.team.publish(row.id, self.paths(row))
+            if unpublished is not None:
+                refusals.append(unpublished)
+        if not refusals:
+            progress = TicketProgressFile(self.root / self.TICKETS_FOLDER / row.id)
+            progress.create()
+            for reason in verdict.reasons:
+                progress.add_event(self.FORCED_EVENT.format(reason=reason))
         self.logger.info("The forced start of %s is refused by %d reasons.", row.id, len(refusals))
         return refusals
 
@@ -349,20 +418,29 @@ class StartRule:
                 self.notes = list(self.team.notes)
             reasons.extend(self._prerequisite(name) for name in sorted(row.prerequisites) if name not in done)
             reasons.extend(self._unmerged(own, finished, merged, row))
-            locks, mergeable_only = self._locks(own, await self._kept(row, group, running))
-            reasons.extend(locks)
+            paths = self.paths(row)
+            holders = [
+                (holder, sorted({*files, *self.areas.held(holder)}))
+                for holder, files in await self._kept(row, group, running)
+            ]
+            locks, mergeable_only = self._locks(paths, holders)
             if mergeable_only:
                 place = StartPlace.WORKTREE
+            reasons.extend(await self._behind(row, merged, place))
+            reasons.extend(locks)
             if self.team is not None:
                 reasons.extend(unread)
-                reasons.extend(self._locks(self._paths(row), self.team.holders)[0])
+                reasons.extend(self._locks(paths, self.team.holders)[0])
             if self.limit.over_machine_limit():
                 reasons.append(self.LIMIT_REASON)
         unassigned = self.assignee.reason(row.id) if self.assignee is not None else None
         if unassigned is not None:
             reasons.append(unassigned)
+        waiting = await self.phase.reason(row, done)
+        if waiting is not None:
+            reasons.append(waiting)
         if not reasons and self.team is not None:
-            unpublished = self.team.publish(row.id, self._paths(row))
+            unpublished = self.team.publish(row.id, self.paths(row))
             if unpublished is not None:
                 reasons.append(unpublished)
         if reasons:

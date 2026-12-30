@@ -226,6 +226,7 @@ The fields, their values and their defaults:
 | `rules` | `pages-dir` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/pages` |
 | `rules` | `registry-path` | A relative path inside the repository, as `index-path` (Proposed key) | `.harness/rules/enforcement.json` |
 | `rules` | `id-prefix` | Upper-case letters and digits, starting with a letter, such as `RULE` (Proposed key) | `RULE` |
+| `rules` | `lessons-file` | A relative path inside the repository, as `index-path`, the lessons page that only `rule lesson` writes ([REQ-T07-12](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md)) | `docs/tickets/LESSONS.md` |
 | `orchestrator` | `max-agents` | An integer of at least 1, the most agents that run at once (Proposed key) | `8` |
 | `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
 | `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
@@ -814,6 +815,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEInvalidRulesConfigException` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `rules`. |
 | `SERulesConfigInvalidHooks` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.hooks` is not a mapping. |
 | `SERulesConfigInvalidIdPrefix` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.id-prefix` is not upper-case letters and digits starting with a letter. |
+| `SERulesConfigInvalidLessonsFile` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.lessons-file` is not a relative path inside the repository. |
 | `SERulesConfigInvalidIndexPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.index-path` is not a relative path inside the repository. |
 | `SERulesConfigInvalidPagesDir` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.pages-dir` is not a relative path inside the repository. |
 | `SERulesConfigInvalidRegistryPath` | [`rules_config_exceptions.py`](rule/exception/rules_config_exceptions.py) | Raised when `rules.registry-path` is not a relative path inside the repository. |

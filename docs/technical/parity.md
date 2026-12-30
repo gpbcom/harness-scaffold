@@ -111,7 +111,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/hooks/session/sync_branches.py` | a synchronisation command that the sync-branches hook starts | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_a_session_start_synchronises_the_branches` | failing |  |  |
 | script | `.claude/hooks/throttle.py` | a credit check in front of the agents it starts | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_an_agent_is_not_started_while_the_provider_is_held` | failing |  |  |
 | script | `.claude/scripts/contracts/work_contract.py` | a starting commit in an approved plan | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_an_approved_contract_records_its_starting_commit` | failing |  |  |
-| script | `.claude/scripts/docs/icons.py` | a check of the icons of a page | `tests/e2e/parity/doc/test_icon.py` | `TestIconParity.test_a_heading_without_its_icon_is_reported` | failing |  |  |
+| script | `.claude/scripts/docs/icons.py` | `hscaffold.module.rule.icon.icon.PageIconCheck` | `tests/e2e/parity/doc/test_icon.py` | `TestIconParity.test_a_heading_without_its_icon_is_reported` | carried |  |  |
 | script | `.claude/scripts/docs/readmes.py` | a check of the shape of each folder's README | `tests/e2e/parity/doc/test_readme.py` | `TestReadmeParity.test_a_readme_without_the_shape_of_the_root_one_is_reported` | failing |  |  |
 | script | `.claude/scripts/github/board.py` | `hscaffold.module.board.sync.sync.BoardSync` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_sync_puts_every_card_in_the_column_the_repository_gives` | carried |  |  |
 | script | `.claude/scripts/github/gitflow.py` | git hooks that refuse a commit on the development or main branch | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_a_commit_on_the_development_branch_is_refused` | failing |  |  |
@@ -120,7 +120,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/scripts/layout/rewrite_ticket_documents.py` | a layout rewrite of ticket documents | `tests/e2e/parity/hook/test_convention.py` | `TestConventionParity.test_the_engine_has_a_command_that_rewrites_the_documents_of_moved_paths` | failing |  |  |
 | script | `.claude/scripts/repair/repair.py` | a request for a new plan for a finding no task owns | `tests/e2e/parity/team/test_repair.py` | `TestRepairParity.test_a_finding_no_task_owns_stops_the_repair` | failing |  |  |
 | script | `.claude/scripts/reports/efficiency.py` | `hscaffold.module.rule.efficiency.fact.fact.PhaseFactsReader` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_facts_of_a_phase_are_read_from_its_tickets` | carried |  |  |
-| script | `.claude/scripts/reports/lessons.py` | a record of lessons | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_the_engine_has_a_command_that_records_the_lessons` | failing |  |  |
+| script | `.claude/scripts/reports/lessons.py` | `hscaffold rule lesson` and the lessons check of `hscaffold rule check` | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_the_engine_has_a_command_that_records_the_lessons` | carried |  |  |
 | script | `.claude/scripts/reports/progress.py` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | failing |  |  |
 | script | `.claude/scripts/reports/roadmap_gantt.py` | `hscaffold.module.ticket.schedule.gantt.gantt.RoadmapGantt` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_estimates_of_the_next_phase_are_calibrated` | carried |  |  |
 | script | `.claude/scripts/reports/statusline.py` | `hscaffold.module.rule.status.line.StatusLine` | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_status_line_shows_the_branch_the_running_tickets_and_the_board` | carried |  |  |
@@ -172,13 +172,11 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `.claude/hooks/session/sync_branches.py`: The engine lacks a synchronisation command that the sync-branches hook starts.
 - `.claude/hooks/throttle.py`: The engine lacks a credit check in front of the agents it starts.
 - `.claude/scripts/contracts/work_contract.py`: The engine lacks a starting commit in an approved plan.
-- `.claude/scripts/docs/icons.py`: The engine lacks a check of the icons of a page.
 - `.claude/scripts/docs/readmes.py`: The engine lacks a check of the shape of each folder's README.
 - `.claude/scripts/github/gitflow.py`: The engine lacks git hooks that refuse a commit on the development or main branch.
 - `.claude/scripts/github/tidy_staged.py`: The engine lacks a commit hook that formats the staged files.
 - `.claude/scripts/layout/rewrite_ticket_documents.py`: The engine lacks a layout rewrite of ticket documents.
 - `.claude/scripts/repair/repair.py`: The engine lacks a request for a new plan for a finding no task owns.
-- `.claude/scripts/reports/lessons.py`: The engine lacks a record of lessons.
 - `.claude/scripts/reports/progress.py`: The engine lacks a progress source that reads the journal of a run.
 - `.claude/scripts/team/worker_checks.py`: The engine lacks a record of each check a worker runs.
 - `.claude/scripts/team/worker_handoff.py`: The engine lacks the holding back of a blocked hand-off.

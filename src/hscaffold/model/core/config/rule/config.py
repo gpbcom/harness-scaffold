@@ -24,6 +24,7 @@ from hscaffold.model.core.config.rule.exception import (
     SERulesConfigInvalidHooks,
     SERulesConfigInvalidIdPrefix,
     SERulesConfigInvalidIndexPath,
+    SERulesConfigInvalidLessonsFile,
     SERulesConfigInvalidPacks,
     SERulesConfigInvalidPagesDir,
     SERulesConfigInvalidRegistryPath,
@@ -50,6 +51,7 @@ class RulesConfig(HarnessSection):
         pages_dir (str): The folder of the rule pages, relative to the repository.
         registry_path (str): The enforcement registry, relative to the repository.
         id_prefix (str): The prefix of a rule id, such as ``RULE`` in ``RULE-1``.
+        lessons_file (str): The lessons page, relative to the repository, under the key ``lessons-file``.
         statement_lines_max (int): The most lines of a rule's statement in the index.
         hooks (RuleHooksConfig): What the hooks do after an edit, under the key ``hooks``.
         budget (RuleBudgetConfig): How many bytes the rules may load, under the key ``budget``.
@@ -70,6 +72,7 @@ class RulesConfig(HarnessSection):
     pages_dir: str = Field(default=".harness/rules/pages", description="The folder of the rule pages.")
     registry_path: str = Field(default=".harness/rules/enforcement.json", description="The enforcement registry.")
     id_prefix: str = Field(default="RULE", description="The prefix of a rule id.")
+    lessons_file: str = Field(default="docs/tickets/LESSONS.md", description="The lessons page.")
     statement_lines_max: int = Field(default=3, description="The most lines of a statement in the index.")
     hooks: RuleHooksConfig = Field(default_factory=RuleHooksConfig, description="What the hooks do after an edit.")
     budget: RuleBudgetConfig = Field(default_factory=RuleBudgetConfig, description="How many bytes the rules may load.")
@@ -164,6 +167,28 @@ class RulesConfig(HarnessSection):
         raise SERulesConfigInvalidIdPrefix(
             f"Invalid id-prefix: {value!r}.",
             "Give upper-case letters and digits, starting with a letter, such as RULE.",
+        )
+
+    @field_validator("lessons_file", mode="before")
+    def validate_lessons_file(cls, value: JsonValue) -> JsonValue:
+        """Check that the lessons page is a safe relative path, and give ``None`` the default.
+
+        Args:
+            value (JsonValue): The raw path of the lessons page.
+
+        Returns:
+            JsonValue: The stripped path, or the default for ``None``.
+
+        Raises:
+            SERulesConfigInvalidLessonsFile: If the value is not a safe relative path.
+        """
+        if value is None:
+            return cls.model_fields["lessons_file"].default
+        if isinstance(value, str) and cls.UNSAFE_PATH.search(value.strip()) is None and value.strip():
+            return value.strip()
+        raise SERulesConfigInvalidLessonsFile(
+            f"Invalid lessons-file: {value!r}.",
+            "Give a relative path inside the repository, without '..' or backslashes.",
         )
 
     @field_validator("statement_lines_max", mode="before")

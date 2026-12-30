@@ -15,7 +15,8 @@ what the commands before it wrote. Each command that changes a file says so.
 
 ## Show the rule commands
 
-The `rule` group lists its six commands, and `rule pack` holds the four commands that choose the rule packs of a project.
+The `rule` group lists its six commands and two groups: `rule pack` holds the four commands that choose the rule packs of a
+project, and `rule lesson` holds the three commands that record the lessons, `add`, `update` and `list`.
 The root command and every other group are described in their own chapters.
 
 ```console
@@ -34,6 +35,7 @@ Commands:
   budget   Measure what every session loads against its byte budget.
   add      Save a drafted rule once it proves itself and you approve it.
   pack     Choose the rule packs of the project: add, turn a rule off,...
+  lesson   Record the lessons of the harness and close them with their...
 ```
 
 > **In a terminal:** the same list is printed with rich formatting, and the options are shown in a table.
@@ -243,6 +245,65 @@ Options:
 ```
 
 > **In a terminal:** each preview of a pack is printed with colour, and the question about applying it waits for the answer.
+
+## Record the lessons
+
+`hscaffold rule lesson` records the lessons of the harness and closes each one only with its proof. `hscaffold rule lesson add`
+records a lesson the day it is met, with the place it was seen (`--seen`), what happened (`--what`) and why it happened
+(`--cause`). `hscaffold rule lesson update ID` changes a lesson: `--status` sets its status, `--fix` says how the gap was fixed,
+and `--test` and `--rule` name the test that fails without the fix and the rule that lists it. A lesson is closed only with
+its fix, its test and its rule. `hscaffold rule lesson list` lists the lessons, and `--open` leaves out the closed ones
+([REQ-T07-12](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md)).
+
+```console
+$ hscaffold rule lesson add --help
+Usage: hscaffold rule lesson add [OPTIONS] {TITLE}
+
+  Record a lesson of the harness the day it is met.
+
+Arguments:
+  TITLE <str>  One-line title of the lesson.  [required]
+
+Options:
+  --seen <str>   Where the gap was seen.
+  --what <str>   What happened.
+  --cause <str>  Why it happened.
+  --help         Show this message and exit.
+```
+
+```console
+$ hscaffold rule lesson update --help
+Usage: hscaffold rule lesson update [OPTIONS] {ID}
+
+  Change a lesson, closing it only with its fix, its test and the rule that
+  lists it.
+
+Arguments:
+  ID <str>  Id of the lesson, such as L-01.  [required]
+
+Options:
+  --status <by-design|closed|open|worked-around>
+                                  New status of the lesson.
+  --fix <str>                     How the gap was fixed.
+  --test <list[str]>              Test that fails without the fix. Repeat it
+                                  for several, they replace the old ones.
+  --rule <list[str]>              Id of a rule that lists the test. Repeat it
+                                  for several, they replace the old ones.
+  --help                          Show this message and exit.
+```
+
+```console
+$ hscaffold rule lesson list --help
+Usage: hscaffold rule lesson list [OPTIONS]
+
+  List the lessons, or only those not closed.
+
+Options:
+  --open  List only the lessons that are not closed.
+  --help  Show this message and exit.
+```
+
+> **In a terminal:** the help screens are printed with rich formatting when a terminal is attached.
 
 ## Run the hooks
 

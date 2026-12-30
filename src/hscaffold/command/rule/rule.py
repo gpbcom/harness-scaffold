@@ -11,6 +11,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.rule.lesson import RuleLessonCommand
 from hscaffold.command.rule.pack import RulePackCommand
 from hscaffold.module.rule.budget.budget import RuleBudget
 from hscaffold.module.rule.check.check import RuleCheck
@@ -91,7 +92,7 @@ class RuleCommand(LifecycleCommand):
         return self.check
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``rule`` group, with its five sub-commands, to a Typer application.
+        """Add the ``rule`` group, with its five sub-commands and two sub-groups, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -103,6 +104,7 @@ class RuleCommand(LifecycleCommand):
         group.command(name="budget", help=self.BUDGET_HELP)(self.budget)
         group.command(name="add", help=self.ADD_HELP)(self.add)
         RulePackCommand().register(group)
+        RuleLessonCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

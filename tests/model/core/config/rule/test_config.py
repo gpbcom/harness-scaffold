@@ -11,6 +11,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
+from hscaffold.model.core.config.rule import exception as rules_exception
 from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import (
@@ -32,6 +33,7 @@ index-path: docs/rules/index.md
 pages-dir: docs/rules/pages
 registry-path: docs/rules/enforcement.json
 id-prefix: TKT
+lessons-file: docs/rules/lessons.md
 statement-lines-max: 5
 hooks:
   format: false
@@ -56,6 +58,7 @@ budget:
         assert config.pages_dir == ".harness/rules/pages"
         assert config.registry_path == ".harness/rules/enforcement.json"
         assert config.id_prefix == "RULE"
+        assert config.lessons_file == "docs/tickets/LESSONS.md"
         assert config.statement_lines_max == 3
         assert config.hooks == RuleHooksConfig()
         assert config.budget == RuleBudgetConfig()
@@ -68,6 +71,7 @@ budget:
         assert config.pages_dir == "docs/rules/pages"
         assert config.registry_path == "docs/rules/enforcement.json"
         assert config.id_prefix == "TKT"
+        assert config.lessons_file == "docs/rules/lessons.md"
         assert config.statement_lines_max == 5
         assert config.hooks == RuleHooksConfig.model_validate({"format": False, "check": True, "max-fix-rounds": 4})
         assert config.budget == RuleBudgetConfig.model_validate(
@@ -116,10 +120,54 @@ budget:
         assert config.id_prefix == "T1"
 
     @pytest.mark.parametrize(
-        "key", ["index-path", "pages-dir", "registry-path", "id-prefix", "statement-lines-max", "hooks", "budget"]
+        "key",
+        [
+            "index-path",
+            "pages-dir",
+            "registry-path",
+            "id-prefix",
+            "statement-lines-max",
+            "hooks",
+            "budget",
+            "lessons-file",
+        ],
     )
     def test_none_becomes_the_default(self, key: str) -> None:
         assert RulesConfig.model_validate({key: None}) == RulesConfig()
+
+    def test_the_lessons_file_is_written_under_the_key_lessons_file(self) -> None:
+        dumped = RulesConfig.model_validate({"lessons-file": "a/lessons.md"}).model_dump(mode="json", by_alias=True)
+
+        assert dumped["lessons-file"] == "a/lessons.md"
+        assert "lessons_file" not in dumped
+
+    def test_the_lessons_file_is_stripped(self) -> None:
+        config = RulesConfig.model_validate({"lessons-file": " a/lessons.md "})
+
+        assert config.lessons_file == "a/lessons.md"
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "",
+            "   ",
+            "/abs/LESSONS.md",
+            "C:/LESSONS.md",
+            "C:LESSONS.md",
+            "a\\LESSONS.md",
+            "..",
+            "../LESSONS.md",
+            "a/../LESSONS.md",
+            5,
+            True,
+            ["a"],
+        ],
+    )
+    def test_an_unsafe_or_wrong_lessons_file_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEInvalidRulesConfigException) as caught:
+            RulesConfig.model_validate({"lessons-file": value})
+
+        assert type(caught.value) is rules_exception.SERulesConfigInvalidLessonsFile
 
     def test_the_bounds_and_the_pattern_are_class_constants(self) -> None:
         assert RulesConfig.STATEMENT_LINES_MAX_MIN == 1
@@ -186,7 +234,7 @@ budget:
     def test_an_invalid_rules_config_exception_is_an_invalid_model_exception(self) -> None:
         assert issubclass(SEInvalidRulesConfigException, SEInvalidModelException)
 
-    @pytest.mark.parametrize("key", ["index_path", "colour", "statement_lines_max"])
+    @pytest.mark.parametrize("key", ["index_path", "colour", "statement_lines_max", "lessons_file"])
     def test_rejects_unknown_keys(self, key: str) -> None:
         with pytest.raises(SEHarnessConfigUnknownKey) as caught:
             RulesConfig.model_validate({key: "x"})
@@ -206,7 +254,9 @@ budget:
             "statement-lines-max",
             "hooks",
             "budget",
+            "lessons-file",
         }
+        assert dumped["lessons-file"] == "docs/rules/lessons.md"
         assert set(dumped["hooks"]) == {"format", "check", "max-fix-rounds"}
         assert set(dumped["budget"]) == {"session-bytes", "index-bytes", "reason"}
         assert RulesConfig.model_validate(dumped) == config

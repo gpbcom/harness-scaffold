@@ -8384,6 +8384,24 @@ harness-commands:
     kind: terminal
     confirms: false
     summary: "Install the hscaffold command line on this machine."
+  - name: rule-lesson-add
+    words: [rule, lesson, add]
+    arguments: "<title> --seen <text> --what <text> --cause <text>"
+    kind: terminal
+    confirms: false
+    summary: "Record a lesson of the harness the day it is met."
+  - name: rule-lesson-update
+    words: [rule, lesson, update]
+    arguments: "<id> [--status <status>] [--fix <text>] [--test <path>] [--rule <id>]"
+    kind: terminal
+    confirms: false
+    summary: "Change a lesson, closing it only with its fix, its test and the rule that lists it."
+  - name: rule-lesson-list
+    words: [rule, lesson, list]
+    arguments: "[--open]"
+    kind: terminal
+    confirms: false
+    summary: "List the lessons, or only those not closed."
 untrusted-briefs:
   templates:
     ticket/run/worker.md: [instruction]

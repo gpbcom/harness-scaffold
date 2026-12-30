@@ -24,6 +24,7 @@ from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SER
 from hscaffold.module.rule.flow import RulesFlow
 from hscaffold.module.rule.index.index import RuleIndexFile
 from hscaffold.module.rule.index.page.page import RulePageFile
+from hscaffold.module.rule.lesson.check.check import LessonCheck
 from hscaffold.module.rule.pack.backlog.backlog import RuleBacklogFile
 from hscaffold.module.rule.pack.check.check import RulePackCheck
 
@@ -45,6 +46,9 @@ class RuleCheck(RulesFlow):
         PROOF_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding that name a file under the table.
         PACK_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding of the backlogs and the packs, which a
             verdict names once.
+        LESSON_KINDS (ClassVar[Tuple[FindingKind, ...]]): The kinds of finding of the lessons page and of the lessons
+            cited.
+        LESSON_LINE (ClassVar[str]): The line of one finding about the lessons.
         BACKLOG_LEFT (ClassVar[str]): The line of a backlog of a rule that is a warning.
         BACKLOG_LEFT_ONE (ClassVar[str]): The same line for one file.
         HEADERS (ClassVar[Tuple[str, str, str]]): The column headers of the table.
@@ -58,13 +62,14 @@ class RuleCheck(RulesFlow):
         budget (RuleBudget): The measure of the bytes every session loads.
         backlogs (RuleBacklogFile): The review of the backlogs of the rules.
         packs (RulePackCheck): The check of the rule packs.
+        lessons (LessonCheck): The check of the lessons page and of the lessons cited.
         logger (Logger): The logger of the class.
 
     Notes:
         - A rule of today's format with no rule file gets a question, never a finding.
         - **The only file it writes is a backlog, to shrink it** (BR-F7-08), and questions never change the exit code,
           so a second run changes nothing. A project with no backlog and no pack gets its report and no file.
-        - The pack findings are added only when every rule is checked, never for ``--only``.
+        - The pack and lesson findings are added only when every rule is checked, never for ``--only``.
         - ``inspect`` reads files only, and ``check`` then runs the provable enforcers on the examples.
         - Each file is read once per run, so that 200 rules stay fast.
         - Every verdict is a word, so that colour is never the only signal.
@@ -101,6 +106,16 @@ class RuleCheck(RulesFlow):
         FindingKind.RULE_OFF_PRESENT,
         FindingKind.PACK_INVALID,
     )
+    LESSON_KINDS: ClassVar[Tuple[FindingKind, ...]] = (
+        FindingKind.ICON_MISSING,
+        FindingKind.LESSON_CITATION_UNKNOWN,
+        FindingKind.LESSON_ID_REPEATED,
+        FindingKind.LESSON_PAGE_RESHAPED,
+        FindingKind.LESSON_PAGE_UNREADABLE,
+        FindingKind.LESSON_PART_MISSING,
+        FindingKind.LESSON_PROOF_MISSING,
+    )
+    LESSON_LINE: ClassVar[str] = "Lesson  {file}: {kind}: {subject}  FAIL"
     BACKLOG_LEFT: ClassVar[str] = "Backlog  {rule}: {count} files left  warning"
     BACKLOG_LEFT_ONE: ClassVar[str] = "Backlog  {rule}: 1 file left  warning"
     HEADERS: ClassVar[Tuple[str, str, str]] = ("RULE", "ENFORCERS", "VERDICT")
@@ -117,6 +132,7 @@ class RuleCheck(RulesFlow):
         budget: Optional[RuleBudget] = None,
         backlogs: Optional[RuleBacklogFile] = None,
         packs: Optional[RulePackCheck] = None,
+        lessons: Optional[LessonCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the check.
@@ -132,6 +148,7 @@ class RuleCheck(RulesFlow):
             budget (Optional[RuleBudget]): The budget measure, a new one when ``None``.
             backlogs (Optional[RuleBacklogFile]): The review of the backlogs, a new one when ``None``.
             packs (Optional[RulePackCheck]): The check of the packs, a new one when ``None``.
+            lessons (Optional[LessonCheck]): The check of the lessons, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -143,6 +160,7 @@ class RuleCheck(RulesFlow):
         self.budget = budget if budget else RuleBudget(root, self.console, text=self.text)
         self.backlogs = backlogs if backlogs else RuleBacklogFile(root, enforcer=self.enforcer, text=self.text)
         self.packs = packs if packs else RulePackCheck(root)
+        self.lessons = lessons if lessons else LessonCheck(root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -520,6 +538,11 @@ class RuleCheck(RulesFlow):
                 self.console.text(f"Proof  {finding.rule_id}: {finding.kind.words}: {finding.subject}  FAIL")
         for line in self._backlog_lines(report):
             self.console.text(line)
+        for finding in report.findings:
+            if finding.kind in self.LESSON_KINDS:
+                self.console.text(
+                    self.LESSON_LINE.format(file=finding.file, kind=finding.kind.words, subject=finding.subject)
+                )
         count = len(report.questions)
         ending = "" if not count else self.QUESTION if count == 1 else self.QUESTIONS.format(count=count)
         measured = report.budget
@@ -527,7 +550,7 @@ class RuleCheck(RulesFlow):
             self.budget.show(measured)
         if not report.entries:
             self.console.text(self.EMPTY)
-            if measured is not None and not measured.passed:
+            if not report.passed:
                 self.console.text(self._failed_line(report, len(indexed)))
         elif report.passed:
             done = self.DONE if measured is None else self.DONE_BUDGET
@@ -552,6 +575,7 @@ class RuleCheck(RulesFlow):
         report = await self.backlogs.review(config, report)
         if only is None:
             found = self.packs.findings(config, report)
+            found.extend(self.lessons.findings(settings))
             report = report.model_copy(update={"findings": [*report.findings, *found]})
         if only is None:
             report = report.model_copy(update={"budget": self.budget.measure(config, settings)})

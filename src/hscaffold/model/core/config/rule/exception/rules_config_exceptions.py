@@ -28,6 +28,10 @@ class SERulesConfigInvalidIndexPath(SEInvalidRulesConfigException):
     """Raised when ``rules.index-path`` is not a relative path inside the repository."""
 
 
+class SERulesConfigInvalidLessonsFile(SEInvalidRulesConfigException):
+    """Raised when ``rules.lessons-file`` is not a relative path inside the repository."""
+
+
 class SERulesConfigInvalidPacks(SEInvalidRulesConfigException):
     """Raised when ``rules.packs`` is not a list of valid packs with distinct names."""
 

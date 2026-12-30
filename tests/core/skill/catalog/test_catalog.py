@@ -38,6 +38,14 @@ class TestHarnessCommandCatalogFile:
         ("init", ["init"], "", False),
         ("adopt", ["adopt"], "", False),
         ("install", [], "", False),
+        ("rule-lesson-add", ["rule", "lesson", "add"], "<title> --seen <text> --what <text> --cause <text>", False),
+        (
+            "rule-lesson-update",
+            ["rule", "lesson", "update"],
+            "<id> [--status <status>] [--fix <text>] [--test <path>] [--rule <id>]",
+            False,
+        ),
+        ("rule-lesson-list", ["rule", "lesson", "list"], "[--open]", False),
     ]
     LOGGER_NAME: ClassVar[str] = "hscaffold.core.skill.catalog.catalog"
 
@@ -55,7 +63,7 @@ class TestHarnessCommandCatalogFile:
         assert found == self.PERSON
         assert all(command.kind is CommandKind.PERSON for command in commands)
 
-    def test_init_adopt_and_install_are_the_terminal_commands(self) -> None:
+    def test_the_terminal_commands_are_exactly_the_listed_ones_in_order(self) -> None:
         commands = HarnessCommandCatalogFile().read().terminal_commands()
 
         found = [(command.name, command.words, command.arguments, command.confirms) for command in commands]

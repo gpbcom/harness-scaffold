@@ -28,6 +28,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   sub-agent (`check_touched.py`); it never fails a run, a folder it cannot read or remove being a warning. The tests
   point pytest's temporary root (`PYTEST_DEBUG_TEMPROOT`) at each test's own folder, so that neither a pytest a test
   starts nor the sweep touches the machine's.
+- **Every command a worker runs in its worktree keeps its temporary files beside the main checkout** (L-205): the
+  PreToolUse hook on Bash (`guard_git.py`, `TempRedirect`) starts each command run in `<main>/.claude/worktrees/<name>`
+  with `export TMPDIR=<folder> TMP=<folder> TEMP=<folder>`, the folder being `worker-<name>-tmp` in
+  `<parent>/.<repository>-erp-checks/`, so that pytest's `pytest-of-<user>` and every other tool's scratch files leave
+  `/tmp`. It decides no permission, a refusal of another guard wins, and the main session's commands outside a worker
+  worktree are left as they are. **The folder goes with its worktree**: `ticket_tree.py integrate` removes both, and
+  the sweep of stale trees at the start of each `checks.py` run and each stop of a worker (`check_touched.py`) removes
+  the folder of every worker worktree that is gone, however it went, never one whose worktree is still there.
 - An agent that makes a scratch worktree, branch or file for its own work removes it when that work is done; the
   workers' worktrees go with their integration (TKT-25).
 - **No process outlives the run that started it.** Every command `checks.py` and the SubagentStop hook run starts a
@@ -45,7 +53,10 @@ checks that could not write their files. On 2026-12-01 a check that ran out of t
 `nohup checks.py` on top of them, and the load reached 100 to 150 on 22 cores with memory and swap full. On
 2026-12-30 `/tmp` ran out of inodes, 108 of 1,048,576 left: 798,000 were in `/tmp/pytest-of-<user>`, 648,000 of them in
 the folder of one whole-suite pytest a worker had started in its worktree and a timeout had killed, its xdist workers'
-35,245 `log-state` folders included.
+35,245 `log-state` folders included. The same day, between 05:08 and 05:13, `/tmp` went from 8,165 free inodes to none
+again: one **live** pytest a worker had started in its worktree held 407,750 files in `/tmp/pytest-of-<user>`, which the
+sweep of killed runs rightly left alone. Claude Code keeps its own temporary files in `/tmp`, so no command of the main
+session could start, and a fixer of T9.39 failed (L-205).
 
 **Check:** the tests of `tests/harness/checks/test_checks_cleanup.py` pass (a killed run's tree is removed, a running
 one is kept, a tree that cannot be made leaves nothing, pytest's folder goes with the tree), and those of
@@ -53,5 +64,11 @@ one is kept, a tree that cannot be made leaves nothing, pytest's folder goes wit
 ends leaves no child, a harness process stopped by `SIGTERM` or killed by `SIGKILL` takes its command's whole group
 with it), and those of `tests/harness/checks/gaps/test_pytest_temp_sweep.py` (a killed run's folder in
 `/tmp/pytest-of-<user>` is removed, a live run's and one still written are kept, only pytest's numbered folders are
-touched, the sweep never fails, and both `checks.py`'s sweep and the SubagentStop hook run it);
+touched, the sweep never fails, and both `checks.py`'s sweep and the SubagentStop hook run it), and those of
+`tests/harness/worker_temp/test_temp_redirect.py` (a command run in a worker worktree, or in a folder inside it,
+exports its folder beside the main checkout and its tools write their temporary files there, the rest of the call is
+kept and no permission is decided, the main session's commands are left as they are, a refusal wins, a command is
+never given its folder twice) and `tests/harness/worker_temp/test_worker_temps.py` (the folder is beside the main
+checkout, outside it and `.git`; the sweep removes a gone worktree's folder, keeps a live one's, touches nothing else
+and never fails; `checks.py`'s sweep, the SubagentStop hook and the integration of a worker remove it);
 `grep -n 'tkt-27' .claude/rules/tickets.md docs/harness/rules/tkt-27.md` finds the index entry and the heading.

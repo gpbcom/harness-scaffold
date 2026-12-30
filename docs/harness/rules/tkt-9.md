@@ -23,7 +23,7 @@ sources of each line are in [the progress report](../progress-report.md).
 | ✋ Waiting tickets | Every approved ticket, with ⛓️ what it waits for and ✋ what holds it |
 | 👥 Live runs | 🚦 the API throttle and ⏳ each agent that waits for it, since when and why (TKT-35); per live run: run id, elapsed, tokens; 📶 steps bar, 🧩 tasks bar; a table of every agent (✅ 🔄 ⛔ ❌, 🟢 🔵 🟣 model, time, tokens, result and blocked reasons); 💰 tokens by model |
 | 🌿 Worktrees, background branches and pull requests | The worktrees in use and left over, each background branch with its files, commits and last edit, the main checkout's uncommitted files, every open pull request with its labels and CI counts, and 🙋 `⚠️ conflicts with develop` when GitHub says it conflicts with its base (L-110) |
-| 🖥️ Machine | CPU and load, RAM, swap, Claude processes, containers, 💾 disk of `/` and `/tmp` |
+| 🖥️ Machine | CPU and load, RAM, swap, Claude processes, containers, 💾 disk of `/` and `/tmp`, 🗂️ free inodes of `/tmp`, ⚠️ below a fifth (L-205) |
 | ⏱️ Running for | Per running ticket: first `ticket-run`, runs, time worked (`progress.py timings`) |
 
 The session **relays each report whole, as printed**: its Markdown, its icons, every line, never summarised, never
@@ -92,6 +92,9 @@ resumed run still reads as stopped by hand, or its next stop is not recorded wit
 `tests/harness/progress/watch/test_progress_watch.py` fails when `progress.py watch` stops while the journal of its run
 is quiet but an agent of the run is inside a tool call within its timeout, or no longer stops, with exit 1 and its ⚠️
 line, when the journal is quiet and no agent of the run works (L-197).
+`tests/harness/progress/report/sections/test_machine_section.py` fails when the 🖥️ Machine section has no line of
+`/tmp`'s free inodes and free space after its disks, or when that line is no ⚠️ once fewer than 20% of its inodes are
+free, or is one above (L-205).
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
 written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
 agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is

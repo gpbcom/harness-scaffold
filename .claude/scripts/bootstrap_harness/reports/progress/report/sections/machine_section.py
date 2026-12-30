@@ -20,18 +20,28 @@ class MachineSection:
         CPU_SAMPLE_S (float): The seconds between the two readings of ``/proc/stat``.
         DISKS (Tuple[str, ...]): The file systems whose free space is shown: ``/tmp`` because its quota filling up
             has broken ticket checks before.
+        INODE_DISK (str): The file system whose free inodes are shown: ``/tmp``, whose inodes ran out before.
+        INODES_FREE_MIN_PERCENT (int): The share of a file system's inodes, in percent, below which its free inodes
+            are a warning.
         GIB (int): The bytes of a gibibyte.
         CLAUDE (str): The name of a Claude Code process.
         commands (ReportCommands): Runs ``docker``.
         logger (Logger): Logger instance.
 
     Notes:
-        Every figure is read from ``/proc`` and the file systems, without ``top`` or ``free``, and each one that
-        cannot be read gives its own ⚠️ line: on a machine without ``/proc`` the disks still show.
+        - Every figure is read from ``/proc`` and the file systems, without ``top`` or ``free``, and each one that
+          cannot be read gives its own ⚠️ line: on a machine without ``/proc`` the disks still show.
+        - **The free inodes of ``/tmp`` have their own line, a ⚠️ when fewer than a fifth are left**
+          (``INODES_FREE_MIN_PERCENT``, L-205): on 2026-12-30 ``/tmp``, a tmpfs of 1,048,576 inodes, went from 8,165
+          free inodes to none in five minutes, while its disk line still showed gigabytes free, and no command of the
+          main session could start. A fifth (about 210,000 inodes there) leaves the time of several reports to act:
+          a single pytest run of a worker held 407,750 files.
     """
 
     CPU_SAMPLE_S: ClassVar[float] = 0.5
     DISKS: ClassVar[Tuple[str, ...]] = ("/", "/tmp")
+    INODE_DISK: ClassVar[str] = "/tmp"
+    INODES_FREE_MIN_PERCENT: ClassVar[int] = 20
     GIB: ClassVar[int] = 1024**3
     CLAUDE: ClassVar[str] = "claude"
 
@@ -124,11 +134,36 @@ class MachineSection:
     # Publicly Exposed Methods #
     ############################
 
+    def inode_line(self, disk: str, free: int, total: int, free_bytes: int) -> str:
+        """Return the line of a file system's free inodes and free space, a ⚠️ one when few inodes are left.
+
+        Args:
+            disk (str): The file system's mount point.
+            free (int): Its free inodes.
+            total (int): Its inodes.
+            free_bytes (int): Its free space, in bytes.
+
+        Returns:
+            str: ``🗂️ inodes <disk>: <free> free of <total> (<n>% used) · <space> free``, starting with ⚠️ and
+            ending with the threshold when fewer than ``INODES_FREE_MIN_PERCENT`` of its inodes are free.
+        """
+        space = f"{self._gib(free_bytes)} free"
+        if total <= 0:
+            self.logger.debug("The file system %s counts no inodes.", disk)
+            return f"🗂️ inodes {disk}: not counted by its file system · {space}"
+        used = 100 * (total - free) // total
+        counts = f"inodes {disk}: {free:,} free of {total:,} ({used}% used) · {space}"
+        if 100 * free < self.INODES_FREE_MIN_PERCENT * total:
+            self.logger.warning("Only %d of the %d inodes of %s are free.", free, total, disk)
+            return f"⚠️ {counts} · below {self.INODES_FREE_MIN_PERCENT}% free: no command can start once none is left"
+        return f"🗂️ {counts}"
+
     def lines(self) -> List[str]:
         """Return the 🖥️ Machine section.
 
         Returns:
-            List[str]: The CPU and load, the memory, the swap, the processes and containers, and each disk.
+            List[str]: The CPU and load, the memory, the swap, the processes and containers, each disk, and the free
+            inodes of ``/tmp``.
         """
         lines: List[str] = []
         try:
@@ -158,4 +193,11 @@ class MachineSection:
                 continue
             used = 100 * usage.used // max(1, usage.total)
             lines.append(f"💾 disk {disk}: {self._gib(usage.free)} free of {self._gib(usage.total)} ({used}% used)")
+        try:
+            stats = os.statvfs(self.INODE_DISK)
+        except OSError:
+            self.logger.warning("The inodes of %s cannot be read.", self.INODE_DISK)
+            lines.append(f"⚠️ inodes {self.INODE_DISK}: cannot be read.")
+            return lines
+        lines.append(self.inode_line(self.INODE_DISK, stats.f_ffree, stats.f_files, stats.f_bavail * stats.f_frsize))
         return lines

@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.trees.stale_pytest_runs import StalePytestRuns
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.hooks.touched.builtin_checks import BuiltinChecks
@@ -35,6 +36,7 @@ class CheckTouchedCommand(HarnessCommand):
         planner (CheckPlanner): Plans the checks.
         runner (TouchedChecksRunner): Runs them.
         pytest_runs (StalePytestRuns): Sweeps the folders killed pytest runs left in ``/tmp/pytest-of-<user>``.
+        clean (CleanTrees): Sweeps the temporary folders of the worker worktrees that are gone.
         logger (Logger): Logger instance.
 
     Notes:
@@ -68,6 +70,8 @@ class CheckTouchedCommand(HarnessCommand):
         - **Each stop sweeps the folders ended or killed pytest runs left in ``/tmp/pytest-of-<user>``**, the ones a
           worker types in its worktree included, never a live run's (``StalePytestRuns``, TKT-27, L-204);
           ``--dry-run`` sweeps nothing.
+        - **Each stop of a worker sweeps, too, the temporary folders of the worker worktrees that are gone**, beside
+          the main checkout of its own worktree (``CleanTrees.sweep_worker_temps``, TKT-27, L-205).
         - The notes are collected while the checks run and printed on stderr, in the order they arose, before the
           failures, as each part of the hook returns its results rather than printing them.
     """
@@ -93,6 +97,7 @@ class CheckTouchedCommand(HarnessCommand):
         builtins = BuiltinChecks(self.scripts, self.changes, self.notes)
         self.runner = TouchedChecksRunner(self.changes, self.planner, FailureClassifier(), builtins, self.notes)
         self.pytest_runs = StalePytestRuns()
+        self.clean = CleanTrees()
 
     ############################
     # Internal Helpers Methods #
@@ -138,21 +143,30 @@ class CheckTouchedCommand(HarnessCommand):
         self.logger.info("Sent the worker back on %d failing checks.", len(failures))
         return self.BLOCKED_CODE, [*(f"❌ {name}\n{tail}" for name, tail in failures), self.FIX_MESSAGE]
 
-    def _check(self, argv: List[str]) -> Tuple[int, List[str]]:
+    def _payload(self) -> JsonTypes.Object:
+        """Return the payload Claude Code sends on stdin, empty when it cannot be read.
+
+        Returns:
+            JsonTypes.Object: The payload.
+        """
+        try:
+            payload = json.loads(sys.stdin.read() or "{}")
+        except json.JSONDecodeError:
+            self.logger.debug("The payload is no JSON: read as empty.")
+            return {}
+        return payload if isinstance(payload, dict) else {}
+
+    def _check(self, argv: List[str], cwd: Path) -> Tuple[int, List[str]]:
         """Check the worker's changes, or print the checks with ``--dry-run``.
 
         Args:
             argv (List[str]): ``[--dry-run]``.
+            cwd (Path): The folder the sub-agent stopped in.
 
         Returns:
             Tuple[int, List[str]]: The exit code and the messages printed last on stderr.
         """
         dry_run = self.DRY_RUN_OPTION in argv
-        try:
-            payload = json.loads(sys.stdin.read() or "{}")
-        except json.JSONDecodeError:
-            payload = {}
-        cwd = Path(str(payload.get("cwd") or Path.cwd()))
         info = self.changes.worktree_info(cwd) if cwd.is_dir() else None
         if info is None:
             self.logger.debug("Not in a linked worktree: nothing to check.")
@@ -186,10 +200,14 @@ class CheckTouchedCommand(HarnessCommand):
         Returns:
             int: 0 when nothing blocks the worker, 2 to send it back.
         """
+        cwd = Path(str(self._payload().get("cwd") or Path.cwd()))
+        worktree = self.clean.workers.worktree_of(cwd.absolute())
         if self.DRY_RUN_OPTION not in argv:
             self.pytest_runs.sweep()
+            if worktree is not None:
+                self.clean.sweep_worker_temps(worktree.parents[2])
         try:
-            code, messages = self._check(argv)
+            code, messages = self._check(argv, cwd)
         finally:
             for note in self.notes:
                 print(note, file=sys.stderr)

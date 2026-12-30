@@ -16,6 +16,7 @@ from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.exceptions import SECleanTreeError, SEDevelopConflictError
 from bootstrap_harness.checks.trees.stale_pytest_runs import StalePytestRuns
+from bootstrap_harness.checks.trees.worker_temps import WorkerTemps
 from bootstrap_harness.layout.mergeable_files import MergeableFiles
 
 
@@ -33,6 +34,7 @@ class CleanTrees:
         repository (CheckRepository): Finds the main checkout.
         mergeable (MergeableFiles): Merges the files two tickets may both change.
         pytest_runs (StalePytestRuns): Sweeps the folders killed pytest runs left in ``/tmp/pytest-of-<user>``.
+        workers (WorkerTemps): Names and sweeps the temporary folders of the worker worktrees.
         logger (Logger): Logger instance.
 
     Notes:
@@ -42,6 +44,8 @@ class CleanTrees:
         - A tree is named after the process that made it, so that a later run can tell a tree still in use from one a
           killed run left behind, and remove the latter (TKT-27).
         - Files stored in Git LFS are checked out as their pointers: no check reads an image.
+        - The checks folder holds, too, the temporary folder of each worker worktree, ``worker-<name>-tmp``, which
+          its commands use for ``TEMP``, ``TMP`` and ``TMPDIR`` (``worker_temp``, L-205).
         - A tree holds ``HEAD`` with the ticket's changes (``isolated_tree``), or, once ``origin/develop`` holds
           commits the shared branch lacks, those changes merged onto it as CI merges them (``develop_tree``).
     """
@@ -78,6 +82,7 @@ class CleanTrees:
         self.repository = repository if repository else CheckRepository(self.runner)
         self.mergeable = MergeableFiles()
         self.pytest_runs = StalePytestRuns()
+        self.workers = WorkerTemps()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -396,6 +401,55 @@ class CleanTrees:
         shutil.rmtree(folder, ignore_errors=True)
         self.logger.debug("Removed pytest's folder %s.", folder.name)
 
+    def worker_temp(self, worktree: Path) -> Path:
+        """Return the temporary folder of a worker worktree, in the checks folder beside its checkout, made if needed.
+
+        Args:
+            worktree (Path): The worker worktree, ``<main>/.claude/worktrees/<name>``.
+
+        Returns:
+            Path: ``<parent>/.<main>-erp-checks/worker-<name>-tmp``.
+
+        Notes:
+            - Every command a worker runs in its worktree takes it for ``TEMP``, ``TMP`` and ``TMPDIR``
+              (``TempRedirect``), so that pytest's base temporary folder and every other tool's scratch files leave
+              ``/tmp`` (TKT-27, L-205).
+        """
+        folder = self.workers.folder(self.checks_folder(worktree.parents[2]), worktree)
+        folder.mkdir(parents=True, exist_ok=True)
+        self.logger.debug("The worker worktree %s keeps its temporary files in %s.", worktree.name, folder.name)
+        return folder
+
+    def remove_worker_temp(self, worktree: Path) -> None:
+        """Remove the temporary folder of a worker worktree, once the worktree is removed.
+
+        Args:
+            worktree (Path): The worker worktree.
+        """
+        folder = self.workers.folder(self.checks_folder(worktree.parents[2]), worktree)
+        shutil.rmtree(folder, ignore_errors=True)
+        self.logger.debug("Removed the temporary folder %s.", folder.name)
+
+    def sweep_worker_temps(self, root: Optional[Path] = None) -> List[Path]:
+        """Remove the temporary folder of every worker worktree that is gone, and return them (TKT-27, L-205).
+
+        Args:
+            root (Optional[Path]): A checkout of the repository, ``ROOT`` by default.
+
+        Returns:
+            List[Path]: The folders removed.
+
+        Notes:
+            - It never fails a run: a checks folder that cannot be made or read is a warning, and nothing is removed.
+        """
+        try:
+            main = self.repository.main_checkout(self._root(root))
+            checks = self.checks_folder(main)
+        except OSError as error:
+            self.logger.warning("The workers' temporary folders cannot be swept (%s).", type(error).__name__)
+            return []
+        return self.workers.sweep(checks, main)
+
     def remove_tree(self, tree: Path, root: Optional[Path] = None) -> None:
         """Remove a worktree made by ``isolated_tree``, whatever its state, with pytest's temporary files beside it.
 
@@ -463,7 +517,8 @@ class CleanTrees:
             A run removes its own tree when it ends, but a run killed before that (a command timeout) cannot; the next
             run removes it, and prunes git's list of worktrees, before it makes its own. A tree still in use by a
             running process is kept. It sweeps, too, the folders that ended or killed pytest runs, the ones a worker
-            types in its worktree included, left in ``/tmp/pytest-of-<user>`` (``StalePytestRuns``, L-204).
+            types in its worktree included, left in ``/tmp/pytest-of-<user>`` (``StalePytestRuns``, L-204), and the
+            temporary folders of the worker worktrees that are gone (``sweep_worker_temps``, L-205).
         """
         where = self._root(root)
         folder = temp if temp is not None else self.checks_folder(where)
@@ -485,6 +540,7 @@ class CleanTrees:
             self.remove_tree(tree, where)
         self.runner.run(["git", "worktree", "prune"], cwd=where)
         self.pytest_runs.sweep()
+        self.sweep_worker_temps(where)
         if removed or orphans:
             self.logger.info("Removed %d stale clean trees and %d orphan pytest folders.", len(removed), len(orphans))
         return removed

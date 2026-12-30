@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import shutil
 import tempfile
 from logging import Logger, getLogger
@@ -263,7 +262,7 @@ class ScreenStep(AdoptStep):
         known = {screen.route for screen in screens}
         paths: List[str] = []
         for route in sorted(known | {"/"}):
-            paths.extend(await asyncio.to_thread(links.links_of, route))
+            paths.extend(await links.links_of(route))
         fresh = sorted(set(paths) - known)[: max(0, screens_max - len(screens))]
         self.logger.info("Found %d more screens by following links.", len(fresh))
         return [

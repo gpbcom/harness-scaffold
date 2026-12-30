@@ -7,8 +7,9 @@ import socket
 import subprocess
 import sys
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Dict
+from typing import AsyncIterator, Dict, List, Tuple
 
 from hscaffold.module.adoption.screen.application.application import RunningApplication
 
@@ -21,6 +22,33 @@ def free_port() -> int:
 
 def base_url(port: int) -> str:
     return f"http://127.0.0.1:{port}"
+
+
+@asynccontextmanager
+async def answering_server(status: int = 200, delay_s: float = 0.0) -> AsyncIterator[Tuple[int, List[str]]]:
+    """Serve on the running loop, giving the port and the request lines received, in order."""
+    requests: List[str] = []
+
+    async def answer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            head = await reader.readuntil(b"\r\n\r\n")
+            requests.append(head.decode("ascii").split("\r\n")[0])
+            await asyncio.sleep(delay_s)
+            location = "Location: /elsewhere\r\n" if 300 <= status < 400 else ""
+            reply = f"HTTP/1.1 {status} Scripted\r\n{location}Content-Length: 0\r\nConnection: close\r\n\r\n"
+            writer.write(reply.encode("ascii"))
+            await writer.drain()
+        except (asyncio.IncompleteReadError, ConnectionError):
+            pass
+        finally:
+            writer.close()
+
+    server = await asyncio.start_server(answer, "127.0.0.1", 0)
+    try:
+        yield server.sockets[0].getsockname()[1], requests
+    finally:
+        server.close()
+        await server.wait_closed()
 
 
 def start_command(folder: Path, name: str, source: str, port: int) -> str:

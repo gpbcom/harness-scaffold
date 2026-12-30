@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Set, Tuple
@@ -440,7 +441,8 @@ class StartRule:
         if waiting is not None:
             reasons.append(waiting)
         if not reasons and self.team is not None:
-            unpublished = self.team.publish(row.id, self.paths(row))
+            self.logger.debug("Publishing the record off the event loop.")
+            unpublished = await asyncio.to_thread(self.team.publish, row.id, self.paths(row))
             if unpublished is not None:
                 reasons.append(unpublished)
         if reasons:

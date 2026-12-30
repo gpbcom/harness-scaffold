@@ -241,7 +241,7 @@ jobs:
         env:
           HSCAFFOLD_PACKAGE_INDEX: https://pypi.org
           HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-        run: uv run --no-project python packaging/pypi/index.py
+        run: uv run --locked --no-dev python packaging/pypi/index.py
       - name: Publish
         if: steps.exists.outputs.exists == 'false'
         uses: pypa/gh-action-pypi-publish@release/v1

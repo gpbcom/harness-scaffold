@@ -316,7 +316,7 @@ class TicketGroupRun(AsyncRunnable):
                 self.held[row.id] = [reason]
         return [row for row in ready if row.id in pilots]
 
-    def _overrides(self, rule: StartRule, row: RoadmapTicketRow, verdict: StartVerdict) -> bool:
+    async def _overrides(self, rule: StartRule, row: RoadmapTicketRow, verdict: StartVerdict) -> bool:
         """Force a held ticket when asked to, else hold it with its reasons.
 
         Args:
@@ -335,7 +335,8 @@ class TicketGroupRun(AsyncRunnable):
             if not rule.unforceable(verdict):
                 reasons = [StartRule.LIMIT_REASON]
         elif self.force:
-            refusals = rule.force(row, verdict)
+            self.logger.debug("Forcing the start off the event loop.")
+            refusals = await asyncio.to_thread(rule.force, row, verdict)
             if not refusals:
                 self.forced.append(row.id)
                 self.console.line(LineKind.WAITING, self.FORCED_LINE.format(ticket=row.id, count=len(reasons)))
@@ -346,7 +347,7 @@ class TicketGroupRun(AsyncRunnable):
         self.held[row.id] = reasons
         return False
 
-    def _apply(self, rule: StartRule, row: RoadmapTicketRow, verdict: StartVerdict) -> None:
+    async def _apply(self, rule: StartRule, row: RoadmapTicketRow, verdict: StartVerdict) -> None:
         """Apply one verdict: start the ticket, leave it out or hold it.
 
         Args:
@@ -363,7 +364,7 @@ class TicketGroupRun(AsyncRunnable):
             case StartState.DONE | StartState.REVIEW:
                 self._leave_out(verdict.ticket, verdict.state)
             case StartState.HELD:
-                if self._overrides(rule, row, verdict):
+                if await self._overrides(rule, row, verdict):
                     self._start(row.id, StartPlace.CHECKOUT)
 
     async def _awaits_finish(self, rule: StartRule, ticket_id: str) -> bool:
@@ -430,7 +431,7 @@ class TicketGroupRun(AsyncRunnable):
             reasons.append(unassigned)
         if reasons:
             held = StartVerdict(ticket=row.id, state=StartState.HELD, reasons=reasons)
-            return not self._overrides(rule, row, held)
+            return not await self._overrides(rule, row, held)
         self.logger.debug("The ticket %s is not held before its own gate.", row.id)
         return False
 
@@ -503,11 +504,11 @@ class TicketGroupRun(AsyncRunnable):
                 case StartState.READY:
                     ready.append(row)
                 case StartState.DONE | StartState.REVIEW | StartState.HELD:
-                    self._apply(rule, row, verdict)
+                    await self._apply(rule, row, verdict)
         if ready:
             ready = self._after_pilots(ready, await self._pilot_tickets(rule))
         for row in self._choose(rule, ready):
-            self._apply(rule, row, await rule.judge(row, names, set(self.runs)))
+            await self._apply(rule, row, await rule.judge(row, names, set(self.runs)))
         return [row for row in pending if row.id not in self.started and row.id not in self.left_out]
 
     async def _wait(self) -> None:
@@ -548,7 +549,8 @@ class TicketGroupRun(AsyncRunnable):
             ticket_id = self.refs[0].strip()
             config = group.harness()
             self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-            self._claim([ticket_id], config, self.limit)
+            self.logger.debug("Claiming the ticket off the event loop.")
+            await asyncio.to_thread(self._claim, [ticket_id], config, self.limit)
             self.rows = group.members(self.refs)
             self.single = TicketRunFactory(self.root, ticket_id, self.console, self.adapter, limit=self.limit).create()
             return
@@ -557,7 +559,8 @@ class TicketGroupRun(AsyncRunnable):
         self.rows = await group.resolve(self.refs)
         self.left_out = list(group.left_out)
         self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-        self._claim([row.id for row in self.rows], config, self.limit)
+        self.logger.debug("Claiming the group off the event loop.")
+        await asyncio.to_thread(self._claim, [row.id for row in self.rows], config, self.limit)
         self.logger.info("The group holds %d tickets to judge.", len(self.rows))
 
     async def run(self) -> None:

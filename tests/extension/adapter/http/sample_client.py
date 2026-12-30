@@ -17,3 +17,8 @@ class SampleClient(ProjectToolClient):
         headers = {"Authorization": self._token(operation)}
         status, _, raw = self._send(operation, "GET", self.address + "/secret-path", headers)
         return self._decoded(operation, status, raw)
+
+    async def read_async(self, operation: str = "read") -> JsonValue:
+        headers = {"Authorization": self._token(operation)}
+        status, _, raw = await self._send_async(operation, "GET", self.address + "/secret-path", headers)
+        return self._decoded(operation, status, raw)

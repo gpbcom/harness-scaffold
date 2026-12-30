@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
@@ -245,9 +246,11 @@ class BoardSync(BoardFlow):
         old = self.cache_file.read()
         target = await self.states.recompute(register, old)
         self._report_inconsistent(register, target)
-        missing, items = self._read_tool(adapter, mapping)
+        self.logger.debug("Reading the tool off the event loop.")
+        missing, items = await asyncio.to_thread(self._read_tool, adapter, mapping)
         alignment = CardAlignment(adapter, self.console, self.pace, mapping, self.dry_run)
-        cache = alignment.align(BoardCache(), register, items, target, missing)
+        self.logger.debug("Aligning the cards off the event loop.")
+        cache = await asyncio.to_thread(alignment.align, BoardCache(), register, items, target, missing)
         self.moved = alignment.moved
         self.pending = alignment.queued
         close_done = config.board is None or config.board.close_done
@@ -255,7 +258,8 @@ class BoardSync(BoardFlow):
             self._preview(alignment.closable(cache, register, target) if close_done else [])
             return ExitCode.SUCCESS
         if close_done:
-            cache = self._close(adapter, cache, register, target)
+            self.logger.debug("Closing what is done off the event loop.")
+            cache = await asyncio.to_thread(self._close, adapter, cache, register, target)
         outcome = self._write(cache, old)
         line = self.SYNCED_LINE.format(
             items=len(register.items), moved=self.moved, closed=self.closed, pending=self.pending

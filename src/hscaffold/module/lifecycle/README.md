@@ -318,7 +318,7 @@ resolved to a person and `team.me` is not yet set, `doctor` records that person'
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
 `AsyncRunnable` of [`adapter/ai/version/`](../../extension/adapter/ai/version/probe.py). The `doctor` command runs them with
-`asyncio.run`.
+`asyncio.run`. The adapters' synchronous methods are called from a coroutine through `asyncio.to_thread`, and their HTTP clients send through `HttpExchange`, with their retries in `AdapterCallGuard`.
 
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.

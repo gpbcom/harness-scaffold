@@ -263,9 +263,15 @@ and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screens
    builds a `RunningApplication`, which starts the application with its children and stops them on the three systems
    ([REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
    The step drives it through the capture interface ([I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)),
-   with the `gui.adopt` settings of the project.
+   with the `gui.adopt` settings of the project. Its probe, which waits for the first answer of the address, sends one
+   GET through [`HttpExchange`](../../core/http/exchange/exchange.py): no redirect is followed, no proxy variable is
+   read, and a port of 0 or a scheme that is not HTTP sends nothing.
 3. **Links.** `ScreenLinks` ([`screen/link/link.py`](screen/link/link.py)) follows the links of each page, and stops at
-   `gui.adopt.max-screens` screens.
+   `gui.adopt.max-screens` screens. Each page is fetched through `HttpExchange` as a coroutine, which `ScreenStep`
+   awaits, so no thread is started. `ScreenLinks` follows a redirect only when it stays on the origin of the
+   application, adds no credential of its own and reads no proxy variable
+   ([REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md),
+   [D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)).
 4. **Inventory.** `ScreenInventoryFile` ([`screen/inventory/inventory.py`](screen/inventory/inventory.py)) writes
    `screen-inventory.json`, and `ScreenCoverage` ([`screen/coverage/coverage.py`](screen/coverage/coverage.py)) the screen
    rows of the coverage file, both under `specs.retro.folder`. `ScreenCoverage.items` gives one `OwnerScreens` per owner, sorted by owner, and each

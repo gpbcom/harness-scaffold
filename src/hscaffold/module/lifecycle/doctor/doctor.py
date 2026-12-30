@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
@@ -731,8 +732,9 @@ class Doctor(LifecycleFlow):
         if not self.drift_only:
             checks.extend(self._mcp_checks())
         if self.git_host and not self.drift_only and config is not None:
-            checks.extend(self._git_host_checks(config))
-            checks.extend(self._team_checks(config))
+            self.logger.debug("Checking the Git host and the team off the event loop.")
+            checks.extend(await asyncio.to_thread(self._git_host_checks, config))
+            checks.extend(await asyncio.to_thread(self._team_checks, config))
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
             if config is not None:

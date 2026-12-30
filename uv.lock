@@ -784,6 +784,7 @@ version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "colorlog" },
+    { name = "httpx" },
     { name = "keyring" },
     { name = "playwright" },
     { name = "psutil" },
@@ -826,6 +827,7 @@ freeze = [
 [package.metadata]
 requires-dist = [
     { name = "colorlog", specifier = ">=6.8" },
+    { name = "httpx", specifier = ">=0.29" },
     { name = "keyring", specifier = ">=25" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.10,<2" },
     { name = "playwright", specifier = ">=1.40" },

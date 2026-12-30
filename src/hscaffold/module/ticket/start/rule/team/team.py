@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
@@ -241,7 +242,8 @@ class StartTeam:
         if self.host is None:
             self.host = AdapterLookup().git_host(self.config)
         try:
-            listed = self.host.list_pull_requests(PullRequestState.OPEN)
+            self.logger.debug("Listing the pull requests off the event loop.")
+            listed = await asyncio.to_thread(self.host.list_pull_requests, PullRequestState.OPEN)
         except SEGitHostError:
             self.logger.warning("The Git host cannot be reached to list its pull requests.")
             return [self.UNREACHABLE_REASON.format(place=self.HOST_PLACE)]
@@ -347,12 +349,14 @@ class StartTeam:
         if self.config.project_management.tool is ProjectManagementTool.NONE:
             self.logger.debug("There is no project-management tool, so only pull requests are read.")
             self.notes.append(self.NOT_VISIBLE_NOTE)
-        elif not self._list_items():
+        elif not await asyncio.to_thread(self._list_items):
+            self.logger.debug("The items were read off the event loop, without success.")
             return [self.UNREACHABLE_REASON.format(place=self.TOOL_PLACE)]
         else:
             item = self.items.get(ticket_id)
             self.person = item.assignee.display_name if item and item.assignee else None
-            reasons = self._records(ticket_id)
+            self.logger.debug("Reading the records off the event loop.")
+            reasons = await asyncio.to_thread(self._records, ticket_id)
         reasons += await self._pull_requests(ticket_id)
         self.holders.sort(key=lambda holder: holder[0])
         self.logger.debug("Read %d holders and %d reasons for %s.", len(self.holders), len(reasons), ticket_id)

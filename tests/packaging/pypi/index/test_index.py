@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import ast
+import asyncio
 import importlib.util
 import os
 import subprocess
 import sys
-import urllib.error
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 import pytest
 
+from hscaffold.core.http.exception import SEHttpError, SEHttpUnreachable
 from tests.packaging.pypi.index.stand_in_index import StandInIndex
 
 
@@ -55,31 +57,42 @@ class TestPackageIndex:
 
     def test_a_version_answered_with_200_is_on_the_index(self) -> None:
         with StandInIndex({"/pypi/harness-scaffold/1.0.0/json": 200}) as stand_in:
-            assert self._module().PackageIndex(stand_in.url).has("1.0.0") is True
+            assert asyncio.run(self._module().PackageIndex(stand_in.url).has("1.0.0")) is True
 
     def test_a_version_answered_with_404_is_not_on_the_index(self) -> None:
         with StandInIndex({}) as stand_in:
-            assert self._module().PackageIndex(stand_in.url).has("1.0.0") is False
+            assert asyncio.run(self._module().PackageIndex(stand_in.url).has("1.0.0")) is False
 
     def test_has_asks_the_exact_path(self) -> None:
         with StandInIndex({}) as stand_in:
-            self._module().PackageIndex(stand_in.url).has("1.0.0")
+            asyncio.run(self._module().PackageIndex(stand_in.url).has("1.0.0"))
             assert stand_in.paths == ["/pypi/harness-scaffold/1.0.0/json"]
 
-    def test_a_server_error_is_raised(self) -> None:
-        with (
-            StandInIndex({"/pypi/harness-scaffold/1.0.0/json": 500}) as stand_in,
-            pytest.raises(urllib.error.HTTPError),
-        ):
-            self._module().PackageIndex(stand_in.url).has("1.0.0")
+    def test_a_server_error_is_raised_with_its_cause_and_action(self) -> None:
+        with StandInIndex({"/pypi/harness-scaffold/1.0.0/json": 500}) as stand_in:
+            index = self._module().PackageIndex(stand_in.url)
+            with pytest.raises(SEHttpError) as raised:
+                asyncio.run(index.has("1.0.0"))
+        assert not isinstance(raised.value, SEHttpUnreachable)
+        assert raised.value.cause == f"The index {index.url} answered 500."
+        assert raised.value.action == "Try again later."
 
-    def test_a_closed_port_is_raised(self) -> None:
+    def test_a_closed_port_is_unreachable(self) -> None:
         stand_in = StandInIndex()
         stand_in.start()
         url = stand_in.url
         stand_in.close()
-        with pytest.raises(urllib.error.URLError):
-            self._module().PackageIndex(url, timeout_s=2.0).has("1.0.0")
+        with pytest.raises(SEHttpUnreachable):
+            asyncio.run(self._module().PackageIndex(url, timeout_s=2.0).has("1.0.0"))
+
+    def test_the_script_imports_no_urllib(self) -> None:
+        imported: List[str] = []
+        for node in ast.walk(ast.parse(self.SCRIPT.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                imported.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                imported.append(node.module or "")
+        assert [name for name in imported if name.split(".")[0] == "urllib"] == []
 
     @pytest.mark.parametrize(
         ("exists", "sentence"),
@@ -115,6 +128,15 @@ class TestPackageIndex:
         with StandInIndex({"/pypi/harness-scaffold/1.0.0/json": 500}) as stand_in:
             result = self._run(stand_in.url, "1.0.0", tmp_path)
             url = stand_in.url
+        assert result.returncode == 1
+        assert result.stdout.strip() == f"The index {url} could not be read."
+
+    def test_an_index_that_cannot_be_reached_gives_1_and_its_sentence(self, tmp_path: Path) -> None:
+        stand_in = StandInIndex()
+        stand_in.start()
+        url = stand_in.url
+        stand_in.close()
+        result = self._run(url, "1.0.0", tmp_path)
         assert result.returncode == 1
         assert result.stdout.strip() == f"The index {url} could not be read."
 

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
-from http.client import HTTPConnection, HTTPException, HTTPMessage, HTTPSConnection
+from email.message import Message
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Tuple, Type
+from typing import ClassVar, Dict, List, Optional, Tuple
 from urllib.parse import quote, urljoin, urlsplit
 
 # First-party imports
+from hscaffold.core.http.exception import SEHttpError
+from hscaffold.core.http.exchange.factory.factory import HttpExchangeFactory
+from hscaffold.model.core.http.request.exception import SEInvalidHttpRequestException
 from hscaffold.module.adoption.screen.link.anchor.anchor import AnchorParser
 
 
@@ -18,7 +21,6 @@ class ScreenLinks:
         ENCODING (ClassVar[str]): The encoding of a page that names none, or an unknown one.
         SAFE_CHARACTERS (ClassVar[str]): The characters of a route that are not percent-encoded.
         DEFAULT_PORTS (ClassVar[Dict[str, int]]): The port of each scheme when an address names none.
-        CONNECTIONS (ClassVar[Dict[str, Type[HTTPConnection]]]): The connection of each scheme requested.
         REDIRECT_CODES (ClassVar[Tuple[int, ...]]): The HTTP statuses that name another address.
         REDIRECT_MAX (ClassVar[int]): The most redirects followed for one page.
         base_url (str): The address of the application, without a final ``/``.
@@ -26,8 +28,8 @@ class ScreenLinks:
         logger (Logger): The logger of the follower.
 
     Notes:
-        - **No credential is ever sent**: ``http.client`` adds no authentication, cookie or proxy of its own, and a
-          user written in an address is dropped.
+        - **No credential is ever sent**: each exchange adds no authentication or cookie of its own, reads no proxy
+          from the environment, and drops a user written in an address.
         - **No request leaves the origin**: a redirect is followed only when it stays on it.
     """
 
@@ -37,7 +39,6 @@ class ScreenLinks:
     DEFAULT_PORTS: ClassVar[Dict[str, int]] = {"http": 80, "https": 443}
     REDIRECT_CODES: ClassVar[Tuple[int, ...]] = (301, 302, 303, 307, 308)
     REDIRECT_MAX: ClassVar[int] = 5
-    CONNECTIONS: ClassVar[Dict[str, Type[HTTPConnection]]] = {"http": HTTPConnection, "https": HTTPSConnection}
 
     def __init__(self, base_url: str, timeout_s: int, logger: Optional[Logger] = None) -> None:
         """Create the follower, without requesting anything.
@@ -93,34 +94,44 @@ class ScreenLinks:
             return None
         return address
 
-    def _answer(self, address: str) -> Tuple[int, HTTPMessage, bytes]:
+    def _content(self, headers: Dict[str, str]) -> Tuple[str, Optional[str]]:
+        """Read the content type and the charset of an answer.
+
+        Args:
+            headers (Dict[str, str]): The headers of the answer, by lower-case name.
+
+        Returns:
+            Tuple[str, Optional[str]]: The content type in lower case without its parameters, ``""`` when none, and the
+                charset, ``None`` when none.
+        """
+        value = headers.get("content-type")
+        if value is None:
+            self.logger.debug("The answer names no content type.")
+            return "", None
+        message = Message()
+        message["content-type"] = value
+        self.logger.debug("Read the content type of an answer.")
+        return message.get_content_type(), message.get_content_charset()
+
+    async def _answer(self, address: str) -> Tuple[int, Dict[str, str], bytes]:
         """Send one GET request, with no header of our own.
 
         Args:
             address (str): The full address.
 
         Returns:
-            Tuple[int, HTTPMessage, bytes]: The HTTP status, the headers and the body.
+            Tuple[int, Dict[str, str], bytes]: The HTTP status, the headers by lower-case name and the body.
 
         Raises:
-            KeyError: If the scheme is not ``http`` or ``https``.
-            ValueError: If the address is no address.
-            OSError: If there is no connection or no answer in time.
-            HTTPException: If the answer is no HTTP answer.
+            SEHttpError: If there is no answer.
+            SEInvalidHttpRequestException: If the request is refused.
         """
-        scheme, host, port = self._origin(address)
-        parts = urlsplit(address)
-        target = f"{parts.path or '/'}?{parts.query}" if parts.query else parts.path or "/"
-        connection = self.CONNECTIONS[scheme](host, port, timeout=self.timeout_s)
-        try:
-            connection.request("GET", target)
-            response = connection.getresponse()
-            self.logger.debug("The application answered with the status %d.", response.status)
-            return response.status, response.headers, response.read()
-        finally:
-            connection.close()
+        exchange = HttpExchangeFactory("GET", address, timeout_s=float(self.timeout_s), trust_env=False).create()
+        await exchange.execute()
+        self.logger.debug("The application answered with the status %d.", exchange.status)
+        return exchange.status, exchange.headers, exchange.body
 
-    def _fetch(self, route: str) -> Optional[Tuple[str, str]]:
+    async def _fetch(self, route: str) -> Optional[Tuple[str, str]]:
         """Get one page, following the redirects that stay on the origin.
 
         Args:
@@ -132,37 +143,37 @@ class ScreenLinks:
         address = self.base_url + quote(route, safe=self.SAFE_CHARACTERS)
         for _ in range(self.REDIRECT_MAX + 1):
             try:
-                status, headers, body = self._answer(address)
-            except (KeyError, OSError, ValueError, HTTPException) as error:
-                self.logger.warning("Followed no link of %s: %s.", route, type(error).__name__)
+                status, headers, body = await self._answer(address)
+            except (SEHttpError, SEInvalidHttpRequestException) as error:
+                self.logger.warning("Followed no link of a page: %s.", type(error).__name__)
                 return None
-            location = headers.get("Location")
+            location = headers.get("location")
             if status in self.REDIRECT_CODES and location:
                 target = self._resolved(address, location)
                 if target is not None:
-                    self.logger.debug("Following a redirect of %s.", route)
+                    self.logger.debug("Following a redirect.")
                     address = target.split("#")[0]
                     continue
             if status != 200:
-                self.logger.warning("Followed no link of %s: HTTP status %d.", route, status)
+                self.logger.warning("Followed no link of a page: HTTP status %d.", status)
                 return None
-            if headers.get_content_type() != self.HTML_TYPE:
-                self.logger.warning("Followed no link of %s: it is no HTML page.", route)
+            content_type, charset = self._content(headers)
+            if content_type != self.HTML_TYPE:
+                self.logger.warning("Followed no link of a page: it is no HTML page.")
                 return None
-            charset = headers.get_content_charset() or self.ENCODING
             try:
-                return address, body.decode(charset, errors="replace")
+                return address, body.decode(charset or self.ENCODING, errors="replace")
             except LookupError:
-                self.logger.debug("The page %s names an unknown encoding.", route)
+                self.logger.debug("A page names an unknown encoding.")
                 return address, body.decode(self.ENCODING, errors="replace")
-        self.logger.warning("Followed no link of %s: too many redirects.", route)
+        self.logger.warning("Followed no link of a page: too many redirects.")
         return None
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def links_of(self, route: str) -> List[str]:
+    async def links_of(self, route: str) -> List[str]:
         """Give the paths a page links to on the same scheme, host and port.
 
         Args:
@@ -171,7 +182,7 @@ class ScreenLinks:
         Returns:
             List[str]: The paths, sorted and unique, without query and fragment, none when the page cannot be read.
         """
-        fetched = self._fetch(route)
+        fetched = await self._fetch(route)
         if fetched is None:
             return []
         page, text = fetched
@@ -180,5 +191,5 @@ class ScreenLinks:
         parser.close()
         addresses = [self._resolved(page, href) for href in parser.hrefs]
         paths = sorted({urlsplit(address).path or "/" for address in addresses if address is not None})
-        self.logger.info("Found %d links on %s.", len(paths), route)
+        self.logger.info("Found %d links on a page.", len(paths))
         return paths

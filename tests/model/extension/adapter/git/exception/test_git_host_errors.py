@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from inspect import signature
 from typing import Type
 
 # Third-party imports
@@ -55,6 +56,23 @@ class TestGitHostErrors:
     @pytest.mark.parametrize("error_class", [SEGitHostError, *SUBCLASSES])
     def test_the_exit_code_is_a_failure(self, error_class: Type[SEGitHostError]) -> None:
         assert error_class("github", "open-pull-request", "Cause.", "Action.").exit_code is ExitCode.FAILURE
+
+    @pytest.mark.parametrize("error_class", [SEGitHostError, SEGitHostRateLimitedError])
+    def test_a_new_error_carries_no_wait(self, error_class: Type[SEGitHostError]) -> None:
+        assert error_class("github", "list-items", "Cause.", "Action.").wait_s is None
+
+    @pytest.mark.parametrize("error_class", [SEGitHostError, SEGitHostRateLimitedError])
+    def test_the_wait_the_service_asked_for_reads_back_once_set(self, error_class: Type[SEGitHostError]) -> None:
+        error = error_class("github", "list-items", "Cause.", "Action.")
+        assert error.wait_s is None
+
+        error.wait_s = 2.5
+
+        assert error.wait_s == 2.5
+
+    @pytest.mark.parametrize("error_class", [SEGitHostError, SEGitHostRateLimitedError])
+    def test_the_wait_is_not_a_parameter_of_the_constructor(self, error_class: Type[SEGitHostError]) -> None:
+        assert list(signature(error_class).parameters) == ["adapter_id", "operation", "cause", "action"]
 
     def test_the_package_exports_the_git_host_and_pipeline_read_classes_in_a_sorted_all(self) -> None:
         assert list(git_exceptions.__all__) == sorted(git_exceptions.__all__)

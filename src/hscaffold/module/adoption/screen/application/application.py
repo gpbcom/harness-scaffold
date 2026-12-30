@@ -7,14 +7,17 @@ import signal
 import subprocess
 import sys
 import time
-from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional
 from urllib.parse import urlsplit
 
 # First-party imports
+from hscaffold.core.http.exception import SEHttpError
+from hscaffold.core.http.exchange.factory.factory import HttpExchangeFactory
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.model.core.http.request.exception import SEInvalidHttpRequestException
+from hscaffold.model.core.http.request.request import HttpRequest
 from hscaffold.module.adoption.screen.exception import SEScreenStartError, SEScreenStartTimeoutError
 
 
@@ -93,36 +96,6 @@ class RunningApplication(AsyncRunnable):
         self.output.append(line.decode("utf-8", errors="replace").rstrip("\r"))
         del self.output[: -self.OUTPUT_LINES]
 
-    def _probe(self, timeout_s: float) -> bool:
-        """Send one HTTP GET to the address.
-
-        Args:
-            timeout_s (float): The time the request may take.
-
-        Returns:
-            bool: Whether an HTTP answer came back, whatever its status.
-
-        Notes:
-            - ``http.client`` follows no redirect and reads no proxy variable, so the status is the application's own.
-            - Runs for every event: the answer or the time-out is logged by ``initialize``.
-        """
-        try:
-            address = urlsplit(self.base_url)
-            secure = address.scheme == "https"
-            if address.hostname is None or not (secure or address.scheme == "http"):
-                return False
-            connector = HTTPSConnection if secure else HTTPConnection
-            connection = connector(address.hostname, address.port, timeout=timeout_s)
-            try:
-                target = address.path or "/"
-                connection.request("GET", f"{target}?{address.query}" if address.query else target)
-                connection.getresponse()
-            finally:
-                connection.close()
-        except (OSError, HTTPException, ValueError):
-            return False
-        return True
-
     def _signal_group(self, group: int, number: int) -> bool:
         """Send a signal to a process group, on POSIX.
 
@@ -194,8 +167,35 @@ class RunningApplication(AsyncRunnable):
                 self._keep(pending)
             self.logger.debug("Stopped reading the output of the application.")
 
+    async def _probe(self, timeout_s: float) -> bool:
+        """Send one HTTP GET to the address.
+
+        Args:
+            timeout_s (float): The time the request may take.
+
+        Returns:
+            bool: Whether an HTTP answer came back, whatever its status.
+
+        Notes:
+            - The exchange follows no redirect and reads no proxy variable, so the status is the application's own.
+            - A port of 0, or one that is no port, is no answer, and nothing is sent.
+            - The exchange is never given more than the longest timeout a request may have.
+            - Runs for every event: the answer or the time-out is logged by ``initialize``.
+        """
+        try:
+            address = urlsplit(self.base_url)
+            if address.scheme not in ("http", "https") or address.hostname is None or address.port == 0:
+                return False
+            exchange = HttpExchangeFactory(
+                "GET", self.base_url, timeout_s=min(timeout_s, HttpRequest.TIMEOUT_S_MAX), trust_env=False
+            ).create()
+            await exchange.execute()
+        except (SEHttpError, SEInvalidHttpRequestException, ValueError):
+            return False
+        return True
+
     async def _answers(self, timeout_s: float) -> bool:
-        """Ask the address once, in a thread.
+        """Ask the address once.
 
         Args:
             timeout_s (float): The time left to answer.
@@ -207,7 +207,7 @@ class RunningApplication(AsyncRunnable):
             - Runs for every event: the answer or the time-out is logged by ``initialize``.
         """
         try:
-            return await asyncio.wait_for(asyncio.to_thread(self._probe, timeout_s), timeout_s)
+            return await asyncio.wait_for(self._probe(timeout_s), timeout_s)
         except TimeoutError:
             return False
 

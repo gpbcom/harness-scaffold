@@ -447,10 +447,11 @@ and runs these steps:
 ### 11. `package-pypi.yml`, job `test-index`
 
 Runs when `publish` is set, after `build` and `install`, in the environment `testpypi`, 15 minutes, with
-`contents: read` and `id-token: write`. Its `Exists` step runs `packaging/pypi/index.py` with
+`contents: read` and `id-token: write`. Its `Exists` step runs `uv run --locked --no-dev python packaging/pypi/index.py` with
 `HSCAFFOLD_PACKAGE_INDEX=https://test.pypi.org` and `HSCAFFOLD_RELEASE_VERSION` from `build`. When the version is not
-there, `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to `https://test.pypi.org/legacy/`, with no token. It
-installs nothing: the job that holds `id-token: write` runs no code from the test index.
+there, `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to `https://test.pypi.org/legacy/`, with no token. The
+`Exists` step installs the project's locked runtime dependencies from PyPI, hash-checked by `uv.lock`, and nothing from the
+test index: the job that holds `id-token: write` runs no code from the test index.
 
 ### 11b. `package-pypi.yml`, job `test-install`
 
@@ -463,7 +464,7 @@ squatted name on the test index is never resolved (no `--index-strategy unsafe-b
 ### 12. `package-pypi.yml`, job `pypi`
 
 Runs when `publish` is set and the ref is a tag, after `build`, `test-index` and `test-install`, in the environment `pypi`, 15 minutes,
-with the same permissions. Its `Exists` step runs `packaging/pypi/index.py` with `HSCAFFOLD_PACKAGE_INDEX=https://pypi.org`,
+with the same permissions. Its `Exists` step runs `uv run --locked --no-dev python packaging/pypi/index.py` with `HSCAFFOLD_PACKAGE_INDEX=https://pypi.org`,
 and `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to PyPI when the version is not there yet.
 
 The workflow runs one at a time per ref (`concurrency` group `package-pypi-<ref>`, `cancel-in-progress: false`), so a

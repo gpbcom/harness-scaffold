@@ -1,18 +1,21 @@
 from __future__ import annotations
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from threading import Event, Thread
 from typing import ClassVar, Dict, List, Optional
 
 
 class StandInSite:
-    """A local HTTP server that serves HTML pages and one JSON path, and records the headers of every request."""
+    """A local HTTP server of HTML pages, redirects and one JSON path, which can answer late and records headers."""
 
     DATA_PATH: ClassVar[str] = "/data"
 
     def __init__(self) -> None:
         self.pages: Dict[str, str] = {}
+        self.redirects: Dict[str, str] = {}
+        self.delays_s: Dict[str, float] = {}
         self.headers: List[Dict[str, str]] = []
+        self.released = Event()
         self.server: Optional[ThreadingHTTPServer] = None
 
     @property
@@ -32,14 +35,22 @@ class StandInSite:
             def do_GET(self) -> None:
                 site.headers.append({key.lower(): value for key, value in self.headers.items()})
                 path = self.path.split("?")[0]
+                site.released.wait(site.delays_s.get(path, 0))
+                location = site.redirects.get(path)
                 found = path in site.pages or path == site.DATA_PATH
                 content_type = "application/json" if path == site.DATA_PATH else "text/html; charset=utf-8"
                 body = site.pages.get(path, '<a href="/linked-from-an-error">no</a>').encode("utf-8")
-                self.send_response(200 if found else 404)
-                self.send_header("Content-Type", content_type)
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                status = 302 if location is not None else 200 if found else 404
+                try:
+                    self.send_response(status)
+                    if location is not None:
+                        self.send_header("Location", location)
+                    self.send_header("Content-Type", content_type)
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except OSError:
+                    return
 
             def log_message(self, format: str, *args: str) -> None:
                 return
@@ -48,6 +59,7 @@ class StandInSite:
         Thread(target=self.server.serve_forever, daemon=True).start()
 
     def close(self) -> None:
+        self.released.set()
         if self.server is not None:
             self.server.shutdown()
             self.server.server_close()

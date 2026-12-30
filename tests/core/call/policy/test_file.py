@@ -47,7 +47,9 @@ class TestRetryPolicyFile:
     def test_the_shipped_agent_default_never_retries_an_agent_that_cannot_answer(self, name: str) -> None:
         assert name not in RetryPolicyFile().policy("agent.default").retried
 
-    @pytest.mark.parametrize(("key", "default"), [("agent.reviewer", "agent.default"), ("http.trello", "http.default")])
+    @pytest.mark.parametrize(
+        ("key", "default"), [("agent.reviewer", "agent.default"), ("http.unlisted", "http.default")]
+    )
     def test_a_key_without_an_entry_takes_the_default_of_its_family(self, key: str, default: str) -> None:
         reader = RetryPolicyFile()
 

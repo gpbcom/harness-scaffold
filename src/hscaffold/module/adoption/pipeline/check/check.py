@@ -5,6 +5,9 @@ import re
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Tuple
 
+# First-party imports
+from hscaffold.model.module.adoption.pipeline.check.enums import CheckTool
+
 
 class CheckCommand:
     """The reader that tells which check, if any, a shell command runs.
@@ -22,22 +25,7 @@ class CheckCommand:
         - The command is only read as text and never run.
     """
 
-    TOOLS: ClassVar[Dict[str, str]] = {
-        "ruff": "ruff",
-        "mypy": "mypy",
-        "pytest": "pytest",
-        "eslint": "eslint",
-        "prettier": "prettier",
-        "tsc": "tsc",
-        "black": "black",
-        "flake8": "flake8",
-        "pylint": "pylint",
-        "isort": "isort",
-        "jest": "jest",
-        "vitest": "vitest",
-        "playwright": "playwright",
-        "reuse": "reuse",
-    }
+    TOOLS: ClassVar[Dict[str, str]] = {tool.value: tool.value for tool in CheckTool}
     BUILDERS: ClassVar[Tuple[str, ...]] = ("npm", "pnpm", "yarn", "uv", "docker", "cargo", "go")
     BUILD: ClassVar[str] = "build"
     SEPARATORS: ClassVar[str] = r"&&|\|\||;|\|"

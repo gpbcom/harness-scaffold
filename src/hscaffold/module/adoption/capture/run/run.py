@@ -4,22 +4,14 @@ from __future__ import annotations
 from collections import Counter
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Sequence
+from typing import ClassVar, List, Optional, Sequence, Type
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.core.runnable.factory.factory import RunnableFactory
-from hscaffold.model.module.adoption.capture.enums import ApplicationShotOutcome
-from hscaffold.model.module.adoption.capture.result.result import ApplicationShotResult
-from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
-from hscaffold.model.module.spec.capture.enums import CaptureOrigin
-from hscaffold.model.module.spec.capture.request.request import CaptureRequest
-from hscaffold.model.module.spec.capture.result.result import CaptureResult
-from hscaffold.model.module.spec.screenshot.manifest.entry.entry import ScreenshotEntry
-from hscaffold.module.adoption.capture.browser.factory.factory import ApplicationBrowserCaptureFactory
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import (
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.model.extension.adapter.capture.exception import (
     SECaptureError,
     SECaptureRefusedError,
     SECaptureStateNotReachedError,
@@ -27,6 +19,16 @@ from hscaffold.module.spec.capture.exception import (
     SECaptureUnavailableError,
     SECaptureUnsupportedInterfaceError,
 )
+from hscaffold.model.extension.adapter.capture.settings.settings import CaptureSettings
+from hscaffold.model.module.adoption.capture.enums import ApplicationShotOutcome
+from hscaffold.model.module.adoption.capture.result.result import ApplicationShotResult
+from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
+from hscaffold.model.module.spec.capture.enums import CaptureOrigin
+from hscaffold.model.module.spec.capture.request.request import CaptureRequest
+from hscaffold.model.module.spec.capture.result.result import CaptureResult
+from hscaffold.model.module.spec.screenshot.manifest.entry.entry import ScreenshotEntry
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
+from hscaffold.module.spec.capture.factory.factory import CaptureFactory
 from hscaffold.module.spec.screenshot.exception import SESpecScreenshotUnwritable
 from hscaffold.module.spec.screenshot.file.file import ScreenshotFile
 from hscaffold.module.spec.screenshot.manifest.manifest import ScreenshotManifestFile
@@ -43,7 +45,8 @@ class ApplicationCaptureRun(AsyncRunnable):
         requests (List[CaptureRequest]): One capture request per shot, in the same order.
         base_url (str): The address of the application.
         executable (Optional[str]): The Chromium executable to launch, or ``None``.
-        factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None`` for the browser one.
+        factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None``.
+        driver (Optional[Type[Capture]]): The capture driver's class, the default one when ``None``.
         results (List[ApplicationShotResult]): One result per shot, in order, filled by ``run``.
         exit_code (ExitCode): ``SUCCESS`` until ``run`` meets a failed or refused shot.
         capture (Optional[Capture]): The capture, ``None`` until ``initialize``.
@@ -66,6 +69,7 @@ class ApplicationCaptureRun(AsyncRunnable):
         base_url: str,
         executable: Optional[str] = None,
         factory: Optional[RunnableFactory[Capture]] = None,
+        driver: Optional[Type[Capture]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the run.
@@ -77,7 +81,8 @@ class ApplicationCaptureRun(AsyncRunnable):
             requests (Sequence[CaptureRequest]): One capture request per shot, its output being the staging file.
             base_url (str): The address of the application.
             executable (Optional[str]): The Chromium executable to launch, or ``None``.
-            factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None`` for the browser one.
+            factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None``.
+            driver (Optional[Type[Capture]]): The capture driver's class, the default one when ``None``.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
@@ -89,6 +94,7 @@ class ApplicationCaptureRun(AsyncRunnable):
         self.base_url = base_url
         self.executable = executable
         self.factory = factory
+        self.driver = driver
         self.results: List[ApplicationShotResult] = []
         self.exit_code = ExitCode.SUCCESS
         self.capture: Optional[Capture] = None
@@ -101,13 +107,19 @@ class ApplicationCaptureRun(AsyncRunnable):
         """Build the capture through its factory.
 
         Returns:
-            Capture: A capture not yet initialised, from the given factory or else the browser one.
+            Capture: A capture not yet initialised, from the given factory or else of the driver.
+
+        Raises:
+            SECaptureDriverUnknownError: When no driver is given and no installed package registers the default one.
+            SECaptureDriverUnloadableError: When no driver is given and the default one cannot be loaded.
         """
         if self.factory is not None:
             self.logger.debug("Building the capture with the given factory.")
             return self.factory.create()
-        self.logger.debug("Building the browser capture.")
-        return ApplicationBrowserCaptureFactory(self.requests, self.base_url, self.executable).create()
+        self.logger.debug("Building the capture of the driver.")
+        driver = self.driver if self.driver else CaptureDriver().resolve(CaptureDriver.DEFAULT)
+        settings = CaptureSettings(executable=self.executable, base_url=self.base_url)
+        return CaptureFactory(driver, self.requests, settings).create()
 
     def _result(
         self, shot: ApplicationShot, outcome: ApplicationShotOutcome, cause: Optional[str] = None
@@ -250,7 +262,7 @@ class ApplicationCaptureRun(AsyncRunnable):
         """Build the capture and initialise it.
 
         Raises:
-            SECaptureUnavailableError: When no browser can be launched.
+            SECaptureUnavailableError: When no capture tool can be started.
         """
         self.capture = self._build_capture()
         try:

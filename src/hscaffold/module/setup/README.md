@@ -185,7 +185,10 @@ with the resume branch of [UC-F1-09](../../../../docs/specs/02-functional/f01-pr
 2. **Replay or wizard.** With `--config`, [`SetupReplay`](init/replay/replay.py) runs and asks no question. Without it,
    [`InitFlow.init()`](init/init.py) runs the interactive setup.
 3. **The wizard.** [`SetupWizard.init()`](wizard/wizard.py) checks the machine and the folder and asks the steps. It keeps
-   the answers in memory and writes nothing.
+   the answers in memory and writes nothing. After the folder check, it asks [`CaptureDriver`](../spec/capture/driver/driver.py)
+   for the problem of the default capture driver, `playwright`. When there is one, the welcome shows a line
+   `warn capture: <cause> Needed only for a project with a graphical interface.` and the setup goes on, because only such
+   a project needs the driver.
 4. **The summary, then the generation.** [`InitFlow.init()`](init/init.py) creates the project folder when it is missing,
    then [`InitFlow.confirm()`](init/init.py) loops: [`SetupWizard.build_config()`](wizard/wizard.py) builds the configuration,
    [`SummaryFlow.summarise()`](init/summary/summary.py) builds the summary and [`SummaryFlow.confirm()`](init/summary/summary.py)

@@ -10,10 +10,10 @@ from typing import Dict, List, Optional, Sequence, Tuple, Union
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.model.extension.adapter.capture.exception import SECaptureError
 from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.module.adoption.capture.run.run import ApplicationCaptureRun
-from hscaffold.module.spec.capture.exception import SECaptureError
 from hscaffold.module.spec.screenshot.file.file import ScreenshotFile
 from tests.module.adoption.capture.run.stand_in_capture import StandInCapture
 from tests.module.adoption.capture.run.stand_in_factory import StandInCaptureFactory
@@ -73,7 +73,7 @@ def a_capture(
     by_output: Dict[str, Union[bytes, SECaptureError]] = {
         request.output: answer for request, answer in zip(requests, answers, strict=True)
     }
-    return StandInCapture(requests, by_output, initialize_error=initialize_error, close_error=close_error)
+    return StandInCapture(requests, answers=by_output, initialize_error=initialize_error, close_error=close_error)
 
 
 def a_run(root: Path, shots: Sequence[ApplicationShot], capture: StandInCapture) -> ApplicationCaptureRun:

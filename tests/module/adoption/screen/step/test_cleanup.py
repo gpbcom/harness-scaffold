@@ -9,9 +9,9 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.model.extension.adapter.capture.exception import SECaptureUnavailableError
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
 from tests.module.adoption.screen.step.helpers import (
     a_command,
     a_gui,

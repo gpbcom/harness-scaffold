@@ -9,15 +9,15 @@ from typing import List, Type
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
-from hscaffold.model.module.adoption.capture.enums import ApplicationShotOutcome
-from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
-from hscaffold.module.spec.capture.exception import (
+from hscaffold.model.extension.adapter.capture.exception import (
     SECaptureError,
     SECaptureStateNotReachedError,
     SECaptureTargetUnreachableError,
     SECaptureTimeoutError,
     SECaptureUnsupportedInterfaceError,
 )
+from hscaffold.model.module.adoption.capture.enums import ApplicationShotOutcome
+from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from tests.module.adoption.capture.run.run.helpers import (
     SOURCES,
     a_png,

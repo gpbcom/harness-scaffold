@@ -208,6 +208,10 @@ uv run hscaffold doctor
 uv run hscaffold upgrade
 ```
 
+`hscaffold doctor` reports the capture drivers of the Capture section, each with its interface version, and whether it
+passed the contract suite. A project with a graphical interface needs the optional extra `harness-scaffold[gui]`
+(`pipx install 'harness-scaffold[gui]'`), which installs Playwright, the default driver ([capture interface](../../docs/technical/interfaces/capture.md)).
+
 ## ✅ Testing
 
 ```bash

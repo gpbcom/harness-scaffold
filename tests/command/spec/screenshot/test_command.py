@@ -10,8 +10,8 @@ from typer.testing import CliRunner
 from hscaffold.command.hscaffold import HscaffoldCommand
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.error.report import ErrorReport
-from hscaffold.module.spec.capture.browser.browser import BrowserCapture
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
+from hscaffold.extension.adapter.capture.playwright.playwright import BrowserCapture
+from hscaffold.model.extension.adapter.capture.exception import SECaptureUnavailableError
 from hscaffold.module.spec.screenshot.screenshot import SpecScreenshots
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}

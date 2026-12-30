@@ -70,6 +70,7 @@ and each reuses a finished class rather than rewriting it:
 | `setup/interview/skill/install.py` | `ScopeRender` of `lifecycle/` | Rendering the interview skill of each AI tool |
 | `spec/folder/folder.py`, `spec/flow.py` | `BackupFolder`, `UpgradeDiff`, `UpgradePreview` and `LifecycleFlow` of `lifecycle/` | Previewing and writing the specifications folder as an upgrade does |
 | `spec/` (page templates and navigation, the structure check, the change, clarification and coverage reports, and the folder) | `DocumentIcons` and `DocumentHeading` of `document/` | Writing the icons and the navigation of every specification page and index, and matching their headings |
+| `setup/wizard/wizard.py`, `lifecycle/doctor/capture/capture.py`, `adoption/screen/drive/drive.py`, `adoption/capture/step/step.py` | `CaptureDriver` and `CaptureFactory` of `spec/capture/` | Choosing the capture driver that `gui.capture.driver` names, found through the registry, and building its captures |
 | `ticket/` (opening and its check, plan document and question detection, progress) | `DocumentIcons` and `DocumentHeading` of `document/` | Writing `TICKET.md`, `PLAN.md` and `PROGRESS.md` with the shared icons, and matching their headings |
 
 So `lifecycle`, `rule` and `setup` call one another: `lifecycle` uses `setup`'s `PackSet` while `setup` uses `lifecycle`'s
@@ -175,7 +176,7 @@ src/hscaffold/module/
 ├── qa/               # To come, P8: the QA persona fleet (F8)
 ├── rule/             # Built: rule index and pages, enforcers, RuleCheck, RuleRender and the hooks
 ├── setup/            # Built: the wizard, the checks, the generation, the replay and the interview
-├── spec/             # Built: SpecFolder, SpecPageCreation, the id allocator and SpecCheck
+├── spec/             # Built: SpecFolder, SpecPageCreation, the id allocator, SpecCheck and the capture driver lookup
 └── ticket/           # Built: TicketOpening, TicketPlanning, PlanApprovalGate, TicketRun, TicketReview, TicketExplanation, DoneCheck and TicketAgent
 ```
 

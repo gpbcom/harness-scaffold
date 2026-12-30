@@ -5,16 +5,20 @@ import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Union
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Type, Union
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.device.config import DeviceConfig
 from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
+from hscaffold.model.extension.adapter.capture.exception import SECaptureError
+from hscaffold.model.extension.adapter.capture.settings.settings import CaptureSettings
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
@@ -25,9 +29,8 @@ from hscaffold.model.module.spec.screenshot.manifest.entry.entry import Screensh
 from hscaffold.model.module.spec.screenshot.manifest.manifest import ScreenshotManifest
 from hscaffold.model.module.spec.screenshot.result.result import ScreenshotResult
 from hscaffold.model.module.spec.screenshot.screenshot import Screenshot
-from hscaffold.module.spec.capture.browser.browser import BrowserCapture
-from hscaffold.module.spec.capture.browser.factory.factory import BrowserCaptureFactory
-from hscaffold.module.spec.capture.exception import SECaptureError
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
+from hscaffold.module.spec.capture.factory.factory import CaptureFactory
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.mockup.mockup import SpecMockups
 from hscaffold.module.spec.mockup.state.state import ScreenStateReader
@@ -53,7 +56,8 @@ class SpecScreenshots(SpecFlow):
         theme (Optional[str]): Take only in this theme.
         force (bool): Take every screenshot again, even a fresh one.
         report_format (ScreenshotReportFormat): The format of the report.
-        browser_path (Optional[str]): The Chromium executable, Playwright's own when ``None``.
+        browser_path (Optional[str]): The browser executable, the driver's own when ``None``.
+        registry (Registry): The registry that finds the capture driver ``gui.capture.driver`` names.
         logger (Logger): Logger instance.
 
     Notes:
@@ -80,6 +84,7 @@ class SpecScreenshots(SpecFlow):
         report_format: ScreenshotReportFormat = ScreenshotReportFormat.TEXT,
         browser_path: Optional[str] = None,
         console: Optional[TerminalConsole] = None,
+        registry: Optional[Registry] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -93,8 +98,9 @@ class SpecScreenshots(SpecFlow):
             theme (Optional[str]): Take only in this theme.
             force (bool): Take every screenshot again.
             report_format (ScreenshotReportFormat): The format of the report.
-            browser_path (Optional[str]): The Chromium executable, Playwright's own when ``None``.
+            browser_path (Optional[str]): The browser executable, the driver's own when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            registry (Optional[Registry]): The registry of the capture drivers, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
@@ -106,6 +112,7 @@ class SpecScreenshots(SpecFlow):
         self.force = force
         self.report_format = report_format
         self.browser_path = browser_path
+        self.registry = registry if registry else Registry()
 
     ############################
     # Internal Helpers Methods #
@@ -141,24 +148,40 @@ class SpecScreenshots(SpecFlow):
             return None
         return InterfaceEngine.BROWSER
 
-    def _is_native(self, interface: InterfaceConfig) -> bool:
+    def _capture(self, driver: Type[Capture], requests: Sequence[CaptureRequest]) -> Capture:
+        """Build a capture of the driver.
+
+        Args:
+            driver (Type[Capture]): The class of the driver.
+            requests (Sequence[CaptureRequest]): The screenshots it takes.
+
+        Returns:
+            Capture: A new capture, not yet initialised.
+        """
+        settings = CaptureSettings(executable=self.browser_path, limit=os.cpu_count() or 1)
+        self.logger.debug("Building a capture for %d requests.", len(requests))
+        return CaptureFactory(driver, requests, settings).create()
+
+    def _is_native(self, driver: Type[Capture], interface: InterfaceConfig) -> bool:
         """Tell whether no tool can photograph an interface.
 
         Args:
+            driver (Type[Capture]): The class of the capture driver.
             interface (InterfaceConfig): The interface.
 
         Returns:
             bool: True for a desktop interface with no engine or a native one, or one the tool does not fit.
         """
         engine = self._engine(interface)
-        native = engine is None or engine == InterfaceEngine.NATIVE or not self._fits(interface)
+        native = engine is None or engine == InterfaceEngine.NATIVE or not self._fits(driver, interface)
         self.logger.debug("The interface %s is %s.", interface.name, "native" if native else "capturable")
         return native
 
-    def _fits(self, interface: InterfaceConfig) -> bool:
-        """Tell whether the browser capture can photograph an interface.
+    def _fits(self, driver: Type[Capture], interface: InterfaceConfig) -> bool:
+        """Tell whether the capture driver can photograph an interface.
 
         Args:
+            driver (Type[Capture]): The class of the capture driver.
             interface (InterfaceConfig): The interface.
 
         Returns:
@@ -168,7 +191,7 @@ class SpecScreenshots(SpecFlow):
         if engine is None:
             self.logger.debug("The interface %s has no engine to fit.", interface.name)
             return False
-        capabilities = BrowserCaptureFactory([], self.browser_path).create().capabilities()
+        capabilities = self._capture(driver, []).capabilities()
         return capabilities.fits(interface.kind, engine, CaptureOrigin.MOCK_UP)
 
     def _result(self, shot: Screenshot, outcome: ScreenshotOutcome, message: Optional[str] = None) -> ScreenshotResult:
@@ -315,16 +338,22 @@ class SpecScreenshots(SpecFlow):
                 entries.append(self._entry(shot, outcome))
                 return self._result(shot, ScreenshotOutcome.WRITTEN if written else ScreenshotOutcome.KEPT)
 
-    def _capture_all(self, requests: Sequence[CaptureRequest]) -> BrowserCapture:
-        """Capture the requests with one browser.
+    def _capture_all(self, driver: Type[Capture], requests: Sequence[CaptureRequest]) -> Capture:
+        """Capture the requests with one capture.
 
         Args:
+            driver (Type[Capture]): The class of the capture driver.
             requests (Sequence[CaptureRequest]): The requests.
 
         Returns:
-            BrowserCapture: The capture that ran, which holds the outcomes.
+            Capture: The capture that ran, which holds the outcomes.
+
+        Notes:
+            - The folder of each output is created first, so that a driver only writes its file.
         """
-        capture = BrowserCaptureFactory(requests, self.browser_path, os.cpu_count() or 1).create()
+        for request in requests:
+            Path(request.output).parent.mkdir(parents=True, exist_ok=True)
+        capture = self._capture(driver, requests)
         asyncio.run(capture.execute())
         self.logger.debug("Captured %d requests.", len(requests))
         return capture
@@ -421,6 +450,8 @@ class SpecScreenshots(SpecFlow):
             SELifecycleConfigRefused: When ``harness.yaml`` cannot be used.
             SESpecModuleOff: When ``modules.specs`` is false.
             SESpecFolderInvalid: When the folder is not a folder below the project root.
+            SECaptureDriverUnknownError: When no installed package registers ``gui.capture.driver``.
+            SECaptureDriverUnloadableError: When the capture driver cannot be loaded.
             SECaptureUnavailableError: When no browser can be launched.
             SESpecScreenshotManifestUnreadable: When the manifest cannot be read.
             SESpecScreenshotUnwritable: When the manifest cannot be written.
@@ -432,7 +463,9 @@ class SpecScreenshots(SpecFlow):
             self.console.write(self.OFF_MESSAGE)
             return ExitCode.SUCCESS
         self.folder = self._normalised_folder(self.folder)
-        asyncio.run(BrowserCaptureFactory([], self.browser_path).create().execute())
+        lookup = CaptureDriver(self.registry)
+        driver = lookup.resolve(lookup.chosen(config.gui))
+        asyncio.run(self._capture(driver, []).execute())
         states, problems = ScreenStateReader(self.root, self.folder).states(gui.states)
         targets, found = self.screenshot_targets(config, states)
         problems.extend(found)
@@ -444,13 +477,13 @@ class SpecScreenshots(SpecFlow):
         for index, (shot, interface, device) in enumerate(targets):
             if self._is_fresh(shot, manifest):
                 results[index] = self._result(shot, ScreenshotOutcome.KEPT)
-            elif self._is_native(interface):
+            elif self._is_native(driver, interface):
                 results[index] = self._result(shot, ScreenshotOutcome.NOT_CAPTURED, self.NATIVE_MESSAGE)
             else:
                 pending[index] = self._request(shot, interface, device, capture)
         entries: List[ScreenshotEntry] = []
         if pending:
-            outcomes = self._capture_all(list(pending.values())).outcomes
+            outcomes = self._capture_all(driver, list(pending.values())).outcomes
             for index, outcome in zip(pending, outcomes, strict=True):
                 results[index] = self._settle(targets[index][0], outcome, entries)
         if entries:

@@ -12,6 +12,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -21,6 +22,11 @@ from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.enums import InterfaceKind
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.spec.config import SpecsConfig
+from hscaffold.model.extension.adapter.capture.exception import (
+    SECaptureDriverUnknownError,
+    SECaptureDriverUnloadableError,
+    SECaptureUnavailableError,
+)
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.adoption.scan.enums import ScanPart
 from hscaffold.model.module.adoption.screen.enums import ScreenOrigin
@@ -42,8 +48,6 @@ from hscaffold.module.adoption.screen.link.link import ScreenLinks
 from hscaffold.module.adoption.screen.route.route import ScreenRouteFinder
 from hscaffold.module.adoption.screen.view.view import ScreenView
 from hscaffold.module.adoption.step.step import AdoptStep
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
 
 
 class ScreenStep(AdoptStep):
@@ -57,8 +61,8 @@ class ScreenStep(AdoptStep):
         KILLED (ClassVar[str]): The text printed when the application had to be killed.
         MASK (ClassVar[str]): The text that replaces a secret in the application's output.
         FOLDER_PREFIX (ClassVar[str]): The prefix of the temporary capture folder.
-        capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture, the browser one when
-            ``None``.
+        capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture, that of the driver
+            ``gui.capture.driver`` names when ``None``.
         environment (Optional[Mapping[str, str]]): The environment variables, those of the process when ``None``.
         inventory (Optional[ScreenInventory]): The screens found, ``None`` until a run builds them.
         logger (Logger): Logger instance.
@@ -92,8 +96,8 @@ class ScreenStep(AdoptStep):
             state (AdoptState): The state the steps of the flow share.
             console (TerminalConsole): The console the step talks to the person through.
             registry (Registry): The registry of packs and adapters.
-            capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture, the browser one
-                when ``None``.
+            capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture, that of the driver
+                ``gui.capture.driver`` names when ``None``.
             environment (Optional[Mapping[str, str]]): The environment variables, those of the process when ``None``.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
@@ -298,7 +302,7 @@ class ScreenStep(AdoptStep):
             owned = [screen for screen in screens if screen.interface == interface.name]
             if not owned:
                 continue
-            drive = ScreenDrive(gui, interface, base_url, folder, capture=self.capture)
+            drive = ScreenDrive(gui, interface, base_url, folder, capture=self.capture, registry=self.registry)
             driven, missed = await drive.drive(owned, account)
             reached.extend(driven)
             misses.extend(missed)
@@ -408,7 +412,7 @@ class ScreenStep(AdoptStep):
             self.logger.error("The screens cannot be found: %s.", type(error).__name__)
             ScreenView(self.console).failure(error, ())
             self.exit_code = error.EXIT_CODE
-        except SECaptureUnavailableError as error:
+        except (SECaptureUnavailableError, SECaptureDriverUnknownError, SECaptureDriverUnloadableError) as error:
             self.logger.error("The screens cannot be captured: %s.", type(error).__name__)
             ScreenView(self.console).failure(SEScreenError(error.cause, error.action), ())
             self.exit_code = error.EXIT_CODE

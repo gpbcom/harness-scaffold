@@ -137,6 +137,7 @@ classDiagram
     class CheckSection {
         <<enumeration>>
         BOTH_SCOPES
+        CAPTURE
         DRIFT
         GIT_HOST
         GLOBAL_SCOPE
@@ -214,7 +215,7 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 | `ChangePreview` | `engine_from`, `engine_to` | `Optional[str]` | `None` | Stripped, non-empty when given |
 | `ChangePreview` | `changes` | `List[FileChange]` | `[]` | Changes or mappings, sorted by path, one change per path |
 | `ChangePreview` | `overrides_kept` | `int` | `0` | 0 or more, never a bool |
-| `DoctorCheck` | `section` | `CheckSection` | required | `both-scopes`, `drift`, `git-host`, `global-scope`, `project-scope` or `team` |
+| `DoctorCheck` | `section` | `CheckSection` | required | `both-scopes`, `capture`, `drift`, `git-host`, `global-scope`, `project-scope` or `team` |
 | `DoctorCheck` | `status` | `CheckStatus` | required | `fail`, `info`, `ok` or `warn` |
 | `DoctorCheck` | `subject`, `detail` | `str` | required | Stripped, non-empty |
 | `DoctorCheck` | `fix` | `Optional[str]` | `None` | Stripped, non-empty when given |

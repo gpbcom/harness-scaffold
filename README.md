@@ -117,6 +117,17 @@ uv run hscaffold mcp serve
 Without the extra, the command stops at once with one message that names `harness-scaffold[mcp]`. The plugin bundle
 (T9.36) declares this command to the AI coding tools, so that they start it themselves.
 
+**The graphical interface drivers** (optional): a project with a graphical interface photographs its screens through a
+capture driver, Playwright by default. It needs the optional extra `harness-scaffold[gui]`, which no other project needs:
+
+```bash
+uv sync --extra gui
+pipx install 'harness-scaffold[gui]'
+```
+
+`hscaffold doctor` reports the installed capture drivers, with their interface version, and says which one the project
+uses. A project without a graphical interface installs without the extra, and nothing fails.
+
 **Frozen binaries for every platform** (coming with the 1.0 release). Download the archive of your system from the
 [releases page](https://github.com/gpbcom/harness-scaffold/releases) and unpack it.
 

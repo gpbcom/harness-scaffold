@@ -27,12 +27,12 @@ dependencies = [
     "tree-sitter>=0.25,<0.26",
     "tree-sitter-python>=0.25",
     "tree-sitter-typescript>=0.23",
-    "playwright>=1.40",
     "tomlkit>=0.15.3",
 ]
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.10,<2"]
+gui = ["playwright>=1.40"]
 
 [project.scripts]
 hscaffold = "hscaffold.command.hscaffold:HscaffoldCommand.main"
@@ -66,6 +66,9 @@ github-projects = "hscaffold.extension.adapter.pm.github.github:GitHubProjectAda
 trello = "hscaffold.extension.adapter.pm.trello.trello:TrelloAdapter"
 gitlab = "hscaffold.extension.adapter.pm.gitlab.gitlab:GitLabIssueAdapter"
 
+[project.entry-points."hscaffold.captures"]
+playwright = "hscaffold.extension.adapter.capture.playwright.playwright:BrowserCapture"
+
 [project.urls]
 Homepage = "https://github.com/gpbcom/harness-scaffold"
 Repository = "https://github.com/gpbcom/harness-scaffold"
@@ -85,6 +88,7 @@ dev = [
     "mkdocs-material>=9.5,<9.7",
     "mcp>=1.10,<2",
     "mypy>=1.18.0",
+    "playwright>=1.40",
     "pydantic>=2.9",
     "pytest>=8.4.0",
     "pytest-timeout>=2.4.0",
@@ -95,7 +99,7 @@ dev = [
     "types-psutil>=5.9",
     "types-pyyaml>=6.0.12",
 ]
-freeze = ["cx-freeze>=7.2"]
+freeze = ["cx-freeze>=7.2", "playwright>=1.40"]
 
 [tool.ruff]
 line-length = 120

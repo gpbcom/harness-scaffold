@@ -16,6 +16,7 @@ The technical documentation of Harness-Scaffold: how the engine is built, how it
 - [Git host interface](interfaces/git-host.md): the contract a Git host adapter implements, such as pushing a branch or opening a pull request.
 - [Project-management tool interface](interfaces/pm-tool.md): the contract a project-management adapter implements, for the board, the claims and the filed issues.
 - [AI coding tool interface](interfaces/ai-tool.md): the contract an AI coding tool adapter implements, for the harness files of one tool and its headless agents.
+- [Capture interface](interfaces/capture.md): the contract a capture driver implements, which photographs the screens of a project, its versions and its registration.
 
 ## Guides
 

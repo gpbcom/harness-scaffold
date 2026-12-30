@@ -37,7 +37,7 @@ class TestEnums:
         with pytest.raises(ValueError, match="adapter"):
             PackKind("adapter")
 
-    def test_the_registry_kind_still_has_its_four_members(self) -> None:
+    def test_the_registry_kind_has_its_five_members(self) -> None:
         values: List[str] = [kind.value for kind in RegistryKind]
 
-        assert values == ["language-pack", "git-host", "pm-tool", "ai-tool"]
+        assert values == ["language-pack", "git-host", "pm-tool", "ai-tool", "capture"]

@@ -2,14 +2,20 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, List, Optional, Sequence, Tuple
+from typing import ClassVar, List, Optional, Sequence, Tuple, Type
 
 # First-party imports
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.capture.exception import (
+    SECaptureDriverUnknownError,
+    SECaptureDriverUnloadableError,
+    SECaptureUnavailableError,
+)
 from hscaffold.model.module.adoption.capture.result.result import ApplicationShotResult
 from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from hscaffold.model.module.adoption.state.state import AdoptState
@@ -29,7 +35,7 @@ from hscaffold.module.adoption.screen.application.application import RunningAppl
 from hscaffold.module.adoption.screen.application.factory.factory import RunningApplicationFactory
 from hscaffold.module.adoption.screen.exception import SEScreenConfigMissingError, SEScreenError
 from hscaffold.module.adoption.step.step import AdoptStep
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
 
 
 class AdoptCaptureStep(AdoptStep):
@@ -112,6 +118,22 @@ class AdoptCaptureStep(AdoptStep):
         self.logger.debug("Read the command that starts the application.")
         return RunningApplicationFactory(adopt.start_command, base_url, self.state.root, adopt.start_timeout_s).create()
 
+    def _driver(self) -> Type[Capture]:
+        """Load the capture driver that ``gui.capture.driver`` names.
+
+        Returns:
+            Type[Capture]: The class of the driver.
+
+        Raises:
+            SECaptureDriverUnknownError: When no installed package registers the name.
+            SECaptureDriverUnloadableError: When the driver cannot be loaded.
+        """
+        config = HarnessConfigFile().load(self.state.root / CaptureSource.CONFIG_NAME)
+        lookup = CaptureDriver()
+        driver = lookup.resolve(lookup.chosen(config.gui))
+        self.logger.debug("Loaded the capture driver %s.", driver.__name__)
+        return driver
+
     def _plan(self, source: CaptureSource) -> Tuple[List[ApplicationShot], List[CaptureRequest], str]:
         """Plan the shots and their capture requests.
 
@@ -152,8 +174,11 @@ class AdoptCaptureStep(AdoptStep):
 
         Raises:
             SEScreenConfigMissingError: When the command that starts the application is not given.
+            SECaptureDriverUnknownError: When no installed package registers ``gui.capture.driver``.
+            SECaptureDriverUnloadableError: When the capture driver cannot be loaded.
         """
         application = self._application(base_url)
+        driver = self._driver()
         try:
             try:
                 await application.initialize()
@@ -161,7 +186,9 @@ class AdoptCaptureStep(AdoptStep):
                 self.logger.error("The application did not start: %s.", type(error).__name__)
                 self._fail(error.cause, error.action, error.EXIT_CODE)
                 return
-            run = ApplicationCaptureRunFactory(self.state.root, folder, shots, requests, base_url).create()
+            run = ApplicationCaptureRunFactory(
+                self.state.root, folder, shots, requests, base_url, driver=driver
+            ).create()
             try:
                 await run.execute()
             except SECaptureUnavailableError as error:
@@ -198,6 +225,9 @@ class AdoptCaptureStep(AdoptStep):
         except SEAdoptionCaptureSourceError as error:
             self.logger.error("The capture source cannot be used: %s.", type(error).__name__)
             self._fail(error.cause, error.action, ExitCode.FAILURE)
+        except (SECaptureDriverUnknownError, SECaptureDriverUnloadableError) as error:
+            self.logger.error("The capture driver cannot be used: %s.", type(error).__name__)
+            self._fail(error.cause, error.action, error.EXIT_CODE)
         except SEScreenConfigMissingError as error:
             self.logger.error("The application cannot be started: %s.", type(error).__name__)
             self._fail(error.cause, error.action, error.EXIT_CODE)

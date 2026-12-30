@@ -615,6 +615,9 @@ adoption/
 │   ├── inventory/         # ScreenInventory: the content of screen-inventory.json
 │   ├── owner/             # OwnerScreens: the screen items of one owner, a feature, a ticket or unowned
 │   └── miss/              # ScreenMiss: one screen or state that was not reached
+├── pipeline/              # The pipeline models of the adoption, read by the checks of the CI
+│   └── check/             # CheckTool: the CI check tools that adoption recognises in a shell command
+│       └── enums.py       # CheckTool: black, eslint, flake8, isort, jest, mypy, playwright, prettier, pylint, pytest, reuse, ruff, tsc, vitest
 ├── report/                # The adoption report of an installation (T7.07)
 │   ├── enums.py           # ReportOutcome: installed, partial, failed or unchanged
 │   ├── backup/            # ReportBackup: a replaced file, its original path and its copy

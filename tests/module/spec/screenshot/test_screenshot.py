@@ -1,14 +1,23 @@
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Optional
 
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.capture.exception import (
+    SECaptureDriverUnknownError,
+    SECaptureUnavailableError,
+)
+from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.screenshot.enums import ScreenshotOutcome, ScreenshotReportFormat
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
 from hscaffold.module.spec.screenshot.screenshot import SpecScreenshots
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
+from tests.module.lifecycle.tty import TtyProbe
 from tests.module.spec.screenshot.helpers import ScreenshotProject
 
 
@@ -195,3 +204,74 @@ class TestSpecScreenshots:
         assert all(path.parent == project.shots / "f06" for path in project.pngs())
         assert project.manifest().is_file()
         assert not (project.root / "docs/specs/04-ux/screenshots").exists()
+
+    @pytest.mark.parametrize("section", ["", "  capture:\n    locale: en-GB\n"])
+    def test_a_run_with_no_capture_driver_set_uses_the_playwright_driver(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, section: str
+    ) -> None:
+        (tmp_path / "work").mkdir()
+        project = ScreenshotProject(tmp_path / "work")
+        with (project.root / "harness.yaml").open("a", encoding="utf-8") as file:
+            file.write(section)
+        site = tmp_path / "site"
+        site.mkdir()
+        module = "stand_in_playwright_driver"
+        source = (
+            "from hscaffold.extension.adapter.capture.capture import Capture\n"
+            "from hscaffold.model.extension.adapter.capture.exception import SECaptureUnavailableError\n"
+            "class StandInPlaywright(Capture):\n"
+            "    def capabilities(self):\n"
+            "        return None\n"
+            "    async def initialize(self):\n"
+            '        raise SECaptureUnavailableError("The stand-in playwright driver ran.", "None.")\n'
+            "    async def capture(self, request):\n"
+            "        return None\n"
+            "    async def close(self):\n"
+            "        return None\n"
+        )
+        package = ThrowAwayPackage(site, "stand-in-playwright").module(module, source)
+        package.declare("hscaffold.captures", "playwright", f"{module}:StandInPlaywright").install()
+        monkeypatch.syspath_prepend(str(site))
+        flow = SpecScreenshots(
+            ScopeRoots(project=project.root, home=project.home),
+            project.VERSION,
+            console=TerminalConsole(probe=TtyProbe(interactive=False)),
+            registry=Registry(paths=[str(site)]),
+        )
+
+        try:
+            with pytest.raises(SECaptureUnavailableError) as raised:
+                flow.screenshots()
+        finally:
+            sys.modules.pop(module, None)
+
+        assert raised.value.cause == "The stand-in playwright driver ran."
+        assert not project.written()
+
+    def test_a_capture_driver_that_no_package_registers_is_refused_and_nothing_is_written(self, tmp_path: Path) -> None:
+        (tmp_path / "work").mkdir()
+        project = ScreenshotProject(tmp_path / "work")
+        with (project.root / "harness.yaml").open("a", encoding="utf-8") as file:
+            file.write("  capture:\n    driver: no-such-driver\n")
+        site = tmp_path / "site"
+        site.mkdir()
+        package = ThrowAwayPackage(site, "other-capture")
+        package.declare("hscaffold.captures", "other-driver", "other_capture:OtherCapture").install()
+        flow = SpecScreenshots(
+            ScopeRoots(project=project.root, home=project.home),
+            project.VERSION,
+            console=TerminalConsole(probe=TtyProbe(interactive=False)),
+            registry=Registry(paths=[str(site)]),
+        )
+
+        with pytest.raises(SECaptureDriverUnknownError) as raised:
+            flow.screenshots()
+
+        message = f"{raised.value.cause} {raised.value.action}"
+        assert raised.value.EXIT_CODE == ExitCode.USAGE
+        assert "gui.capture.driver" in message
+        assert "no-such-driver" in message
+        assert "other-driver" in message
+        assert "the package that registers 'no-such-driver' under hscaffold.captures" in message
+        assert not project.written()
+        assert not project.manifest().exists()

@@ -37,11 +37,13 @@ from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.mcp.library.library import McpLibrary
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
 
 
 class Doctor(LifecycleFlow):
@@ -67,6 +69,7 @@ class Doctor(LifecycleFlow):
         library (McpLibrary): The probe of the optional MCP library.
         mcp_check (McpServerCheck): The check of the team's MCP servers.
         console (TerminalConsole): The console the report is printed through.
+        capture (Optional[CaptureDriver]): The capture drivers of the Capture section, a new lookup when ``None``.
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
         logger (Logger): Logger instance.
@@ -96,6 +99,7 @@ class Doctor(LifecycleFlow):
         CheckSection.BOTH_SCOPES: "Same file in both scopes",
         CheckSection.GIT_HOST: "Git host",
         CheckSection.TEAM: "Team",
+        CheckSection.CAPTURE: "Capture",
     }
     STATUS_WORDS: ClassVar[Dict[CheckStatus, str]] = {
         CheckStatus.OK: "ok",
@@ -132,6 +136,7 @@ class Doctor(LifecycleFlow):
         packs: Optional[PackSet] = None,
         library: Optional[McpLibrary] = None,
         mcp_check: Optional[McpServerCheck] = None,
+        capture: Optional[CaptureDriver] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -148,6 +153,7 @@ class Doctor(LifecycleFlow):
             library (Optional[McpLibrary]): The probe of the MCP library, a new one when ``None``.
             mcp_check (Optional[McpServerCheck]): The check of the team's MCP servers, a new one on the doctor's console
                 when ``None``.
+            capture (Optional[CaptureDriver]): The capture drivers, a new lookup when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -159,6 +165,7 @@ class Doctor(LifecycleFlow):
         self.packs = packs if packs else PackSet()
         self.library = library if library else McpLibrary()
         self.mcp_check = mcp_check if mcp_check else McpServerCheck(console=self.console)
+        self.capture = capture
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -672,6 +679,7 @@ class Doctor(LifecycleFlow):
             CheckSection.BOTH_SCOPES,
             CheckSection.GIT_HOST,
             CheckSection.TEAM,
+            CheckSection.CAPTURE,
         ]
         for section in order:
             self._show_section(diagnostic, section)
@@ -735,6 +743,8 @@ class Doctor(LifecycleFlow):
             self.logger.debug("Checking the Git host and the team off the event loop.")
             checks.extend(await asyncio.to_thread(self._git_host_checks, config))
             checks.extend(await asyncio.to_thread(self._team_checks, config))
+        if not self.drift_only and config is not None and config.gui is not None and config.gui.is_declared:
+            checks.extend(CaptureCheck(config.gui, self.capture).checks())
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
             if config is not None:

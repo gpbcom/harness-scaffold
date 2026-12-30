@@ -42,6 +42,7 @@ class TestDocumentationSite:
         "technical/interfaces/git-host.md",
         "technical/interfaces/pm-tool.md",
         "technical/interfaces/ai-tool.md",
+        "technical/interfaces/capture.md",
         "technical/guides/pack.md",
         "technical/guides/adapter.md",
     ]

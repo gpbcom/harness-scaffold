@@ -6,13 +6,13 @@ from typing import List, Union
 
 import pytest
 
-from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
-from hscaffold.module.spec.capture.exception import (
+from hscaffold.model.extension.adapter.capture.exception import (
     SECaptureError,
     SECaptureRefusedError,
     SECaptureTimeoutError,
     SECaptureUnavailableError,
 )
+from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from tests.module.adoption.capture.run.run.helpers import a_capture, a_png, a_run, executed, staging_files
 
 

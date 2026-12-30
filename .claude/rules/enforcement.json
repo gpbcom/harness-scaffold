@@ -2013,6 +2013,11 @@
     "kind": "test",
     "path": "tests/ci/gitignore/test_vscode_settings.py",
     "what": ".vscode/settings.json is tracked (the rest of .vscode/ stays ignored) and keeps VS Code's watcher and search off .claude/worktrees/"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/gaps/test_pytest_temp_sweep.py",
+    "what": "the folder a killed pytest left in /tmp/pytest-of-<user> is removed by the next checks.py run and by the SubagentStop hook, a live run's or one still written is kept, only pytest's numbered folders are touched, and the sweep never fails a run"
    }
   ],
   "TKT-28": [

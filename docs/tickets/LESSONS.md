@@ -203,6 +203,7 @@ happened, so that each problem is closed once and never met twice
 | [L-201](#l-201) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
 | [L-202](#l-202) | 2026-12-29 | An area that is a mergeable file locked tickets the file lock let run | 🟢 Closed |
 | [L-203](#l-203) | 2026-12-29 | Tickets that each change their own rows of the parity table ran one after another | 🟢 Closed |
+| [L-204](#l-204) | 2026-12-30 | Killed pytest runs filled /tmp with their folders | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3086,3 +3087,21 @@ happened, so that each problem is closed once and never met twice
   code name of a list item.
 - **Test:** `tests/harness/layout/test_mergeable_files.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-204"></a>L-204: Killed pytest runs filled /tmp with their folders
+
+- **Status:** 🟢 Closed
+- **Seen:** A ticket worker's whole-suite pytest in its worktree (2026-12-30)
+- **What happened:** /tmp, a tmpfs of 1,048,576 inodes, ran out of them, 108 left: 798,000 were in
+  /tmp/pytest-of-<user>, 648,000 of them in pytest-7381, the folder of one whole-suite run a worker had started in its
+  worktree and a timeout had killed, its two xdist workers' 35,245 log-state folders included.
+- **Cause:** pytest never removes the numbered folder of a run whose .lock is still there, for three days, and a killed
+  run leaves its lock. checks.py and check_touched.py give pytest a --basetemp only inside a clean tree: the pytest a
+  worker types itself, and the hook's in a worker's worktree, write to /tmp/pytest-of-<user>, and nothing swept them.
+- **Fix:** StalePytestRuns removes every pytest-<n> and garbage-* folder of /tmp/pytest-of-<user> whose .lock names a
+  process that is gone and that was left unwritten for 2 minutes, or that has no process id and was left unwritten for
+  15 minutes, and never a folder whose lock names a running process. It runs with the sweep of stale trees at the start
+  of each checks.py run and at each SubagentStop (check_touched.py), and never fails a run. The tests point
+  PYTEST_DEBUG_TEMPROOT at each test's own folder. TKT-27 says so.
+- **Test:** `tests/harness/checks/gaps/test_pytest_temp_sweep.py`
+- **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)

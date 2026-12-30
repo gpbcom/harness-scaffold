@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 # Third-party imports
 import pytest
@@ -176,7 +177,7 @@ class TestAgentRunRequestBuilder:
         assert request.task_id == "K01"
         assert request.tier == AgentTier.MID
         assert request.tools == EDITING
-        assert request.prompt == "Do it."
+        assert request.prompt == "Do it.\n\n" + AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=600)
         assert request.worktree == "/work/tree"
         assert request.timeout_s == 600
 
@@ -203,12 +204,40 @@ class TestAgentRunRequestBuilder:
         request = builder.build("K01", kind, "Do it.", "/work/tree", 600, max_turns=17)
         assert request.max_turns == 17
         assert request.prompt.startswith("Do it.")
-        assert request.prompt.endswith(builder.TURN_LIMIT_LINE.format(max_turns=request.max_turns))
+        assert builder.TURN_LIMIT_LINE.format(max_turns=request.max_turns) in request.prompt
+        assert request.prompt.endswith(builder.TIME_LIMIT_LINE.format(timeout_s=request.timeout_s))
 
-    def test_build_without_a_turn_limit_leaves_the_prompt_as_given(self) -> None:
-        request = AgentRunRequestBuilder().build("K01", AgentKind.IMPLEMENTER, "Do it.", "/work/tree", 600)
-        assert request.prompt == "Do it."
+    def test_build_without_a_turn_limit_adds_only_the_time_limit_to_the_prompt(self) -> None:
+        builder = AgentRunRequestBuilder()
+        request = builder.build("K01", AgentKind.IMPLEMENTER, "Do it.", "/work/tree", 600)
+        assert request.prompt == "Do it.\n\n" + builder.TIME_LIMIT_LINE.format(timeout_s=600)
         assert request.max_turns is None
+
+    @pytest.mark.parametrize("max_turns", [None, 17], ids=["no-turn-limit", "turn-limit"])
+    def test_a_built_prompt_ends_with_the_time_limit_of_the_request(self, max_turns: Optional[int]) -> None:
+        builder = AgentRunRequestBuilder()
+        request = builder.build("K01", AgentKind.PLANNER, "Plan it.", "/work/tree", 90, max_turns=max_turns)
+        assert request.prompt.endswith(builder.TIME_LIMIT_LINE.format(timeout_s=request.timeout_s))
+        if request.max_turns is not None:
+            assert builder.TURN_LIMIT_LINE.format(max_turns=request.max_turns) in request.prompt
+
+    @pytest.mark.parametrize(
+        ("kind", "timeout_s", "max_turns"),
+        [
+            (AgentKind.IMPLEMENTER, 3600, 25),
+            (AgentKind.PLANNER, 1800, 40),
+            (AgentKind.SPEC_JUDGE, 300, None),
+            (AgentKind.DOC_WRITER, 1, 1),
+        ],
+    )
+    def test_the_limits_read_back_from_the_prompt_are_those_of_the_request(
+        self, kind: AgentKind, timeout_s: int, max_turns: Optional[int]
+    ) -> None:
+        request = AgentRunRequestBuilder().build("K01", kind, "Do it.", "/work/tree", timeout_s, max_turns=max_turns)
+        times = [int(value) for value in re.findall(r"Time limit: (\d+) seconds\.", request.prompt)]
+        turns = [int(value) for value in re.findall(r"Turn limit: (\d+) turns\.", request.prompt)]
+        assert times == [request.timeout_s]
+        assert turns == ([] if request.max_turns is None else [request.max_turns])
 
     def test_an_instruction_without_a_turn_limit_is_the_prompt(self) -> None:
         assert AgentRunRequestBuilder().instruction("Do it.\n", None) == "Do it.\n"
@@ -218,6 +247,19 @@ class TestAgentRunRequestBuilder:
         instruction = builder.instruction("Do it.\n", 12)
         assert instruction == "Do it.\n\n" + builder.TURN_LIMIT_LINE.format(max_turns=12)
         assert instruction.endswith("Turn limit: 12 turns. Give your answer before you reach it.")
+
+    def test_an_instruction_with_both_limits_ends_with_the_turn_line_then_the_time_line(self) -> None:
+        builder = AgentRunRequestBuilder()
+        instruction = builder.instruction("Do it.\n", 12, 600)
+        turn_line = builder.TURN_LIMIT_LINE.format(max_turns=12)
+        time_line = builder.TIME_LIMIT_LINE.format(timeout_s=600)
+        assert instruction == "Do it.\n\n" + turn_line + "\n" + time_line
+        assert instruction.endswith("Time limit: 600 seconds. Give your answer before you reach it.")
+
+    def test_an_instruction_with_only_a_timeout_ends_with_the_time_line(self) -> None:
+        builder = AgentRunRequestBuilder()
+        instruction = builder.instruction("Do it.\n", None, 600)
+        assert instruction == "Do it.\n\n" + builder.TIME_LIMIT_LINE.format(timeout_s=600)
 
     @pytest.mark.parametrize("tier", list(AgentTier))
     def test_the_turn_limit_is_that_of_the_catalogue_entry_of_the_tiers_model(self, tier: AgentTier) -> None:

@@ -57,7 +57,8 @@ class TestAnswer:
         assert request.tier is catalogue.tier_for(kind)
         assert request.tools == catalogue.tools_for(kind)
         assert request.timeout_s == catalogue.timeout_for(kind)
-        assert request.prompt == "Judge the plan. BRIEF-MARKER-5512"
+        time_limit = catalogue.TIME_LIMIT_LINE.format(timeout_s=catalogue.timeout_for(kind))
+        assert request.prompt == f"Judge the plan. BRIEF-MARKER-5512\n\n{time_limit}"
         assert request.max_turns is None
         assert Path(request.worktree).name == folders_of_runs()[0].name
 

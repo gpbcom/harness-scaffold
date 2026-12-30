@@ -213,6 +213,7 @@ get).
 | `JournalTask` | `handoff` | `Optional[str]` | `None` | Stripped and non-empty when given. Its shape as a POSIX path is not checked here |
 | `JournalTask` | `tool` | `Optional[str]` | `None` | Kebab-case name of the tool the task last started on, stripped. Left out when unknown |
 | `JournalTask` | `definition` | `Optional[str]` | `None` | `sha256:` and 64 lowercase hexadecimal characters when given. Left out when unknown, as in an earlier engine's journal |
+| `JournalTask` | `shaping` | `Optional[StepShaping]` | `None` | A step shaping, or its kebab-case keys. Left out when unknown, as in a journal written before the key existed |
 | `TaskDigest` | `id` | `str` | required | Stripped, non-empty |
 | `TaskDigest` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 
@@ -289,6 +290,22 @@ flowchart LR
 The refusals of the record are in [`call/exception/`](call/exception/), each derived from
 `SEInvalidCallRecordException`, and those of the usage are in [`call/usage/exception/`](call/usage/exception/).
 
+**The shaping key.** A task may hold an optional `shaping` key (`shaping` in the file, the same name in Python), the record
+of what shaped the agent of its last step ([REQ-T06-27](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-27-each-step-records-what-shaped-its-agent.md),
+[E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)). Its model is
+[`StepShaping`](../shaping/shaping.py), built from the inputs of the packs, overrides and personal variants
+([`ShapingInput`](../shaping/input/input.py), whose kind is one of the [`ShapingInputKind`](../shaping/enums.py) values:
+`workflow-pack`, `agent-pack`, `catalogue`, `override` and `personal-variant`), and from the tool calls and the refusals
+of the agent's output. Each input holds a name and a version for a pack, a POSIX path for a file, and a `sha256:` hash
+that is `None` when unknown, never the content. Its refusals are in [`shaping/exception/`](../shaping/exception/step_shaping_exceptions.py)
+and [`shaping/input/exception/`](../shaping/input/exception/shaping_input_exceptions.py), and the task refuses a
+`shaping` that is no valid record with `SEJournalTaskInvalidShaping`.
+A journal written before this key existed reads without it, and nothing is refused: its task's shaping is `not known`,
+the value `ShapingInput.NOT_KNOWN` gives to a part that is not known, as D47 requires
+([D47](../../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+**Telemetry form.** `StepShaping.telemetry()` returns the copy that telemetry may hold: every path is removed, and the
+company source is left out. The content of a file was never in the record, so the copy holds names, versions, hashes,
+tool counts and refusals only.
 ## 🕸️ Code graph
 
 ![graphify graph of run_journals](.graphify/graph.svg)

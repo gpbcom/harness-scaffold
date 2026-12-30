@@ -247,6 +247,11 @@ and [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behavi
 ([REQ-T06-21](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)).
 `build(task_id, kind, prompt, worktree, timeout_s)` assembles the request, and logs the kind and the tier, never the prompt.
 
+The instructions of a run end with its limits. `instruction(prompt, max_turns, timeout_s)` adds one line for each limit
+the run has, the turn limit first (`Turn limit: N turns.`), then the time limit (`Time limit: N seconds.`), each asking
+the agent to give its answer before it is reached. A run with neither limit keeps its prompt as it is. `build` calls it
+for every prompt that is not blank, so the agent reads its limits last.
+
 ### The routing of the agent kinds
 
 The routing of `routing/` decides which AI coding tool runs each agent kind, so that a project can spend a planner on
@@ -430,6 +435,45 @@ flowchart TD
 A kept task keeps its times, its hand-off and its tool. The definition is the one
 [`JournalResumePlanner`](run/journal/resume/resume.py) computes from the material fields of the plan's task, and the
 model's field is described in [the run journal models](../../model/engine/orchestrator/run/journal/README.md).
+
+### The record of what shaped a step
+
+Each step can record what shaped its agent: the packs it was pinned to, the override files and the personal variants it
+read, and what its output showed ([REQ-T06-27](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-27-each-step-records-what-shaped-its-agent.md)).
+The recorder keeps that record when its caller gives one, and [`StepShapingBuilder`](run/journal/shaping/shaping.py)
+builds it with `build(pins, overrides, variants, output, company_source, company_version)`. The run path does not build
+or pass a record yet, so a real run's tasks hold none until a later ticket wires it in.
+The record holds names, versions, hashes and paths, never the content of a file.
+
+`StepShapingBuilder` builds it in four steps:
+
+1. **Packs are named, not read.** `pack_input(pin)` keeps the workflow pack, the agent pack and the catalogue of each
+   pin as its name, version and hash. A language or a rule pack is not an input of the record, and gives `None`.
+2. **Files are hashed, not copied.** `file_input(kind, path)` writes an override or a personal variant as its POSIX path,
+   relative to the builder's root when the file is inside it, and as its `sha256:` hash. A file that cannot be read
+   keeps its path and gets no hash, which reads as `not known`.
+3. **The output adds what the run showed.** The tool calls and the refusals of the agent's output are copied when an
+   output is given. Without one they stay `not known`.
+4. **The record is validated.** `StepShaping` checks each input and the company configuration, and the inputs keep the
+   order of the record: the packs in pin order, then the overrides, then the personal variants.
+
+```mermaid
+flowchart TD
+    P[Pinned packs] --> PI{Workflow, agent pack or catalogue?}
+    PI -->|yes| N[Name, version and hash]
+    PI -->|no| X[Not an input]
+    O[Overrides and personal variants] --> F[Path and sha256 of the bytes]
+    OUT[Agent output] --> TC[Tool calls and refusals]
+    N --> R[StepShaping record]
+    F --> R
+    TC --> R
+    X --> R
+```
+
+[`JournalRecorder.task_ended`](run/journal/journal.py) stores the record as the `shaping` key of the task when the
+task ends, handed off, blocked or failed, and `task_integrated` keeps it as it was. `adopt_plan` keeps it too, when the
+earlier entry is kept. A task that ends without a record has no key, so it reads as `not known`. The record is never
+logged.
 
 ### The worktrees
 

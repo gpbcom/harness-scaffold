@@ -32,6 +32,10 @@ class SEJournalTaskInvalidId(SEInvalidJournalTaskException):
     """Exception raised when an invalid ``id`` is provided."""
 
 
+class SEJournalTaskInvalidShaping(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``shaping`` is provided."""
+
+
 class SEJournalTaskInvalidStarted(SEInvalidJournalTaskException):
     """Exception raised when an invalid ``started`` is provided."""
 

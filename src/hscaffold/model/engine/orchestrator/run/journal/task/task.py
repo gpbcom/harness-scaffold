@@ -6,7 +6,7 @@ from re import fullmatch
 from typing import ClassVar, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator, model_validator
 
 # First-party imports
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
@@ -17,12 +17,15 @@ from hscaffold.model.engine.orchestrator.run.journal.task.exception import (
     SEJournalTaskInvalidEnded,
     SEJournalTaskInvalidHandoff,
     SEJournalTaskInvalidId,
+    SEJournalTaskInvalidShaping,
     SEJournalTaskInvalidStarted,
     SEJournalTaskInvalidState,
     SEJournalTaskInvalidTool,
     SEJournalTaskMissingHandoff,
     SEJournalTaskMissingStarted,
 )
+from hscaffold.model.engine.orchestrator.run.shaping.exception import SEInvalidStepShapingException
+from hscaffold.model.engine.orchestrator.run.shaping.shaping import StepShaping
 
 
 class JournalTask(BaseModel):
@@ -42,6 +45,7 @@ class JournalTask(BaseModel):
         handoff (Optional[str]): The POSIX path of the patch the task handed off.
         tool (Optional[str]): The AI coding tool the task last started on.
         definition (Optional[str]): The digest of the task's material fields when it was approved.
+        shaping (Optional[StepShaping]): What shaped the agent of the task's last step, None when not known.
     """
 
     DIGEST_PREFIX: ClassVar[str] = "sha256:"
@@ -69,6 +73,9 @@ class JournalTask(BaseModel):
         default=None,
         description="The digest of the task's material fields when it was approved: "
         "agent, files, interface, depends-on, done-when and the code its brief quotes.",
+    )
+    shaping: Optional[StepShaping] = Field(
+        default=None, description="What shaped the agent of the task's last step, or None when not known."
     )
 
     @field_validator("id", mode="before")
@@ -250,6 +257,26 @@ class JournalTask(BaseModel):
                 f"Must be {prefix!r} followed by {cls.DIGEST_HEX_LENGTH} lowercase hexadecimal characters.",
             )
         return text
+
+    @field_validator("shaping", mode="before")
+    def validate_shaping(cls, value: Union[JsonValue, StepShaping]) -> Optional[StepShaping]:
+        """Check that ``shaping`` is a step shaping or its kebab-case keys.
+
+        Args:
+            value (Union[JsonValue, StepShaping]): The raw input.
+
+        Returns:
+            Optional[StepShaping]: The shaping, or ``None``.
+
+        Raises:
+            SEJournalTaskInvalidShaping: If the value is no valid step shaping.
+        """
+        if value is None:
+            return None
+        try:
+            return StepShaping.model_validate(value)
+        except (ValidationError, SEInvalidStepShapingException) as error:
+            raise SEJournalTaskInvalidShaping(f"Invalid shaping: {value!r}.", "Must be a step shaping.") from error
 
     @model_validator(mode="after")
     def validate_consistency(self) -> JournalTask:  # noqa: N804

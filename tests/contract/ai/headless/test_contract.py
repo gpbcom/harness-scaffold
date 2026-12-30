@@ -23,6 +23,7 @@ from tests.contract.ai.headless.stand_in_tool import StandInTool
 
 class TestHeadlessContract:
     PROMPT = "Do the work."
+    INSTRUCTION = f"{PROMPT}\n\nTime limit: 60 seconds. Give your answer before you reach it."
 
     def _request(self, kind: AgentKind, worktree_folder: Path) -> AgentRequest:
         return AgentRunRequestBuilder().build("K01", kind, self.PROMPT, str(worktree_folder), 60)
@@ -55,7 +56,7 @@ class TestHeadlessContract:
         arguments = self._arguments(record_path)
         assert arguments[0] == tool_case["first"]
         if tool_case["id"] == "gemini":
-            assert arguments[1] == self.PROMPT
+            assert arguments[1] == self.INSTRUCTION
 
     def test_the_prompt_goes_where_the_tool_reads_it(
         self, headless_adapter: AiToolAdapter, tool_case: Dict[str, str], record_path: Path, worktree_folder: Path
@@ -64,7 +65,7 @@ class TestHeadlessContract:
 
         entry = self._calls(record_path)[0]
         on_stdin = tool_case["id"] != "gemini"
-        assert entry["stdin"] == (self.PROMPT if on_stdin else "")
+        assert entry["stdin"] == (self.INSTRUCTION if on_stdin else "")
 
     @pytest.mark.parametrize(
         ("kind", "tier"),

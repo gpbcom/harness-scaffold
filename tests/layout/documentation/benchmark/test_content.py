@@ -47,8 +47,30 @@ class TestPublishedBenchmark:
         "ruflo",
         "task-master",
         "claude-code",
+        "codex",
+        "github-copilot",
+        "tessl",
+        "ecc",
+        "superclaude",
+        "prps",
+        "spec-kitty",
+        "agent-os",
+        "conductor",
+        "ai-dev-tasks",
+        "grok-build",
+        "gemini-cli",
+        "antigravity-cli",
+        "devin",
+        "factory",
+        "jules",
+        "spec-workflow-mcp",
+        "mattpocock-skills",
+        "opencode",
+        "pi",
+        "oh-my-openagent",
+        "oh-my-claudecode",
+        "backpass",
     )
-    UNSCORED: ClassVar[Tuple[str, ...]] = ("codex", "github-copilot", "tessl", "ecc")
     FIRST_READ: ClassVar[datetime.date] = datetime.date(2026, 12, 3)
     BETTER_FIT: ClassVar[str] = "Where others are a better fit"
     WEAK_POINTS: ClassVar[Tuple[str, ...]] = (
@@ -238,14 +260,11 @@ class TestPublishedBenchmark:
 
         assert [(c.id, c.head_to_head) for c in criteria] == [(measure, measure) for measure in self.MEASURES]
 
-    def test_the_scored_tools_are_the_ten_of_the_matrix(self) -> None:
+    def test_every_tool_of_the_benchmark_is_scored(self) -> None:
         benchmark = self._benchmark()
-        contenders = {contender.id: contender for contender in benchmark.contenders}
 
-        assert tuple(contender.id for contender in benchmark.scored()) == self.SCORED
-        assert [name for name in self.UNSCORED if name not in contenders] == []
-        assert [name for name in self.UNSCORED if contenders[name].scored is not False] == []
-        assert [cell.criterion for cell in benchmark.cells if cell.contender in self.UNSCORED] == []
+        assert tuple(contender.id for contender in benchmark.contenders) == self.SCORED
+        assert [contender.id for contender in benchmark.contenders if not contender.scored] == []
 
     def test_every_tool_scored_has_a_cell_on_every_matrix_criterion(self) -> None:
         benchmark = self._benchmark()

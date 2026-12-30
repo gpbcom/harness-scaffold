@@ -277,7 +277,7 @@ class BenchmarkTable:
             group (str): The id of the group.
 
         Returns:
-            str: One row per criterion of the group, one column per scored contender.
+            str: One row per scored contender, one column per criterion of the group.
 
         Raises:
             ValueError: If the group is unknown.
@@ -287,11 +287,11 @@ class BenchmarkTable:
                 f"Invalid group: {group!r}. "  # noqa: E501
                 "Must be the id of a group of the benchmark."
             )
-        header = ["Criterion", *(contender.name for contender in benchmark.scored())]
+        criteria = [criterion for criterion in benchmark.criteria if criterion.group == group]
+        header = ["Tool", *(criterion.title for criterion in criteria)]
         rows = [
-            [criterion.title, *(self._matrix_cell(benchmark, result, item, criterion) for item in benchmark.scored())]
-            for criterion in benchmark.criteria
-            if criterion.group == group
+            [item.name, *(self._matrix_cell(benchmark, result, item, criterion) for criterion in criteria)]
+            for item in benchmark.scored()
         ]
         return self._table(header, rows)
 

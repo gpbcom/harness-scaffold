@@ -32,9 +32,10 @@ it cannot be published as it is: the page re-scores the engine on what its relea
    `docs/benchmark/benchmark.yaml`, kebab-case keys as [D38](../../../06-decisions/technical/d38-kebab-case-data-names.md)
    asks): the page's date, the engine version scored, each contender with its version and its sources, each criterion
    with its group, and each cell with its score, its words and its sources. The page's tables and charts are rendered
-   from that file and from the head-to-head's result, and its prose is written by hand. The contenders scored in the
-   matrix are BMAD and OpenSpec, those of the head-to-head, and (Proposed) Spec Kit, GSD Core, Kiro, Superpowers,
-   Claude Code, Codex, GitHub Copilot, Tessl and ECC; any other tool appears only in "tool by tool", with its sources.
+   from that file and from the head-to-head's result, and its prose is written by hand. Every contender of the file is
+   scored in the matrix on every criterion the head-to-head does not measure, as the owner asked on 2026-12-30: BMAD and
+   OpenSpec, those of the head-to-head, and each tool of "tool by tool". The matrix shows the tools as rows and the
+   criteria as columns, so that it reads with that many tools.
 
 **Promotional layout**
 
@@ -85,7 +86,7 @@ it cannot be published as it is: the page re-scores the engine on what its relea
 
 16. Given the data, when the page is rendered, then every row on which a contender scores above the engine is covered by
     a line of "where others are a better fit", which names the need, the tools that fit it better and why, with their
-    sources; the section is grouped by need (Proposed: at most ten lines) and in the same tone as the rest.
+    sources; the section is grouped by need (Proposed: at most fifteen lines) and in the same tone as the rest.
 
 **Nothing private**
 

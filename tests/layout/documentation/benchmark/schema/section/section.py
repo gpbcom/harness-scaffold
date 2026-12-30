@@ -28,7 +28,7 @@ class BenchmarkSections:
         fields (YamlFields): The checks of the raw values.
     """
 
-    NEEDS_MAX: ClassVar[int] = 10
+    NEEDS_MAX: ClassVar[int] = 15
     PARTS: ClassVar[Tuple[str, ...]] = ("matrix", "ambiguity")
 
     def __init__(self, fields: Optional[YamlFields] = None) -> None:

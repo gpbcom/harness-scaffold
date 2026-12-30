@@ -20,7 +20,7 @@ class BetterFit:
         order (ScoreOrder): The order of the scores.
     """
 
-    LINES_MAX: ClassVar[int] = 10
+    LINES_MAX: ClassVar[int] = 15
     BULLET: ClassVar[str] = "- "
     WEB_LINK: ClassVar[str] = r"\]\(https?://[^)\s]+"
 

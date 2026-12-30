@@ -16,9 +16,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** all three kinds are built. Four Git host adapters, seven project-management adapters (the "no tool" one
-> included) and five AI tool adapters are registered, the GitLab project-management adapter among them
-> ([`pm/gitlab/`](pm/gitlab/README.md), T4.11).
+> **Status:** the three adapter kinds and the screen capture kind are built. Four Git host adapters, seven project-management
+> adapters (the "no tool" one included) and five AI tool adapters are registered, the GitLab project-management adapter among
+> them ([`pm/gitlab/`](pm/gitlab/README.md), T4.11). The capture interface has one driver, `playwright`
+> ([`capture/`](capture/README.md)).
 
 ## 📑 Table of contents
 
@@ -43,11 +44,13 @@ interfaces and registers its class in the same entry-point groups ([D54](../../.
 | [`git/`](git/README.md) | A Git host | `GitHostAdapter` in [`git/host.py`](git/host.py), 29 operations | `hscaffold.git_hosts` | `github`, `gitlab`, `bitbucket`, `plain` | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md) |
 | [`pm/`](pm/README.md) | A project-management tool | `ProjectToolAdapter` in [`pm/tool.py`](pm/tool.py), 21 operations | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello`, `gitlab` | [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
 | [`ai/`](ai/README.md) | An AI coding tool, through its command line | `AiToolAdapter` in [`ai/tool.py`](ai/tool.py) | `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` | [T5](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
+| [`capture/`](capture/README.md) | A browser, to photograph the screens of a project | `Capture` in [`capture/capture.py`](capture/capture.py), version 1.1 | `hscaffold.captures` | `playwright` | [T12](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md), [I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md) |
 | `http/` | The HTTP services of the first two | `HttpClient`, `GitHostClient`, `ProjectToolClient` | none | none | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
 | `lookup/` | The configuration | `AdapterLookup` | none | none | [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
 
 This README describes `http/` and `lookup/`, whose files it owns. The three adapter kinds each have a README of their own,
-[`git/`](git/README.md), [`pm/`](pm/README.md) and [`ai/`](ai/README.md), and each adapter a README under them.
+[`git/`](git/README.md), [`pm/`](pm/README.md) and [`ai/`](ai/README.md), the capture kind has [`capture/`](capture/README.md),
+and each adapter a README under them.
 
 ### The three interfaces in one view
 
@@ -91,7 +94,7 @@ What the base class does, in the order a request runs:
    (with lower-case names) and its body. An error status is not an error here. A network failure, a DNS failure, a
    timeout or a cut answer raises `UNREACHABLE`, through `_unreachable`.
 4. **`_send_async`** is guarded by an `AdapterCallGuard` ([`http/guard.py`](http/guard.py)), which reads the
-   `http.<adapter id>` entry of [`call-retry`](../../../conf/README.md#the-call-retry-section) and makes `retries_max + 1`
+   `http.<adapter id>` entry of [`call-retry`](../../conf/README.md#the-call-retry-section) and makes `retries_max + 1`
    attempts when the constructor gives `retries_max`. Each attempt is `_attempt`: it calls `_exchange`, asks `_wait_s`
    whether the answer is a rate limit, and raises `RATE_LIMITED` with its `wait_s` so that the guard waits with
    `asyncio.sleep` and sends again. The base asks to wait only on status 429, for the `Retry-After` header or
@@ -169,6 +172,8 @@ flowchart TD
     reg --> git[git/ GitHostAdapter subclasses]
     reg --> pm[pm/ ProjectToolAdapter subclasses]
     reg --> ai[ai/ AiToolAdapter subclasses]
+    reg --> cap[capture/ Capture subclasses]
+    cap --> browser[(headless Chromium)]
     git --> gc[GitHostClient]
     pm --> pc[ProjectToolClient]
     gc --> hc[HttpClient]
@@ -186,8 +191,9 @@ flowchart TD
 3. **The common layer leaves the full adapters' paths.** When `agents-md` is among the tools of a scope, `_leave_to_full`
    gives it the paths the full adapters of that scope write, so it never writes a file they own.
 4. **The module calls the interface.** It never imports an adapter.
-5. **The adapter reaches its service.** Over HTTPS through a client on `HttpClient`, with Git for a push, or through the
-   tool's own process for an AI adapter, which uses none of `http/`.
+5. **The adapter reaches its service.** Over HTTPS through a client on `HttpClient`, with Git for a push, through the
+   tool's own process for an AI adapter, which uses none of `http/`, or through a browser for a capture driver, which uses
+   none of `http/` either.
 
 ## 🕸️ Code graph
 
@@ -210,6 +216,7 @@ adapter/
 ├── README.md          # This page
 ├── __init__.py        # Makes the package importable
 ├── ai/                # AiToolAdapter and the adapters of claude-code, codex, gemini, cursor and antigravity
+├── capture/           # Capture, its ContentScreen, and the playwright driver of the screen captures
 ├── git/               # GitHostAdapter and the adapters of github, gitlab, bitbucket and plain Git
 ├── http/
 │   ├── client.py      # HttpClient: the token, the sending, the retries and the waits

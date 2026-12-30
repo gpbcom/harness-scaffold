@@ -29,6 +29,7 @@ from hscaffold.module.setup.wizard.step.language.language import LanguageStep
 from hscaffold.module.setup.wizard.step.management.management import ManagementToolStep
 from hscaffold.module.setup.wizard.step.module.module import ModuleStep
 from hscaffold.module.setup.wizard.step.project.project import ProjectStep
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
 
 
 class SetupWizard:
@@ -138,12 +139,22 @@ class SetupWizard:
             SESetupFolderUnwritableError: If the folder is not writable.
             SESetupFolderAlreadySetUpError: If the folder holds a finished setup.
             SESetupFolderHoldsProjectError: If the folder holds a project.
+
+        Notes:
+            - A default capture driver that cannot be loaded is a warning line naming the extra to install, written
+              after the folder check: only a project with a graphical interface needs it, so the setup goes on.
         """
         machine = MachineCheck(self.folder, self.console.probe, self.environment)
         results = await machine.check()
         self.show_welcome(results)
         machine.require(results)
         self.show_folder(FolderCheck().check(self.folder))
+        problem = CaptureDriver(self.registry).problem(CaptureDriver.DEFAULT)
+        if problem is not None:
+            self.logger.warning("The capture driver %s cannot be used.", CaptureDriver.DEFAULT)
+            self.console.line(
+                LineKind.WARNING, f"warn capture: {problem} Needed only for a project with a graphical interface."
+            )
         self.wait()
         self.logger.debug("The welcome screen is done.")
 

@@ -15,13 +15,13 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.adoption.state.state import AdoptState
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.module.adoption.screen.step.step import ScreenStep
-from hscaffold.module.spec.capture.capture import Capture
 from tests.module.adoption.screen.stand_in_capture import StandInCapture
 from tests.module.lifecycle.tty import TtyProbe
 

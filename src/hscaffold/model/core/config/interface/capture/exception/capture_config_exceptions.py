@@ -12,6 +12,10 @@ class SECaptureConfigInvalidClock(SEInvalidCaptureConfigException):
     """Raised when ``gui.capture.clock`` is not a UTC instant such as 2026-01-15T09:00:00Z."""
 
 
+class SECaptureConfigInvalidDriver(SEInvalidCaptureConfigException):
+    """Raised when ``gui.capture.driver`` is not the name of a capture driver."""
+
+
 class SECaptureConfigInvalidLocale(SEInvalidCaptureConfigException):
     """Raised when ``gui.capture.locale`` is not a locale code."""
 

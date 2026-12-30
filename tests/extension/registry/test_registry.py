@@ -26,13 +26,14 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 
 
 class TestRegistry:
-    def test_the_four_kinds_are_listed(self, site: Path) -> None:
+    def test_the_five_kinds_are_listed(self, site: Path) -> None:
         registry = Registry(paths=[str(site)])
         assert registry.kinds() == [
             RegistryKind.LANGUAGE_PACK,
             RegistryKind.GIT_HOST,
             RegistryKind.PM_TOOL,
             RegistryKind.AI_TOOL,
+            RegistryKind.CAPTURE,
         ]
 
     def test_a_throw_away_package_is_listed_with_no_change_to_the_engine(
@@ -175,7 +176,7 @@ class TestRegistry:
         registry = Registry(paths=[str(site)], packs=packs)
         assert registry.pins() == []
 
-    def test_kinds_still_lists_the_four_kinds_beside_a_pack_source(self, site: Path, tmp_path: Path) -> None:
+    def test_kinds_still_lists_the_five_kinds_beside_a_pack_source(self, site: Path, tmp_path: Path) -> None:
         packs = PackSource(tmp_path / "project", engine_version="0.5.0")
         registry = Registry(paths=[str(site)], packs=packs)
         assert registry.kinds() == [
@@ -183,6 +184,7 @@ class TestRegistry:
             RegistryKind.GIT_HOST,
             RegistryKind.PM_TOOL,
             RegistryKind.AI_TOOL,
+            RegistryKind.CAPTURE,
         ]
 
     def test_fetch_returns_the_preview_and_install_makes_the_pack_a_pin(self, site: Path, tmp_path: Path) -> None:

@@ -6,18 +6,21 @@ from pathlib import Path
 from typing import Callable, List, Optional, Sequence, Tuple, Union
 
 # First-party imports
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.enums import InterfaceEngine
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
+from hscaffold.model.extension.adapter.capture.exception import SECaptureError, SECaptureUnsupportedInterfaceError
+from hscaffold.model.extension.adapter.capture.settings.settings import CaptureSettings
 from hscaffold.model.module.adoption.screen.found.found import FoundScreen
 from hscaffold.model.module.adoption.screen.miss.miss import ScreenMiss
 from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.model.module.spec.capture.result.result import CaptureResult
-from hscaffold.module.spec.capture.browser.factory.factory import BrowserCaptureFactory
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import SECaptureError, SECaptureUnsupportedInterfaceError
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
+from hscaffold.module.spec.capture.factory.factory import CaptureFactory
 
 
 class ScreenDrive:
@@ -29,7 +32,8 @@ class ScreenDrive:
         base_url (str): The address of the application, without a final ``/``.
         output (Path): The folder of the images, which the caller owns.
         capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture of a list of requests,
-            the headless browser one when ``None``.
+            that of the driver ``gui.capture.driver`` names when ``None``.
+        registry (Registry): The registry that finds the capture drivers.
         logger (Logger): Logger of the drive.
 
     Notes:
@@ -43,6 +47,7 @@ class ScreenDrive:
         base_url: str,
         output: Path,
         capture: Optional[Callable[[Sequence[CaptureRequest]], Capture]] = None,
+        registry: Optional[Registry] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the drive.
@@ -53,7 +58,8 @@ class ScreenDrive:
             base_url (str): The address of the application.
             output (Path): The folder of the images, never the application's folder.
             capture (Optional[Callable[[Sequence[CaptureRequest]], Capture]]): Builds the capture of a list of
-                requests, the headless browser one when ``None``.
+                requests, that of the driver ``gui.capture.driver`` names when ``None``.
+            registry (Optional[Registry]): The registry that finds the capture drivers, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.gui = gui
@@ -61,6 +67,7 @@ class ScreenDrive:
         self.base_url = base_url.rstrip("/")
         self.output = output
         self.capture = capture
+        self.registry = registry if registry else Registry()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -75,11 +82,17 @@ class ScreenDrive:
 
         Returns:
             Capture: The capture, not yet initialised.
+
+        Raises:
+            SECaptureDriverUnknownError: When no installed package registers ``gui.capture.driver``.
+            SECaptureDriverUnloadableError: When the capture driver cannot be loaded.
         """
         self.logger.debug("Building the capture of %d requests.", len(requests))
-        if self.capture is None:
-            return BrowserCaptureFactory(requests).create()
-        return self.capture(requests)
+        if self.capture is not None:
+            return self.capture(requests)
+        lookup = CaptureDriver(self.registry)
+        driver = lookup.resolve(lookup.chosen(self.gui))
+        return CaptureFactory(driver, requests, CaptureSettings(base_url=self.base_url)).create()
 
     def _miss(self, request: CaptureRequest, account: Optional[str], error: SECaptureError) -> ScreenMiss:
         """Word the state that a capture did not reach.
@@ -153,7 +166,8 @@ class ScreenDrive:
                 the account, and the misses.
 
         Notes:
-            - An ``SECaptureUnavailableError`` of the capture is raised to the caller.
+            - An ``SECaptureUnavailableError`` of the capture is raised to the caller, as are the errors of a driver
+              that is unknown or cannot be loaded, before any capture.
         """
         requests = self.requests(screens)
         capture = self._capture(requests)

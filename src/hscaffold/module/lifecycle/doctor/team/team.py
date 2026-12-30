@@ -18,10 +18,11 @@ from hscaffold.model.extension.adapter.git.enums import GitAccountKind
 from hscaffold.model.extension.adapter.git.exception import SEGitHostError
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
+from hscaffold.module.lifecycle.doctor.section.section import DoctorSection
 from hscaffold.module.lifecycle.identity.identity import Identity
 
 
-class TeamCheck:
+class TeamCheck(DoctorSection):
     """The Team section of the doctor: the people of the project and the user of the machine.
 
     Attributes:

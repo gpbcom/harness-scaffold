@@ -1,17 +1,33 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import List, Tuple
+import asyncio
+import sys
+from pathlib import Path
+from typing import Iterator, List, Optional, Tuple
 
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.setup.check.result.enums import CheckStatus
 from hscaffold.model.module.setup.check.result.result import CheckResult
 from hscaffold.module.setup.wizard.wizard import SetupWizard
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 from tests.module.lifecycle.tty import TtyProbe
+
+STAND_IN_MODULE = "wizard_stand_in_capture"
+BROKEN_MODULE = "wizard_broken_capture"
+STAND_IN_SOURCE = """from hscaffold.extension.adapter.capture.capture import Capture
+
+
+class StandInCapture(Capture):
+    pass
+"""
 
 
 def a_result(name: str, status: CheckStatus, detail: str) -> CheckResult:
@@ -28,6 +44,28 @@ RESULTS: List[CheckResult] = [
 def a_wizard(answers: str = "\n") -> Tuple[SetupWizard, TtyProbe]:
     probe = TtyProbe(answers=answers)
     return SetupWizard(version="1.2.3", console=TerminalConsole(probe=probe)), probe
+
+
+def a_capture_package(site: Path, module: str, source: str, class_name: str) -> None:
+    package = ThrowAwayPackage(site, "wizard-capture").module(module, source)
+    package.declare("hscaffold.captures", "playwright", f"{module}:{class_name}").install()
+
+
+def a_welcome(tmp_path: Path, registry: Registry) -> Tuple[SetupWizard, TtyProbe]:
+    folder = tmp_path / "project"
+    folder.mkdir()
+    probe = TtyProbe(answers="\n")
+    console = TerminalConsole(probe=probe)
+    return SetupWizard(folder=folder, version="1.2.3", registry=registry, console=console), probe
+
+
+@pytest.fixture
+def site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
+    folder = tmp_path / "site"
+    folder.mkdir()
+    monkeypatch.syspath_prepend(str(folder))
+    yield folder
+    sys.modules.pop(STAND_IN_MODULE, None)
 
 
 class TestWizardWelcome:
@@ -89,3 +127,37 @@ class TestWizardWelcome:
         assert SetupWizard.START_LINE in probe.output.getvalue()
         assert probe.stdin is not None
         assert probe.stdin.readline() == "rest\n"
+
+    @pytest.mark.parametrize(
+        "broken_source",
+        [None, "raise ImportError('No module named playwright')\n"],
+        ids=["not-registered", "not-importable"],
+    )
+    def test_a_capture_driver_that_cannot_be_loaded_is_a_warning_naming_the_extra_and_the_setup_goes_on(
+        self, tmp_path: Path, site: Path, broken_source: Optional[str]
+    ) -> None:
+        if broken_source is not None:
+            a_capture_package(site, BROKEN_MODULE, broken_source, "BrowserCapture")
+        wizard, probe = a_welcome(tmp_path, Registry(paths=[str(site)]))
+        asyncio.run(wizard._welcome())
+        output = probe.output.getvalue()
+        badge = wizard.console.theme.badge(LineKind.WARNING, probe.is_plain())
+        lines = [line for line in output.splitlines() if "warn capture:" in line]
+        assert len(lines) == 1
+        assert lines[0].startswith(f"{badge} warn capture: ")
+        assert "harness-scaffold[gui]" in lines[0]
+        assert lines[0].endswith(" Needed only for a project with a graphical interface.")
+        assert output.index("Folder check") < output.index(lines[0]) < output.index(SetupWizard.START_LINE)
+
+    def test_a_capture_driver_that_loads_leaves_the_welcome_screen_without_a_capture_line(
+        self, tmp_path: Path, site: Path
+    ) -> None:
+        a_capture_package(site, STAND_IN_MODULE, STAND_IN_SOURCE, "StandInCapture")
+        registry = Registry(paths=[str(site)])
+        assert registry.get(RegistryKind.CAPTURE, "playwright").__name__ == "StandInCapture"
+        wizard, probe = a_welcome(tmp_path, registry)
+        asyncio.run(wizard._welcome())
+        output = probe.output.getvalue()
+        assert "warn capture:" not in output
+        assert "harness-scaffold[gui]" not in output
+        assert SetupWizard.START_LINE in output

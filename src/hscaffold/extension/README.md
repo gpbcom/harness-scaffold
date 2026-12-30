@@ -16,8 +16,8 @@
 </p>
 
 > [!NOTE]
-> **Status:** built. Two language packs (Python, TypeScript), four Git host adapters, seven project-management adapters and
-> five AI tool adapters are registered. A project chooses its own in `harness.yaml`. The GitLab project-management
+> **Status:** built. Two language packs (Python, TypeScript), four Git host adapters, seven project-management adapters,
+> five AI tool adapters and one screen capture driver (`playwright`) are registered. A project chooses its own in `harness.yaml`. The GitLab project-management
 > adapter is the one still to come, in [`adapter/pm/gitlab/`](adapter/pm/gitlab/README.md).
 
 ## 📑 Table of contents
@@ -41,10 +41,10 @@ Nothing in it imports the engine, a module or the command line, so a pack or an 
 | --- | --- | --- | --- |
 | [`registry/`](registry/README.md) | `Registry`, which reads the entry points of the installed packages and checks each class against the contract of its kind, and `PackSource`, which installs data packs from a Git repository | [I-T01-03](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) | [REQ-T01-05](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [REQ-T01-07](../../../docs/specs/03-technical/t01-engine-core/README.md) |
 | [`pack/`](pack/README.md) | `LanguagePack`, the Python, TypeScript and generic packs, and `PackRuleCatalog` that reads a pack's rules | [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) | [T2](../../../docs/specs/03-technical/t02-language-packs/README.md) |
-| [`adapter/`](adapter/README.md) | The Git host, project-management and AI tool adapters, their shared HTTP client, and `AdapterLookup` | [I-T03-01](../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) | [T3](../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../docs/specs/03-technical/t04-project-management-adapters/README.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
+| [`adapter/`](adapter/README.md) | The Git host, project-management and AI tool adapters, the screen capture interface and its driver, their shared HTTP client, and `AdapterLookup` | [I-T03-01](../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) | [T3](../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../docs/specs/03-technical/t04-project-management-adapters/README.md), [T5](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
 | [`catalog/`](catalog/README.md) | `ProviderCatalogFile`, which reads the models, tiers and reasoning levels of one AI provider from its YAML file | none | [D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) |
 
-### The four kinds the registry knows
+### The five kinds the registry knows
 
 | Kind (`RegistryKind`) | Entry-point group | Registered names | Interface |
 | --- | --- | --- | --- |
@@ -52,6 +52,7 @@ Nothing in it imports the engine, a module or the command line, so a pack or an 
 | Git host | `hscaffold.git_hosts` | `github`, `bitbucket`, `gitlab`, `plain` | `GitHostAdapter` in [`adapter/git/host.py`](adapter/git/host.py) |
 | Project-management tool | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello` | `ProjectToolAdapter` in [`adapter/pm/tool.py`](adapter/pm/tool.py) |
 | AI tool | `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` | `AiToolAdapter` in [`adapter/ai/tool.py`](adapter/ai/tool.py) |
+| Screen capture | `hscaffold.captures` | `playwright` | `Capture` in [`adapter/capture/capture.py`](adapter/capture/capture.py) |
 
 The names are declared in [`pyproject.toml`](../../../pyproject.toml), and a third-party package declares its own in the same
 groups. Its code imports `hscaffold.extension.pack` and `hscaffold.extension.adapter`.
@@ -164,6 +165,7 @@ src/hscaffold/extension/
 ├── __init__.py      # Makes the package importable
 ├── adapter/
 │   ├── ai/          # AiToolAdapter, and the adapters of claude-code, codex, gemini, cursor and antigravity
+│   ├── capture/     # Capture, the screen capture interface, and its playwright driver
 │   ├── git/         # GitHostAdapter, and the adapters of github, gitlab, bitbucket and plain Git
 │   ├── http/        # HttpClient: the one HTTP client under every Git host and project-management client
 │   ├── lookup/      # AdapterLookup: from harness.yaml to the adapters

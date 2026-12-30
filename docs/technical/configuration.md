@@ -196,6 +196,17 @@ and each interface is an `InterfaceConfig`, in
 [`interface/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/interface/config.py).
 The default language is `en`.
 
+#### `gui.capture.driver`
+
+Names the capture driver that photographs the screens: the mock-up renders, the screenshots and the screen drive of an
+adoption. The default is `playwright`. The value is the name of an entry point of the group `hscaffold.captures`, which a
+package registers by declaring its class under that name ([capture interface](interfaces/capture.md)). The name must
+match the pattern `^[A-Za-z0-9][A-Za-z0-9._-]*$`, or the model refuses the file.
+
+When no installed package registers the name, the engine refuses the capture with `SECaptureDriverUnknownError`. It
+names the key, the name it was given, the installed drivers, and the package to install, and writes nothing. The error
+exits with the usage code. `hscaffold doctor` reports the same problem in its Capture section.
+
 ## Notes
 
 - Every section model subclasses `HarnessSection`, so a value is checked when the file is read, not when the engine

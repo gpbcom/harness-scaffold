@@ -1,0 +1,87 @@
+{
+ "ticket": "T9.40",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/extension/adapter/capture/__init__.py src/hscaffold/extension/adapter/capture/capture.py src/hscaffold/extension/adapter/capture/playwright/__init__.py src/hscaffold/extension/adapter/capture/playwright/application/__init__.py src/hscaffold/extension/adapter/capture/playwright/application/application.py src/hscaffold/extension/adapter/capture/playwright/playwright.py src/hscaffold/extension/adapter/capture/playwright/render/__init__.py src/hscaffold/extension/adapter/capture/playwright/render/render.py src/hscaffold/extension/adapter/capture/screen.py src/hscaffold/model/core/config/interface/capture/config.py src/hscaffold/model/core/config/interface/capture/exception/__init__.py src/hscaffold/model/core/config/interface/capture/exception/capture_config_exceptions.py src/hscaffold/model/extension/adapter/capture/__init__.py src/hscaffold/model/extension/adapter/capture/exception/__init__.py src/hscaffold/model/extension/adapter/capture/exception/capture_errors.py src/hscaffold/model/extension/adapter/capture/settings/__init__.py src/hscaffold/model/extension/adapter/capture/settings/exception/__init__.py src/hscaffold/model/extension/adapter/capture/settings/exception/capture_settings_exceptions.py src/hscaffold/model/extension/adapter/capture/settings/settings.py src/hscaffold/model/extension/registry/enums.py src/hscaffold/model/module/adoption/pipeline/__init__.py src/hscaffold/model/module/adoption/pipeline/check/__init__.py src/hscaffold/model/module/adoption/pipeline/check/enums.py src/hscaffold/model/module/lifecycle/doctor/check/enums.py src/hscaffold/module/adoption/capture/run/factory/factory.py src/hscaffold/module/adoption/capture/run/run.py src/hscaffold/module/adoption/capture/step/step.py src/hscaffold/module/adoption/pipeline/check/check.py src/hscaffold/module/adoption/screen/drive/drive.py src/hscaffold/module/adoption/screen/step/step.py src/hscaffold/module/lifecycle/doctor/capture/__init__.py src/hscaffold/module/lifecycle/doctor/capture/capture.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/doctor/section/__init__.py src/hscaffold/module/lifecycle/doctor/section/section.py src/hscaffold/module/lifecycle/doctor/team/team.py src/hscaffold/module/setup/wizard/wizard.py src/hscaffold/module/spec/capture/driver/__init__.py src/hscaffold/module/spec/capture/driver/driver.py src/hscaffold/module/spec/capture/factory/__init__.py src/hscaffold/module/spec/capture/factory/factory.py src/hscaffold/module/spec/mockup/browser/browser.py src/hscaffold/module/spec/mockup/browser/factory/factory.py src/hscaffold/module/spec/mockup/mockup.py src/hscaffold/module/spec/screenshot/screenshot.py tests/command/spec/screenshot/test_command.py tests/contract/capture/conftest.py tests/contract/capture/contract.py tests/contract/capture/test_contract.py tests/extension/adapter/capture/playwright/playwright/conftest.py tests/extension/adapter/capture/playwright/playwright/stand_in_site.py tests/extension/adapter/capture/playwright/playwright/test_application.py tests/extension/adapter/capture/playwright/playwright/test_inspect.py tests/extension/adapter/capture/playwright/playwright/test_lifecycle.py tests/extension/adapter/capture/playwright/playwright/test_mockup.py tests/extension/adapter/capture/stand_in_capture.py tests/extension/adapter/capture/test_capture.py tests/extension/registry/capture/caller/test_drive.py tests/extension/registry/capture/caller/test_mockup.py tests/extension/registry/capture/caller/test_screenshot.py tests/extension/registry/capture/conftest.py tests/extension/registry/capture/stand_in_driver.py tests/extension/registry/capture/test_declaration.py tests/extension/registry/capture/test_install.py tests/extension/registry/capture/test_layout.py tests/extension/registry/test_registry.py tests/layout/documentation/test_site.py tests/model/core/config/interface/capture/test_config.py tests/model/extension/adapter/capture/exception/test_capture_errors.py tests/model/extension/adapter/capture/settings/test_settings.py tests/model/extension/registry/source/test_enums.py tests/model/extension/registry/test_enums.py tests/model/module/adoption/pipeline/check/test_enums.py tests/model/module/lifecycle/doctor/check/test_enums.py tests/module/adoption/capture/run/factory/test_factory.py tests/module/adoption/capture/run/run/helpers.py tests/module/adoption/capture/run/run/test_cleanup.py tests/module/adoption/capture/run/run/test_outcome.py tests/module/adoption/capture/run/run/test_refusal.py tests/module/adoption/capture/run/stand_in_capture.py tests/module/adoption/capture/run/stand_in_factory.py tests/module/adoption/screen/drive/test_drive.py tests/module/adoption/screen/stand_in_capture.py tests/module/adoption/screen/step/helpers.py tests/module/adoption/screen/step/test_cleanup.py tests/module/lifecycle/doctor/capture/stand_in_capture.py tests/module/lifecycle/doctor/capture/test_capture.py tests/module/lifecycle/doctor/test_report.py tests/module/setup/wizard/test_welcome.py tests/module/spec/capture/driver/test_driver.py tests/module/spec/capture/factory/test_factory.py tests/module/spec/capture/stand_in_capture.py tests/module/spec/mockup/browser/factory/test_factory.py tests/module/spec/mockup/browser/stand_in_capture.py tests/module/spec/mockup/browser/test_browser.py tests/module/spec/mockup/test_mockup.py tests/module/spec/screenshot/test_screenshot.py tests/packaging/freeze/test_registry_listing_entry.py README.md docs/technical/README.md docs/technical/configuration.md docs/technical/index.md docs/technical/interfaces/capture.md docs/tickets/T9.40/EXPLAIN.md docs/tickets/T9.40/IMPLEMENTATION.md docs/tickets/T9.40/PLAN.md docs/tickets/T9.40/PROGRESS.md docs/tickets/T9.40/REVIEW.md docs/tickets/T9.40/TICKET.md docs/tickets/T9.40/tests-evidences/planner-facts.md src/hscaffold/README.md src/hscaffold/extension/README.md src/hscaffold/extension/adapter/README.md src/hscaffold/extension/adapter/capture/README.md src/hscaffold/extension/adapter/capture/playwright/README.md src/hscaffold/model/README.md src/hscaffold/model/core/config/README.md src/hscaffold/model/module/adoption/README.md src/hscaffold/model/module/lifecycle/README.md src/hscaffold/module/README.md src/hscaffold/module/adoption/README.md src/hscaffold/module/lifecycle/README.md src/hscaffold/module/setup/README.md src/hscaffold/module/spec/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/adapter/capture/__init__.py src/hscaffold/extension/adapter/capture/capture.py src/hscaffold/extension/adapter/capture/playwright/__init__.py src/hscaffold/extension/adapter/capture/playwright/application/__init__.py src/hscaffold/extension/adapter/capture/playwright/application/application.py src/hscaffold/extension/adapter/capture/playwright/playwright.py src/hscaffold/extension/adapter/capture/playwright/render/__init__.py src/hscaffold/extension/adapter/capture/playwright/render/render.py src/hscaffold/extension/adapter/capture/screen.py src/hscaffold/model/core/config/interface/capture/config.py src/hscaffold/model/core/config/interface/capture/exception/__init__.py src/hscaffold/model/core/config/interface/capture/exception/capture_config_exceptions.py src/hscaffold/model/extension/adapter/capture/__init__.py src/hscaffold/model/extension/adapter/capture/exception/__init__.py src/hscaffold/model/extension/adapter/capture/exception/capture_errors.py src/hscaffold/model/extension/adapter/capture/settings/__init__.py src/hscaffold/model/extension/adapter/capture/settings/exception/__init__.py src/hscaffold/model/extension/adapter/capture/settings/exception/capture_settings_exceptions.py src/hscaffold/model/extension/adapter/capture/settings/settings.py src/hscaffold/model/extension/registry/enums.py src/hscaffold/model/module/adoption/pipeline/__init__.py src/hscaffold/model/module/adoption/pipeline/check/__init__.py src/hscaffold/model/module/adoption/pipeline/check/enums.py src/hscaffold/model/module/lifecycle/doctor/check/enums.py src/hscaffold/module/adoption/capture/run/factory/factory.py src/hscaffold/module/adoption/capture/run/run.py src/hscaffold/module/adoption/capture/step/step.py src/hscaffold/module/adoption/pipeline/check/check.py src/hscaffold/module/adoption/screen/drive/drive.py src/hscaffold/module/adoption/screen/step/step.py src/hscaffold/module/lifecycle/doctor/capture/__init__.py src/hscaffold/module/lifecycle/doctor/capture/capture.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/doctor/section/__init__.py src/hscaffold/module/lifecycle/doctor/section/section.py src/hscaffold/module/lifecycle/doctor/team/team.py src/hscaffold/module/setup/wizard/wizard.py src/hscaffold/module/spec/capture/driver/__init__.py src/hscaffold/module/spec/capture/driver/driver.py src/hscaffold/module/spec/capture/factory/__init__.py src/hscaffold/module/spec/capture/factory/factory.py src/hscaffold/module/spec/mockup/browser/browser.py src/hscaffold/module/spec/mockup/browser/factory/factory.py src/hscaffold/module/spec/mockup/mockup.py src/hscaffold/module/spec/screenshot/screenshot.py tests/command/spec/screenshot/test_command.py tests/contract/capture/conftest.py tests/contract/capture/contract.py tests/contract/capture/test_contract.py tests/extension/adapter/capture/playwright/playwright/conftest.py tests/extension/adapter/capture/playwright/playwright/stand_in_site.py tests/extension/adapter/capture/playwright/playwright/test_application.py tests/extension/adapter/capture/playwright/playwright/test_inspect.py tests/extension/adapter/capture/playwright/playwright/test_lifecycle.py tests/extension/adapter/capture/playwright/playwright/test_mockup.py tests/extension/adapter/capture/stand_in_capture.py tests/extension/adapter/capture/test_capture.py tests/extension/registry/capture/caller/test_drive.py tests/extension/registry/capture/caller/test_mockup.py tests/extension/registry/capture/caller/test_screenshot.py tests/extension/registry/capture/conftest.py tests/extension/registry/capture/stand_in_driver.py tests/extension/registry/capture/test_declaration.py tests/extension/registry/capture/test_install.py tests/extension/registry/capture/test_layout.py tests/extension/registry/test_registry.py tests/layout/documentation/test_site.py tests/model/core/config/interface/capture/test_config.py tests/model/extension/adapter/capture/exception/test_capture_errors.py tests/model/extension/adapter/capture/settings/test_settings.py tests/model/extension/registry/source/test_enums.py tests/model/extension/registry/test_enums.py tests/model/module/adoption/pipeline/check/test_enums.py tests/model/module/lifecycle/doctor/check/test_enums.py tests/module/adoption/capture/run/factory/test_factory.py tests/module/adoption/capture/run/run/helpers.py tests/module/adoption/capture/run/run/test_cleanup.py tests/module/adoption/capture/run/run/test_outcome.py tests/module/adoption/capture/run/run/test_refusal.py tests/module/adoption/capture/run/stand_in_capture.py tests/module/adoption/capture/run/stand_in_factory.py tests/module/adoption/screen/drive/test_drive.py tests/module/adoption/screen/stand_in_capture.py tests/module/adoption/screen/step/helpers.py tests/module/adoption/screen/step/test_cleanup.py tests/module/lifecycle/doctor/capture/stand_in_capture.py tests/module/lifecycle/doctor/capture/test_capture.py tests/module/lifecycle/doctor/test_report.py tests/module/setup/wizard/test_welcome.py tests/module/spec/capture/driver/test_driver.py tests/module/spec/capture/factory/test_factory.py tests/module/spec/capture/stand_in_capture.py tests/module/spec/mockup/browser/factory/test_factory.py tests/module/spec/mockup/browser/stand_in_capture.py tests/module/spec/mockup/browser/test_browser.py tests/module/spec/mockup/test_mockup.py tests/module/spec/screenshot/test_screenshot.py tests/packaging/freeze/test_registry_listing_entry.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3769112-T9.40-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3769112-T9.40-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.40",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.40",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.40/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

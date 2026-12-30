@@ -191,8 +191,10 @@ The models deliver the following specifications:
   gets its width and height from the model when it gives none. Any other device must give both, so that a screen is
   never drawn at an unknown size.
 - **The capture settings pin what a screenshot shows.** `gui.capture` holds the frozen clock, the locale, the time
-  zone and the seconds a capture may take. Each has its default, and `CaptureConfig` checks each with its own
-  pattern and refuses a bad value with its own exception. `GuiConfig.capture` is `None` when the file does not write
+  zone, the seconds a capture may take and the name of the capture driver, `playwright` by default, which is an entry
+  point of the group `hscaffold.captures` ([REQ-T12-08](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-08-capture-is-pluggable.md)).
+  Each has its default, and `CaptureConfig` checks each with its own pattern and refuses a bad value with its own
+  exception, `SECaptureConfigInvalidDriver` for the driver. `GuiConfig.capture` is `None` when the file does not write
   the section, and the capture then keeps its defaults.
 - **Two keys are refused until the tickets that read them add them.** `gui.adopt` is not a key of the model yet, so
   it is refused as an unknown key, and it is added with the ticket that reads it.
@@ -293,6 +295,7 @@ The fields, their values and their defaults:
 | `gui.capture` | `locale` | A locale code, such as `en` or `fr-CA` | `en` |
 | `gui.capture` | `timezone` | A time zone name, such as `UTC` or `Europe/Paris` | `UTC` |
 | `gui.capture` | `timeout-s` | A whole number of seconds, at least 1, that a capture may take | `30` |
+| `gui.capture` | `driver` | The name of an installed capture driver, letters, digits, dots, underscores and hyphens, starting with a letter or a digit, such as `playwright`, the entry point of the group `hscaffold.captures` | `playwright` |
 | `gui.mockups`, `gui.screenshots` | `folder` | A relative path inside the repository, with no `..`, no backslash and no drive letter | none, the folder below the specifications |
 
 The `gui` section, with one interface and its devices written out. `gui.adopt` is refused, as an unknown key, until
@@ -414,6 +417,7 @@ classDiagram
         +locale str
         +timezone str
         +timeout_s int
+        +driver str
     }
     class DeviceConfig {
         +name str
@@ -846,6 +850,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEHarnessConfigInvalidSection` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a section of harness.yaml is not a mapping. |
 | `SEInvalidCaptureConfigException` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Base of the section: base class of every exception raised while validating `gui.capture`. |
 | `SECaptureConfigInvalidClock` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.clock` is not a UTC instant such as `2026-01-15T09:00:00Z`. |
+| `SECaptureConfigInvalidDriver` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.driver` is not the name of a capture driver. |
 | `SECaptureConfigInvalidLocale` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.locale` is not a locale code. |
 | `SECaptureConfigInvalidTimeoutS` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.timeout-s` is not a whole number of seconds of at least 1. |
 | `SECaptureConfigInvalidTimezone` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.timezone` is not a time zone name. |

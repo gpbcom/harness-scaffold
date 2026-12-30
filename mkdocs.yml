@@ -70,6 +70,7 @@ nav:
           - technical/interfaces/git-host.md
           - technical/interfaces/pm-tool.md
           - technical/interfaces/ai-tool.md
+          - technical/interfaces/capture.md
       - Guides:
           - technical/guides/pack.md
           - technical/guides/adapter.md

@@ -55,6 +55,7 @@ class TestReport:
             CheckSection.BOTH_SCOPES: "Same file in both scopes",
             CheckSection.GIT_HOST: "Git host",
             CheckSection.TEAM: "Team",
+            CheckSection.CAPTURE: "Capture",
         }
 
     def test_a_healthy_report_has_its_header_and_ends_with_the_healthy_line(self) -> None:
@@ -85,6 +86,7 @@ class TestReport:
 
     def test_the_sections_come_in_their_order_with_their_titles(self) -> None:
         checks = [
+            _check(CheckStatus.OK, "playwright", "contract passed", section=CheckSection.CAPTURE),
             _check(CheckStatus.OK, "ana", "Ana Martin, roles lead", section=CheckSection.TEAM),
             _check(CheckStatus.OK, "github", "account octocat", section=CheckSection.GIT_HOST),
             _check(CheckStatus.INFO, "a.md", "the project file wins", section=CheckSection.BOTH_SCOPES),

@@ -3,14 +3,14 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import List, Optional, Sequence
+from typing import List, Optional, Sequence, Type
 
 # First-party imports
 from hscaffold.core.runnable.factory.factory import RunnableFactory
+from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.module.adoption.capture.run.run import ApplicationCaptureRun
-from hscaffold.module.spec.capture.capture import Capture
 
 
 class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
@@ -23,7 +23,8 @@ class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
         requests (List[CaptureRequest]): One capture request per shot, in the same order.
         base_url (str): The address of the application.
         executable (Optional[str]): The Chromium executable to launch, or ``None``.
-        factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None`` for the browser one.
+        factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None``.
+        driver (Optional[Type[Capture]]): The capture driver's class, the default one when ``None``.
         logger (Logger): Logger instance.
     """
 
@@ -36,6 +37,7 @@ class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
         base_url: str,
         executable: Optional[str] = None,
         factory: Optional[RunnableFactory[Capture]] = None,
+        driver: Optional[Type[Capture]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the factory.
@@ -47,7 +49,8 @@ class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
             requests (Sequence[CaptureRequest]): One capture request per shot, in the same order.
             base_url (str): The address of the application.
             executable (Optional[str]): The Chromium executable to launch, or ``None``.
-            factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None`` for the browser one.
+            factory (Optional[RunnableFactory[Capture]]): The factory of the capture, or ``None``.
+            driver (Optional[Type[Capture]]): The capture driver's class, the default one when ``None``.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
@@ -58,6 +61,7 @@ class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
         self.base_url = base_url
         self.executable = executable
         self.factory = factory
+        self.driver = driver
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -72,5 +76,5 @@ class ApplicationCaptureRunFactory(RunnableFactory[ApplicationCaptureRun]):
         """
         self.logger.debug("Creating a capture run over %d shots.", len(self.shots))
         return ApplicationCaptureRun(
-            self.root, self.folder, self.shots, self.requests, self.base_url, self.executable, self.factory
+            self.root, self.folder, self.shots, self.requests, self.base_url, self.executable, self.factory, self.driver
         )

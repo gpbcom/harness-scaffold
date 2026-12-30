@@ -276,7 +276,7 @@ file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-manag
 ### The doctor
 
 [`Doctor`](doctor/doctor.py) reads `harness.yaml`, the manifest of each scope, the adapters, the overrides folder and
-the drift check, and returns a `Diagnostic` of checks. It writes nothing but `team.me`, in the Team section below. Its checks fall into five sections of
+the drift check, and returns a `Diagnostic` of checks. It writes nothing but `team.me`, in the Team section below. Its checks fall into the sections of
 [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md): the project scope,
 the global scope, the drift, the files that both scopes manage (the project file wins) and the Git host. An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
@@ -318,6 +318,13 @@ resolved to a person and `team.me` is not yet set, `doctor` records that person'
   `team.me` names another person than the account, or when the personal settings cannot be read. `FAIL` when the
   verified account is in no active entry of `team.people`. `info` for an automation account, or when the account
   is not read.
+
+The **Capture** section, the last of the report, is [`CaptureCheck`](doctor/capture/capture.py), a
+[`DoctorSection`](doctor/section/section.py) that lists the installed capture drivers and what the chosen one cannot
+capture. It reads the `capabilities()` of each driver through [`CaptureDriver`](../spec/capture/driver/driver.py) and
+never initialises one. A driver that passes its contract is an `ok` line with its interface version, and a driver that
+does not pass is a line that names what to install. The chosen driver is `gui.capture.driver`, `playwright` by default,
+and each interface of the project that it cannot photograph is a `warn` line, or one line when the driver cannot say.
 
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
@@ -500,6 +507,8 @@ The classes of the package are listed in [the classes](#the-classes), and the mo
 | [`Identity`](identity/identity.py) | `self_stated()`, `resolve()` | Tells who the user of the machine is in the team: the verified account on a host with accounts, the id stated on a host without |
 | [`Whoami`](whoami/whoami.py) | `whoami(handle)` | Shows the person the machine resolves to, or records the id given with `--set`. Its one write is `team.me` |
 | [`TeamCheck`](doctor/team/team.py) | `checks()`, `record()` | The Team section of the doctor, and the recording of `team.me` when it is not set |
+| [`CaptureCheck`](doctor/capture/capture.py) | `checks()` | The Capture section of the doctor: the installed drivers and what the chosen one cannot capture |
+| [`DoctorSection`](doctor/section/section.py) | `checks()` (abstract) | One section of the doctor report, which builds its own lines |
 | [`WorkflowUpdate`](workflow/update/update.py) | `plan()`, `plan_rollback(name)`, `update(rollback)` (async), `apply(plan)`, `discard(plan)` | Plans the newer versions of the pinned workflow packs and catalogues, or the previous version of one, previews them, asks once, and installs them as one write. It never writes `harness.yaml` and never reinstalls the engine |
 | [`CustomWorkflow`](workflow/custom/custom.py) | `folder()`, `packs(name)`, `new(source, name)`, `check(name)`, `explain(name)` | The team's own workflow pack in `.hscaffold/workflows/`: copies a shipped pack once approved, checks one, and draws its steps |
 | [`PackDifference`](workflow/difference/difference.py) | `of(kind, name, stored, checkout)` | What an update changes in a pack, one line for each difference, with no content logged |
@@ -579,6 +588,10 @@ lifecycle/
 │       └── own_errors.py    # SEOwnError and its family
 ├── doctor/
 │   ├── doctor.py            # Doctor: diagnoses, prints its report, writes team.me at most
+│   ├── capture/
+│   │   └── capture.py       # CaptureCheck: the Capture section of the report, the drivers and the interfaces they cannot capture
+│   ├── section/
+│   │   └── section.py       # DoctorSection: one section of the report, which builds its own lines
 │   └── team/
 │       └── team.py          # TeamCheck: the Team section of the report, and the record of team.me
 ├── exception/

@@ -7,10 +7,10 @@ from typing import List, Optional, Union
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.extension.adapter.capture.exception import SECaptureError, SECaptureRefusedError
 from hscaffold.model.module.adoption.capture.enums import ApplicationShotOutcome
 from hscaffold.model.module.adoption.capture.shot.shot import ApplicationShot
 from hscaffold.module.adoption.capture.run.run import ApplicationCaptureRun
-from hscaffold.module.spec.capture.exception import SECaptureError, SECaptureRefusedError
 from tests.module.adoption.capture.run.run.helpers import a_png, a_shot, executed, images, rows, staging_files
 
 LEAKED = "jane.doe@acme-corp.com"

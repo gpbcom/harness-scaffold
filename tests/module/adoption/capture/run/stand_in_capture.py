@@ -3,17 +3,20 @@ from __future__ import annotations
 # Standard library imports
 import hashlib
 import platform
+from logging import Logger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Union
 
 # First-party imports
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.extension.adapter.capture.screen import ContentScreen
 from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
+from hscaffold.model.extension.adapter.capture.exception import SECaptureError
+from hscaffold.model.extension.adapter.capture.settings.settings import CaptureSettings
 from hscaffold.model.module.spec.capture.capability.capability import CaptureCapabilities
 from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.model.module.spec.capture.result.result import CaptureResult
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import SECaptureError
 
 
 class StandInCapture(Capture):
@@ -27,12 +30,15 @@ class StandInCapture(Capture):
     def __init__(
         self,
         requests: Sequence[CaptureRequest],
-        answers: Dict[str, Union[bytes, SECaptureError]],
+        settings: Optional[CaptureSettings] = None,
+        screen: Optional[ContentScreen] = None,
+        logger: Optional[Logger] = None,
+        answers: Optional[Dict[str, Union[bytes, SECaptureError]]] = None,
         initialize_error: Optional[SECaptureError] = None,
         close_error: Optional[SECaptureError] = None,
     ) -> None:
-        super().__init__(requests)
-        self.answers: Dict[str, Union[bytes, SECaptureError]] = dict(answers)
+        super().__init__(requests, settings, screen, logger)
+        self.answers: Dict[str, Union[bytes, SECaptureError]] = dict(answers or {})
         self.initialize_error = initialize_error
         self.close_error = close_error
         self.asked: List[str] = []

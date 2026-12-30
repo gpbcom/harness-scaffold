@@ -9,17 +9,17 @@ from pathlib import Path
 from urllib.request import urlopen
 
 # First-party imports
+from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
-from hscaffold.model.module.spec.capture.capability.capability import CaptureCapabilities
-from hscaffold.model.module.spec.capture.enums import CaptureOrigin
-from hscaffold.model.module.spec.capture.request.request import CaptureRequest
-from hscaffold.model.module.spec.capture.result.result import CaptureResult
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import (
+from hscaffold.model.extension.adapter.capture.exception import (
     SECaptureStateNotReachedError,
     SECaptureTargetUnreachableError,
     SECaptureUnsupportedInterfaceError,
 )
+from hscaffold.model.module.spec.capture.capability.capability import CaptureCapabilities
+from hscaffold.model.module.spec.capture.enums import CaptureOrigin
+from hscaffold.model.module.spec.capture.request.request import CaptureRequest
+from hscaffold.model.module.spec.capture.result.result import CaptureResult
 
 
 class StandInCapture(Capture):

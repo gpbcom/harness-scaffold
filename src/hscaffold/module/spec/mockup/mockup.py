@@ -4,12 +4,14 @@ from __future__ import annotations
 import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Type
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
@@ -18,6 +20,7 @@ from hscaffold.model.module.spec.mockup.enums import MockupOutcome, MockupReport
 from hscaffold.model.module.spec.mockup.mockup import Mockup
 from hscaffold.model.module.spec.mockup.result.result import MockupResult
 from hscaffold.model.module.spec.mockup.state.state import ScreenState
+from hscaffold.module.spec.capture.driver.driver import CaptureDriver
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.mockup.browser.factory.factory import MockupBrowserFactory
 from hscaffold.module.spec.mockup.exception import SESpecMockupAgentFailed, SESpecMockupUnwritable
@@ -47,6 +50,7 @@ class SpecMockups(SpecFlow):
         report_format (MockupReportFormat): The format of the report.
         adapter (Optional[AiToolAdapter]): The AI tool to use, the first configured one when ``None``.
         browser_path (Optional[str]): The Chromium executable, Playwright's own when ``None``.
+        registry (Registry): The registry that finds the capture drivers.
         logger (Logger): Logger instance.
 
     Notes:
@@ -74,6 +78,7 @@ class SpecMockups(SpecFlow):
         adapter: Optional[AiToolAdapter] = None,
         browser_path: Optional[str] = None,
         console: Optional[TerminalConsole] = None,
+        registry: Optional[Registry] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -91,6 +96,7 @@ class SpecMockups(SpecFlow):
             adapter (Optional[AiToolAdapter]): The AI tool to use, the first configured one when ``None``.
             browser_path (Optional[str]): The Chromium executable, Playwright's own when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            registry (Optional[Registry]): The registry of the capture drivers, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
@@ -104,6 +110,7 @@ class SpecMockups(SpecFlow):
         self.report_format = report_format
         self.adapter = adapter
         self.browser_path = browser_path
+        self.registry = registry if registry else Registry()
 
     ############################
     # Internal Helpers Methods #
@@ -366,6 +373,7 @@ class SpecMockups(SpecFlow):
         items: Sequence[Tuple[Mockup, ScreenState]],
         results: Dict[int, MockupResult],
         skeleton: bool,
+        driver: Type[Capture],
     ) -> Dict[int, str]:
         """Scan, open and write the pages, whole or not at all.
 
@@ -374,6 +382,7 @@ class SpecMockups(SpecFlow):
             items (Sequence[Tuple[Mockup, ScreenState]]): Every mock-up with its state.
             results (Dict[int, MockupResult]): The results so far, by index, completed here.
             skeleton (bool): Whether the pages are skeletons.
+            driver (Type[Capture]): The class of the capture driver that opens the pages.
 
         Returns:
             Dict[int, str]: The console messages of the pages the browser found unclean, by index.
@@ -403,7 +412,7 @@ class SpecMockups(SpecFlow):
                 staging.write_text(html, encoding="utf-8")
                 staged[index] = staging
             if staged:
-                browser = MockupBrowserFactory(list(staged.values()), self.browser_path).create()
+                browser = MockupBrowserFactory(list(staged.values()), driver, self.browser_path).create()
                 asyncio.run(browser.execute())
                 for index, render in zip(staged, browser.renders, strict=True):
                     mockup, _ = items[index]
@@ -604,6 +613,8 @@ class SpecMockups(SpecFlow):
             SESpecModuleOff: When ``modules.specs`` is false.
             SESpecFolderInvalid: When the folder is not a folder below the project root.
             SESpecMockupBrowserMissing: When no browser can be launched.
+            SECaptureDriverUnknownError: When no installed package registers the capture driver.
+            SECaptureDriverUnloadableError: When the capture driver cannot be loaded.
         """
         config = self._spec_config()
         gui = config.gui
@@ -612,7 +623,9 @@ class SpecMockups(SpecFlow):
             self.console.write(self.OFF_MESSAGE)
             return ExitCode.SUCCESS
         self.folder = self._normalised_folder(self.folder)
-        asyncio.run(MockupBrowserFactory([], self.browser_path).create().execute())
+        lookup = CaptureDriver(self.registry)
+        driver = lookup.resolve(lookup.chosen(gui))
+        asyncio.run(MockupBrowserFactory([], driver, self.browser_path).create().execute())
         states, problems = ScreenStateReader(self.root, self.folder).states(gui.states)
         items, found = self.targets(config, states)
         problems.extend(found)
@@ -628,14 +641,14 @@ class SpecMockups(SpecFlow):
         if tool is None:
             self.logger.debug("No AI tool is available, so %d skeletons are drawn.", len(pending))
             stamped = self._stamped(self._skeletons(config, items, pending), items, True)
-            self._fail_all(results, items, self._settle(stamped, items, results, True))
+            self._fail_all(results, items, self._settle(stamped, items, results, True, driver))
         else:
             drawn = self._draw(config, generation, tool, items, pending, results)
-            unclean = self._settle(self._stamped(drawn, items, False), items, results, False)
+            unclean = self._settle(self._stamped(drawn, items, False), items, results, False, driver)
             if unclean:
                 self.logger.debug("Drawing %d unclean mock-ups once more.", len(unclean))
                 again = self._draw(config, generation, tool, items, list(unclean), results)
-                second = self._settle(self._stamped(again, items, False), items, results, False)
+                second = self._settle(self._stamped(again, items, False), items, results, False, driver)
                 self._fail_all(results, items, second)
         ordered = [results[index] for index in sorted(results)]
         MockupReport(self.console).write_results(ordered, problems, self.report_format)

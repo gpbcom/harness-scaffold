@@ -43,6 +43,7 @@ The functional side, what users can do, is in [`docs/specs/02-functional/`](../s
 | [interfaces/git-host.md](interfaces/git-host.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [interfaces/pm-tool.md](interfaces/pm-tool.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [interfaces/ai-tool.md](interfaces/ai-tool.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
+| [interfaces/capture.md](interfaces/capture.md) | [REQ-T12-08](../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-08-capture-is-pluggable.md) |
 | [guides/pack.md](guides/pack.md) | [REQ-T11-05](../specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) |
 | [guides/adapter.md](guides/adapter.md) | [REQ-T11-05](../specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) |
 | [adapters/github.md](adapters/github.md) | [REQ-T03-02](../specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md) |
@@ -97,6 +98,8 @@ flowchart LR
     LanguagePack --> PackGuide
     GitHost --> AdapterGuide
     PmTool --> AdapterGuide
+    Interfaces --> CapturePage[capture.md]
+    CapturePage --> CaptureGuide[guides/adapter.md]
     AiTool --> AdapterGuide
     GitLabPage -->|checked by| T1[tests/contract/git/host/gitlab/test_documentation.py]
     ProjectsPage -->|checked by| T2[tests/contract/pm/github/scope/test_page.py]
@@ -112,7 +115,8 @@ flowchart LR
    relative link.
 2. **The interface pages are the contracts.** [`interfaces/language-pack.md`](interfaces/language-pack.md),
    [`interfaces/git-host.md`](interfaces/git-host.md), [`interfaces/pm-tool.md`](interfaces/pm-tool.md) and
-   [`interfaces/ai-tool.md`](interfaces/ai-tool.md) name the class each adapter or pack implements and what it must do.
+   [`interfaces/ai-tool.md`](interfaces/ai-tool.md), and [`interfaces/capture.md`](interfaces/capture.md) name the class each
+   adapter, pack or driver implements and what it must do.
 3. **The guides show the way to write one.** [`guides/pack.md`](guides/pack.md) and
    [`guides/adapter.md`](guides/adapter.md) walk an author from an empty package to a class that the engine finds through
    its registry. The tests of [`tests/contract/guide/`](../../tests/contract/guide/) run the code of those guides, so a
@@ -152,7 +156,8 @@ docs/technical/
 │   ├── language-pack.md       # The language pack interface
 │   ├── git-host.md            # The Git host interface
 │   ├── pm-tool.md             # The project-management tool interface
-│   └── ai-tool.md             # The AI coding tool interface
+│   ├── ai-tool.md             # The AI coding tool interface
+│   └── capture.md             # The capture interface
 ├── guides/
 │   ├── pack.md                # How to write a language pack
 │   └── adapter.md             # How to write an adapter
@@ -178,8 +183,8 @@ docs/technical/
 - [parity.md](parity.md): the parity checklist of the bootstrap harness, one row per rule, command and script, with its
   engine feature, its test and its state, and the rows that still fail.
 - [interfaces/language-pack.md](interfaces/language-pack.md), [interfaces/git-host.md](interfaces/git-host.md),
-  [interfaces/pm-tool.md](interfaces/pm-tool.md) and [interfaces/ai-tool.md](interfaces/ai-tool.md): the contract of each
-  kind of extension, its class and its methods.
+  [interfaces/pm-tool.md](interfaces/pm-tool.md), [interfaces/ai-tool.md](interfaces/ai-tool.md) and
+  [interfaces/capture.md](interfaces/capture.md): the contract of each kind of extension, its class and its methods.
 - [guides/pack.md](guides/pack.md) and [guides/adapter.md](guides/adapter.md): a step-by-step walk from an empty package
   to a pack or an adapter that passes the contract tests.
 - [adapters/github.md](adapters/github.md): configuration (`git.host`, `git.repository`, `git.site`,

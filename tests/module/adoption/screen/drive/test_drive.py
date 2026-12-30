@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -13,21 +14,36 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.extension.adapter.capture.capture import Capture
+from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
+from hscaffold.model.extension.adapter.capture.exception import SECaptureDriverUnknownError, SECaptureUnavailableError
+from hscaffold.model.extension.adapter.capture.settings.settings import CaptureSettings
+from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.adoption.screen.enums import ScreenOrigin
 from hscaffold.model.module.adoption.screen.found.found import FoundScreen
 from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.capture.request.request import CaptureRequest
 from hscaffold.module.adoption.screen.drive.drive import ScreenDrive
-from hscaffold.module.spec.capture.capture import Capture
-from hscaffold.module.spec.capture.exception import SECaptureUnavailableError
+from hscaffold.module.spec.mockup.privacy.privacy import PrivacyScan
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
 from tests.module.adoption.screen.stand_in_capture import StandInCapture
 
 
 class TestScreenDrive:
     BASE_URL = "http://127.0.0.1:8000"
+    DRIVER_SOURCE = """from tests.module.adoption.screen.stand_in_capture import StandInCapture
+
+
+class ThrownCapture(StandInCapture):
+    built = []
+
+    def __init__(self, requests, settings=None, screen=None, logger=None):
+        super().__init__(requests, settings, screen, logger)
+        ThrownCapture.built.append(self)
+"""
 
     @pytest.fixture
     def base_url(self, tmp_path: Path) -> Iterator[str]:
@@ -153,3 +169,38 @@ class TestScreenDrive:
         drive = ScreenDrive(gui, gui.interfaces[0], self.BASE_URL, tmp_path, capture=unavailable)
         with pytest.raises(SECaptureUnavailableError):
             asyncio.run(drive.drive([self.a_screen("/users")], None))
+
+    def test_without_a_capture_the_driver_named_by_gui_capture_driver_is_built_from_the_registry(
+        self, tmp_path: Path, base_url: str, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        packages = tmp_path / "packages"
+        packages.mkdir()
+        monkeypatch.syspath_prepend(str(packages))
+        module = f"{tmp_path.name}_thrown_capture"
+        ThrowAwayPackage(packages, "thrown-capture").module(module, self.DRIVER_SOURCE).declare(
+            RegistryKind.CAPTURE.group, "thrown", f"{module}:ThrownCapture"
+        ).install()
+        output = tmp_path / "shots"
+        output.mkdir()
+        gui = self.a_gui(capture={"driver": "thrown"})
+        drive = ScreenDrive(gui, gui.interfaces[0], base_url, output, registry=Registry(paths=[str(packages)]))
+        screen = self.a_screen("/users")
+        try:
+            screens, _ = asyncio.run(drive.drive([screen], None))
+            built = sys.modules[module].ThrownCapture.built
+        finally:
+            sys.modules.pop(module, None)
+        assert [found.states for found in screens] == [["normal"]]
+        assert len(built) == 1
+        assert built[0].requests == drive.requests([screen])
+        assert built[0].settings == CaptureSettings(base_url=base_url)
+        assert isinstance(built[0].screen, PrivacyScan)
+
+    def test_an_unknown_driver_name_is_raised_before_any_capture(self, tmp_path: Path) -> None:
+        output = tmp_path / "shots"
+        output.mkdir()
+        gui = self.a_gui(capture={"driver": "absent"})
+        drive = ScreenDrive(gui, gui.interfaces[0], self.BASE_URL, output, registry=Registry(paths=[str(tmp_path)]))
+        with pytest.raises(SECaptureDriverUnknownError):
+            asyncio.run(drive.drive([self.a_screen("/users")], None))
+        assert list(output.iterdir()) == []

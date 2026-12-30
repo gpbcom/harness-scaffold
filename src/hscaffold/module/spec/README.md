@@ -1202,7 +1202,7 @@ The command `hscaffold spec gui mockups` runs the flow. Its class `SpecMockupsCo
 flowchart TD
     entry[hscaffold spec gui mockups] --> cmd[SpecMockups.mockups] --> cfg{gui declared in harness.yaml?}
     cfg -- no --> off[Mock-ups off, SUCCESS]
-    cfg -- yes --> browser[MockupBrowserFactory: launch check]
+    cfg -- yes --> browser[CaptureDriver of gui.capture.driver: launch check]
     browser --> states[ScreenStateReader.states]
     states --> targets[SpecMockups.targets: one Mockup per persona and device]
     targets --> fresh{Sources and stamp match?}
@@ -1230,8 +1230,9 @@ The run, in the order it runs:
 1. **The switch is read.** `SpecMockups.mockups` reads `harness.yaml` through `_spec_config`. When `gui` is absent or
    declares no interface, it writes `Mock-ups: off, no graphical interface is declared in harness.yaml.` and ends with
    `SUCCESS`, and nothing else runs.
-2. **The browser is checked first.** `MockupBrowserFactory([], browser_path).create()` launches the headless Chromium with
-   no file, so a missing browser stops the run with `SESpecMockupBrowserMissing` before any agent is asked.
+2. **The driver is checked first.** `MockupBrowserFactory([], driver, executable).create()`, over the driver that
+   `gui.capture.driver` names ([`CaptureDriver`](capture/driver/driver.py)), launches the browser with no file, so a
+   missing browser stops the run with `SESpecMockupBrowserMissing` before any agent is asked.
 3. **The states are read.** [`ScreenStateReader`](mockup/state/state.py) reads the States section of every screen page.
    A screen with a refused row is left out, and its page and line are reported.
 4. **Each mock-up is named.** `targets` turns each state into one `Mockup` per persona and per device, at
@@ -1257,8 +1258,8 @@ The run, in the order it runs:
    prefixes come from the `spec-mockup` `privacy` section of `app.yaml`. A page with a finding fails at once, with no
    retry, and its findings are named in the report.
 8. **The browser opens each page.** Each page that passed the scan is written to a staging file beside its target, and
-   [`MockupBrowser`](mockup/browser/browser.py) opens all of them in headless Chromium, through Playwright, one after the
-   other. A request that leaves the machine is aborted and named, never sent: only the `file`, `data`, `about` and `blob`
+   [`MockupBrowser`](mockup/browser/browser.py) opens all of them through the capture driver, one after the other, with one
+   `Capture.inspect` call per file. The default driver, `playwright`, uses headless Chromium. A request that leaves the machine is aborted and named, never sent: only the `file`, `data`, `about` and `blob`
    schemes go through. A console error, a failed local request or a blocked request makes the page unclean. With an AI
    tool the page is drawn once more and then fails, and a skeleton fails at once. The staging files are always removed.
 9. **The file is written whole or not at all.** `MockupFile.write` writes a temporary file in the target folder and
@@ -1285,8 +1286,8 @@ The family is in [`exception/spec_mockup_errors.py`](mockup/exception/spec_mocku
 
 ### The capture interface
 
-The capture interface (I-T12-01) is the one contract every screenshot tool meets. [`Capture`](capture/capture.py) is an
-`AsyncRunnable` with an abstract base: it takes a list of `CaptureRequest`, one per screenshot, and a `limit` of captures
+The capture interface (I-T12-01) is the one contract every screenshot tool meets. [`Capture`](../../extension/adapter/capture/capture.py)
+is an `AsyncRunnable` with an abstract base: it takes a list of `CaptureRequest`, one per screenshot, and a `limit` of captures
 that run at once. Its methods follow the lifecycle of every runnable of the engine:
 
 - `capabilities()` says what the tool can photograph: its version (`VERSION_MAJOR` and `VERSION_MINOR`), the interface
@@ -1296,10 +1297,14 @@ that run at once. Its methods follow the lifecycle of every runnable of the engi
   request, in the order of the requests. A `SECaptureError` is kept as that request's outcome and the others go on. An
   `SECaptureUnavailableError` is never kept: it ends the run.
 
-[`BrowserCapture`](capture/browser/browser.py) is the one implementation. It drives a headless Chromium through
-Playwright, and [`BrowserCaptureFactory`](capture/browser/factory/factory.py) builds it, the only way it is created. The
-capture is stable, so that a screenshot taken twice on the same machine is byte-identical
-([REQ-T12-06](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)):
+The tool is chosen by name. [`CaptureDriver`](capture/driver/driver.py) reads `gui.capture.driver` (`playwright` when it is
+unset) and finds the class of that driver through the registry of the installed packages, without importing any of them.
+An unknown name writes nothing: its error names `gui.capture.driver`, the installed drivers and the package to install.
+[`CaptureFactory`](capture/factory/factory.py) builds the capture of the driver, the only way it is created, with the
+[`PrivacyScan`](mockup/privacy/privacy.py) that screens every page. The `playwright` driver is the one of
+[`extension/adapter/capture/playwright/`](../../extension/adapter/capture/playwright/playwright.py): it drives a headless
+Chromium through Playwright. The Playwright driver keeps its captures stable, so that a screenshot taken twice on the same
+machine is byte-identical ([REQ-T12-06](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)):
 
 - **Fonts:** the browser launches with `--font-render-hinting=none`, and the page waits until `document.fonts` is ready.
 - **Animation:** a style turns off animations and transitions, hides the text caret, and the screenshot is taken with
@@ -1313,7 +1318,7 @@ capture is stable, so that a screenshot taken twice on the same machine is byte-
 - **Privacy:** before the screenshot, [`PrivacyScan`](mockup/privacy/privacy.py) reads the visible text of the page. A
   page that shows real-looking personal data is refused and no file is written ([BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 
-The errors of the family share [`capture_errors.py`](capture/exception/capture_errors.py). Each one carries its exit code
+The errors of the family share [`capture_errors.py`](../../model/extension/adapter/capture/exception/capture_errors.py). Each one carries its exit code
 as a class attribute, read by the command layer:
 
 | Error | Exit code | Raised when |
@@ -1334,7 +1339,9 @@ Only a project with a graphical interface has any ([BR-F10-01](../../../../docs/
 Its steps, in the order it runs them:
 
 1. **The switch is read.** Without a declared graphical interface, it prints that the screenshots are off and ends with
-   `SUCCESS`. Otherwise the browser is launched once with no page, so a missing browser stops the run before any capture.
+   `SUCCESS`. Otherwise the driver that `gui.capture.driver` names is resolved and launched once with no page, so a missing
+   browser stops the run before any capture. An unknown driver stops it before anything is written, and names the key, the
+   installed drivers and the package to install.
 2. **The targets are listed.** `SpecMockups` gives every mock-up of every state, and each one is expanded into one target per
    device and theme, at `<screenshots folder>/<owner>/[<persona>/]<page>-<state>-<device>-<theme>.png`. Its
    `ScreenshotSources` digest hashes the mock-up bytes, then the device, the theme and the clock, locale and time zone.
@@ -1344,7 +1351,8 @@ Its steps, in the order it runs them:
 4. **A native interface is not captured.** A desktop interface with no engine, a native engine, or one the browser does
    not fit is reported as `not captured: native toolkit, see Q13`. It writes no image and is no failure
    ([REQ-T12-04](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-04-desktop-screenshots.md)).
-5. **The rest are captured.** `BrowserCaptureFactory` builds one capture over the pending requests, with as many places as
+5. **The rest are captured.** `CaptureFactory` builds one capture of the driver that `gui.capture.driver` names over the
+   pending requests, with as many places as
    the machine has CPUs. Each request writes to a hidden staging file beside its PNG.
 6. **Each PNG is published whole or not at all.** A successful capture is moved onto its PNG with `os.replace`, unless the
    PNG already holds the same bytes. A failed one has its staging file removed and is reported as failed. A file that
@@ -1364,14 +1372,14 @@ sequenceDiagram
     participant Flow as SpecScreenshots
     participant Sources as ScreenshotSources
     participant Manifest as ScreenshotManifestFile
-    participant Factory as BrowserCaptureFactory
-    participant Capture as BrowserCapture
+    participant Factory as CaptureFactory
+    participant Capture as Capture of the driver
     participant File as ScreenshotFile
     participant Report as ScreenshotReport
 
     Persona->>Flow: hscaffold spec gui screenshots
     Flow->>Flow: read harness.yaml, stop when no interface is declared
-    Flow->>Factory: launch the browser with no page
+    Flow->>Factory: launch the driver with no page
     Flow->>Sources: digest of every mock-up, device and theme
     Flow->>Manifest: read gui-manifest.json
     loop each target
@@ -1640,18 +1648,14 @@ spec/
 │   └── template/
 │       ├── __init__.py
 │       └── template.py        # SpecPageTemplate: reads the spec-templates section of app.yaml, the overrides, their sections and a page's text
-├── capture/                   # The capture interface (I-T12-01): photographs a screen, with stable bytes
+├── capture/                   # The capture driver (I-T12-01): the one gui.capture.driver names, found through the registry
 │   ├── __init__.py
-│   ├── capture.py             # Capture: the interface of a capture tool, its capabilities, its run and its outcomes
-│   ├── browser/
+│   ├── driver/
 │   │   ├── __init__.py
-│   │   ├── browser.py         # BrowserCapture: a headless Chromium through Playwright, fixed fonts, clock and randomness
-│   │   └── factory/
-│   │       ├── __init__.py
-│   │       └── factory.py     # BrowserCaptureFactory: builds the browser capture over its requests
-│   └── exception/
+│   │   └── driver.py          # CaptureDriver: names, describes and resolves the installed capture drivers
+│   └── factory/
 │       ├── __init__.py
-│       └── capture_errors.py  # SECaptureError and its family, each with its exit code
+│       └── factory.py         # CaptureFactory: builds the capture of a driver over its requests, with the privacy scan
 ├── screenshot/                # The screenshots flow: a PNG of every mock-up, device and theme, with its manifest
 │   ├── __init__.py
 │   ├── screenshot.py          # SpecScreenshots: takes the fresh and missing screenshots, publishes them and reports
@@ -1689,10 +1693,10 @@ spec/
 │   ├── mockup.py              # SpecMockups: draws, checks and writes the mock-up of every state, then reports
 │   ├── browser/
 │   │   ├── __init__.py
-│   │   ├── browser.py         # MockupBrowser: opens the staged files in a headless Chromium, no request leaves the machine
+│   │   ├── browser.py         # MockupBrowser: opens the staged files through a capture driver, no request leaves the machine
 │   │   └── factory/
 │   │       ├── __init__.py
-│   │       └── factory.py     # MockupBrowserFactory: builds the browser over the staged files
+│   │       └── factory.py     # MockupBrowserFactory: builds the browser over the staged files and their driver
 │   ├── exception/
 │   │   ├── __init__.py
 │   │   └── spec_mockup_errors.py # SESpecMockupError and its family, each with its exit code

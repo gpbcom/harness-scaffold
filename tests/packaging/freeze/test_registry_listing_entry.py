@@ -51,7 +51,7 @@ class TestRegistryListingEntry:
         assert [listed.kind for listed in listing] == list(self._registry(tmp_path).kinds())
 
     def test_the_text_of_an_empty_site_is_the_same_line_as_before(self, tmp_path: Path) -> None:
-        line = '{"ai-tool": [], "git-host": [], "language-pack": [], "pm-tool": []}\n'
+        line = '{"ai-tool": [], "capture": [], "git-host": [], "language-pack": [], "pm-tool": []}\n'
         assert self._text(tmp_path) == line
 
     def test_names_declared_out_of_order_come_back_sorted(self, tmp_path: Path) -> None:

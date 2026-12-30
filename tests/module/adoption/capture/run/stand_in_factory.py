@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # First-party imports
 from hscaffold.core.runnable.factory.factory import RunnableFactory
-from hscaffold.module.spec.capture.capture import Capture
+from hscaffold.extension.adapter.capture.capture import Capture
 from tests.module.adoption.capture.run.stand_in_capture import StandInCapture
 
 

@@ -55,6 +55,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | `engine/managed/` | The managed files: manifest and its keys, drift, merge, overrides, rendered files, MCP and settings checks | [`engine/managed/`](engine/managed/README.md) |
 | `engine/orchestrator/` | The orchestrator: runs, limits, worktrees | [`engine/orchestrator/`](engine/orchestrator/README.md) |
 | `extension/adapter/ai/`, `extension/adapter/git/` | The AI tool and Git host adapters' data | [here](#ai-coding-tool-adapters) |
+| `extension/adapter/capture/` | The screen capture errors and the capture settings | [here](#screen-capture) |
 | `core/packaging/marketplace/` | The plugin bundle of the AI coding tools: the agent plugin manifest, the MCP servers, the tool layout | [here](#marketplace-plugin-bundle) |
 | `extension/adapter/pm/` | The project management adapters' data | [`extension/adapter/pm/`](extension/adapter/pm/README.md) |
 | `extension/catalog/` | The model catalogue of one AI provider | [`extension/catalog/`](extension/catalog/README.md) |
@@ -597,6 +598,37 @@ The reference to one run of a workflow, as started and followed on a Git host. I
 
 Exceptions, in [`workflow_run_exceptions.py`](extension/adapter/git/run/workflow/exception/workflow_run_exceptions.py): base `SEInvalidWorkflowRunException`; one per invalid field: `SEWorkflowRunInvalidAddress` (`address`), `SEWorkflowRunInvalidId` (`id`), `SEWorkflowRunInvalidState` (`state`), `SEWorkflowRunInvalidWorkflow` (`workflow`).
 
+### Screen capture
+
+`extension/adapter/capture/`, in the packages `hscaffold.model.extension.adapter.capture.exception` and
+`hscaffold.model.extension.adapter.capture.settings`. The capture interface of [I-T12-01](../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md) is pluggable: the driver is named by `gui.capture.driver` and found through the registry.
+
+#### Errors of [`capture_errors.py`](extension/adapter/capture/exception/capture_errors.py)
+
+| Error | Raised when | Exit code |
+| --- | --- | --- |
+| `SECaptureError` | Base class for every error raised while capturing a screenshot. | failure, `1` |
+| `SECaptureDriverUnknownError` | No installed package registers the name of `gui.capture.driver`. | failure, `1` |
+| `SECaptureDriverUnloadableError` | A registered capture driver cannot be imported or fails the capture contract. | failure, `1` |
+| `SECaptureRefusedError` | A page shows real-looking personal data, so no screenshot is taken. | failure, `1` |
+| `SECaptureStateNotReachedError` | The state of a screen cannot be reached before the screenshot. | failure, `1` |
+| `SECaptureTargetUnreachableError` | The target of a capture does not exist or cannot be opened. | failure, `1` |
+| `SECaptureTimeoutError` | A page does not settle within the time allowed. | failure, `1` |
+| `SECaptureUnavailableError` | No tool is available to capture. | failure, `1` |
+| `SECaptureUnsupportedInterfaceError` | The capture tool cannot photograph the kind, engine or origin asked. | failure, `1` |
+
+#### `CaptureSettings`
+
+The settings a capture driver is built with. In [`settings.py`](extension/adapter/capture/settings/settings.py).
+
+| Field | Type | Default | Rules |
+| --- | --- | --- | --- |
+| `executable` | `Optional[str]` | `None` | The browser or engine executable, the driver's own when `None`. Must be `None` or a non-empty string. |
+| `base_url` | `Optional[str]` | `None` | The address of a running application, whose scheme, host and port alone are reached. |
+| `limit` | `int` | `1` | The most captures that run at once. At least `LIMIT_MIN`, which is 1. A boolean is refused. |
+
+Exceptions, in [`capture_settings_exceptions.py`](extension/adapter/capture/settings/exception/capture_settings_exceptions.py): base `SEInvalidCaptureSettingsException`; one per invalid field: `SECaptureSettingsInvalidBaseUrl` (`base_url`), `SECaptureSettingsInvalidExecutable` (`executable`), `SECaptureSettingsInvalidLimit` (`limit`).
+
 ### Language packs
 
 `extension/pack/`
@@ -869,11 +901,11 @@ another, in [`relation/relation.py`](module/spec/data/model/relation/relation.py
 
 #### Enums
 
-In [`enums.py`](extension/registry/enums.py). `RegistryKind` also has a property `group`, the entry-point group of the kind: `hscaffold.` then its value with hyphens as underscores and an `s`, so `hscaffold.language_packs`, `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools`.
+In [`enums.py`](extension/registry/enums.py). `RegistryKind` also has a property `group`, the entry-point group of the kind: `hscaffold.` then its value with hyphens as underscores and an `s`, so `hscaffold.language_packs`, `hscaffold.git_hosts`, `hscaffold.pm_tools`, `hscaffold.ai_tools` and `hscaffold.captures` (the capture drivers, [REQ-T12-08](../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-08-capture-is-pluggable.md)).
 
 | Enum | Values | What it is |
 | --- | --- | --- |
-| `RegistryKind` | `language-pack`, `git-host`, `pm-tool`, `ai-tool` | Kind of plug-in the registry of packs and adapters holds. |
+| `RegistryKind` | `language-pack`, `git-host`, `pm-tool`, `ai-tool`, `capture` | Kind of plug-in the registry of packs and adapters holds. |
 
 In [`enums.py`](extension/registry/source/enums.py).
 
@@ -1108,6 +1140,7 @@ model/
 ├── extension/
 │   ├── adapter/
 │   │   ├── ai/                   # availability, description, file/spec, headless/command, lack, run/, scope/spec
+│   │   ├── capture/              # exception/ the capture errors, settings/ CaptureSettings
 │   │   ├── git/                  # access, account, approval, branch, degradation, description, issue, pipeline/file,
 │   │   │                         #   protection, pull/request, run/check, run/workflow
 │   │   └── pm/                   # The project management adapters' data (own README)

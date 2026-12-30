@@ -10,6 +10,7 @@ class CheckSection(StrEnum):
 
     Attributes:
         BOTH_SCOPES: Checks that hold for the two scopes together.
+        CAPTURE: Checks of the capture drivers and of the interfaces they can capture.
         DRIFT: Checks of the managed files against their manifests.
         GIT_HOST: Checks of the Git host credential and its scopes.
         GLOBAL_SCOPE: Checks of the global scope.
@@ -18,6 +19,7 @@ class CheckSection(StrEnum):
     """
 
     BOTH_SCOPES = "both-scopes"
+    CAPTURE = "capture"
     DRIFT = "drift"
     GIT_HOST = "git-host"
     GLOBAL_SCOPE = "global-scope"

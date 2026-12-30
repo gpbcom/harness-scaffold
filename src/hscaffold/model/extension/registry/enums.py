@@ -13,12 +13,14 @@ class RegistryKind(StrEnum):
         GIT_HOST: A Git host adapter.
         PM_TOOL: A project management tool adapter.
         AI_TOOL: An AI tool adapter.
+        CAPTURE: A screen capture driver.
     """
 
     LANGUAGE_PACK = "language-pack"
     GIT_HOST = "git-host"
     PM_TOOL = "pm-tool"
     AI_TOOL = "ai-tool"
+    CAPTURE = "capture"
 
     @property
     def group(self) -> str:

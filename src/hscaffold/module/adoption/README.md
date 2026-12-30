@@ -262,7 +262,7 @@ and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screens
 2. **Application.** `RunningApplicationFactory` ([`screen/application/factory/factory.py`](screen/application/factory/factory.py))
    builds a `RunningApplication`, which starts the application with its children and stops them on the three systems
    ([REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
-   The step drives it through the capture interface ([I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)),
+   The step drives it through the capture interface, with the driver that `gui.capture.driver` names ([I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)),
    with the `gui.adopt` settings of the project. Its probe, which waits for the first answer of the address, sends one
    GET through [`HttpExchange`](../../core/http/exchange/exchange.py): no redirect is followed, no proxy variable is
    read, and a port of 0 or a scheme that is not HTTP sends nothing.
@@ -325,11 +325,11 @@ through the capture interface [I-T12-01](../../../../docs/specs/03-technical/t12
    interface it names, with the address of the application.
 4. **Application.** The step starts the application as the screen step does, with the `gui.adopt` settings of the
    project, through `RunningApplicationFactory`. A project with no start command raises `SEScreenConfigMissingError`.
-5. **Browser.** `ApplicationBrowserCapture` ([`capture/browser/browser.py`](capture/browser/browser.py)), built by
-   `ApplicationBrowserCaptureFactory` ([`capture/browser/factory/factory.py`](capture/browser/factory/factory.py)),
-   photographs each page in a headless Chromium. It reaches only the scheme, host and port of the application, redirects
-   included. Any other request is blocked, service workers are blocked and WebSockets are closed. The blocked requests
-   are kept in the capture result. A page with real-looking personal data is refused.
+5. **Driver.** `AdoptCaptureStep` resolves the driver that `gui.capture.driver` names, with the same lookup as
+   `hscaffold spec gui screenshots`, through [`CaptureDriver`](../spec/capture/driver/driver.py). The run builds it
+   through the capture factory, so no step names a browser class. The default `playwright` driver photographs each page
+   in a headless Chromium. The capture settings carry the base address of the application, and the driver's rules
+   apply: a page with real-looking personal data is refused.
 6. **Run.** `ApplicationCaptureRun` ([`capture/run/run.py`](capture/run/run.py)), built by
    `ApplicationCaptureRunFactory` ([`capture/run/factory/factory.py`](capture/run/factory/factory.py)), takes the shots one
    after the other. A shot whose screen or state is not reached is `not-reached`, with its cause. A new PNG is written to a
@@ -349,7 +349,7 @@ flowchart LR
     guard --> plan[ApplicationShotPlan and requests]
     plan --> app[RunningApplication: start]
     app --> run[ApplicationCaptureRun]
-    run --> br[ApplicationBrowserCapture: headless Chromium]
+    run --> br[CaptureDriver of gui.capture.driver: headless Chromium by default]
     br -- "page with personal data" --> stop[Run stops, nothing written]
     br --> png[Stable PNG and manifest row, origin application]
     run -- "screen not reached" --> miss[not-reached, with its cause]
@@ -824,7 +824,6 @@ adoption/
 ├── __init__.py           # The package, with no code of its own
 ├── capture/              # The capture of the screenshots of a running application (T7.09)
 │   ├── account/          # CaptureAccountGuard: refuses every account that is not a test account
-│   ├── browser/          # ApplicationBrowserCapture: the headless Chromium, and its factory
 │   ├── exception/        # adoption_capture_errors.py: SEAdoptionCaptureError and its subclasses
 │   ├── plan/             # ApplicationShotPlan: one shot per screen, state, device and theme
 │   ├── report/           # ApplicationCaptureReport: prints the outcome of each shot

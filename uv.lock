@@ -786,7 +786,6 @@ dependencies = [
     { name = "colorlog" },
     { name = "httpx" },
     { name = "keyring" },
-    { name = "playwright" },
     { name = "psutil" },
     { name = "pydantic" },
     { name = "pyyaml" },
@@ -799,6 +798,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+gui = [
+    { name = "playwright" },
+]
 mcp = [
     { name = "mcp" },
 ]
@@ -810,6 +812,7 @@ dev = [
     { name = "mkdocs" },
     { name = "mkdocs-material" },
     { name = "mypy" },
+    { name = "playwright" },
     { name = "pydantic" },
     { name = "pytest" },
     { name = "pytest-timeout" },
@@ -822,6 +825,7 @@ dev = [
 ]
 freeze = [
     { name = "cx-freeze" },
+    { name = "playwright" },
 ]
 
 [package.metadata]
@@ -830,7 +834,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29" },
     { name = "keyring", specifier = ">=25" },
     { name = "mcp", marker = "extra == 'mcp'", specifier = ">=1.10,<2" },
-    { name = "playwright", specifier = ">=1.40" },
+    { name = "playwright", marker = "extra == 'gui'", specifier = ">=1.40" },
     { name = "psutil", specifier = ">=5.9" },
     { name = "pydantic", specifier = ">=2.14" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -841,7 +845,7 @@ requires-dist = [
     { name = "tree-sitter-typescript", specifier = ">=0.23" },
     { name = "typer", specifier = ">=0.12" },
 ]
-provides-extras = ["mcp"]
+provides-extras = ["mcp", "gui"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -850,6 +854,7 @@ dev = [
     { name = "mkdocs", specifier = ">=1.6" },
     { name = "mkdocs-material", specifier = ">=9.5,<9.7" },
     { name = "mypy", specifier = ">=1.18.0" },
+    { name = "playwright", specifier = ">=1.40" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pytest", specifier = ">=8.4.0" },
     { name = "pytest-timeout", specifier = ">=2.4.0" },
@@ -860,7 +865,10 @@ dev = [
     { name = "types-psutil", specifier = ">=5.9" },
     { name = "types-pyyaml", specifier = ">=6.0.12" },
 ]
-freeze = [{ name = "cx-freeze", specifier = ">=7.2" }]
+freeze = [
+    { name = "cx-freeze", specifier = ">=7.2" },
+    { name = "playwright", specifier = ">=1.40" },
+]
 
 [[package]]
 name = "httpcore"

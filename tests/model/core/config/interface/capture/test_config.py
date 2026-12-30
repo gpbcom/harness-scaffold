@@ -14,6 +14,7 @@ from hscaffold.model.core.config.harness.config.exception import SEHarnessConfig
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.capture.exception import (
     SECaptureConfigInvalidClock,
+    SECaptureConfigInvalidDriver,
     SECaptureConfigInvalidLocale,
     SECaptureConfigInvalidTimeoutS,
     SECaptureConfigInvalidTimezone,
@@ -27,6 +28,7 @@ clock: "2030-02-03T04:05:06Z"
 locale: fr-CA
 timezone: Europe/Paris
 timeout-s: 60
+driver: my.driver_2
 """
 
     def test_defaults(self) -> None:
@@ -36,6 +38,9 @@ timeout-s: 60
         assert config.locale == "en"
         assert config.timezone == "UTC"
         assert config.timeout_s == 30
+        assert config.driver == "playwright"
+        assert CaptureConfig.DEFAULT_DRIVER == "playwright"
+        assert CaptureConfig.DRIVER_PATTERN == r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
         assert CaptureConfig.SECTION == "gui.capture"
         assert CaptureConfig.CLOCK_PATTERN == r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
         assert CaptureConfig.LOCALE_PATTERN == r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
@@ -49,8 +54,9 @@ timeout-s: 60
         assert config.locale == "fr-CA"
         assert config.timezone == "Europe/Paris"
         assert config.timeout_s == 60
+        assert config.driver == "my.driver_2"
 
-    @pytest.mark.parametrize("key", ["clock", "locale", "timezone", "timeout-s"])
+    @pytest.mark.parametrize("key", ["clock", "locale", "timezone", "timeout-s", "driver"])
     def test_none_becomes_the_default(self, key: str) -> None:
         assert CaptureConfig.model_validate({key: None}) == CaptureConfig()
 
@@ -78,6 +84,16 @@ timeout-s: 60
             ({"timeout-s": True}, SECaptureConfigInvalidTimeoutS),
             ({"timeout-s": "30"}, SECaptureConfigInvalidTimeoutS),
             ({"timeout-s": 2.5}, SECaptureConfigInvalidTimeoutS),
+            ({"driver": ""}, SECaptureConfigInvalidDriver),
+            ({"driver": "   "}, SECaptureConfigInvalidDriver),
+            ({"driver": True}, SECaptureConfigInvalidDriver),
+            ({"driver": False}, SECaptureConfigInvalidDriver),
+            ({"driver": 5}, SECaptureConfigInvalidDriver),
+            ({"driver": 2.5}, SECaptureConfigInvalidDriver),
+            ({"driver": "-playwright"}, SECaptureConfigInvalidDriver),
+            ({"driver": ".hidden"}, SECaptureConfigInvalidDriver),
+            ({"driver": "my driver"}, SECaptureConfigInvalidDriver),
+            ({"driver": "my/driver"}, SECaptureConfigInvalidDriver),
         ],
     )
     def test_rejects_bad_values(
@@ -98,7 +114,7 @@ timeout-s: 60
 
         dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", by_alias=True), sort_keys=False))
 
-        assert set(dumped) == {"clock", "locale", "timezone", "timeout-s"}
+        assert set(dumped) == {"clock", "locale", "timezone", "timeout-s", "driver"}
         assert CaptureConfig.model_validate(dumped) == config
         assert CaptureConfig.model_validate(config) == config
 
@@ -106,6 +122,13 @@ timeout-s: 60
         config = CaptureConfig.model_validate({"locale": " fr ", "timezone": " UTC "})
 
         assert (config.locale, config.timezone) == ("fr", "UTC")
+
+    def test_a_driver_name_is_stripped(self) -> None:
+        assert CaptureConfig.model_validate({"driver": " playwright "}).driver == "playwright"
+
+    @pytest.mark.parametrize("name", ["my.driver_2", "other-driver", "2captures"])
+    def test_a_third_party_driver_name_is_kept(self, name: str) -> None:
+        assert CaptureConfig.model_validate({"driver": name}).driver == name
 
     def test_the_smallest_timeout_is_accepted(self) -> None:
         assert CaptureConfig.model_validate({"timeout-s": 1}).timeout_s == 1

@@ -8,6 +8,10 @@ from typing import List
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.capture.playwright.playwright import BrowserCapture
+from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.adapter.capture.exception import SECaptureDriverUnknownError
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.mockup.enums import MockupOutcome
 from hscaffold.module.spec.mockup.browser.factory.factory import MockupBrowserFactory
@@ -15,6 +19,8 @@ from hscaffold.module.spec.mockup.exception import SESpecMockupBrowserMissing
 from hscaffold.module.spec.mockup.file.file import MockupFile
 from hscaffold.module.spec.mockup.mockup import SpecMockups
 from hscaffold.module.spec.mockup.report.report import MockupReport
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
+from tests.module.lifecycle.tty import TtyProbe
 from tests.module.spec.mockup.generation.stand_in_tool import StandInMockupTool
 from tests.module.spec.mockup.helpers import MockupProject
 
@@ -37,7 +43,7 @@ class TestSpecMockups:
         assert code == ExitCode.SUCCESS
         assert [path.name for path in project.files()] == expected
         assert all(path.parent == project.mockups for path in project.files())
-        browser = MockupBrowserFactory(project.files(), None).create()
+        browser = MockupBrowserFactory(project.files(), BrowserCapture).create()
         asyncio.run(browser.execute())
         assert len(browser.renders) == 6
         assert all(render.is_clean for render in browser.renders)
@@ -178,6 +184,33 @@ class TestSpecMockups:
             project.run(StandInMockupTool(MockupProject.CLEAN_HTML), browser_path=missing)
 
         assert project.files() == []
+
+    def test_a_capture_driver_no_package_registers_is_refused_and_nothing_is_written(self, tmp_path: Path) -> None:
+        project = MockupProject(tmp_path)
+        harness = project.root / "harness.yaml"
+        harness.write_text(
+            harness.read_text(encoding="utf-8") + "  capture:\n    driver: no-such-driver\n", encoding="utf-8"
+        )
+        site = tmp_path / "site"
+        site.mkdir()
+        package = ThrowAwayPackage(site, "a-capture-package")
+        package.declare("hscaffold.captures", "stand-in", "stand_in_module:StandInCapture").install()
+        flow = SpecMockups(
+            ScopeRoots(project=project.root, home=project.home),
+            MockupProject.VERSION,
+            adapter=StandInMockupTool(MockupProject.CLEAN_HTML),
+            console=TerminalConsole(probe=TtyProbe(interactive=False)),
+            registry=Registry(paths=[str(site)]),
+        )
+
+        with pytest.raises(SECaptureDriverUnknownError) as caught:
+            flow.mockups()
+
+        assert caught.value.EXIT_CODE == ExitCode.USAGE
+        for part in ("gui.capture.driver", "no-such-driver", "stand-in"):
+            assert part in str(caught.value)
+        assert project.files() == []
+        assert not (project.docs / "04-ux").exists()
 
     @pytest.mark.usefixtures("chromium")
     def test_a_persona_page_change_draws_again_only_the_mockups_of_that_persona(self, tmp_path: Path) -> None:

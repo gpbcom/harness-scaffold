@@ -36,7 +36,7 @@ flowchart TD
     G --> R["RunsSection<br/>journals of CLAUDE_CONFIG_DIR, RunReader,<br/>PLAN.md and .git/erp/ID/state.json"]
     G --> A["ThrottleReport<br/>machine folder of the throttle: state.json,<br/>running/slot-n.lock, waiting-pid.json"]
     G --> W["WorktreesSection<br/>git worktree list, git status, gh pr list, gh pr checks"]
-    G --> H["MachineSection<br/>/proc/stat, /proc/meminfo, /proc/*/cmdline,<br/>docker ps, disk usage of / and /tmp"]
+    G --> H["MachineSection<br/>/proc/stat, /proc/meminfo, /proc/*/cmdline,<br/>docker ps, disk usage of / and /tmp,<br/>statvfs of /tmp"]
     G --> T["RunningForSection<br/>TimingsReport: ### N. ticket-run lines"]
     M --> S1["1 🧭 Milestone"] & S2["2 ✋ Waiting tickets"]
     A & R --> S3["3 👥 Live runs"]
@@ -77,6 +77,7 @@ or a table row, so that Markdown never runs two lines into one.
 | | 🧠 RAM used of total, available; 💾 swap | `/proc/meminfo` |
 | | 🤖 Claude processes · 🐳 containers | `/proc/*/cmdline`, `docker ps -q` |
 | | 💾 disk of `/` and `/tmp`: free of total, % used | `shutil.disk_usage` |
+| | 🗂️ inodes of `/tmp`: free of total, % used, and its free space; ⚠️ in place of 🗂️, with `below 20% free`, when fewer than a fifth of its inodes are free (`INODES_FREE_MIN_PERCENT`, L-206) | `os.statvfs` |
 | ⏱️ Running for | Per running ticket: its first `ticket-run` and how long ago, its runs, the time agents worked over them | `TimingsReport`, the `### N. ticket-run · start to end · ⏱️ span` lines of `progress.py timings --ticket <ID>` |
 
 Bars have ten cells: 🟦 in progress, 🟩 complete (only at 100 %), ▫️ left, then the percentage. Agents: ✅ returned,
@@ -195,7 +196,8 @@ each source in a daemon thread, for at most its time limit (150 s for the milest
 source that raises or does not answer prints one line, `⚠️ <source>: could not be read (...)` or `⚠️ <source>: no
 answer in N s, skipped this time.`, in its own section, and the other sections still print. Inside a section, a
 command that is missing, fails or times out (`ReportCommands`, 30 s) costs only its own line: `gh` offline gives
-`⚠️ pull requests: ...` and the worktrees still show, `/proc` missing gives `⚠️ CPU: ...` and the disks still show. A
+`⚠️ pull requests: ...` and the worktrees still show, `/proc` missing gives `⚠️ CPU: ...` and the disks still show,
+and `/tmp` that `os.statvfs` cannot read gives `⚠️ inodes /tmp: cannot be read.` A
 failed milestone never ends `tickets.py watch`: it tries again at the next report.
 
 ## The weekly usage
@@ -270,6 +272,7 @@ area lock, a pull request, the usage file set, and the API throttle full with on
 - 🤖 claude processes: 4 · 🐳 containers: 2
 - 💾 disk /: 648.3 GiB free of 936.8 GiB (25% used)
 - 💾 disk /tmp: 13.4 GiB free of 15.0 GiB (10% used)
+- 🗂️ inodes /tmp: 797,035 free of 1,048,576 (23% used) · 13.4 GiB free
 
 ## ⏱️ Running for
 

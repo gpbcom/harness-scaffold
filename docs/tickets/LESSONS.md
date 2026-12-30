@@ -205,6 +205,7 @@ happened, so that each problem is closed once and never met twice
 | [L-203](#l-203) | 2026-12-29 | Tickets that each change their own rows of the parity table ran one after another | 🟢 Closed |
 | [L-204](#l-204) | 2026-12-30 | Killed pytest runs filled /tmp with their folders | 🟢 Closed |
 | [L-205](#l-205) | 2026-12-30 | The Python test job's 30-minute limit cut a passing run | 🟢 Closed |
+| [L-206](#l-206) | 2026-12-30 | A worker's own pytest runs used up /tmp's inodes | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3121,3 +3122,33 @@ happened, so that each problem is closed once and never met twice
   least.
 - **Test:** `tests/ci/workflows/test_ci_workflow.py`
 - **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-206"></a>L-206: A worker's own pytest runs used up /tmp's inodes
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.39, its fixer K16, and every command of the main session (2026-12-30, 05:08 to 05:13)
+- **What happened:** /tmp, a tmpfs of 1,048,576 inodes, went from 8,165 free inodes to 0 in five minutes. Claude Code
+  keeps its own temporary files in /tmp, so no command of the main session could start, and the fixer K16 of T9.39
+  failed because the volume holding /tmp ran out. /tmp/pytest-of-<user>/pytest-7956, the base temporary folder of one
+  live pytest run started at 04:59 (xdist folders popen-gw0, gw1, gw3), held 407,750 files, with several other pytest
+  runs at work beside it. pytest's own retention, which keeps its three newest pytest-<n> folders, removed it at about
+  05:13, and /tmp went back to about 797,000 free inodes.
+- **Cause:** A worker's own pytest in its worktree (uv run pytest tests/module/lifecycle tests/module/adoption -n 2 -q,
+  in .claude/worktrees/wf_<run>-<n>) writes its base temporary folder to /tmp/pytest-of-<user>. Only checks.py
+  (python_packages.py, its --basetemp beside the clean tree) and the hooks ({basetemp} of layer-checks.json) keep
+  pytest's files out of /tmp, and the sweep of L-204 removes only the folders of killed runs, never a live run that
+  grows. The engine points TEMP, TMP and TMPDIR of every command of a run at a folder beside its worktree
+  (ScratchFolder); the bootstrap harness had no such thing, and the progress report showed /tmp's free space but not its
+  free inodes.
+- **Fix:** The PreToolUse hook on Bash, guard_git.py, starts every command run in a worker worktree
+  (<main>/.claude/worktrees/<name>, or a folder inside it) with export TMPDIR=<folder> TMP=<folder> TEMP=<folder>
+  through hookSpecificOutput.updatedInput, with no permission decision (TempRedirect); the folder is worker-<name>-tmp
+  in the checks folder beside the main checkout (CleanTrees.worker_temp), so pytest's pytest-of-<user> and every other
+  tool's scratch files leave /tmp. The main session's commands are left as they are and a refusal wins. The folder goes
+  with its worktree: ticket_tree.py integrate removes both, and the sweep of stale trees at each checks.py run and each
+  stop of a worker removes the folder of every gone worktree (WorkerTemps,
+  tests/harness/worker_temp/test_worker_temps.py). The 🖥️ Machine section of the progress report shows /tmp's free
+  inodes and free space, with a ⚠️ once fewer than 20% are free (MachineSection.INODES_FREE_MIN_PERCENT,
+  tests/harness/progress/report/sections/test_machine_section.py, TKT-9).
+- **Test:** `tests/harness/worker_temp/test_temp_redirect.py`
+- **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)

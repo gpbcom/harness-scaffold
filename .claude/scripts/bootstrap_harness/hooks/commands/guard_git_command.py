@@ -12,6 +12,7 @@ from bootstrap_harness.hooks.approval_guard.approval_guard import ApprovalGuard
 from bootstrap_harness.hooks.checks_guard.checks_guard import ChecksGuard
 from bootstrap_harness.hooks.git_guard.git_guard import GitGuard
 from bootstrap_harness.hooks.scratch_guard.scratch_guard import ScratchGuard
+from bootstrap_harness.hooks.temp_redirect.temp_redirect import TempRedirect
 from bootstrap_harness.models.json_types import JsonTypes
 
 
@@ -23,6 +24,7 @@ class GuardGitCommand(HarnessCommand):
         approvals (ApprovalGuard): Refuses an agent's approval of a plan, before the git guard.
         checks (ChecksGuard): Refuses a full run of ``checks.py`` by a document agent, before the git guard.
         scratch (ScratchGuard): Refuses a worker's command that writes into a Claude Code session's folder.
+        temp (TempRedirect): Gives a command run in a worker worktree its temporary folder beside the main checkout.
         logger (Logger): Logger instance.
 
     Notes:
@@ -46,6 +48,10 @@ class GuardGitCommand(HarnessCommand):
 
         It reads the payload on stdin, prints a ``deny`` or ``ask`` decision on stdout when it does not let the
         command run, and always exits 0 (TKT-5, TKT-15, TKT-25).
+
+        **A command it lets run in a worker worktree gets its temporary folder**: it prints the command's
+        ``updatedInput``, which exports ``TMPDIR``, ``TMP`` and ``TEMP`` first, with no permission decision
+        (``TempRedirect``, TKT-27, L-206). A refusal or a question wins over it.
     """
 
     def __init__(
@@ -54,6 +60,7 @@ class GuardGitCommand(HarnessCommand):
         approvals: Optional[ApprovalGuard] = None,
         checks: Optional[ChecksGuard] = None,
         scratch: Optional[ScratchGuard] = None,
+        temp: Optional[TempRedirect] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
@@ -64,6 +71,7 @@ class GuardGitCommand(HarnessCommand):
             checks (Optional[ChecksGuard]): Refuses a full run of ``checks.py`` by a document agent. Defaults to a
                 new one.
             scratch (Optional[ScratchGuard]): Refuses a worker's write into a session's folder. Defaults to a new one.
+            temp (Optional[TempRedirect]): Gives a worker's command its temporary folder. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
@@ -71,13 +79,14 @@ class GuardGitCommand(HarnessCommand):
         self.approvals = approvals if approvals else ApprovalGuard()
         self.checks = checks if checks else ChecksGuard()
         self.scratch = scratch if scratch else ScratchGuard()
+        self.temp = temp if temp else TempRedirect()
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def handle(self, argv: List[str]) -> int:
-        """Judge the Bash command of the payload on stdin and print the decision.
+        """Judge the Bash command of the payload on stdin and print the decision, or the command's new input.
 
         Args:
             argv (List[str]): The arguments of the hook, unused.
@@ -95,6 +104,11 @@ class GuardGitCommand(HarnessCommand):
         if found:
             self.logger.info("The git guard printed a decision.")
             print(json.dumps(found.output()))
+            return 0
+        rewritten = self.temp.rewrite(payload) if isinstance(payload, dict) else None
+        if rewritten is not None:
+            self.logger.info("The git guard printed the command with its temporary folder.")
+            print(json.dumps(rewritten.output()))
         else:
             self.logger.debug("The git guard has no decision to print.")
         return 0

@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.plan_checker import PlanChecker
@@ -35,6 +36,7 @@ class TicketIntegrator:
         additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
         checker (PlanChecker): Checks the plan before and after files are given to a task, as ``check_plan.py`` does.
         tracker (TicketTracker): Records the files ``adopt`` gives to a task as the ticket's own.
+        clean (CleanTrees): Removes a worker's temporary folder with its worktree.
         logger (Logger): Logger instance.
 
     Notes:
@@ -109,6 +111,7 @@ class TicketIntegrator:
         self.scope = scope if scope else TaskScope(self.git, self.states)
         self.additions = additions if additions else PlanAdditions(self.states)
         self.checker = PlanChecker()
+        self.clean = CleanTrees()
         self.tracker = tracker if tracker else TicketTracker(self.git, self.states, self.homes)
         self.logger = logger if logger else getLogger(__name__)
 
@@ -270,6 +273,9 @@ class TicketIntegrator:
         Args:
             main (Path): The ticket's home.
             meta (JsonTypes.Object): The record of the hand-off, with its ``worktree`` and ``branch``.
+
+        Notes:
+            - The worker's temporary folder beside the main checkout goes with its worktree (TKT-27, L-206).
         """
         path = Path(str(meta.get("worktree") or ""))
         if str(path) and path.exists() and path.resolve() != main.resolve():
@@ -277,6 +283,8 @@ class TicketIntegrator:
             if code != 0:
                 self.logger.info("Could not remove the worktree %s.", path)
                 self.notes.append(f"note: could not remove the worktree {path}.")
+            elif self.clean.workers.worktree_of(path) == path:
+                self.clean.remove_worker_temp(path)
         branch = str(meta.get("branch") or "")
         if branch.startswith(self.homes.WORKTREE_BRANCH_PREFIX) and self.git.branch_exists(main, branch):
             self.git.command(main, "branch", "-D", branch, check=False)

@@ -182,8 +182,8 @@ class TestPackagePypiWorkflow:
             ("build", "Metadata", "uv run --locked --no-dev python packaging/pypi/metadata.py"),
             ("install", "Sample pack", "uv run --no-project python packaging/pypi/sample.py"),
             ("install", "Registry", "uv run --locked --no-dev python packaging/pypi/environment.py"),
-            ("test-index", "Exists", "uv run --no-project python packaging/pypi/index.py"),
-            ("pypi", "Exists", "uv run --no-project python packaging/pypi/index.py"),
+            ("test-index", "Exists", "uv run --locked --no-dev python packaging/pypi/index.py"),
+            ("pypi", "Exists", "uv run --locked --no-dev python packaging/pypi/index.py"),
         ],
     )
     def test_a_step_runs_its_command(self, jobs: Dict[str, Data], job: str, name: str, expected: str) -> None:

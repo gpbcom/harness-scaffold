@@ -604,7 +604,7 @@ flowchart TD
 
 1. **The verdict is read.** [`QaReportRun`](report/run/run.py) reads `verdicts.json` through the verdict contract. A file
    that is missing, unreadable or refused stops the report with `SEReportVerdictUnreadable`.
-2. **The sink is chosen.** The [`ToolBugSink`](bug/sink/tool/tool.py) files through the project-management adapter. The
+2. **The sink is chosen.** The [`ToolBugSink`](bug/sink/tool/tool.py) files through the project-management adapter, whose synchronous methods a coroutine calls through `asyncio.to_thread`, its HTTP client sending through `HttpExchange` with the retries of `AdapterCallGuard`. The
    [`FileBugSink`](bug/sink/file/file.py) writes Markdown and JSON files in the `sink` folder of the run instead, when
    the run is a dry run or no tool is configured (REQ-T04-06). The sink is checked before anything is filed.
 3. **The findings are read.** Each raw finding becomes a [`BugReport`](../../model/module/qa/bug/bug.py), and every

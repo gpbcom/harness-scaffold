@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import datetime
 from logging import Logger, getLogger
 from pathlib import Path
@@ -153,7 +154,8 @@ class QaReplay:
             SEBugLedgerUnreadable: If the ledger file cannot be read or is refused.
             SEBugLedgerUnwritable: If the ledger file cannot be written.
         """
-        fingerprint = self._resolve()
+        self.logger.debug("Resolving the fingerprint off the event loop.")
+        fingerprint = await asyncio.to_thread(self._resolve)
         hidden = RunnerSettingsSection().read().credential_variables
         run = QaReplayRunFactory(
             self.project,

@@ -8545,3 +8545,58 @@ call-retry:
     factor: 1.0
     wait-s-max: 60.0
     retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  # GitLab's two clients share http.gitlab, the project-tool one asking its own 2 s wait.
+  http.bitbucket:
+    attempts: 3
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.github:
+    attempts: 4
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.github-projects:
+    attempts: 4
+    wait-s: 0.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.gitlab:
+    attempts: 4
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.jira:
+    attempts: 4
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 30.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.linear:
+    attempts: 4
+    wait-s: 2.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.notion:
+    attempts: 4
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.shortcut:
+    attempts: 4
+    wait-s: 2.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]
+  http.trello:
+    attempts: 3
+    wait-s: 2.0
+    factor: 2.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]

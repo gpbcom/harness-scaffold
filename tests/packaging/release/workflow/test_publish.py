@@ -264,7 +264,7 @@ class TestReleaseWorkflowPublish:
             "name": "Exists",
             "id": "exists",
             "env": {"HSCAFFOLD_PACKAGE_INDEX": "https://pypi.org", "HSCAFFOLD_RELEASE_VERSION": self.VERSION},
-            "run": "uv run --no-project python packaging/pypi/index.py",
+            "run": "uv run --locked --no-dev python packaging/pypi/index.py",
         }
 
     def test_the_package_is_uploaded_only_when_the_version_is_missing(self, jobs: Dict[str, Data]) -> None:

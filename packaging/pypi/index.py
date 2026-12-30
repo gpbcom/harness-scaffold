@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import os
 import sys
-import urllib.error
-import urllib.request
 from logging import Logger, getLogger
 from typing import ClassVar, Optional
+
+# First-party imports
+from hscaffold.core.http.exception import SEHttpError
+from hscaffold.core.http.exchange.factory.factory import HttpExchangeFactory
 
 
 class PackageIndex:
@@ -24,8 +27,8 @@ class PackageIndex:
         logger (Logger): Logger of the index.
 
     Notes:
-        - The release workflow runs this file by path with ``uv run --no-project python``, so it uses the standard
-          library only and is never imported as a package.
+        - The release workflows run this file by path with the project installed, since it imports ``hscaffold``,
+          and it is never imported as a package.
         - A version that exists makes the workflow skip the publication, so that a second run for one tag publishes
           nothing twice.
     """
@@ -70,35 +73,6 @@ class PackageIndex:
         """
         return f"{self.url}/pypi/{self.name}/{version}/json"
 
-    def has(self, version: str) -> bool:
-        """Tell whether a version is already published.
-
-        Args:
-            version (str): Version asked about.
-
-        Returns:
-            bool: ``True`` when the index answers 200, ``False`` when it answers 404.
-
-        Raises:
-            urllib.error.HTTPError: When the index answers any other status.
-            urllib.error.URLError: When the index cannot be reached.
-        """
-        address = self.release_url(version)
-        self.logger.debug("Asking %s.", address)
-        try:
-            with urllib.request.urlopen(address, timeout=self.timeout_s):  # noqa: S310
-                self.logger.info("Version %s of %s is on %s.", version, self.name, self.url)
-                return True
-        except urllib.error.HTTPError as error:
-            if error.code == 404:
-                self.logger.info("Version %s of %s is not on %s.", version, self.name, self.url)
-                return False
-            self.logger.error("The index %s answered %d.", self.url, error.code)
-            raise
-        except urllib.error.URLError as error:
-            self.logger.error("The index %s could not be reached: %s.", self.url, error.reason)
-            raise
-
     def report(self, version: str, exists: bool) -> str:
         """Write the sentence that says what happens to a version.
 
@@ -130,8 +104,8 @@ class PackageIndex:
             return 2
         index = PackageIndex(os.environ.get("HSCAFFOLD_PACKAGE_INDEX") or PackageIndex.PYPI_URL)
         try:
-            exists = index.has(version)
-        except (urllib.error.HTTPError, urllib.error.URLError):
+            exists = asyncio.run(index.has(version))
+        except SEHttpError:
             sys.stdout.write(f"The index {index.url} could not be read.\n")
             return 1
         sentence = index.report(version, exists)
@@ -146,6 +120,32 @@ class PackageIndex:
                 summary.write(sentence + "\n")
         index.logger.info("Wrote the answer for version %s.", version)
         return 0
+
+    async def has(self, version: str) -> bool:
+        """Tell whether a version is already published.
+
+        Args:
+            version (str): Version asked about.
+
+        Returns:
+            bool: ``True`` when the index answers 200, ``False`` when it answers 404.
+
+        Raises:
+            SEHttpError: When the index answers any other status.
+            SEHttpUnreachable: When the index cannot be reached.
+        """
+        address = self.release_url(version)
+        self.logger.debug("Asking %s.", address)
+        exchange = HttpExchangeFactory("GET", address, timeout_s=self.timeout_s, trust_env=True).create()
+        await exchange.execute()
+        if exchange.status == 200:
+            self.logger.info("Version %s of %s is on %s.", version, self.name, self.url)
+            return True
+        if exchange.status == 404:
+            self.logger.info("Version %s of %s is not on %s.", version, self.name, self.url)
+            return False
+        self.logger.error("The index %s answered %d.", self.url, exchange.status)
+        raise SEHttpError(f"The index {self.url} answered {exchange.status}.", "Try again later.")
 
 
 if __name__ == "__main__":

@@ -67,14 +67,15 @@ This README describes `http/` and `lookup/`, whose files it owns. The three adap
 | `HttpClient[ErrorT]` | [`client.py`](http/client.py) | The base of every HTTP client of an adapter, generic over the error family it raises |
 | `GitHostClient` | [`git.py`](http/git.py) | `HttpClient` for the Git hosts: JSON calls, their errors and the account of the token |
 | `ProjectToolClient` | [`pm.py`](http/pm.py) | `HttpClient` for the project-management tools: it only names the error family |
+| `AdapterCallGuard` | [`guard.py`](http/guard.py) | The `AsyncCallGuard` of `_send_async`: it maps an `SEHttpError` to the adapter's error and retries under the policy of the client |
 
 **`HttpClient`** has no public method. A subclass sets `ADAPTER_ID`, `SERVICE` and `CREDENTIAL` (a `CredentialName`), the
 four error classes `RATE_LIMITED`, `REFUSED`, `UNAUTHORIZED` and `UNREACHABLE`, and calls `_send`.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `TIMEOUT_S` | 30.0 | The timeout of one request, in seconds, passed to `urlopen` |
-| `RETRIES_MAX` | 3 | How many times a request is sent again after a wait |
+| `TIMEOUT_S` | 30.0 | The timeout of one request, in seconds, passed to the `HttpExchange` that sends it |
+| `RETRIES_MAX` | 3 | How many times a request is sent again after a wait: the policy of `http.<adapter id>` gets `RETRIES_MAX + 1` attempts when it is given |
 | `RETRY_WAIT_S` | 1.0 | The wait before a retry when the service names none |
 | `RETRY_WAIT_S_MAX` | 60.0 | The longest wait a service may ask for: the wait is clamped between 0 and this |
 | The five text pairs | | A cause and an action for a missing token, an unreachable service, a rate limit that outlasts the retries, and an answer that is not JSON. They are templates filled with `{service}`, `{operation}`, `{address}`, `{credential}` and `{variable}` |
@@ -86,12 +87,18 @@ What the base class does, in the order a request runs:
 2. **`_token(operation)`** reads the token from the store the first time and keeps it in memory. A missing credential or
    a failing keyring raises the `UNAUTHORIZED` error, whose action is `hscaffold credentials set <credential>` or the
    environment variable.
-3. **`_exchange`** sends one request with `urlopen`. An `HTTPError` is not an error here: its status, its headers (with
-   lower-case names) and its body are returned. A network failure, a DNS failure, a timeout or a cut answer raises
-   `UNREACHABLE`.
-4. **`_send`** calls `_exchange`, asks `_wait_s` whether to wait, and sleeps and sends again, up to `RETRIES_MAX` times.
-   The base asks to wait only on status 429, for the `Retry-After` header or `RETRY_WAIT_S`. A subclass overrides `_wait_s`
-   for its own signs of a rate limit. Past the last retry it raises `RATE_LIMITED` through `_exhausted`.
+3. **`_exchange`** is a coroutine that runs one `HttpExchange` (with `trust_env` on) and returns its status, its headers
+   (with lower-case names) and its body. An error status is not an error here. A network failure, a DNS failure, a
+   timeout or a cut answer raises `UNREACHABLE`, through `_unreachable`.
+4. **`_send_async`** is guarded by an `AdapterCallGuard` ([`http/guard.py`](http/guard.py)), which reads the
+   `http.<adapter id>` entry of [`call-retry`](../../../conf/README.md#the-call-retry-section) and makes `retries_max + 1`
+   attempts when the constructor gives `retries_max`. Each attempt is `_attempt`: it calls `_exchange`, asks `_wait_s`
+   whether the answer is a rate limit, and raises `RATE_LIMITED` with its `wait_s` so that the guard waits with
+   `asyncio.sleep` and sends again. The base asks to wait only on status 429, for the `Retry-After` header or
+   `RETRY_WAIT_S`. A subclass overrides `_wait_s` for its own signs of a rate limit. After the last attempt, `_attempt`
+   raises the error `_exhausted` gives, a `RATE_LIMITED` with no `wait_s`.
+   `_send` is the synchronous entry: it runs `_send_async` with `asyncio.run`, so a coroutine calls it through
+   `asyncio.to_thread`.
 5. **`_loaded` and `_decoded`** parse the body: an error body that is not JSON is `None`, and a success body that is not
    JSON raises `REFUSED`.
 

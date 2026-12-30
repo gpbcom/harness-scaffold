@@ -265,7 +265,8 @@ class BoardView(BoardFlow):
             source = BoardDataSource.CACHE if cache.entries else BoardDataSource.FILES
             data_age_s = self._age_s()
             if sync:
-                fresh, warnings = self._synced(config, cache)
+                self.logger.debug("Syncing the board off the event loop.")
+                fresh, warnings = await asyncio.to_thread(self._synced, config, cache)
                 if fresh is None:
                     tool_unread = True
                 else:

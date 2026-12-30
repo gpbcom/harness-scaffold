@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Standard library imports
+from typing import Optional
+
 # First-party imports
 from hscaffold.core.exception import SEError
 
@@ -10,6 +13,7 @@ class SEGitHostError(SEError):
     Attributes:
         adapter_id (str): The id of the adapter that failed.
         operation (str): The operation that failed.
+        wait_s (Optional[float]): The wait in seconds the service asked for before the call is sent again.
     """
 
     def __init__(self, adapter_id: str, operation: str, cause: str, action: str) -> None:
@@ -23,6 +27,7 @@ class SEGitHostError(SEError):
         """
         self.adapter_id = adapter_id.strip()
         self.operation = operation.strip()
+        self.wait_s: Optional[float] = None
         super().__init__(cause, action)
 
 

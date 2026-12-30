@@ -1190,7 +1190,7 @@ has ended with the push approved. The steps are:
    file with the development text, writes each generated file again, and refuses a file that no rule merges
    ([D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
    An existing commit of the ticket is reused instead.
-5. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter. A failed push is retried once,
+5. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter: a coroutine calls its synchronous method through `asyncio.to_thread`, and the HTTP client sends through `HttpExchange`, with the retries of `AdapterCallGuard`. A failed push is retried once,
    after a fetch of `origin`, and a second failure stops the finish.
 6. **The pull request.** `FinishPublish.open_pull_request` finds or opens the pull request from the branch to the
    development branch, with the ticket's `TICKET.md` as its description. It puts the label of `git.automerge-label`

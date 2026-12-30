@@ -274,7 +274,7 @@ The steps of a move are these:
 4. **Waiting tickets.** On Done, `WaitingMove` ([`waiting.py`](move/waiting/waiting.py)) moves to Ready each ticket whose
    `blocked_by` are now all Done, and only from Backlog. A card that a person moved by hand is left as it is until a full
    sync. The writes are spaced by `WritePace` ([`pace.py`](move/pace/pace.py)), which has no limit unless one is given, so
-   the adapter's own wait-and-retry applies. A refused write or a tool that is down keeps the remaining moves pending,
+   the adapter's own wait-and-retry applies: its HTTP client sends through `HttpExchange`, with the retries of `AdapterCallGuard`. The move calls the adapter directly. A refused write or a tool that is down keeps the remaining moves pending,
    reported in one line, and the next move replays them ([BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md),
    [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 5. **Done.** `BoardClosing` ([`closing.py`](move/closing/closing.py)) closes the item of a done ticket first, then the

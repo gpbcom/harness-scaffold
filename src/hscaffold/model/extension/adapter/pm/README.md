@@ -145,6 +145,17 @@ In [`enums.py`](enums.py).
 | `SEProjectToolUnauthorizedError` | Raised when the credential is missing, expired or without the permission. | failure, `1` |
 | `SEProjectToolUnreachableError` | Raised when there is no network, DNS or a timeout. | failure, `1` |
 
+Every error of the family has a `wait_s` attribute, `None` by default, the wait in seconds that the tool asked for
+before the call is sent again. It is the proposal of
+[REQ-T01-09, criterion 7](../../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md),
+and `SEGitHostError` of the Git host adapters, in [`git_host_errors.py`](../git/exception/git_host_errors.py), has the
+same attribute. When `AsyncCallGuard` retries a call, its shared retry decision reads `wait_s` and, when it is a number,
+waits that wait, never longer than the policy's longest wait ([`guard.py`](../../../../core/call/guard/guard.py)). A
+value that is not a number is ignored. The HTTP client of the adapters sets `wait_s` on the rate-limit error it raises
+for each retry (`HttpClient._limited`, in [`client.py`](../../../../extension/adapter/http/client.py)): the wait the
+service asks for, from its `Retry-After` header, its reset time or the client's own wait. `AsyncCallGuard` then waits
+that long with `asyncio.sleep`, never longer than `wait-s-max`.
+
 #### `AccessCheck`
 
 The answer of `check_access`. In [`check.py`](access/check/check.py).

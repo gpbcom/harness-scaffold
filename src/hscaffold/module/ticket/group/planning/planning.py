@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from asyncio import gather
+from asyncio import gather, to_thread
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence
@@ -141,7 +141,8 @@ class TicketGroupPlanning(TicketFlow):
             else:
                 todo.append(row.id)
         if todo:
-            own = self.assignee.ensure(todo)
+            self.logger.debug("Claiming the group off the event loop.")
+            own = await to_thread(self.assignee.ensure, todo)
             self.held = [ticket_id for ticket_id in todo if ticket_id not in own]
             todo = [ticket_id for ticket_id in todo if ticket_id in own]
             self.logger.info("Claimed the group, %d tickets left to their assignee.", len(self.held))

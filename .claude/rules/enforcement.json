@@ -505,7 +505,7 @@
    {
     "kind": "test",
     "path": "tests/harness/checks/load/test_timeout_room.py",
-    "what": "a check's time cap holds three times the longest recorded run of the full suite and fits in the run's deadline, and the deadline with its cleanup fits in the verifier's Bash call (L-201)"
+    "what": "a check's time cap holds three times the longest recorded run of the full suite and fits in the run's deadline, and the deadline with its cleanup fits in the verifier's Bash call (L-201, L-207)"
    },
    {
     "kind": "test",

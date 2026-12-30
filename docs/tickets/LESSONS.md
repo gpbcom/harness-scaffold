@@ -206,6 +206,7 @@ happened, so that each problem is closed once and never met twice
 | [L-204](#l-204) | 2026-12-30 | Killed pytest runs filled /tmp with their folders | 🟢 Closed |
 | [L-205](#l-205) | 2026-12-30 | The Python test job's 30-minute limit cut a passing run | 🟢 Closed |
 | [L-206](#l-206) | 2026-12-30 | A worker's own pytest runs used up /tmp's inodes | 🟢 Closed |
+| [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3152,3 +3153,17 @@ happened, so that each problem is closed once and never met twice
   tests/harness/progress/report/sections/test_machine_section.py, TKT-9).
 - **Test:** `tests/harness/worker_temp/test_temp_redirect.py`
 - **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)
+
+### <a id="l-207"></a>L-207: The suite outgrew a third of the checks' 4800 s time cap
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.39's push run (wf_1d86e1a7-e29) stopped at Verify on test_timeout_room.py
+- **What happened:** With six tickets running, T9.39's full suite took 1610.94 s, past a third of
+  CheckCommands.TIMEOUT_S (4800 s), so the guard of the cap failed on its evidence and stopped the run, though no test
+  hung.
+- **Cause:** The cap keeps a load margin of three times the longest recorded suite run, and the suite and the number of
+  tickets running at once both grew since L-201.
+- **Fix:** TIMEOUT_S rises to 5400 s, still under the 6600 s deadline of a run. The guard keeps runs seen in a verify
+  whose evidence has not merged yet in SEEN_RUNS_S, so it fails on develop at the old cap.
+- **Test:** `tests/harness/checks/load/test_timeout_room.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

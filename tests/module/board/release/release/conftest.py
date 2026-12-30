@@ -3,11 +3,12 @@ from __future__ import annotations
 import subprocess
 import sys
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Sequence
 
 import pytest
 
 from hscaffold.model.extension.pack.ci.step.step import CiStep
+from tests.module.board.release.definition.listing.helpers import HARNESS_YAML, a_project, write_page
 from tests.module.board.release.sample_release import SampleRelease
 from tests.module.lifecycle.tty import TtyProbe
 from tests.module.setup.generation.pipeline.step_pack import StepPack
@@ -155,3 +156,29 @@ def pushed_remote(git: Callable[..., str]) -> Callable[[Path], None]:
         git(root, "push", "-q", "origin", "develop")
 
     return push
+
+
+@pytest.fixture
+def defined_project(tmp_path: Path, git: Callable[..., str]) -> Callable[..., Path]:
+    """A pushed repository with a roadmap, a releases page of the given rows and an image and a binary declared."""
+    artefacts = (
+        "release:\n  artefacts:\n"
+        "    - {name: app, kind: image, image: demo, registry: registry.example, publish-to: registry.example,"
+        " credential-key: registry-token}\n"
+        "    - {name: tools, kind: binary, command: make, outputs: [dist/tools]}\n"
+    )
+
+    def make(rows: Sequence[str], merged: Sequence[str] = ()) -> Path:
+        root = a_project(tmp_path, merged=merged)
+        harness = HARNESS_YAML.split("release:\n")[0] + artefacts
+        (root / "harness.yaml").write_text(harness, encoding="utf-8")
+        write_page(root, rows)
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "Define the releases")
+        remote = tmp_path / "defined-remote.git"
+        git(tmp_path, "init", "-q", "--bare", str(remote))
+        git(root, "remote", "add", "origin", str(remote))
+        git(root, "push", "-q", "origin", "develop")
+        return root
+
+    return make

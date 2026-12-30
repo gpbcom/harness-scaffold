@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Union
 
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
@@ -72,6 +72,7 @@ class GitHostAdapter(ABC):
         - **A push with a lease never rewrites the history of the remote branch, nor opens a long-lived one.**
         - ``review_comments``, ``reply_to_comment`` and the push with a lease are optional: each degrades until an
           adapter overrides it, so the interface version does not change.
+        - Attaching files to a release, ``release_assets`` and ``secret_exists`` are optional in the same way.
         - An adapter imports the engine's interfaces, never another adapter.
     """
 
@@ -459,6 +460,32 @@ class GitHostAdapter(ABC):
             Optional[Degradation]: ``None`` when done, or the degradation.
         """
 
+    def _host_name(self) -> str:
+        """Name the host in a message to a person.
+
+        Returns:
+            str: ``DISPLAY_NAME``, or ``ID`` when it is empty.
+        """
+        return self.DISPLAY_NAME or self.ID
+
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        """Attach files to one release. Called once the guard passes and there is a file to attach.
+
+        Args:
+            tag (str): The tag of the release.
+            assets (List[Path]): The files to attach, one at least.
+
+        Returns:
+            Optional[Degradation]: ``None`` when done, or the degradation, which is the default.
+        """
+        self.logger.debug("Adapter %s leaves %d file(s) to a person.", self.ID, len(assets))
+        names = ", ".join(asset.name for asset in assets)
+        return self.degrade(
+            "create_release",
+            f"{self._host_name()} attaches no file to a release.",
+            f"Attach {names} to the release {tag} by hand.",
+        )
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -717,22 +744,64 @@ class GitHostAdapter(ABC):
         self.logger.debug("Adapter %s runs %s.", self.ID, "start_workflow")
         return self._start_workflow(name, ref, inputs)
 
-    def create_release(self, tag: str, notes: str) -> Optional[Degradation]:
-        """Create one release.
+    def create_release(self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None) -> Optional[Degradation]:
+        """Create one release, and attach its files.
 
         Args:
             tag (str): The tag of the release.
             notes (str): The release notes.
+            assets (Optional[Sequence[Path]]): The files to attach to the release, none when ``None`` or empty.
 
         Returns:
-            Optional[Degradation]: ``None`` when done, or the degradation.
+            Optional[Degradation]: ``None`` when done, or the degradation of the release, else of the attachment.
 
         Raises:
             SEGitHostReservedError: When an agent calls a reserved operation.
+
+        Notes:
+            - The files are attached even when the release itself degrades, so the person is told of them too.
         """
         self.check_caller("create_release")
         self.logger.debug("Adapter %s runs %s.", self.ID, "create_release")
-        return self._create_release(tag, notes)
+        created = self._create_release(tag, notes)
+        if not assets:
+            self.logger.debug("Adapter %s has no file to attach.", self.ID)
+            return created
+        attached = self._attach_assets(tag, list(assets))
+        return created or attached
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        """List the files attached to the host's release of a tag.
+
+        Args:
+            tag (str): The tag of the release.
+
+        Returns:
+            Union[List[str], Degradation]: The file names, sorted, or the degradation, which is the default.
+        """
+        return self.degrade(
+            "release_assets",
+            f"{self._host_name()} lists no file of a release.",
+            f"Check the files of the release {tag} on the host.",
+        )
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        """Say whether the host's CI holds a secret or variable of a name.
+
+        Args:
+            name (str): The exact name of the secret or variable.
+
+        Returns:
+            Union[bool, Degradation]: Whether it exists, or the degradation, which is the default.
+
+        Notes:
+            - Not reserved: it reads a name, never a value.
+        """
+        return self.degrade(
+            "secret_exists",
+            f"{self._host_name()} cannot say whether the secret {name} exists.",
+            f"Check that the secret {name} exists on the host.",
+        )
 
     @abstractmethod
     def check_access(self) -> Union[GitAccess, Degradation]:

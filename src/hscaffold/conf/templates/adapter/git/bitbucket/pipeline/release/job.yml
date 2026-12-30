@@ -1,0 +1,52 @@
+      - step:
+          name: Release
+          image: {{ image }}
+          script:
+            - export VERSION="$version"
+            - export HSCAFFOLD_BITBUCKET_TOKEN="${RELEASE_TOKEN}"
+            - |
+              found=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+              if [ -n "$found" ]; then released=true; else released=false; fi
+{{ setups }}
+            - pip install harness-scaffold
+            - |
+              if [ "$released" = "true" ]; then
+                set -e
+                git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+                git checkout --detach "v$VERSION"
+              fi
+{{ version-steps }}
+{{ build-steps }}
+            - |
+              if [ "$released" != "true" ]; then hscaffold release "$VERSION" --local; fi
+            - export api="https://api.bitbucket.org/2.0/repositories/${BITBUCKET_WORKSPACE}/${BITBUCKET_REPO_SLUG}"
+            - |
+              if [ "$released" != "true" ]; then
+                set -e
+                git config user.name "release"
+                git config user.email "release@users.noreply.bitbucket.org"
+                git checkout -b "release/$VERSION"
+                git add -u
+                git add -- CHANGELOG.md "{{ notes-dir }}/v$VERSION"
+                git commit -m "Release $VERSION"
+                git push "https://x-token-auth:${RELEASE_TOKEN}@bitbucket.org/${BITBUCKET_WORKSPACE}/${BITBUCKET_REPO_SLUG}.git" "release/$VERSION"
+                curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json" --data "{\"title\": \"Release $VERSION [automerge]\", \"source\": {\"branch\": {\"name\": \"release/$VERSION\"}}, \"destination\": {\"branch\": {\"name\": \"{{ main-branch }}\"}}, \"description\": \"Release notes: {{ notes-dir }}/v$VERSION\", \"close_source_branch\": true}" "$api/pullrequests" > /dev/null
+              fi
+            - |
+              if [ "$released" != "true" ]; then
+                set -e
+                for attempt in $(seq 1 120); do
+                  state=$(curl --fail --silent --header "Authorization: Bearer ${RELEASE_TOKEN}" "$api/pullrequests?q=source.branch.name%3D%22release/$VERSION%22" | python -c "import json,sys; print(json.load(sys.stdin)['values'][0]['state'])")
+                  if [ "$state" = "MERGED" ]; then break; fi
+                  sleep 30
+                done
+                test "$state" = "MERGED"
+                curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json" --data "{\"name\": \"v$VERSION\", \"target\": {\"hash\": \"{{ main-branch }}\"}}" "$api/refs/tags" > /dev/null
+              fi
+            - git fetch origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            - hscaffold release "$VERSION" --local
+{{ publish-steps }}
+            - >-
+              curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json"
+              --data "{\"title\": \"Release $VERSION back [automerge]\", \"source\": {\"branch\": {\"name\": \"{{ main-branch }}\"}}, \"destination\": {\"branch\": {\"name\": \"{{ development-branch }}\"}}}"
+              "$api/pullrequests" > /dev/null || test "$released" = "true"

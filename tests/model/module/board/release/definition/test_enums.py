@@ -15,7 +15,7 @@ class TestEnums:
     @pytest.mark.parametrize(
         ("enum", "values"),
         [
-            (ReleaseDefinitionState, ["pending", "reached", "released"]),
+            (ReleaseDefinitionState, ["failed", "pending", "reached", "released", "releasing"]),
             (ReleaseStepKind, ["epic", "phase", "tickets"]),
         ],
     )
@@ -24,9 +24,15 @@ class TestEnums:
         assert len(enum.__members__) == len(values)
 
     def test_the_states_are_named_after_their_values(self) -> None:
+        assert ReleaseDefinitionState.FAILED == "failed"
         assert ReleaseDefinitionState.PENDING == "pending"
         assert ReleaseDefinitionState.REACHED == "reached"
         assert ReleaseDefinitionState.RELEASED == "released"
+        assert ReleaseDefinitionState.RELEASING == "releasing"
+
+    @pytest.mark.parametrize("name", ["FAILED", "PENDING", "REACHED", "RELEASED", "RELEASING"])
+    def test_the_docstring_lists_each_state(self, name: str) -> None:
+        assert f"{name}:" in str(ReleaseDefinitionState.__doc__)
 
     def test_the_step_kinds_are_named_after_their_values(self) -> None:
         assert ReleaseStepKind.EPIC == "epic"

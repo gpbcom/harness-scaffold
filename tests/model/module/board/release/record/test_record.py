@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, Optional, Type
 
 # Third-party imports
 import pytest
@@ -9,12 +9,16 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.config.release.enums import ArtefactKind
+from hscaffold.model.module.board.release.artefact.record.record import ReleaseArtefactRecord
 from hscaffold.model.module.board.release.change.change import ReleaseChange
 from hscaffold.model.module.board.release.enums import ChangeKind, ReleaseOutcome, ReleaseState
 from hscaffold.model.module.board.release.record.exception import (
     SEInvalidReleaseRecordException,
+    SEReleaseRecordInvalidArtefacts,
     SEReleaseRecordInvalidBranch,
     SEReleaseRecordInvalidCommit,
+    SEReleaseRecordInvalidDefinition,
     SEReleaseRecordInvalidPath,
     SEReleaseRecordInvalidSuites,
     SEReleaseRecordInvalidTag,
@@ -27,6 +31,12 @@ from hscaffold.model.module.board.release.suite.suite import SuiteResult
 
 def a_suite(failed: int = 0) -> SuiteResult:
     return SuiteResult(name="unit", passed=10, failed=failed, skipped=1, time_s=2.0)
+
+
+def an_artefact(file: str = "dist/app.tar.gz", publish_to: Optional[str] = None) -> ReleaseArtefactRecord:
+    return ReleaseArtefactRecord(
+        name="app", kind=ArtefactKind.ARCHIVE, file=file, sha256="a" * 64, publish_to=publish_to
+    )
 
 
 def a_data() -> Dict[str, JsonValue]:
@@ -123,6 +133,44 @@ class TestReleaseRecord:
         assert record.pull_requests == []
         assert record.state == ReleaseState.REQUESTED
 
+    def test_a_release_by_hand_has_no_definition_and_no_artefacts(self) -> None:
+        record = ReleaseRecord.model_validate(a_data())
+
+        assert record.definition is None
+        assert record.artefacts == []
+
+    def test_a_definition_and_its_artefacts_are_kept(self) -> None:
+        artefacts = [an_artefact(), an_artefact("dist/app.bin", publish_to="registry")]
+
+        record = ReleaseRecord.model_validate({**a_data(), "definition": "1.2.3", "artefacts": artefacts})
+
+        assert record.definition == "1.2.3"
+        assert record.artefacts == artefacts
+
+    def test_a_definition_is_stripped(self) -> None:
+        record = ReleaseRecord.model_validate({**a_data(), "definition": " 1.2.3 "})
+
+        assert record.definition == "1.2.3"
+
+    def test_the_artefacts_are_built_from_their_data(self) -> None:
+        data = {"name": "app", "kind": "archive", "file": "dist/app.tar.gz", "sha256": "a" * 64}
+
+        record = ReleaseRecord.model_validate({**a_data(), "artefacts": [data]})
+
+        assert record.artefacts == [an_artefact()]
+
+    def test_none_becomes_no_definition_and_no_artefacts(self) -> None:
+        record = ReleaseRecord.model_validate({**a_data(), "definition": None, "artefacts": None})
+
+        assert record.definition is None
+        assert record.artefacts == []
+
+    def test_two_artefacts_of_the_same_file_are_refused(self) -> None:
+        artefacts = [an_artefact(), an_artefact(publish_to="registry")]
+
+        with pytest.raises(SEReleaseRecordInvalidArtefacts):
+            ReleaseRecord.model_validate({**a_data(), "artefacts": artefacts})
+
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
         [
@@ -161,6 +209,17 @@ class TestReleaseRecord:
             ("suites", "x", SEReleaseRecordInvalidSuites),
             ("suites", None, SEReleaseRecordInvalidSuites),
             ("suites", [5], SEReleaseRecordInvalidSuites),
+            ("definition", "1.2.4", SEReleaseRecordInvalidDefinition),
+            ("definition", "v1.2.3", SEReleaseRecordInvalidDefinition),
+            ("definition", "", SEReleaseRecordInvalidDefinition),
+            ("definition", "   ", SEReleaseRecordInvalidDefinition),
+            ("definition", 5, SEReleaseRecordInvalidDefinition),
+            ("definition", True, SEReleaseRecordInvalidDefinition),
+            ("artefacts", "x", SEReleaseRecordInvalidArtefacts),
+            ("artefacts", 5, SEReleaseRecordInvalidArtefacts),
+            ("artefacts", {}, SEReleaseRecordInvalidArtefacts),
+            ("artefacts", [5], SEReleaseRecordInvalidArtefacts),
+            ("artefacts", ["dist/app.tar.gz"], SEReleaseRecordInvalidArtefacts),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -194,8 +253,10 @@ class TestReleaseRecord:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEReleaseRecordInvalidArtefacts,
             SEReleaseRecordInvalidBranch,
             SEReleaseRecordInvalidCommit,
+            SEReleaseRecordInvalidDefinition,
             SEReleaseRecordInvalidPath,
             SEReleaseRecordInvalidSuites,
             SEReleaseRecordInvalidTag,
@@ -238,5 +299,17 @@ class TestReleaseRecord:
         dumped = record.model_dump(by_alias=True)
 
         assert dumped["from-commit"] == "abc1234"
+        assert ReleaseRecord.model_validate(dumped) == record
+        assert ReleaseRecord.model_validate_json(record.model_dump_json(by_alias=True)) == record
+
+    def test_round_trip_keeps_the_definition_and_the_artefacts(self) -> None:
+        record = ReleaseRecord.model_validate(
+            {**a_data(), "definition": "1.2.3", "artefacts": [an_artefact(publish_to="registry")]}
+        )
+
+        dumped = record.model_dump(by_alias=True)
+
+        assert dumped["definition"] == "1.2.3"
+        assert dumped["artefacts"][0]["publish-to"] == "registry"
         assert ReleaseRecord.model_validate(dumped) == record
         assert ReleaseRecord.model_validate_json(record.model_dump_json(by_alias=True)) == record

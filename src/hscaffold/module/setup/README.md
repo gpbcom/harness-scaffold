@@ -678,6 +678,56 @@ flowchart LR
     release --> ci[ci.yml, the release place before the jobs]
 ```
 
+#### The release job with artefacts
+
+When `release.artefacts` of `harness.yaml` names at least one artefact, the release job is the one of
+[`ReleaseJobRender`](generation/pipeline/release/release.py) rather than the plain `release.yml` part. It is built from
+three more parts of the host, in `pipeline/release/`: `job.yml` (the job itself), `step.yml` (one step) and `publish.yml`
+(one publication). The three are the host's templates, so a host differs only by its files, as for the other jobs
+(GitHub, GitLab and Bitbucket each have them, under `conf/templates/adapter/git/<host>/pipeline/release/`).
+
+- **Placeholders of `release/job.yml`.** Besides the values of the plain release job (`needs`, the branches and
+  `notes-dir`), the part takes:
+  - `version-steps`: the steps that set the version of each package, one `step.yml` per step;
+  - `build-steps`: the steps that build each artefact, one `step.yml` per step;
+  - `publish-steps`: one `publish.yml` per published artefact, in the order of `release.artefacts`;
+  - `artefacts-dir`: the folder of the artefacts, where `<version>` becomes the version variable of the job.
+- **Placeholders of `step.yml`.** `name`, `script` (the command, run in a subshell of its folder when it is not the root)
+  and `folder`. The steps of `version-steps` and `build-steps` are the neutral steps of `ArtefactSteps`, built for a
+  sentinel version that `ReleaseJobRender` then replaces with the version variable, so the steps read `$VERSION` and no
+  version is written in the template.
+- **Placeholders of `publish.yml`.** `name`, `artefact` (the name of the artefact, given to the engine by
+  `HSCAFFOLD_RELEASE_ARTEFACT`) and `secret`, the name of the secret the artefact's credential key gives
+  (`ArtefactPublication.secret_name()`), passed to the step from the host's secret store.
+- **The secret of each publication.** An artefact with a credential key gets its secret in its publication step. An
+  artefact with no credential key gets none: the lines of its publication part that name the secret are left out, so
+  the step never reads a secret the project does not declare.
+- **Order of the steps.** The job runs its steps in this order: look for the tag (and check it out when it exists), set
+  the tools up, install the engine, the version steps, the build steps, write the release files and open the release pull
+  request, wait for the merge and tag it, make the release of the host with its files, then the publications, and finally
+  bring the release back to the development branch.
+- **A run again after the tag.** The tag is checked out, so the version and build steps run again on the released
+  commit and the files exist on the new runner. Writing the release files, the release pull request and the tag are
+  skipped. The release of the host and the publications then finish what is missing
+  ([BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+  A file already published is never overwritten, so a build that gives other bytes is refused.
+- **No artefact, no change.** When no artefact is declared, `ReleaseJobRender.has_artefacts()` is `False`, and the
+  workflow is the plain release job, byte for byte the one of today (D47). The same holds when the host has no
+  `release/job.yml` part: the render then falls back to the plain `release.yml`.
+
+```mermaid
+flowchart TD
+    decl{release.artefacts declared?} -- no --> plain[plain release.yml, unchanged]
+    decl -- yes --> job[release/job.yml]
+    job --> ver[version-steps, from step.yml]
+    job --> build[build-steps, from step.yml]
+    job --> pub[publish-steps, one publish.yml per artefact]
+    job --> dir[artefacts-dir, the version variable]
+    ver --> order[version and build: on the tag on a run again]
+    build --> order
+    pub --> order
+```
+
 ### The rebase job of the pipeline
 
 [`PipelineRender`](generation/pipeline/render.py) can add one more job, the rebase of the open pull requests after a

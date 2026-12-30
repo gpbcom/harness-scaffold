@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+from pathlib import Path
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Set, Tuple, Union
 
 from hscaffold.core.credential.exception import SECredentialMissingError
 from hscaffold.extension.adapter.git.host import GitHostAdapter
@@ -27,7 +28,10 @@ from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 
 class StandInHost(GitHostAdapter):
-    """A host with workflows that records its calls and answers as it was told, with no network."""
+    """A host with workflows that records its calls and answers as it was told, with no network.
+
+    ``missing`` names the secrets the host does not hold, and ``secrets_unknown`` makes it unable to say.
+    """
 
     ID: ClassVar[str] = "stand-in"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
@@ -60,6 +64,10 @@ class StandInHost(GitHostAdapter):
         self.followed: List[str] = []
         self.merged: List[int] = []
         self.tagged: List[str] = []
+        self.missing: Set[str] = set()
+        self.secrets_unknown = False
+        self.asked: List[str] = []
+        self.attached: Dict[str, List[Path]] = {}
 
     def _off(self, operation: str) -> Degradation:
         return Degradation(operation=operation, reason="The stand-in does not do it.", instead="Do it by hand.")
@@ -94,6 +102,19 @@ class StandInHost(GitHostAdapter):
     def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         self.tagged.append(tag)
         return None
+
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        self.attached.setdefault(tag, []).extend(assets)
+        return None
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        return sorted(path.name for path in self.attached.get(tag, []))
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        self.asked.append(name)
+        if self.secrets_unknown:
+            return self._off("secret_exists")
+        return name not in self.missing
 
     def check_access(self) -> Union[GitAccess, Degradation]:
         if self.credential_missing:

@@ -158,6 +158,14 @@ It is in [`protection/protection.py`](protection/protection.py), and `hscaffold 
 - **A malformed file is refused.** A file that is not YAML, or whose shape is not a pipeline, raises
   `SEPipelineReadUnparsableError` and names the line.
 
+### Release files
+
+Bitbucket has no releases, so `BitbucketDownloads` in `release/release.py` puts the files of every release in the
+Downloads of the repository. Each file whose name is not there yet is sent as the one `files` part of a multipart
+`POST`, and a name already listed is never sent again, because Bitbucket would replace the file. A refused file is named
+in the degradation. `secret_exists` reads the pipeline variable of the exact key
+([BR-F6-11](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+
 ## 🧾 Operations
 
 `BitbucketAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py). It declares six

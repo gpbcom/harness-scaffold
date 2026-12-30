@@ -14,6 +14,7 @@ from pydantic import JsonValue
 from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.git.github.client.client import GitHubClient
 from hscaffold.extension.adapter.git.github.reader.reader import GitHubAnswer
+from hscaffold.extension.adapter.git.github.release.release import GitHubRelease
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -231,6 +232,17 @@ class GitHubAdapter(GitHostAdapter):
         """
         return self.client.repository_path(operation)
 
+    def _release(self, operation: str) -> GitHubRelease:
+        """Give the release operations of the repository.
+
+        Args:
+            operation (str): The operation that needs them.
+
+        Returns:
+            GitHubRelease: The release operations.
+        """
+        return GitHubRelease(self.client, self._repository(operation))
+
     def _labelled(self, pull: PullRequest, label: str) -> PullRequest:
         """Give a pull request that carries a label.
 
@@ -430,7 +442,7 @@ class GitHubAdapter(GitHostAdapter):
         return self.answer.workflow_run(listed[0], name)
 
     def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
-        """Create one release.
+        """Create one release, unless it exists.
 
         Args:
             tag (str): The tag of the release.
@@ -439,11 +451,21 @@ class GitHubAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done.
         """
-        operation = "create_release"
-        body: JsonValue = {"tag_name": tag, "name": tag, "body": notes}
-        self.client.request(operation, "POST", f"{self._repository(operation)}/releases", body=body)
-        self.logger.info("Created the release %s.", tag)
+        self.logger.debug("Creating the release %s.", tag)
+        self._release("create_release").create(tag, notes)
         return None
+
+    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+        """Attach files to one release.
+
+        Args:
+            tag (str): The tag of the release.
+            assets (List[Path]): The files to attach.
+
+        Returns:
+            Optional[Degradation]: ``None`` when every file is attached, or the files a person attaches.
+        """
+        return self._release("create_release").attach(tag, assets)
 
     ############################
     # Publicly Exposed Methods #
@@ -875,3 +897,25 @@ class GitHubAdapter(GitHostAdapter):
         data = self.client.request(operation, "GET", f"{self._repository(operation)}/actions/runs/{run.id}")
         self.logger.debug("Read the run %s of %s.", run.id, run.workflow)
         return self.answer.workflow_run(data, run.workflow)
+
+    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+        """List the files attached to the release of a tag.
+
+        Args:
+            tag (str): The tag of the release.
+
+        Returns:
+            Union[List[str], Degradation]: The file names, sorted, none when there is no release.
+        """
+        return self._release("release_assets").names(tag)
+
+    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+        """Say whether the repository's CI holds a secret of a name.
+
+        Args:
+            name (str): The exact name of the secret.
+
+        Returns:
+            Union[bool, Degradation]: Whether GitHub finds it.
+        """
+        return self._release("secret_exists").secret_exists(name)

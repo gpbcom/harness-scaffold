@@ -23,6 +23,7 @@ from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
+from hscaffold.module.setup.generation.pipeline.release.release import ReleaseJobRender
 
 
 class PipelineRender:
@@ -310,7 +311,8 @@ class PipelineRender:
             job_ids (List[str]): The ids of the jobs the release waits for, in order.
 
         Returns:
-            str: The filled release job, empty when the host has no release part.
+            str: The filled release job, empty when the host has no release part. With an artefact declared, it is the
+            job with the artefacts' steps when the host has that part.
         """
         part = parts / self.RELEASE_PART
         if not part.is_file():
@@ -338,6 +340,11 @@ class PipelineRender:
             "development-branch": config.git.development_branch,
             "notes-dir": self.NOTES_FOLDER,
         }
+        artefacts = ReleaseJobRender(self.packs)
+        if artefacts.has_artefacts(config):
+            job = artefacts.job(config, parts, values)
+            if job:
+                return job
         self.logger.debug("Filled the release job after %d jobs.", len(job_ids))
         return self._fill(part, values)
 

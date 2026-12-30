@@ -247,10 +247,15 @@ class TestGitHubTracking:
         adapter: Callable[..., GitHubAdapter],
         calls: Callable[[GitHubReplay], List[str]],
     ) -> None:
-        server = replay([exchange("POST", f"{self.REPO}/releases", status=201, body={"id": 1, "tag_name": "v1.0.0"})])
+        server = replay(
+            [
+                exchange("GET", f"{self.REPO}/releases/tags/v1.0.0", status=404, body={"message": "Not Found"}),
+                exchange("POST", f"{self.REPO}/releases", status=201, body={"id": 1, "tag_name": "v1.0.0"}),
+            ]
+        )
 
         done = adapter(server.site, GitCaller.PERSON).create_release("v1.0.0", "First release.")
 
         assert done is None
-        assert calls(server) == [f"POST {self.REPO}/releases"]
-        assert server.requests[0]["body"] == {"tag_name": "v1.0.0", "name": "v1.0.0", "body": "First release."}
+        assert calls(server) == [f"GET {self.REPO}/releases/tags/v1.0.0", f"POST {self.REPO}/releases"]
+        assert server.requests[1]["body"] == {"tag_name": "v1.0.0", "name": "v1.0.0", "body": "First release."}

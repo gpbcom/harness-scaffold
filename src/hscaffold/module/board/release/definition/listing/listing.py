@@ -11,6 +11,7 @@ from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.board.record.record import BoardRecord
+from hscaffold.model.module.board.release.definition.definition import ReleaseDefinition
 from hscaffold.model.module.board.release.definition.status.status import ReleaseStatus
 from hscaffold.module.board.board.exception import SEBoardCreationRoadmapMalformed, SEBoardCreationRoadmapMissing
 from hscaffold.module.board.board.outline.outline import BoardOutline
@@ -113,6 +114,20 @@ class ReleaseListing:
         self.console.write(line)
         self.logger.debug("Listed the release %s.", definition.version)
 
+    def _check(self, steps: ReleaseSteps, tags: Sequence[str]) -> ReleaseDefinitionCheck:
+        """Create the check of the releases page.
+
+        Args:
+            steps (ReleaseSteps): The steps of the roadmap.
+            tags (Sequence[str]): The local tag names.
+
+        Returns:
+            ReleaseDefinitionCheck: The check, with the artefacts ``harness.yaml`` declares.
+        """
+        artefacts = self.config.release.artefact_names() if self.config.release else []
+        self.logger.debug("The releases page is checked against %d declared artefacts.", len(artefacts))
+        return ReleaseDefinitionCheck(steps, artefacts, tags)
+
     async def _tags(self) -> List[str]:
         """Read the version tags.
 
@@ -125,9 +140,70 @@ class ReleaseListing:
             self.logger.warning("No tag is known: %s.", type(error).__name__)
             return []
 
+    async def _refuse(self, page: ReleasePageFile) -> None:
+        """Print why the releases page is refused.
+
+        Args:
+            page (ReleasePageFile): The releases page.
+
+        Raises:
+            SEReleaseDefinitionPageUnreadable: If the page cannot be read.
+        """
+        check = self._check(ReleaseSteps(self._records()), await self._tags())
+        findings = check.findings(page.relative(), page.rows())
+        for finding in findings:
+            self.console.write(self.FAIL_LINE.format(page=finding.page, line=finding.line, message=finding.message))
+        self.console.write(self.REFUSED.format(path=page.relative()))
+        self.logger.info("Listed %d refusals of the releases page.", len(findings))
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def tickets(self, definition: ReleaseDefinition) -> List[BoardRecord]:
+        """List the board records of the tickets of the step of a release.
+
+        Args:
+            definition (ReleaseDefinition): The release.
+
+        Returns:
+            List[BoardRecord]: The records in roadmap order, none when the roadmap cannot be read.
+        """
+        records = self._records()
+        by_id = {record.roadmap_id: record for record in records}
+        ids = ReleaseSteps(records).tickets(definition.step_kind, definition.step)
+        found = [by_id[roadmap_id] for roadmap_id in ids if roadmap_id in by_id]
+        self.logger.debug("The release %s holds %d ticket records.", definition.version, len(found))
+        return found
+
+    async def statuses(self) -> Optional[List[ReleaseStatus]]:
+        """Compute the state of each release of the page, printing nothing.
+
+        Returns:
+            Optional[List[ReleaseStatus]]: One status per release in page order, ``None`` without a page or when it is
+            refused.
+
+        Raises:
+            SEReleaseDefinitionPageUnreadable: If the page cannot be read.
+        """
+        page = ReleasePageFile(self.root, self.config)
+        if not page.exists():
+            self.logger.debug("There is no releases page.")
+            return None
+        rows = page.rows()
+        records = self._records()
+        tags = await self._tags()
+        steps = ReleaseSteps(records)
+        check = self._check(steps, tags)
+        findings = check.findings(page.relative(), rows)
+        if findings:
+            self.logger.warning("The releases page is refused with %d findings.", len(findings))
+            return None
+        merged = await DoneTickets(self.root, self.config.git.development_branch).merged()
+        reader = ReleaseStateReader(steps, tags, merged, self._closed(records))
+        statuses = reader.states(check.definitions(rows or []))
+        self.logger.info("Computed the states of %d releases.", len(statuses))
+        return statuses
 
     async def show(self) -> ExitCode:
         """List the releases the roadmap defines, with their state.
@@ -143,22 +219,10 @@ class ReleaseListing:
             self.console.write(self.NONE_DEFINED.format(path=page.relative()))
             self.logger.info("No release is defined.")
             return ExitCode.SUCCESS
-        rows = page.rows()
-        records = self._records()
-        tags = await self._tags()
-        steps = ReleaseSteps(records)
-        artefacts = self.config.release.artefact_names() if self.config.release else []
-        check = ReleaseDefinitionCheck(steps, artefacts, tags)
-        findings = check.findings(page.relative(), rows)
-        if findings:
-            for finding in findings:
-                self.console.write(self.FAIL_LINE.format(page=finding.page, line=finding.line, message=finding.message))
-            self.console.write(self.REFUSED.format(path=page.relative()))
-            self.logger.info("Listed %d refusals of the releases page.", len(findings))
+        statuses = await self.statuses()
+        if statuses is None:
+            await self._refuse(page)
             return ExitCode.FAILURE
-        merged = await DoneTickets(self.root, self.config.git.development_branch).merged()
-        reader = ReleaseStateReader(steps, tags, merged, self._closed(records))
-        statuses = reader.states(check.definitions(rows or []))
         for status in statuses:
             self._write_status(status)
         self.logger.info("Listed %d releases.", len(statuses))

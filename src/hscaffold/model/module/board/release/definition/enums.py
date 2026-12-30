@@ -9,14 +9,18 @@ class ReleaseDefinitionState(StrEnum):
     """Where a release of the roadmap stands.
 
     Attributes:
+        FAILED: The last release run of the definition failed before its tag.
         PENDING: The step of the release is not reached.
         REACHED: The step of the release is reached.
         RELEASED: The release is made.
+        RELEASING: A release run of the definition is going on.
     """
 
+    FAILED = "failed"
     PENDING = "pending"
     REACHED = "reached"
     RELEASED = "released"
+    RELEASING = "releasing"
 
 
 @unique

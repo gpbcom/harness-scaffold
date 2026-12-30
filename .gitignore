@@ -6,7 +6,7 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 dist/
-build/
+/build/
 
 # Claude Code worktrees of the bootstrap harness, and personal Claude Code settings, stay local
 .claude/worktrees/

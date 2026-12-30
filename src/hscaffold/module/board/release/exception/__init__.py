@@ -2,10 +2,16 @@ from __future__ import annotations
 
 from hscaffold.module.board.release.exception.release_errors import (
     SEReleaseBranchNotPushed,
+    SEReleaseBuildFailed,
     SEReleaseCredentialMissing,
     SEReleaseError,
+    SEReleaseNotReached,
+    SEReleaseOutOfOrder,
+    SEReleasePublicationFailed,
+    SEReleasePublicationRefused,
     SEReleaseReportMissing,
     SEReleaseReserved,
+    SEReleaseSecretMissing,
     SEReleaseSuiteFailed,
     SEReleaseVersionRefused,
     SEReleaseWorkflowRefused,
@@ -13,10 +19,16 @@ from hscaffold.module.board.release.exception.release_errors import (
 
 __all__ = [
     "SEReleaseBranchNotPushed",
+    "SEReleaseBuildFailed",
     "SEReleaseCredentialMissing",
     "SEReleaseError",
+    "SEReleaseNotReached",
+    "SEReleaseOutOfOrder",
+    "SEReleasePublicationFailed",
+    "SEReleasePublicationRefused",
     "SEReleaseReportMissing",
     "SEReleaseReserved",
+    "SEReleaseSecretMissing",
     "SEReleaseSuiteFailed",
     "SEReleaseVersionRefused",
     "SEReleaseWorkflowRefused",

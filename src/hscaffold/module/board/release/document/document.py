@@ -4,20 +4,23 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.model.module.board.record.record import BoardRecord
+from hscaffold.model.module.board.release.definition.definition import ReleaseDefinition
 from hscaffold.model.module.board.release.enums import ChangeKind, ReleaseOutcome
 from hscaffold.model.module.board.release.record.record import ReleaseRecord
+from hscaffold.module.board.release.document.note.note import ReleaseNote
 from hscaffold.module.board.release.exception import SEReleaseReportMissing, SEReleaseSuiteFailed
 
 
 class ReleaseDocuments:
-    """Write the changelog, the release notes, the test report and the raw reports of a release (UC-F6-06).
+    """Write the changelog, notes, test report, raw reports and artefact list of a release (UC-F6-06, UC-F6-11).
 
     Attributes:
         CHANGELOG_FILE (ClassVar[str]): The changelog, at the root of the project.
@@ -26,6 +29,7 @@ class ReleaseDocuments:
         NOTES_FILE (ClassVar[str]): The release notes of a release.
         REPORT_FILE (ClassVar[str]): The test report of a release.
         RAW_FOLDER (ClassVar[str]): The folder of the raw reports of a release.
+        ARTEFACTS_FILE (ClassVar[str]): The artefact list of a release.
         TEMPLATE_OWNER (ClassVar[Tuple[str, ...]]): The folders of the templates below the templates folder.
         SECTION_START (ClassVar[str]): The pattern of the start of a changelog section.
         root (Path): The root of the project.
@@ -43,6 +47,7 @@ class ReleaseDocuments:
     NOTES_FILE: ClassVar[str] = "RELEASE_NOTES.md"
     REPORT_FILE: ClassVar[str] = "TEST_REPORT.md"
     RAW_FOLDER: ClassVar[str] = "tests"
+    ARTEFACTS_FILE: ClassVar[str] = "ARTEFACTS.md"
     TEMPLATE_OWNER: ClassVar[Tuple[str, ...]] = ("board", "release")
     SECTION_START: ClassVar[str] = r"(?m)^(?=## )"
 
@@ -203,6 +208,18 @@ class ReleaseDocuments:
             (base / self.RAW_FOLDER).as_posix() + "/",
         )
 
+    def artefacts_path(self, version: str) -> str:
+        """Give the relative path of the artefact list of a release.
+
+        Args:
+            version (str): The version, with no leading ``v``.
+
+        Returns:
+            str: The path, in POSIX form.
+        """
+        self.logger.debug("Giving the artefact list of the release %s.", version)
+        return PurePosixPath(self.NOTES_FOLDER, f"v{version}", self.ARTEFACTS_FILE).as_posix()
+
     def changelog_section(self, record: ReleaseRecord) -> str:
         """Build the changelog section of a release.
 
@@ -220,12 +237,20 @@ class ReleaseDocuments:
         self.logger.debug("Built a changelog section of %d parts.", len(parts))
         return "\n\n".join(parts) + "\n"
 
-    def write(self, record: ReleaseRecord, reports: Path) -> List[str]:
+    def write(
+        self,
+        record: ReleaseRecord,
+        reports: Path,
+        definition: Optional[ReleaseDefinition] = None,
+        tickets: Sequence[BoardRecord] = (),
+    ) -> List[str]:
         """Write the documents of a release.
 
         Args:
             record (ReleaseRecord): The release.
             reports (Path): The folder of the JUnit reports, one file per suite.
+            definition (Optional[ReleaseDefinition]): The definition the release is made from, if any.
+            tickets (Sequence[BoardRecord]): The tickets of the release, listed in its notes.
 
         Returns:
             List[str]: The relative POSIX paths written, sorted.
@@ -233,6 +258,9 @@ class ReleaseDocuments:
         Raises:
             SEReleaseReportMissing: If a suite has no report, and nothing is written.
             SEReleaseSuiteFailed: If the verdict is ``FAILED``, and nothing is written.
+
+        Notes:
+            - With no definition and no artefact, the tickets are not used and no artefact list is written (D47).
         """
         raw = self._raw(record, reports)
         if record.verdict == ReleaseOutcome.FAILED:
@@ -251,10 +279,20 @@ class ReleaseDocuments:
             "rows": self._rows(record),
             "verdict": record.verdict.value,
         }
+        template = "notes.md"
+        extras: Dict[str, str] = {}
+        if definition is not None or record.artefacts:
+            note = ReleaseNote()
+            template = "definition-notes.md"
+            values["heading"] = note.heading(definition)
+            values["tickets"] = note.tickets(tickets)
+            values["artefacts"] = note.artefacts(record.artefacts)
+            extras[self.artefacts_path(record.version)] = note.artefact_list(record.version, record.artefacts)
         texts: Dict[str, str] = {
             self.CHANGELOG_FILE: TextFile().normalise(self._changelog(record)),
-            notes: TextFile().normalise(self._fill("notes.md", values)),
+            notes: TextFile().normalise(self._fill(template, values)),
             report: TextFile().normalise(self._fill("report.md", values)),
+            **extras,
         }
         for name, text in raw.items():
             texts[folder + name] = text

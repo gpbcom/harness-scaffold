@@ -195,7 +195,9 @@ missing `git.repository` raises `SEGitHostNotFoundError` before any call.
 | `pipeline_files` | Lists the CI workflow file | none | `PipelineFile` for `.github/workflows/ci.yml`, rendered from [`conf/templates/adapter/git/github/pipeline/`](../../../../conf/templates/adapter/git/github/pipeline) by `PipelineRender` | nothing |
 | `start_workflow` | Dispatches a workflow, then finds its run | `POST {repo}/actions/workflows/{name}/dispatches`, then `GET .../runs?branch=<ref>&event=workflow_dispatch&per_page=1` | `WorkflowRun` | `SEGitHostReservedError` to an agent; a `Degradation` when no run is listed yet |
 | `follow_run` | Reads a run again | `GET {repo}/actions/runs/{id}` | `WorkflowRun` | nothing special |
-| `create_release` | Creates a release named after its tag | `POST {repo}/releases` with `tag_name`, `name`, `body` | `None` | `SEGitHostReservedError` to an agent |
+| `create_release` | Creates a release named after its tag, then uploads its files that are not attached yet | `POST {repo}/releases` with `tag_name`, `name`, `body` when the release is missing, then `POST` of each file to its `upload_url` on `uploads.github.com` | `None`, or the degradation of the files a person attaches | `SEGitHostReservedError` to an agent |
+| `release_assets` | Lists the files attached to a release | `GET {repo}/releases/tags/<tag>`, then `GET {repo}/releases/<id>/assets`, paged | `List[str]`, sorted; none when the release does not exist | nothing special |
+| `secret_exists` | Says whether a repository secret of a name exists, never its value | `GET {repo}/actions/secrets/<name>` | `bool` | nothing special |
 | `review_comments` | Lists the review comments of a pull request, inline ones with their file and line, and its conversation comments | `GET {repo}/pulls/{n}/comments` and `GET {repo}/issues/{n}/comments`, paged | `List[ReviewComment]`, with the thread of each | nothing special; a host refusal is raised |
 | `reply_to_comment` | Answers one review comment in its thread, and never resolves the thread. A conversation comment is answered with a new conversation comment | `POST {repo}/pulls/{n}/comments/{thread}/replies` for an inline comment, `POST {repo}/issues/{n}/comments` for a conversation one, with the text | `ReviewComment` of the answer, with the thread | `SEGitHostRefusedError` when GitHub refuses |
 | `push_branch` with a lease | Pushes only when the remote branch is still at the commit the lease names | `git push --force-with-lease=refs/heads/<branch>:<lease>` after a check that the lease is an ancestor of the branch, through `_push_with_git` | `GitBranch` | `SEGitHostRefusedError` when the remote branch moved or the push would rewrite it |
@@ -212,6 +214,16 @@ private `_protection_body` of `GitHubAdapter`, and raise `SEGitHostRefusedError`
 ("The GitHub answer lacks `<key>`") when a field is missing or has the wrong type. A check run counts as `success` for
 the conclusions `success`, `neutral` and `skipped`, as `pending` until it is `completed`, and as `failure` otherwise. A
 commit status is `success` or `pending` or else `failure`.
+
+### Release files
+
+`create_release(tag, notes, assets)` creates the release, then uploads each file of `assets` that the release does not
+hold yet, in the order given. A file already attached is never sent again, and a release is never replaced, so the call
+can run again ([BR-F6-11](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+The bytes go to `uploads.github.com` only, the one upload host the client accepts, and never to an enterprise site's
+upload address, which is refused before the token is sent. A file the host refuses does not stop the others: the
+degradation names it, so that a person attaches it by hand. The full sequence is drawn in
+[the GitHub adapter page](../../../../../../docs/technical/adapters/github.md#release-files).
 
 ### Credentials, limits, paging and retries
 

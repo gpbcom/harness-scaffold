@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release
+        required: true
+        type: string
+  push:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    needs: ["python"]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.x"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the engine
+        run: pip install harness-scaffold
+      - name: Write the release files
+        run: hscaffold release "$VERSION" --local
+      - name: Open the release pull request
+        run: |
+          set -e
+          git config user.name "release"
+          git config user.email "release@users.noreply.github.com"
+          git checkout -b "release/$VERSION"
+          git add -A
+          git commit -m "Release $VERSION"
+          git push origin "release/$VERSION"
+          gh pr create --base "main" --head "release/$VERSION" --title "Release $VERSION" --body "Release notes: docs/releases/v$VERSION" --label automerge
+      - name: Wait for the merge, tag and publish
+        run: |
+          set -e
+          for attempt in $(seq 1 120); do
+            state=$(gh pr view "release/$VERSION" --json state --jq .state)
+            if [ "$state" = "MERGED" ]; then break; fi
+            sleep 30
+          done
+          test "$state" = "MERGED"
+          git fetch origin "main"
+          git tag "v$VERSION" "origin/main"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --title "v$VERSION" --notes-file "docs/releases/v$VERSION/RELEASE_NOTES.md"
+      - name: Bring the release back to the development branch
+        run: |
+          set -e
+          gh pr create --base "develop" --head "main" --title "Release $VERSION back" --body "Back-merge of v$VERSION." --label automerge
+          git push origin --delete "release/$VERSION"
+  python:
+    name: "Python"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.x"
+      - name: "install"
+        run: "uv sync"
+      - name: "lint"
+        run: "uv run ruff check"
+      - name: "typecheck"
+        run: "uv run mypy"
+      - name: "test"
+        run: "uv run pytest"

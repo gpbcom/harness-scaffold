@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.51",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude tests/e2e/benchmark/contender/contender.py tests/e2e/benchmark/contender/test_plain.py tests/e2e/benchmark/page/page.py tests/e2e/benchmark/page/test_page.py tests/e2e/benchmark/session/comparison.py tests/e2e/benchmark/session/test_comparison.py tests/e2e/benchmark/session/test_stand_in.py tests/e2e/benchmark/session/verdict.py tests/e2e/benchmark/test_full.py tests/e2e/replay/baseline/baseline.py tests/e2e/replay/baseline/record.py tests/e2e/replay/baseline/test_baseline.py tests/e2e/replay/catalog/catalog.py tests/e2e/replay/catalog/test_catalog.py tests/e2e/replay/comparison/comparison.py tests/e2e/replay/comparison/delta.py tests/e2e/replay/comparison/test_comparison.py tests/e2e/replay/reference/suite.py tests/e2e/replay/reference/test_suite.py tests/e2e/replay/reference/test_ticket.py tests/e2e/replay/reference/ticket.py tests/e2e/replay/result/decision.py tests/e2e/replay/result/page.py tests/e2e/replay/result/test_decision.py tests/e2e/replay/result/test_page.py tests/e2e/replay/run/run.py tests/e2e/replay/run/stand_in_engine.py tests/e2e/replay/run/test_run.py tests/e2e/replay/run/variant.py tests/e2e/replay/test_mechanics.py tests/e2e/replay/test_paid.py tests/e2e/replay/trial/addition.py tests/e2e/replay/trial/test_addition.py tests/e2e/replay/trial/test_tier.py tests/e2e/replay/trial/tier.py docs/head-to-head/README.md docs/tickets/T9.51/EXPLAIN.md docs/tickets/T9.51/IMPLEMENTATION.md docs/tickets/T9.51/PLAN.md docs/tickets/T9.51/PROGRESS.md docs/tickets/T9.51/REVIEW.md docs/tickets/T9.51/TICKET.md docs/tickets/T9.51/tests-evidences/planner-facts.md src/hscaffold/conf/README.md tests/e2e/benchmark/README.md tests/e2e/replay/README.md tests/e2e/replay/reference/archive/PLAN.md tests/e2e/replay/reference/archive/TICKET.md tests/e2e/replay/reference/archive/roadmap.md tests/e2e/replay/reference/archive/spec/archive.md tests/e2e/replay/reference/monthly/PLAN.md tests/e2e/replay/reference/monthly/TICKET.md tests/e2e/replay/reference/monthly/roadmap.md tests/e2e/replay/reference/monthly/spec/monthly-total.md tests/e2e/replay/reference/reading/PLAN.md tests/e2e/replay/reference/reading/TICKET.md tests/e2e/replay/reference/reading/roadmap.md tests/e2e/replay/reference/reading/spec/reading-list.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/e2e/benchmark/contender/contender.py tests/e2e/benchmark/contender/test_plain.py tests/e2e/benchmark/page/page.py tests/e2e/benchmark/page/test_page.py tests/e2e/benchmark/session/comparison.py tests/e2e/benchmark/session/test_comparison.py tests/e2e/benchmark/session/test_stand_in.py tests/e2e/benchmark/session/verdict.py tests/e2e/benchmark/test_full.py tests/e2e/replay/baseline/baseline.py tests/e2e/replay/baseline/record.py tests/e2e/replay/baseline/test_baseline.py tests/e2e/replay/catalog/catalog.py tests/e2e/replay/catalog/test_catalog.py tests/e2e/replay/comparison/comparison.py tests/e2e/replay/comparison/delta.py tests/e2e/replay/comparison/test_comparison.py tests/e2e/replay/reference/suite.py tests/e2e/replay/reference/test_suite.py tests/e2e/replay/reference/test_ticket.py tests/e2e/replay/reference/ticket.py tests/e2e/replay/result/decision.py tests/e2e/replay/result/page.py tests/e2e/replay/result/test_decision.py tests/e2e/replay/result/test_page.py tests/e2e/replay/run/run.py tests/e2e/replay/run/stand_in_engine.py tests/e2e/replay/run/test_run.py tests/e2e/replay/run/variant.py tests/e2e/replay/test_mechanics.py tests/e2e/replay/test_paid.py tests/e2e/replay/trial/addition.py tests/e2e/replay/trial/test_addition.py tests/e2e/replay/trial/test_tier.py tests/e2e/replay/trial/tier.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-378417-T9.51-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.51",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.51",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.51/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

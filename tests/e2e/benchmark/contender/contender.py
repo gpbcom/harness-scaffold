@@ -22,6 +22,7 @@ class ContenderPlan:
         FOLDER (ClassVar[Path]): The folder that holds the shipped plans.
         CONTENDERS (ClassVar[Tuple[str, ...]]): The contenders of the head-to-head.
         SUBJECT (ClassVar[str]): The contender the head-to-head is about.
+        BASELINE (ClassVar[str]): The plain session of the same AI tool, which the subject is compared with.
         KINDS (ClassVar[Tuple[str, ...]]): The kinds a command may have.
         contender (str): The contender the plan is of.
         version (str): The version of the contender that is run.
@@ -30,8 +31,9 @@ class ContenderPlan:
     """
 
     FOLDER: ClassVar[Path] = Path(__file__).resolve().parent
-    CONTENDERS: ClassVar[Tuple[str, ...]] = ("bmad", "openspec", "harness-scaffold")
+    CONTENDERS: ClassVar[Tuple[str, ...]] = ("bmad", "openspec", "harness-scaffold", "plain-session")
     SUBJECT: ClassVar[str] = "harness-scaffold"
+    BASELINE: ClassVar[str] = "plain-session"
     KINDS: ClassVar[Tuple[str, ...]] = ("command", "agent")
 
     def __init__(self, contender: str, version: str, folder: Optional[Path] = None) -> None:

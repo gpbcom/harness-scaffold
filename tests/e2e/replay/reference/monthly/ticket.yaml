@@ -1,0 +1,13 @@
+# The frozen monthly ticket of the replay suite (REQ-T11-07), read by FrozenTicket.
+# The real-run commands are confirmed by the maintainer before the paid run, as BMAD's are.
+id: T1.03
+sample: existing
+start-tree: 4372fd891e725996467d6dedb94bade62ccfc9aa
+steps:
+  - {step: set-up, kind: command, run: ["cp", "{ticket}/harness.yaml", "{project}/harness.yaml"], interventions: 0}
+  - {step: set-up, kind: agent, run: ["{engine}", "upgrade", "--yes"], interventions: 1}
+  - {step: set-up, kind: command, run: ["install", "-D", "-m", "644", "{ticket}/roadmap.md", "{project}/docs/specs/00-vision/roadmap/phases/p1-reference.md"], interventions: 0}
+  - {step: set-up, kind: command, run: ["install", "-D", "-m", "644", "{ticket}/ticket-graph.json", "{project}/docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json"], interventions: 0}
+  - {step: run, kind: agent, run: ["{engine}", "ticket", "run", "{id}"], interventions: 1}
+done-check:
+  - {name: acceptance, run: ["env", "-C", "{acceptance}", "PYTHONPATH={project}/src:{project}", "python3", "-m", "pytest", "{acceptance}", "-q", "-p", "no:cacheprovider"]}

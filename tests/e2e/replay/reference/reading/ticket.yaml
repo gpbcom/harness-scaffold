@@ -1,0 +1,17 @@
+# The frozen reading ticket of the replay suite (REQ-T11-07), read by FrozenTicket.
+# The real-run commands are confirmed by the maintainer before the paid run, as BMAD's are.
+id: T1.01
+sample: new
+start-tree: 35778ad9fa81aafbbf62a57d3ab0fb93747ef7ec
+steps:
+  - {step: set-up, kind: command, run: ["mkdir", "{project}.frozen"], interventions: 0}
+  - {step: set-up, kind: command, run: ["find", "{project}", "-mindepth", "1", "-maxdepth", "1", "!", "-name", ".git", "-exec", "mv", "-t", "{project}.frozen", "{{}}", "+"], interventions: 0}
+  - {step: set-up, kind: command, run: ["cp", "{ticket}/harness.yaml", "{project}/harness.yaml"], interventions: 0}
+  - {step: set-up, kind: agent, run: ["{engine}", "init", "--config", "{project}/harness.yaml"], interventions: 0}
+  - {step: set-up, kind: command, run: ["cp", "-a", "{project}.frozen/.", "{project}"], interventions: 0}
+  - {step: set-up, kind: command, run: ["rm", "-rf", "{project}.frozen"], interventions: 0}
+  - {step: set-up, kind: command, run: ["install", "-D", "-m", "644", "{ticket}/roadmap.md", "{project}/docs/specs/00-vision/roadmap/phases/p1-reference.md"], interventions: 0}
+  - {step: set-up, kind: command, run: ["install", "-D", "-m", "644", "{ticket}/ticket-graph.json", "{project}/docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json"], interventions: 0}
+  - {step: run, kind: agent, run: ["{engine}", "ticket", "run", "{id}"], interventions: 1}
+done-check:
+  - {name: acceptance, run: ["env", "-C", "{acceptance}", "PYTHONPATH={project}/src:{project}", "python3", "-m", "pytest", "{acceptance}", "-q", "-p", "no:cacheprovider"]}

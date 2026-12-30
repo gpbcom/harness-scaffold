@@ -24,8 +24,9 @@ has no badges and no code graph. The script and its checks live in `tests/e2e/be
 
 ## 🔭 Overview
 
-The head-to-head compares Harness-Scaffold with BMAD and OpenSpec on two sample projects, with one script, and scores
-each criterion of the benchmark that can be built on what was measured. It is specified by
+The head-to-head compares Harness-Scaffold with BMAD and OpenSpec, and with a plain session of the same AI tool (one
+agent, the strong tier, no workflow pack), on two sample projects, with one script, and scores each criterion of the
+benchmark that can be built on what was measured. It is specified by
 [REQ-T11-06](../specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md),
 under the decision [D46](../specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md), and its exit test is
 [T9.15](../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s24). Its result is written beside this
@@ -38,6 +39,9 @@ page in [result.md](result.md).
 - **A criterion the engine does not strictly win is a gap**, listed with its reason and its next step, so that a reader
   sees where the engine is behind as well as where it leads (REQ-T11-06).
 - **The same steps run for every contender**, on the same sample files, so that the measures can be compared.
+- **The plain session is a contender too.** It is the baseline of [REQ-T11-07](../specs/03-technical/t11-documentation/requirements/req-t11-07-a-replay-suite-and-a-plain-session-baseline.md)
+  criterion 4: the same AI tool with one agent, no workflow pack and no engine. The result says, criterion by criterion,
+  whether Harness-Scaffold is strictly ahead of it. A tie or a loss is shown as it is, never hidden.
 
 ## ⚙️ How it works
 
@@ -78,8 +82,8 @@ not shown to the contenders: they are run after the merge, and they count the de
 ### The steps
 
 Every contender goes through the same steps, in this order, defined in `tests/e2e/benchmark/contender/` by one plan
-file per contender (`bmad.yaml`, `openspec.yaml`, `harness-scaffold.yaml`, and `harness-existing.yaml` for the
-existing sample):
+file per contender (`bmad.yaml`, `openspec.yaml`, `harness-scaffold.yaml`, `harness-existing.yaml` for the existing
+sample, and `plain-session.yaml` for the plain session, whose steps are the same agent calls at the strong tier):
 
 1. **install**: the contender is installed, and its version is read.
 2. **set-up**: the contender is set up in the sample project.
@@ -139,6 +143,26 @@ Community and maturity are listed in `head-to-head.tracked` of `app.yaml` and ar
 scored**. They are listed under "Tracked, not scored" of the result page, and
 no criterion is decided by them.
 
+### The verdict against a plain session
+
+The result has an "Against a plain session" section when there are verdicts. It gives one line per criterion: the
+subject's value, the plain session's value, and whether Harness-Scaffold is strictly ahead. A criterion where either
+value is not measured has no verdict, and a tie is reported as not ahead. The comparison is written by
+`PlainSessionComparison` (`tests/e2e/benchmark/session/`), and the tests of that folder, with the page's own tests, check
+the rule of [REQ-T11-07](../specs/03-technical/t11-documentation/requirements/req-t11-07-a-replay-suite-and-a-plain-session-baseline.md) criterion 4.
+
+### The replay suite's baseline
+
+The replay suite of the workflow packs ([`tests/e2e/replay/`](../../tests/e2e/replay/)) keeps its baseline in
+[`baseline.json`](baseline.json), beside this page. The file is kept with each release, as
+[REQ-T11-07](../specs/03-technical/t11-documentation/requirements/req-t11-07-a-replay-suite-and-a-plain-session-baseline.md)
+criterion 8 requires, as the record of the release's spreads. Its mode is `pending` until the first paid run: the
+maintainer runs `tests/e2e/replay/test_paid.py` with `HSCAFFOLD_REPLAY_FULL=1`, which writes the baseline with the cost
+and the spreads of its runs. Until then the file holds no spread and no cost. Once it is written, it records the spread of
+the current engine at the release. Each paid run compares the changed engine with a fresh run of the current one, for
+each shipped pack, agent pack or catalogue tier that changed; the run does not read `baseline.json` for that comparison,
+and it writes the file afterwards, from the current engine's spreads.
+
 ### The engine, installed from its built wheel
 
 The engine is not run from the source tree. `EngineInstall` (`tests/e2e/benchmark/install/`) builds the package into a
@@ -189,8 +213,9 @@ The run writes its page to `docs/head-to-head/result.md`, which replaces the pen
 
 ```text
 head-to-head/
-├── README.md   # This page: the method of the head-to-head
-└── result.md   # The result of the head-to-head, pending the full run, published on the site with each release
+├── README.md      # This page: the method of the head-to-head
+├── baseline.json  # The replay suite's baseline, kept with each release, pending the first paid run
+└── result.md      # The result of the head-to-head, pending the full run, published on the site with each release
 ```
 
 ## 🚀 Usage

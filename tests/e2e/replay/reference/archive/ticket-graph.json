@@ -1,0 +1,31 @@
+{
+  "hours": {
+    "agent": {
+      "S": 0.28,
+      "M": 0.57,
+      "L": 0.8
+    },
+    "human": {
+      "S": 0.3,
+      "M": 0.5,
+      "L": 1.0
+    },
+    "per_day": 6.0
+  },
+  "lanes": [
+    [
+      "serial",
+      1,
+      1.0
+    ]
+  ],
+  "tickets": {
+    "T1.02": {
+      "deps": [],
+      "external": [],
+      "area": "src/reading/, tests/",
+      "size": "S",
+      "sprint": "S1"
+    }
+  }
+}

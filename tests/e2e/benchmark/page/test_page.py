@@ -12,6 +12,7 @@ from tests.e2e.benchmark.page.page import ResultPage
 from tests.e2e.benchmark.score.gap import CriterionGap
 from tests.e2e.benchmark.score.matrix import ScoreMatrix
 from tests.e2e.benchmark.score.row import ScoredCriterion
+from tests.e2e.benchmark.session.verdict import CriterionVerdict
 from tests.e2e.benchmark.spread.spread import MeasureSpread
 
 
@@ -166,3 +167,55 @@ class TestResultPage:
         text = "# Result\n\nCafé\n"
         assert ResultPage().write(text, target) == target
         assert target.read_bytes() == text.encode("utf-8")
+
+    def _verdicts(self) -> List[CriterionVerdict]:
+        return [
+            CriterionVerdict("approval-gates", "approval-gates", 0.75, 0.5, True),
+            CriterionVerdict("tokens", "tokens", 900.0, 800.0, False),
+            CriterionVerdict("drift-check", "drift-check", None, 1.0, None),
+        ]
+
+    def _compared(self) -> str:
+        return ResultPage().render(self._matrix(self._gaps()), self._spreads(), [], "full", self._verdicts())
+
+    def test_without_verdicts_the_text_is_the_one_without_the_plain_session(self) -> None:
+        text = ResultPage().render(self._matrix(self._gaps()), self._spreads(), [], "full", None)
+
+        assert text == self._text()
+        assert ResultPage.PLAIN_SESSION_SECTION not in text
+
+    def test_with_verdicts_the_plain_session_section_follows_the_gaps(self) -> None:
+        headings = [line for line in self._compared().splitlines() if line.startswith("## ")]
+        after_gaps = ResultPage.SECTIONS.index("## Gaps") + 1
+        expected = list(ResultPage.SECTIONS)
+        expected.insert(after_gaps, ResultPage.PLAIN_SESSION_SECTION)
+
+        assert headings == expected
+
+    def test_the_plain_session_table_names_its_columns(self) -> None:
+        cells = self._cells(self._section(self._compared(), ResultPage.PLAIN_SESSION_SECTION), "Criterion")
+
+        assert cells == ["Criterion", "Harness-Scaffold", "Plain session", "Harness-Scaffold beats it"]
+
+    @pytest.mark.parametrize(
+        ("criterion_id", "subject", "baseline", "beaten"),
+        [("approval-gates", 0.75, 0.5, "yes"), ("tokens", 900.0, 800.0, "no")],
+    )
+    def test_a_measured_verdict_shows_both_values_and_yes_or_no(
+        self, criterion_id: str, subject: float, baseline: float, beaten: str
+    ) -> None:
+        section = self._section(self._compared(), ResultPage.PLAIN_SESSION_SECTION)
+
+        cells = self._cells(section, criterion_id)
+
+        assert [float(cells[1]), float(cells[2])] == [subject, baseline]
+        assert cells[3] == beaten
+
+    def test_a_verdict_not_measured_reads_not_measured(self) -> None:
+        section = self._section(self._compared(), ResultPage.PLAIN_SESSION_SECTION)
+
+        cells = self._cells(section, "drift-check")
+
+        assert cells[1] == "not measured"
+        assert float(cells[2]) == 1.0
+        assert cells[3] == "not measured"

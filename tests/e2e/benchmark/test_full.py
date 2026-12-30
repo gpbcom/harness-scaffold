@@ -18,6 +18,7 @@ from tests.e2e.benchmark.measure.minute import PersonMinutes
 from tests.e2e.benchmark.page.page import ResultPage
 from tests.e2e.benchmark.run.run import HeadToHead
 from tests.e2e.benchmark.score.score import HeadToHeadScore
+from tests.e2e.benchmark.session.comparison import PlainSessionComparison
 from tests.e2e.benchmark.spread.summary import RunSummary
 
 
@@ -50,6 +51,7 @@ class TestFullRun:
             "bmad": os.environ["HSCAFFOLD_BENCHMARK_BMAD_VERSION"],
             "openspec": os.environ["HSCAFFOLD_BENCHMARK_OPENSPEC_VERSION"],
             ContenderPlan.SUBJECT: install.version(engine),
+            ContenderPlan.BASELINE: "installed",
         }
         plans = [ContenderPlan(contender, versions[contender]) for contender in ContenderPlan.CONTENDERS]
         recorded = os.environ.get("HSCAFFOLD_BENCHMARK_MINUTES")
@@ -77,7 +79,8 @@ class TestFullRun:
         score = HeadToHeadScore(catalog.criteria(), ContenderPlan.CONTENDERS, catalog.tracked())
         matrix = score.score(summary.merged(runs))
         page = ResultPage()
-        text = page.render(matrix, summary.spreads(runs), summary.unstable(runs), "full")
+        verdicts = PlainSessionComparison().verdicts(matrix)
+        text = page.render(matrix, summary.spreads(runs), summary.unstable(runs), "full", verdicts)
         page.write(text, self.ROOT / "docs" / "head-to-head" / "result.md")
         assert [row.criterion.id for row in matrix.rows] == [criterion.id for criterion in catalog.criteria()]
         assert all(gap.next_step for gap in matrix.gaps)

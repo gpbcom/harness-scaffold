@@ -8294,6 +8294,19 @@ head-to-head:
       next-step: Add the wording rule or the plan question that finds each ambiguity the run missed
       nobody-wins: false
 
+# The tickets, changes and measures of the replay suite and its plain session baseline (REQ-T11-07).
+replay:
+  tickets: [reading, archive, monthly]
+  changes: [workflow-pack, agent-pack, brief-template, catalog-tier]
+  additions: [review-lens, max-agents]
+  measures: [done-passed, tokens, cost-usd, time-s, rework-rounds, review-findings]
+  model-measures: [done-passed, tokens, cost-usd, time-s, rework-rounds, review-findings]
+  flag-measures: [done-passed, review-findings]
+  better: {done-passed: higher, tokens: lower, cost-usd: lower, time-s: lower, rework-rounds: lower, review-findings: lower}
+  runs: 2
+  baseline-tier: strong
+  finding-cost-max-usd: 1.0
+
 # The commands of the harness, each a skill of every AI coding tool or a terminal command (REQ-T13-10, D40).
 harness-commands:
   - name: tickets-open

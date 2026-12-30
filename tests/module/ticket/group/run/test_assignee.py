@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.ticket.assignee.exception import SETicketAssigneeUnverified
 from hscaffold.module.ticket.group.run.run import TicketGroupRun
@@ -16,7 +17,7 @@ from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
 from hscaffold.module.ticket.start.rule.rule import StartRule
 from tests.module.ticket.assignee.flow.stand_in_assignee import StandInAssignee
 from tests.module.ticket.group.run.helpers import a_project, task_of
-from tests.module.ticket.run.helpers import a_config, a_console, a_limit
+from tests.module.ticket.run.helpers import a_config, a_console, a_limit, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 
@@ -26,6 +27,8 @@ class TestTicketGroupRunAssignee:
 
     def _project(self, tmp_path: Path, files: Dict[str, List[str]]) -> Tuple[Path, StandInWorkerAdapter]:
         root, tasks = a_project(tmp_path, files)
+        HarnessConfigFile().write(a_config(), root / "harness.yaml")
+        git(root, "commit", "-q", "-a", "-m", "No language, so the done check of a run needs no tool")
         return root, StandInWorkerAdapter(tmp_path / "stand-in", root, tasks)
 
     def _run(

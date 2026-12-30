@@ -9,6 +9,7 @@ import typer
 from typer.core import TyperGroup
 
 from hscaffold.command.hscaffold import HscaffoldCommand
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.ticket.start.enums import StartPlace, StartState
 from hscaffold.model.module.ticket.start.verdict.verdict import StartVerdict
@@ -27,7 +28,7 @@ from tests.module.ticket.group.planning.helpers import a_console as a_plain_cons
 from tests.module.ticket.group.planning.helpers import write_plan
 from tests.module.ticket.group.run.helpers import merge, overlapped
 from tests.module.ticket.plan.planning.helpers import adapter, an_answer, prompts, valid_tasks
-from tests.module.ticket.run.helpers import a_console, a_limit, git
+from tests.module.ticket.run.helpers import a_config, a_console, a_limit, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 from tests.module.ticket.start.rule.rule.helpers import begin_journal
 from tests.module.ticket.start.rule.rule.helpers import write_plan as write_rule_plan
@@ -74,6 +75,8 @@ class TestStartRuleParity:
     def test_tickets_with_their_own_files_run_at_once(self, tmp_path: Path, planned_project: ProjectFactory) -> None:
         """Proves the parity row of ``TKT-16``."""
         root, tasks = planned_project({"T1.01": ["src/a.py"], "T1.02": ["src/b.py"]})
+        HarnessConfigFile().write(a_config(), root / "harness.yaml")
+        git(root, "commit", "-q", "-a", "-m", "No language")
         worker = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks)
         run = TicketGroupRun(root, ["T1.01", "T1.02"], console=a_console(), adapter=worker, limit=a_limit())
         asyncio.run(run.execute())

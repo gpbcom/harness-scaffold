@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from hscaffold.model.module.ticket.verdict.record.exception.verdict_record_exceptions import (
     SEInvalidVerdictRecordException,
+    SEVerdictRecordInvalidBaseCommit,
     SEVerdictRecordInvalidChecks,
+    SEVerdictRecordInvalidCode,
+    SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
@@ -10,7 +13,10 @@ from hscaffold.model.module.ticket.verdict.record.exception.verdict_record_excep
 
 __all__ = [
     "SEInvalidVerdictRecordException",
+    "SEVerdictRecordInvalidBaseCommit",
     "SEVerdictRecordInvalidChecks",
+    "SEVerdictRecordInvalidCode",
+    "SEVerdictRecordInvalidFiles",
     "SEVerdictRecordInvalidPassed",
     "SEVerdictRecordInvalidTicket",
     "SEVerdictRecordPassedMismatch",

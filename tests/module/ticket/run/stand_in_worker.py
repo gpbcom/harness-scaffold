@@ -61,6 +61,11 @@ if number < len(steps):
     step = steps[number]
 elif agent == "reviewer":
     step = {"answer": {"verdict": "approve", "findings": []}}
+elif agent == "explainer":
+    step = {"answer": {
+        "explain": "# Explanation of the ticket\\n\\nHow it works.\\n",
+        "implementation": "# Implementation of the ticket\\n\\nWhy it is built this way.\\n",
+    }}
 else:
     text = "# " + task + "\\n"
     step = {"write": {name: text for name in scenario["files"].get(task, [])}}

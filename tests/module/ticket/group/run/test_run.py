@@ -18,6 +18,7 @@ from hscaffold.module.ticket.group.exception import SETicketGroupReferenceUnknow
 from hscaffold.module.ticket.group.run.run import TicketGroupRun
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.push.approval.exception import SETicketPushAwaiting
+from hscaffold.module.ticket.start.rule.rule import StartRule
 from tests.module.ticket.finish.stand_in_host import StandInHost
 from tests.module.ticket.group.helpers import approve_push
 from tests.module.ticket.group.run.helpers import SLEEP_S, a_project, merge, overlapped, task_of
@@ -39,8 +40,11 @@ class TestTicketGroupRun:
         unapproved: Optional[List[str]] = None,
     ) -> Tuple[Path, TicketGroupRun]:
         root, tasks = a_project(tmp_path, files, prerequisites, unapproved)
+        HarnessConfigFile().write(a_config(), root / "harness.yaml")
+        git(root, "commit", "-q", "-a", "-m", "No language, so the done check of a run needs no tool")
         adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks, steps)
-        return root, TicketGroupRun(root, refs, adapter=adapter, limit=a_limit())
+        rule = StartRule(root, a_config(["python"]), a_limit())  # Python still says which files are mergeable.
+        return root, TicketGroupRun(root, refs, adapter=adapter, limit=a_limit(), rule=rule)
 
     def test_two_tickets_on_the_same_source_file_are_never_running_together(self, tmp_path: Path) -> None:
         files = {

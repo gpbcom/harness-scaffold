@@ -38,6 +38,16 @@ class SETicketRunDocumentClaimed(SETicketRunError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SETicketRunDoneFailed(SETicketRunError):
+    """Raised when the done check after the explanation documents has not passed.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SETicketRunPathMissing(SETicketRunError):
     """Raised when a path the plan reads as existing is missing.
 

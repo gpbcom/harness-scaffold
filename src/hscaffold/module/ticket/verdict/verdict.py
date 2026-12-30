@@ -23,6 +23,7 @@ from hscaffold.module.ticket.verdict.exception import (
     SEVerdictFileUnreadable,
     SEVerdictPageInvalid,
 )
+from hscaffold.module.ticket.verdict.fingerprint.fingerprint import CodeFingerprint
 
 
 class VerdictFile:
@@ -36,10 +37,12 @@ class VerdictFile:
         TEMPORARY_SUFFIX (ClassVar[str]): The end of the name of a temporary file.
         git_dir (Path): The common Git directory.
         ticket (str): The ticket of the verdict.
+        root (Path): The checkout the code files are read from.
         logger (Logger): The logger of the file.
 
     Notes:
         - The file sits beside the journal ``state.json`` and is written through a temporary file and a rename.
+        - A passed verdict is void once one byte of the code it judged changes. The file is left as it is (BR-F5-07).
         - Blockers come from the file only, never from printed output (REQ-T06-12).
         - **No content of the verdict is ever logged**, only paths, counts and type names.
     """
@@ -50,16 +53,20 @@ class VerdictFile:
     TEMPORARY_PREFIX: ClassVar[str] = ".verdict.json."
     TEMPORARY_SUFFIX: ClassVar[str] = ".tmp"
 
-    def __init__(self, git_dir: Path, ticket: str, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self, git_dir: Path, ticket: str, root: Optional[Path] = None, logger: Optional[Logger] = None
+    ) -> None:
         """Create the file.
 
         Args:
             git_dir (Path): The common Git directory.
             ticket (str): The ticket of the verdict.
+            root (Optional[Path]): The checkout the code files are read from, the parent of ``git_dir`` when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.git_dir = git_dir
         self.ticket = ticket
+        self.root = root if root is not None else git_dir.parent
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -157,11 +164,22 @@ class VerdictFile:
         self.logger.info("Wrote %s with %d checks, %d failing.", self.path, len(record.checks), len(record.failing))
         return self.path
 
+    def changed(self, record: VerdictRecord) -> bool:
+        """Tell whether the code the record judged has changed since.
+
+        Args:
+            record (VerdictRecord): The record.
+
+        Returns:
+            bool: ``True`` when the record has a fingerprint that its files no longer give.
+        """
+        return record.code is not None and CodeFingerprint(self.root).digest(record.files) != record.code
+
     def read(self) -> VerdictRecord:
         """Read and validate the verdict file.
 
         Returns:
-            VerdictRecord: The record.
+            VerdictRecord: The record, not passed when it passed on code that has changed since.
 
         Raises:
             SEVerdictFileMissing: If the file does not exist.
@@ -189,6 +207,9 @@ class VerdictFile:
             self.logger.error("Refused %s: %s.", path, type(error).__name__)
             raise SEVerdictFileUnreadable(f"The verdict {path} is not a valid verdict.", action) from error
         self.logger.debug("Read %s with %d checks.", path, len(record.checks))
+        if record.passed and self.changed(record):
+            self.logger.info("The verdict %s is void: the code it judged in %s has changed.", path, self.root)
+            return record.model_copy(update={"passed": False})
         return record
 
     def page(self, offset: int = 0, size_items: Optional[int] = None) -> VerdictPage:

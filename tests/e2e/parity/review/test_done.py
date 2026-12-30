@@ -96,7 +96,6 @@ class TestDoneParity:
         assert (done_project / "src" / "feature.py").read_bytes() == PLANTED.encode("utf-8")
         assert git(done_project, "stash", "list") == ""
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError, reason="The engine lacks the reuse of a passed verdict.")
     def test_a_passed_verdict_is_reused_while_the_code_is_unchanged(self, done_project: Path) -> None:
         """Proves the parity rows of ``TKT-6`` and ``.claude/scripts/tickets/checks.py``."""
         write(done_project, "src/feature.py", CLEAN)
@@ -111,15 +110,10 @@ class TestDoneParity:
         run_check(a_done_check(done_project))
         assert evidence.read_text(encoding="utf-8") == "kept from the first run"
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a verdict bound to a candidate commit that a code change voids.",
-    )
     def test_a_passed_verdict_is_void_once_the_code_it_judged_changes(self, done_project: Path) -> None:
         """Proves the parity row of ``.claude/scripts/verification/verification.py``."""
         write(done_project, "src/feature.py", CLEAN)
-        run_check(a_done_check(done_project))
+        assert run_check(a_done_check(done_project)).passed
         write(done_project, "src/feature.py", PLANTED)
         assert not VerdictFile(done_project / ".git", TICKET_ID).read().passed
 

@@ -58,15 +58,15 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-3` | `hscaffold.module.ticket.plan.approval.gate.PlanApprovalGate` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_a_plan_is_built_only_once_the_person_writes_the_approved_line` | carried |  |  |
 | rule | `TKT-4` | `hscaffold.module.ticket.run.wave.wave.TicketWave` | `tests/e2e/parity/run/test_wave.py` | `TestWaveParity.test_independent_tasks_run_at_once_and_a_dependent_one_waits_for_them` | carried |  |  |
 | rule | `TKT-5` | `hscaffold.engine.orchestrator.worktree.worktree.WorktreeFolder` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_a_worker_starts_from_the_uncommitted_work_and_hands_off_only_its_own_changes` | carried |  |  |
-| rule | `TKT-6` | the reuse of a passed verdict | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_reused_while_the_code_is_unchanged` | failing |  |  |
+| rule | `TKT-6` | `hscaffold.module.ticket.done.check.check.DoneCheck` | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_reused_while_the_code_is_unchanged` | carried |  |  |
 | rule | `TKT-7` | a reasoning level for each agent kind | `tests/e2e/parity/progress/test_timing.py` | `TestTimingParity.test_each_agent_kind_has_its_reasoning_level` | failing |  |  |
 | rule | `TKT-8` | `hscaffold.module.ticket.progress.progress.TicketProgressFile` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_the_assumptions_of_the_agents_are_listed_for_the_person` | carried |  |  |
 | rule | `TKT-9` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | failing |  |  |
 | rule | `TKT-10` | the overall time of a ticket and between its runs | `tests/e2e/parity/progress/test_timing.py` | `TestTimingParity.test_the_overall_time_of_a_ticket_is_written` | failing |  |  |
 | rule | `TKT-11` | `hscaffold.engine.orchestrator.run.journal.resume.resume.JournalResumePlanner` | `tests/e2e/parity/run/test_wave.py` | `TestWaveParity.test_a_reworded_title_does_not_run_an_integrated_task_again` | carried |  |  |
-| rule | `TKT-12` | a confirm review over the diff of the fixes | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_confirm_review_reads_only_what_the_fixes_changed` | failing |  |  |
+| rule | `TKT-12` | `hscaffold.module.ticket.review.review.TicketReview` | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_confirm_review_reads_only_what_the_fixes_changed` | carried |  |  |
 | rule | `TKT-13` | `hscaffold.module.rule.hook.format.format.FormatEditedHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_an_edited_file_alone_is_formatted` | carried |  |  |
-| rule | `TKT-14` | the explanation documents of a ticket | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_complete_run_writes_how_the_ticket_works_and_why` | failing |  |  |
+| rule | `TKT-14` | `hscaffold.module.ticket.explanation.explanation.TicketExplanation` | `tests/e2e/parity/review/test_review.py` | `TestReviewParity.test_a_complete_run_writes_how_the_ticket_works_and_why` | carried |  |  |
 | rule | `TKT-15` | `hscaffold.module.rule.hook.guard.git.git.GuardGitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_an_agent_cannot_push_to_a_long_lived_branch` | carried |  |  |
 | rule | `TKT-16` | an area lock between the tickets of one checkout | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_two_tickets_of_one_area_do_not_run_in_the_same_checkout` | failing |  |  |
 | rule | `TKT-17` | `hscaffold.module.board.move.move.BoardMove` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_ticket_card_moves_with_its_epic_and_phase` | carried |  |  |
@@ -127,13 +127,13 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/scripts/team/worker_checks.py` | a record of each check a worker runs | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_a_hand_off_holds_the_checks_and_commits_of_the_worker` | failing |  |  |
 | script | `.claude/scripts/team/worker_handoff.py` | the holding back of a blocked hand-off | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_nothing_of_a_blocked_hand_off_is_integrated` | failing |  |  |
 | script | `.claude/scripts/team/worker_worktrees.py` | a branch of each worker of its own | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_each_worker_works_on_its_own_team_branch` | failing |  |  |
-| script | `.claude/scripts/tickets/checks.py` | the reuse of a passed verdict | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_reused_while_the_code_is_unchanged` | failing |  |  |
+| script | `.claude/scripts/tickets/checks.py` | `hscaffold.module.ticket.done.check.check.DoneCheck` | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_reused_while_the_code_is_unchanged` | carried |  |  |
 | script | `.claude/scripts/tickets/plan.py` | `hscaffold.module.ticket.plan.arrangement.arrangement.PlanArrangement` | `tests/e2e/parity/plan/test_graph.py` | `TestPlanGraphParity.test_the_plan_page_holds_the_graph_and_its_rendered_view` | carried |  |  |
 | script | `.claude/scripts/tickets/planning/planner_facts.py` | `hscaffold.module.ticket.plan.fact.fact.PlannerFacts` | `tests/e2e/parity/plan/test_approval.py` | `TestPlanApprovalParity.test_the_planner_starts_with_its_facts_already_written` | carried |  |  |
 | script | `.claude/scripts/tickets/ticket_refs.py` | a sync of a ticket's specification links | `tests/e2e/parity/plan/test_opening.py` | `TestOpeningParity.test_the_plan_and_the_progress_refer_to_the_specifications_of_the_ticket` | failing |  |  |
 | script | `.claude/scripts/tickets/ticket_tree.py` | `hscaffold.engine.orchestrator.worktree.worktree.WorktreeFolder` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_a_worker_starts_from_the_uncommitted_work_and_hands_off_only_its_own_changes` | carried |  |  |
 | script | `.claude/scripts/tickets/tickets.py` | the done, next and watch commands of a ticket | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_command_line_answers_for_a_ticket` | failing |  |  |
-| script | `.claude/scripts/verification/verification.py` | a verdict bound to a candidate commit that a code change voids | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_void_once_the_code_it_judged_changes` | failing |  |  |
+| script | `.claude/scripts/verification/verification.py` | `hscaffold.module.ticket.verdict.verdict.VerdictFile` | `tests/e2e/parity/review/test_done.py` | `TestDoneParity.test_a_passed_verdict_is_void_once_the_code_it_judged_changes` | carried |  |  |
 | script | `.claude/skills/ticket/scripts/check_plan.py` | `hscaffold.module.ticket.plan.arrangement.arrangement.PlanArrangement` | `tests/e2e/parity/plan/test_graph.py` | `TestPlanGraphParity.test_a_tests_task_that_pins_no_interface_is_refused` | carried |  |  |
 | script | `.claude/skills/ticket/scripts/check_plan_paths.py` | `hscaffold.module.ticket.run.gate.gate.TicketRunGate` | `tests/e2e/parity/plan/test_graph.py` | `TestPlanGraphParity.test_a_path_cited_without_a_link_that_is_not_there_is_named` | carried |  |  |
 | script | `.claude/skills/ticket/scripts/check_ticket.py` | `hscaffold.module.ticket.opening.check.check.TicketCheck` | `tests/e2e/parity/plan/test_opening.py` | `TestOpeningParity.test_the_ticket_check_refuses_sections_out_of_order` | carried |  |  |
@@ -146,12 +146,9 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 
 Each row below is in the state `failing`: its test is marked `xfail`, and the engine lacks what the test asks for.
 
-- `TKT-6`: The engine lacks the reuse of a passed verdict.
 - `TKT-7`: The engine lacks a reasoning level for each agent kind.
 - `TKT-9`: The engine lacks a progress source that reads the journal of a run.
 - `TKT-10`: The engine lacks the overall time of a ticket and between its runs.
-- `TKT-12`: The engine lacks a confirm review over the diff of the fixes.
-- `TKT-14`: The engine lacks the explanation documents of a ticket.
 - `TKT-16`: The engine lacks an area lock between the tickets of one checkout.
 - `TKT-19`: The engine lacks sending another task's file to its owner from a hand-off.
 - `TKT-20`: The engine lacks issue references in a group.
@@ -179,7 +176,5 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `.claude/scripts/team/worker_checks.py`: The engine lacks a record of each check a worker runs.
 - `.claude/scripts/team/worker_handoff.py`: The engine lacks the holding back of a blocked hand-off.
 - `.claude/scripts/team/worker_worktrees.py`: The engine lacks a branch of each worker of its own.
-- `.claude/scripts/tickets/checks.py`: The engine lacks the reuse of a passed verdict.
 - `.claude/scripts/tickets/ticket_refs.py`: The engine lacks a sync of a ticket's specification links.
 - `.claude/scripts/tickets/tickets.py`: The engine lacks the done, next and watch commands of a ticket.
-- `.claude/scripts/verification/verification.py`: The engine lacks a verdict bound to a candidate commit that a code change voids.

@@ -10,6 +10,7 @@ from hscaffold.module.ticket.run import exception as run_exception
 from hscaffold.module.ticket.run.exception import (
     SETicketRunConflictUnresolved,
     SETicketRunDocumentClaimed,
+    SETicketRunDoneFailed,
     SETicketRunError,
     SETicketRunPathMissing,
     SETicketRunTaskFailed,
@@ -18,6 +19,7 @@ from hscaffold.module.ticket.run.exception import (
 RUN_ERRORS = [
     SETicketRunConflictUnresolved,
     SETicketRunDocumentClaimed,
+    SETicketRunDoneFailed,
     SETicketRunPathMissing,
     SETicketRunTaskFailed,
 ]
@@ -44,13 +46,14 @@ class TestTicketRunErrors:
         assert error.cause == "The cause."
         assert error.action == "The action."
 
-    def test_the_package_lists_exactly_the_five_names_sorted(self) -> None:
+    def test_the_package_lists_exactly_the_six_names_sorted(self) -> None:
         assert run_exception.__all__ == sorted(run_exception.__all__)
         assert set(run_exception.__all__) == {
             "SETicketRunConflictUnresolved",
             "SETicketRunDocumentClaimed",
+            "SETicketRunDoneFailed",
             "SETicketRunError",
             "SETicketRunPathMissing",
             "SETicketRunTaskFailed",
         }
-        assert len(run_exception.__all__) == 5
+        assert len(run_exception.__all__) == 6

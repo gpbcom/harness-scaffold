@@ -44,6 +44,9 @@ class TicketReview(TicketFlow):
     Notes:
         - ``tickets.fix-rounds-max`` is Proposed and not built, so the limit is a constant.
         - **No finding text is logged**, only the ticket, the lenses, the mode and the counts.
+        - The full review reads the whole diff of the own files. A confirm review reads only the diff since the tree
+          the review before it saw, and ``ReviewRecord.tree`` keeps the tree of the last one, so that a re-run after a
+          stop confirms from there.
     """
 
     FIX_ROUNDS_MAX: ClassVar[int] = 2
@@ -112,23 +115,33 @@ class TicketReview(TicketFlow):
         findings: List[ReviewFinding],
         progress: TicketProgressFile,
         lenses: List[ReviewLens],
+        since: Optional[str],
     ) -> Tuple[ReviewAnswer, str]:
-        """Ask the reviewers of the lenses once, on the current diff.
+        """Ask the reviewers of the lenses once, on the whole diff or on the diff since a tree.
 
         Args:
             mode (ReviewMode): The mode of the review.
             findings (List[ReviewFinding]): The open blocking findings.
             progress (TicketProgressFile): The progress file, for the assumptions.
             lenses (List[ReviewLens]): The lenses of the review.
+            since (Optional[str]): The tree the review before saw, ``None`` to read the whole diff.
 
         Returns:
-            Tuple[ReviewAnswer, str]: The merged verdict and the fingerprint of the diff it saw.
+            Tuple[ReviewAnswer, str]: The merged verdict and the ID of the Git tree of the own files it saw.
+
+        Notes:
+            - The snapshot is taken before the diff is read, so that a change made in between is read again by the
+              next confirm review, never missed.
         """
         config = self.harness()
-        diff = await self.diff.text(self.own_files)
+        tree = await self.diff.snapshot(self.own_files)
+        if since is None:
+            diff = await self.diff.text(self.own_files)
+        else:
+            diff = await self.diff.since(since, self.own_files)
         self.logger.info("Reviewing %s in %s mode with %d open findings.", self.ticket, mode.value, len(findings))
         answer = await self.panel.verdict(config, self.ticket, mode, diff, progress.assumptions(), findings, lenses)
-        return answer, self.diff.fingerprint(diff)
+        return answer, tree
 
     ############################
     # Publicly Exposed Methods #
@@ -152,6 +165,11 @@ class TicketReview(TicketFlow):
             SEWorkflowPackStepKindUnknown: When a step names a kind the engine does not know.
             SEWorkflowPackInvalid: When the workflow pack does not validate or names another pack.
             SEWorkflowPackEngineExcluded: When the workflow pack does not run on the engine.
+
+        Notes:
+            - The full review reads the whole diff of the own files.
+            - Each confirm review reads only the diff since the tree the review before it saw: the saved record's tree
+              on a re-run after a stop, or the whole diff when the record holds none.
         """
         self.ticket = self.ticket_id(self.ticket)
         folder = self.folder(self.ticket)
@@ -162,13 +180,15 @@ class TicketReview(TicketFlow):
         self.logger.info("Reviewing %s through the lenses %s.", self.ticket, ", ".join(lens.value for lens in lenses))
         open_findings = list(saved.blocking) if saved is not None else []
         follow_ups: List[ReviewFinding] = list(saved.follow_ups) if saved is not None else []
-        if open_findings:
+        since: Optional[str] = None
+        if saved is not None and open_findings:
+            since = saved.tree
             mode = ReviewMode.CONFIRM
             progress.add_event(self.CONFIRM_EVENT.format(count=len(open_findings)))
         else:
             mode = ReviewMode.FULL
             progress.add_event(self.FULL_EVENT)
-        answer, tree = await self._ask(mode, open_findings, progress, lenses)
+        answer, tree = await self._ask(mode, open_findings, progress, lenses, since)
         blocking = answer.blocking
         follow_ups = self._merged(follow_ups, answer.follow_ups)
         rounds = 0
@@ -176,7 +196,7 @@ class TicketReview(TicketFlow):
             await self.fixer(blocking)
             rounds += 1
             mode = ReviewMode.CONFIRM
-            answer, tree = await self._ask(mode, blocking, progress, lenses)
+            answer, tree = await self._ask(mode, blocking, progress, lenses, tree)
             blocking = answer.blocking
             follow_ups = self._merged(follow_ups, answer.follow_ups)
         record = ReviewRecord(

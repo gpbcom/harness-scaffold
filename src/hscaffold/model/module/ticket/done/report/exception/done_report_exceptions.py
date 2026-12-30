@@ -15,6 +15,10 @@ class SEDoneReportInvalidChanged(SEInvalidDoneReportException):
     """Exception raised when an invalid ``changed`` is provided."""
 
 
+class SEDoneReportInvalidReused(SEInvalidDoneReportException):
+    """Exception raised when an invalid ``reused`` is provided."""
+
+
 class SEDoneReportInvalidTicket(SEInvalidDoneReportException):
     """Exception raised when an invalid ``ticket`` is provided."""
 

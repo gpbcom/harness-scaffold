@@ -30,7 +30,11 @@ if found and found.group(1) in files:
     target = Path.cwd() / files[found.group(1)]
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("# " + found.group(1) + "\\n", encoding="utf-8")
-answer = {{"verdict": "approve", "findings": []}} if prompt.startswith("Agent: reviewer") else {{"status": "done"}}
+answer = {{"status": "done"}}
+if prompt.startswith("Agent: reviewer"):
+    answer = {{"verdict": "approve", "findings": []}}
+if prompt.startswith("Agent: explainer"):
+    answer = {{"explain": "# Explanation\\n", "implementation": "# Implementation\\n"}}
 sys.stdout.write(json.dumps({{"result": json.dumps(answer), "is_error": False}}))
 """
 TICKET = "T1.01"

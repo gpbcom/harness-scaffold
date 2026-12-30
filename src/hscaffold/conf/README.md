@@ -316,7 +316,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 | Folder | Renders | Found by |
 | --- | --- | --- |
-| `templates/ticket/` | The ticket page, the planner's and ticket writer's prompts, the workers' and integrator's prompts of `run/`, and the three review templates of `review/` (see below); the planner's prompt asks for `covers`, the requirement IDs that each task meets. The workers' and integrator's prompts tell the agent to write its scratch files only in its own worktree or in the run's temporary folder, and never to start again in the background a check that ran past its time or was killed | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
+| `templates/ticket/` | The ticket page, the planner's and ticket writer's prompts, the workers' and integrator's prompts of `run/`, the three review templates of `review/` and the explainer's prompt of `explanation/` (see below); the planner's prompt asks for `covers`, the requirement IDs that each task meets. The workers' and integrator's prompts tell the agent to write its scratch files only in its own worktree or in the run's temporary folder, and never to start again in the background a check that ran past its time or was killed | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py), and [`module/ticket/explanation/explanation.py`](../module/ticket/explanation/explanation.py) |
 | `templates/board/release/` | The release documents that `hscaffold release` writes: `CHANGELOG.md`'s section (`changelog.md`), the release notes (`notes.md`) and the test report (`report.md`) | [`module/board/release/document/document.py`](../module/board/release/document/document.py) |
 | `templates/rule/` | The efficiency report of a phase, `efficiency-report.md`: its title with the phase as `{phase}`, and one section per part of the report in their order, the sections of [UC-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md) and the lever table of [E-F7-03](../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md). The analyst fills it, and [`EfficiencyReportCheck`](../module/rule/efficiency/check/check.py) checks the result against the same sections. The lessons page `lesson-page.md` is the template that `rule lesson` writes the lessons of the harness on: its title, the section on how the page works, and the table of the four statuses, each status with its icon. Its `{{icon:<name>}}` placeholders take their icons from the one list of `document-icons` ([REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)), so the lessons are never written with an icon of their own | [`module/rule/efficiency/writing/writing.py`](../module/rule/efficiency/writing/writing.py) and [`module/rule/lesson/page/page.py`](../module/rule/lesson/page/page.py) |
 | `templates/spec/` | The specification pages and the READMEs of the specification tree. The screen pages `pages/gui-screen.md` and `pages/gui-list.md` are installed only in a project that declares a graphical interface, as [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) sets out. The mock-up templates `mockup/brief.md`, the brief of the generation agent, and `mockup/skeleton.html`, the skeleton mock-up written before an AI tool fills it, are read by [`module/spec/mockup/generation/generation.py`](../module/spec/mockup/generation/generation.py) and [`module/spec/mockup/skeleton/skeleton.py`](../module/spec/mockup/skeleton/skeleton.py) | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py), [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) and the two mock-up modules above |
@@ -382,6 +382,25 @@ The three templates of `templates/ticket/review/` are the prompts and the note o
 The two prompts ask the reviewer for one structured answer, a verdict and its findings, as
 [`ReviewAnswer`](../model/module/ticket/review/answer/answer.py) validates it. The note is written to `REVIEW.md` of the ticket folder
 only when the review is approved.
+
+### The explanation template
+
+`templates/ticket/explanation/explain.md` is the prompt of the explainer, which writes `EXPLAIN.md`, how the ticket works,
+and `IMPLEMENTATION.md`, why it is built this way, once its review approves
+([UC-F5-06](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md),
+[TKT-14](../../../docs/harness/rules/tkt-14.md)). [`TicketExplanation`](../module/ticket/explanation/explanation.py) fills
+it, and asks the explainer for one structured answer.
+
+| Placeholder | Holds |
+| --- | --- |
+| `ticket` | The ID of the ticket |
+| `ticket-file` | The path of its `TICKET.md` |
+| `review-file` | The path of its `REVIEW.md` |
+| `diff` | The diff of the ticket's own files, an untrusted block |
+| `broken` | The broken links of the attempt before, one line each, or `None.` |
+
+The template holds an `<untrusted source="ticket diff">` block, and the explainer reads the diff as data. The prompt is
+asked again, with the broken links, when a link of a document does not resolve, up to two attempts.
 
 ### The hooks of the AI tools
 

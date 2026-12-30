@@ -12,7 +12,10 @@ from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
 from hscaffold.model.module.ticket.verdict.record.exception import (
     SEInvalidVerdictRecordException,
+    SEVerdictRecordInvalidBaseCommit,
     SEVerdictRecordInvalidChecks,
+    SEVerdictRecordInvalidCode,
+    SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
@@ -28,6 +31,11 @@ def valid_data() -> Dict[str, JsonValue]:
     return {"ticket": "T5.24", "passed": True, "checks": [check_data()]}
 
 
+CODE = "0123456789abcdef" * 4
+SHA1_COMMIT = "0123456789" * 4
+SHA256_COMMIT = "fedcba9876543210" * 4
+
+
 class TestVerdictRecord:
     def test_defaults(self) -> None:
         record = VerdictRecord.model_validate(valid_data())
@@ -36,17 +44,32 @@ class TestVerdictRecord:
         assert VerdictRecord.TICKET_PATTERN == r"^T\d+\.\d{2}$"
         for field in ("ticket", "passed", "checks"):
             assert VerdictRecord.model_fields[field].is_required()
+        assert record.code is None
+        assert record.files == []
+        assert record.base_commit is None
+        assert VerdictRecord.CODE_PATTERN == r"^[0-9a-f]{64}$"
+        assert VerdictRecord.COMMIT_PATTERN == r"^[0-9a-f]{40}([0-9a-f]{24})?$"
 
     def test_full_valid_construction(self) -> None:
         check = VerdictCheck.model_validate(check_data("tests", "skipped"))
 
         record = VerdictRecord.model_validate(
-            {"ticket": " T5.24 ", "passed": True, "checks": [check, check_data("lint")]}
+            {
+                "ticket": " T5.24 ",
+                "passed": True,
+                "checks": [check, check_data("lint")],
+                "code": f" {CODE} ",
+                "files": [" src/b.py ", "docs/", "a..b/c.py"],
+                "base-commit": f" {SHA1_COMMIT} ",
+            }
         )
 
         assert record.ticket == "T5.24"
         assert record.checks[0] == check
         assert isinstance(record.checks[1], VerdictCheck)
+        assert record.code == CODE
+        assert record.files == ["src/b.py", "docs/", "a..b/c.py"]
+        assert record.base_commit == SHA1_COMMIT
 
     def test_none_becomes_the_default(self) -> None:
         data = valid_data()
@@ -54,6 +77,12 @@ class TestVerdictRecord:
 
         with pytest.raises(SEVerdictRecordInvalidChecks):
             VerdictRecord.model_validate(data)
+
+        record = VerdictRecord.model_validate({**valid_data(), "code": None, "files": None, "base-commit": None})
+
+        assert record.code is None
+        assert record.files == []
+        assert record.base_commit is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -73,6 +102,33 @@ class TestVerdictRecord:
             ("checks", "lint", SEVerdictRecordInvalidChecks),
             ("checks", [5], SEVerdictRecordInvalidChecks),
             ("checks", [{"name": "lint"}], SEVerdictRecordInvalidChecks),
+            ("code", "", SEVerdictRecordInvalidCode),
+            ("code", CODE[:-1], SEVerdictRecordInvalidCode),
+            ("code", f"{CODE}0", SEVerdictRecordInvalidCode),
+            ("code", CODE.upper(), SEVerdictRecordInvalidCode),
+            ("code", "g" * 64, SEVerdictRecordInvalidCode),
+            ("code", 5, SEVerdictRecordInvalidCode),
+            ("files", "src/a.py", SEVerdictRecordInvalidFiles),
+            ("files", 5, SEVerdictRecordInvalidFiles),
+            ("files", [5], SEVerdictRecordInvalidFiles),
+            ("files", [None], SEVerdictRecordInvalidFiles),
+            ("files", [""], SEVerdictRecordInvalidFiles),
+            ("files", ["   "], SEVerdictRecordInvalidFiles),
+            ("files", ["src\\a.py"], SEVerdictRecordInvalidFiles),
+            ("files", ["/src/a.py"], SEVerdictRecordInvalidFiles),
+            ("files", [" /src/a.py"], SEVerdictRecordInvalidFiles),
+            ("files", [".."], SEVerdictRecordInvalidFiles),
+            ("files", ["../a.py"], SEVerdictRecordInvalidFiles),
+            ("files", ["src/../a.py"], SEVerdictRecordInvalidFiles),
+            ("files", ["src/a.py", "src/.."], SEVerdictRecordInvalidFiles),
+            ("base_commit", "", SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", SHA1_COMMIT[:-1], SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", f"{SHA1_COMMIT}0", SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", SHA256_COMMIT[:-1], SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", f"{SHA256_COMMIT}0", SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", SHA256_COMMIT.upper(), SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", "g" * 40, SEVerdictRecordInvalidBaseCommit),
+            ("base_commit", 5, SEVerdictRecordInvalidBaseCommit),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -98,12 +154,19 @@ class TestVerdictRecord:
                     {"name": "lint", "status": "passed", "exit-code": 0},
                     {"name": "tests", "status": "timed-out", "output": "out/tests.txt"},
                 ],
+                "code": CODE,
+                "files": ["src/b.py", "docs/", "src/a.py"],
+                "base-commit": SHA256_COMMIT,
             }
         )
 
         dumped = record.model_dump(by_alias=True, mode="json")
 
         assert dumped["checks"][1]["status"] == "timed-out"
+        assert dumped["code"] == CODE
+        assert dumped["files"] == ["src/b.py", "docs/", "src/a.py"]
+        assert dumped["base-commit"] == SHA256_COMMIT
+        assert "base_commit" not in dumped
         assert VerdictRecord.model_validate(dumped) == record
         assert VerdictRecord.model_validate_json(record.model_dump_json()) == record
 
@@ -145,7 +208,10 @@ class TestVerdictRecord:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEVerdictRecordInvalidBaseCommit,
             SEVerdictRecordInvalidChecks,
+            SEVerdictRecordInvalidCode,
+            SEVerdictRecordInvalidFiles,
             SEVerdictRecordInvalidPassed,
             SEVerdictRecordInvalidTicket,
             SEVerdictRecordPassedMismatch,

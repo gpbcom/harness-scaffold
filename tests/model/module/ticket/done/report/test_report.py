@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.ticket.done.report import exception as report_exception
 from hscaffold.model.module.ticket.done.report.exception import (
     SEDoneReportInvalidBase,
     SEDoneReportInvalidChanged,
@@ -38,6 +39,7 @@ class TestDoneReport:
 
         assert report.base is None
         assert report.changed == []
+        assert report.reused is False
         assert DoneReport.model_fields["ticket"].is_required()
         assert DoneReport.model_fields["verdicts"].is_required()
 
@@ -50,6 +52,7 @@ class TestDoneReport:
                 "base": " origin/develop ",
                 "changed": ["src/a.py", "docs/b.md"],
                 "verdicts": [verdict, verdict_data("lint")],
+                "reused": True,
             }
         )
 
@@ -58,16 +61,19 @@ class TestDoneReport:
         assert report.changed == ["src/a.py", "docs/b.md"]
         assert report.verdicts[0] == verdict
         assert isinstance(report.verdicts[1], DoneVerdict)
+        assert report.reused is True
 
     def test_none_becomes_the_default(self) -> None:
         data = valid_data()
         data["base"] = None
         data["changed"] = None
+        data["reused"] = None
 
         report = DoneReport.model_validate(data)
 
         assert report.base is None
         assert report.changed == []
+        assert report.reused is False
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -97,6 +103,16 @@ class TestDoneReport:
         with pytest.raises(exception):
             DoneReport.model_validate(data)
 
+    @pytest.mark.parametrize("value", [1, 0, 1.0, "true", "false", "", [], {}])
+    def test_rejects_a_reused_that_is_not_a_boolean(self, value: JsonValue) -> None:
+        data = valid_data()
+        data["reused"] = value
+
+        with pytest.raises(report_exception.SEDoneReportInvalidReused) as caught:
+            DoneReport.model_validate(data)
+
+        assert isinstance(caught.value, SEInvalidDoneReportException)
+
     def test_rejects_unknown_keys(self) -> None:
         data = valid_data()
         data["colour"] = "red"
@@ -111,9 +127,11 @@ class TestDoneReport:
                 "base": "origin/develop",
                 "changed": ["a.py"],
                 "verdicts": [verdict_data("lint"), not_applicable_data()],
+                "reused": True,
             }
         )
 
+        assert report.model_dump(by_alias=True)["reused"] is True
         assert DoneReport.model_validate(report.model_dump(by_alias=True)) == report
         assert DoneReport.model_validate_json(report.model_dump_json(by_alias=True)) == report
 

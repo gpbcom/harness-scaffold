@@ -27,6 +27,8 @@ from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskSta
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.agent.agent import TicketAgent
+from hscaffold.module.ticket.done.check.check import DoneCheck
+from hscaffold.module.ticket.explanation.explanation import TicketExplanation
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
@@ -34,6 +36,7 @@ from hscaffold.module.ticket.push.approval.gate import PushApprovalGate
 from hscaffold.module.ticket.review.agent.agent import ReviewAgent
 from hscaffold.module.ticket.review.fix.fix import ReviewFixRound
 from hscaffold.module.ticket.review.review import TicketReview
+from hscaffold.module.ticket.run.exception import SETicketRunDoneFailed
 from hscaffold.module.ticket.run.gate.gate import TicketRunGate
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
@@ -41,7 +44,7 @@ from hscaffold.module.ticket.run.wave.wave import TicketWave
 
 
 class TicketRun(AsyncRunnable):
-    """The whole run of one ticket: the gate, the journal, the waves, the review and the clean-up (UC-F5-04).
+    """The whole run of one ticket: the gate, the journal, the waves, the review, its documents and clean-up (UC-F5-04).
 
     Attributes:
         RESUMED_EVENT (ClassVar[str]): The event of a run that resumes a stopped one.
@@ -72,7 +75,9 @@ class TicketRun(AsyncRunnable):
 
     Notes:
         - **Nothing but the approval event is written before the gate passes.**
-        - The review is part of the run: it ends with the push line awaiting the code review (UC-F5-07).
+        - The review is part of the run: once it approves, the explainer writes ``EXPLAIN.md`` and
+          ``IMPLEMENTATION.md`` and the done check runs again, reusing its verdict while the code is unchanged.
+        - **The push line awaiting the code review is written only when that done check passes** (UC-F5-06, UC-F5-07).
         - **The run commits and pushes nothing**: the commit and the pull request are not part of this run.
     """
 
@@ -230,7 +235,7 @@ class TicketRun(AsyncRunnable):
         self.waves = plan.waves()
         if self.routing is not None:
             kinds = [AgentKind(task.agent) for task in self.plan_tasks]
-            await self.routing.check_available([*kinds, AgentKind.INTEGRATOR, AgentKind.REVIEWER])
+            await self.routing.check_available([*kinds, AgentKind.INTEGRATOR, AgentKind.REVIEWER, AgentKind.EXPLAINER])
         self.passed = True
         if self.load is None:
             self.load = TicketTestLoad(flow.harness())
@@ -258,13 +263,16 @@ class TicketRun(AsyncRunnable):
         self.logger.debug("Initialised the run of %s.", identifier)
 
     async def run(self) -> None:
-        """Run the waves with work left, in order, then review the ticket and print the closing line.
+        """Run the waves with work left, then review the ticket, explain it, check it again and print the closing line.
 
         Raises:
             SERoutingToolMissingError: When an agent kind has no tool, or its tool has no adapter.
             SETicketReviewBlocked: When blocking findings stay after the fix rounds.
             SETicketReviewFixFailed: When a fix round fails.
             SETicketReviewNoVerdict: When the reviewer gives no verdict.
+            SETicketExplanationLinkBroken: When the documents still hold broken links.
+            SETicketExplanationNoAnswer: When the explainer gives no valid answer.
+            SETicketRunDoneFailed: When the done check after the explanation documents has not passed.
         """
         if self.recorder is None or self.adapter is None or self.load is None:
             self.logger.error("The run of %s was not initialised.", self.ticket_id)
@@ -311,10 +319,19 @@ class TicketRun(AsyncRunnable):
         reviewer = ReviewAgent(self.root, TicketAgent(self.root, self._routed(AgentKind.REVIEWER, self.adapter)))
         own = self._own_files(flow)
         await TicketReview(self.root, self.ticket_id, own, fixer.fix, self.console, reviewer).review()
+        explainer = TicketAgent(self.root, self._routed(AgentKind.EXPLAINER, self.adapter))
+        await TicketExplanation(self.root, self.ticket_id, own, self.console, explainer).explain()
+        report = await DoneCheck(self.root, self.console).check(self.ticket_id)
+        if not report.passed:
+            self.logger.error("The done check of %s failed after its documents.", self.ticket_id)
+            raise SETicketRunDoneFailed(
+                f"The done check of {self.ticket_id} has not passed after its explanation documents.",
+                "Fix what the done check lists, then run the ticket again.",
+            )
         PushApprovalGate(self.root, self.console).await_review(self.ticket_id)
         self.console.line(LineKind.DONE, self.DONE_LINE.format(ticket=self.ticket_id))
         self.exit_code = ExitCode.SUCCESS
-        self.logger.info("Every task of %s is integrated and reviewed.", self.ticket_id)
+        self.logger.info("Every task of %s is integrated, reviewed and explained.", self.ticket_id)
 
     async def close(self) -> None:
         """Remove every worktree of the ticket, unless the gate did not pass.

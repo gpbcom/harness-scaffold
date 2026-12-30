@@ -9,6 +9,7 @@ from typing import Dict, List
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
 from hscaffold.module.ticket.flow import TicketFlow
@@ -17,7 +18,7 @@ from hscaffold.module.ticket.review.fix.fix import ReviewFixRound
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.run import TicketRun
 from tests.module.ticket.done.check.helpers import CLEAN, TICKET_ID, a_done_check, a_project
-from tests.module.ticket.run.helpers import a_limit, a_task
+from tests.module.ticket.run.helpers import a_config, a_limit, a_task
 from tests.module.ticket.run.tool.first import StandInFirstTool
 from tests.module.ticket.run.tool.second import StandInSecondTool
 
@@ -47,8 +48,12 @@ class TestReviewFixRoundRouting:
         second_steps: Dict[str, List[Dict[str, JsonValue]]] = {"K02": [{"write": {FEATURE_TEST: "# fixed\n"}}]}
         first = StandInFirstTool(tmp_path / "first", root, planned, first_steps)
         second = StandInSecondTool(tmp_path / "second", root, planned, second_steps)
+        config = root / "harness.yaml"
+        with_language = config.read_text(encoding="utf-8")
+        HarnessConfigFile().write(a_config(), config)  # No language: the done check of the run needs no tool.
         run = TicketRun(root, TICKET_ID, adapter=first, limit=a_limit())
         asyncio.run(run.execute())
+        config.write_text(with_language, encoding="utf-8")
         assert run.recorder is not None
         assert run.load is not None
         tasks = self._kinds()

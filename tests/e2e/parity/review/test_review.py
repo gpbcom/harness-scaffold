@@ -76,9 +76,6 @@ class TestReviewParity:
         asyncio.run(review.review())
         assert [mode for mode, _ in agent.calls] == [ReviewMode.FULL]
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks a confirm review over the diff of the fixes."
-    )
     def test_a_confirm_review_reads_only_what_the_fixes_changed(
         self, tmp_path: Path, run_project: Path, run_tasks: List[PlanTask]
     ) -> None:
@@ -94,9 +91,6 @@ class TestReviewParity:
         assert "NEW = 2" in confirm
         assert "UNTOUCHED_BY_THE_FIX" not in confirm
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks the explanation documents of a ticket."
-    )
     def test_a_complete_run_writes_how_the_ticket_works_and_why(
         self, tmp_path: Path, run_project: Path, run_tasks: List[PlanTask]
     ) -> None:

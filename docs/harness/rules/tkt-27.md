@@ -19,6 +19,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   each user) and never under `.git`, where git would take a test's folders for part of the repository.
 - Test tools keep their temporary files with the run that makes them: in a clean tree, pytest writes them beside the
   tree (`--basetemp`), and they are removed with it, never left in `/tmp/pytest-of-<user>`.
+- **What a pytest run outside the checks leaves in `/tmp/pytest-of-<user>` is swept** (L-204): a worker's own
+  `uv run pytest` in its worktree, and the SubagentStop hook's, write there, and pytest never removes the folder of a
+  killed run (its `.lock` stays, for three days). `StalePytestRuns` removes every `pytest-<n>` and `garbage-*` folder
+  there whose `.lock` names a process that is gone and that has been left unwritten for 2 minutes, or that has no
+  process id and has been left unwritten for 15 minutes. **A folder whose lock names a running process is never
+  removed.** The sweep runs with the sweep of stale trees at the start of each `checks.py` run, and at each stop of a
+  sub-agent (`check_touched.py`); it never fails a run, a folder it cannot read or remove being a warning. The tests
+  point pytest's temporary root (`PYTEST_DEBUG_TEMPROOT`) at each test's own folder, so that neither a pytest a test
+  starts nor the sweep touches the machine's.
 - An agent that makes a scratch worktree, branch or file for its own work removes it when that work is done; the
   workers' worktrees go with their integration (TKT-25).
 - **No process outlives the run that started it.** Every command `checks.py` and the SubagentStop hook run starts a
@@ -33,11 +42,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 clean tree of a killed check run, 929 MB, and pytest's old folders, 954 MB) filled it, and two tickets stopped on
 checks that could not write their files. On 2026-12-01 a check that ran out of time was killed alone, as
 `subprocess.run` does: its pytest-xdist workers, node and docker children kept running, a verifier relaunched
-`nohup checks.py` on top of them, and the load reached 100 to 150 on 22 cores with memory and swap full.
+`nohup checks.py` on top of them, and the load reached 100 to 150 on 22 cores with memory and swap full. On
+2026-12-30 `/tmp` ran out of inodes, 108 of 1,048,576 left: 798,000 were in `/tmp/pytest-of-<user>`, 648,000 of them in
+the folder of one whole-suite pytest a worker had started in its worktree and a timeout had killed, its xdist workers'
+35,245 `log-state` folders included.
 
 **Check:** the tests of `tests/harness/checks/test_checks_cleanup.py` pass (a killed run's tree is removed, a running
 one is kept, a tree that cannot be made leaves nothing, pytest's folder goes with the tree), and those of
 `tests/harness/checks/load/test_group_runs.py` (a timed-out command's grandchild is dead afterwards, a command that
 ends leaves no child, a harness process stopped by `SIGTERM` or killed by `SIGKILL` takes its command's whole group
-with it);
+with it), and those of `tests/harness/checks/gaps/test_pytest_temp_sweep.py` (a killed run's folder in
+`/tmp/pytest-of-<user>` is removed, a live run's and one still written are kept, only pytest's numbered folders are
+touched, the sweep never fails, and both `checks.py`'s sweep and the SubagentStop hook run it);
 `grep -n 'tkt-27' .claude/rules/tickets.md docs/harness/rules/tkt-27.md` finds the index entry and the heading.

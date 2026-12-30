@@ -15,6 +15,7 @@ from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.exceptions import SECleanTreeError, SEDevelopConflictError
+from bootstrap_harness.checks.trees.stale_pytest_runs import StalePytestRuns
 from bootstrap_harness.layout.mergeable_files import MergeableFiles
 
 
@@ -31,6 +32,7 @@ class CleanTrees:
         runner (CheckCommands): Runs git.
         repository (CheckRepository): Finds the main checkout.
         mergeable (MergeableFiles): Merges the files two tickets may both change.
+        pytest_runs (StalePytestRuns): Sweeps the folders killed pytest runs left in ``/tmp/pytest-of-<user>``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -75,6 +77,7 @@ class CleanTrees:
         self.runner = runner if runner else CheckCommands()
         self.repository = repository if repository else CheckRepository(self.runner)
         self.mergeable = MergeableFiles()
+        self.pytest_runs = StalePytestRuns()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -459,7 +462,8 @@ class CleanTrees:
         Notes:
             A run removes its own tree when it ends, but a run killed before that (a command timeout) cannot; the next
             run removes it, and prunes git's list of worktrees, before it makes its own. A tree still in use by a
-            running process is kept.
+            running process is kept. It sweeps, too, the folders that ended or killed pytest runs, the ones a worker
+            types in its worktree included, left in ``/tmp/pytest-of-<user>`` (``StalePytestRuns``, L-204).
         """
         where = self._root(root)
         folder = temp if temp is not None else self.checks_folder(where)
@@ -480,6 +484,7 @@ class CleanTrees:
         for tree in removed:
             self.remove_tree(tree, where)
         self.runner.run(["git", "worktree", "prune"], cwd=where)
+        self.pytest_runs.sweep()
         if removed or orphans:
             self.logger.info("Removed %d stale clean trees and %d orphan pytest folders.", len(removed), len(orphans))
         return removed

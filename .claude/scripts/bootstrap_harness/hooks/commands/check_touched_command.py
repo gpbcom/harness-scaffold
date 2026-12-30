@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.checks.trees.stale_pytest_runs import StalePytestRuns
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.hooks.touched.builtin_checks import BuiltinChecks
 from bootstrap_harness.hooks.touched.failure_classifier import FailureClassifier
@@ -33,6 +34,7 @@ class CheckTouchedCommand(HarnessCommand):
         scripts (TouchedScripts): Loads the harness scripts the checks need.
         planner (CheckPlanner): Plans the checks.
         runner (TouchedChecksRunner): Runs them.
+        pytest_runs (StalePytestRuns): Sweeps the folders killed pytest runs left in ``/tmp/pytest-of-<user>``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -63,6 +65,9 @@ class CheckTouchedCommand(HarnessCommand):
         - It runs in a worker's linked worktree only: elsewhere it does nothing and exits 0 (TKT-13).
         - **A failure goes back to the worker at most ``max_blocks`` times** (2 by default), then the verifier
           decides. A missing tool is a note, never a failure.
+        - **Each stop sweeps the folders ended or killed pytest runs left in ``/tmp/pytest-of-<user>``**, the ones a
+          worker types in its worktree included, never a live run's (``StalePytestRuns``, TKT-27, L-204);
+          ``--dry-run`` sweeps nothing.
         - The notes are collected while the checks run and printed on stderr, in the order they arose, before the
           failures, as each part of the hook returns its results rather than printing them.
     """
@@ -87,6 +92,7 @@ class CheckTouchedCommand(HarnessCommand):
         self.planner = CheckPlanner(claude / "hooks" / "layer-checks.json", CheckSelectors(self.notes))
         builtins = BuiltinChecks(self.scripts, self.changes, self.notes)
         self.runner = TouchedChecksRunner(self.changes, self.planner, FailureClassifier(), builtins, self.notes)
+        self.pytest_runs = StalePytestRuns()
 
     ############################
     # Internal Helpers Methods #
@@ -180,6 +186,8 @@ class CheckTouchedCommand(HarnessCommand):
         Returns:
             int: 0 when nothing blocks the worker, 2 to send it back.
         """
+        if self.DRY_RUN_OPTION not in argv:
+            self.pytest_runs.sweep()
         try:
             code, messages = self._check(argv)
         finally:

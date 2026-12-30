@@ -204,7 +204,8 @@ happened, so that each problem is closed once and never met twice
 | [L-202](#l-202) | 2026-12-29 | An area that is a mergeable file locked tickets the file lock let run | 🟢 Closed |
 | [L-203](#l-203) | 2026-12-29 | Tickets that each change their own rows of the parity table ran one after another | 🟢 Closed |
 | [L-204](#l-204) | 2026-12-30 | Killed pytest runs filled /tmp with their folders | 🟢 Closed |
-| [L-205](#l-205) | 2026-12-30 | A worker's own pytest runs used up /tmp's inodes | 🟢 Closed |
+| [L-205](#l-205) | 2026-12-30 | The Python test job's 30-minute limit cut a passing run | 🟢 Closed |
+| [L-206](#l-206) | 2026-12-30 | A worker's own pytest runs used up /tmp's inodes | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3107,7 +3108,22 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/checks/gaps/test_pytest_temp_sweep.py`
 - **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)
 
-### <a id="l-205"></a>L-205: A worker's own pytest runs used up /tmp's inodes
+### <a id="l-205"></a>L-205: The Python test job's 30-minute limit cut a passing run
+
+- **Status:** 🟢 Closed
+- **Seen:** #650, run 52670956581, 2026-12-30
+- **What happened:** The ubuntu-latest Python 3.11 checks job of ci.yml was cancelled at its 30-minute limit about 3
+  seconds after pytest ended with every test passed (50669 passed, 55 skipped, 57 xfailed in 28 min 16 s), so the pull
+  request showed a failed check. The job took 19 minutes on 2026-12-28 and 20 to 27 minutes on the runs since.
+- **Cause:** The suite grows with every P9 ticket, and the limit of L-169 (30 minutes) left no room above the slowest
+  passing runs.
+- **Fix:** ci.yml gives the checks job 45 minutes, still with pytest -n 2, and
+  test_the_test_job_leaves_room_above_its_slowest_runs of tests/ci/workflows/test_ci_workflow.py keeps it at 45 at
+  least.
+- **Test:** `tests/ci/workflows/test_ci_workflow.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-206"></a>L-206: A worker's own pytest runs used up /tmp's inodes
 
 - **Status:** 🟢 Closed
 - **Seen:** T9.39, its fixer K16, and every command of the main session (2026-12-30, 05:08 to 05:13)

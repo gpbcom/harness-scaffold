@@ -1,4 +1,4 @@
-"""A worker's temporary folder sits beside the main checkout and goes with its worktree (TKT-27, L-205).
+"""A worker's temporary folder sits beside the main checkout and goes with its worktree (TKT-27, L-206).
 
 On 2026-12-30 one live pytest a worker had started in its worktree held 407,750 files in
 ``/tmp/pytest-of-<user>/pytest-7956``, and ``/tmp``, a tmpfs of 1,048,576 inodes, ran out of them.

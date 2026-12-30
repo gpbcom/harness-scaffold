@@ -678,13 +678,12 @@ decides a verdict: it only explains a failed exit code.
   ([REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md),
   [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
-**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
-verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
+**Not done yet.** The fix rounds come in T5.09 and T5.24. The command `hscaffold ticket check` is not built. `PythonPack.checks` returns nothing yet, which is why
 the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
 ### Writing the verdict of the done check
 
-[`VerdictFile`](verdict/verdict.py) writes the one verdict of a done check to `verdict.json` in the ticket's run folder
+[`VerdictFile`](verdict/verdict.py) writes the one verdict of a done check to `verdict.json`, beside the ticket's `state.json` in the common Git directory
 ([REQ-T06-12](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-12-the-done-check-writes-one-verdict-file.md)).
 [`VerdictRecordBuilder`](verdict/record/record.py) builds the record from the report, one check per verdict, in order.
 The file is written as UTF-8 JSON through a temporary file and a rename. `page(offset, size_items)` reads it back in
@@ -698,6 +697,38 @@ flowchart LR
     B --> F[verdict.json in the run folder]
     F --> P[VerdictFile.page, whole checks]
     F --> X[Blockers of the failing checks, for FixRouter]
+```
+
+### Reusing a passed verdict
+
+A done check that runs again on code it has already passed does not run its checks twice.
+[`CodeFingerprint`](verdict/fingerprint/fingerprint.py) hashes the code files of the ticket, which are its own files
+outside the ticket's folder: each file's relative POSIX path, its size and its exact bytes, in sorted order, so the same
+files always give the same SHA-256 on every platform. [`VerdictFile`](verdict/verdict.py) keeps the record of the last
+run beside the ticket's state, in the common Git directory that every checkout of the repository shares.
+
+[`DoneCheck`](done/check/check.py) reuses that record only when all three hold: it passed, its code digest is the digest
+of the files now, and its file list and the commit the clean tree starts at are the same
+([BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
+Then the merge, the steps of each pack and the gate do not run, and the checks of the record are kept as they are.
+Only the documents are checked again, by [`DocumentLinkCheck`](done/check/link/link.py), because a document can change
+while the code does not. Its previous check is replaced, the others stay.
+
+The reuse is refused, and every check runs again, when the last run failed, when one byte of the code changed, when the
+starting commit moved, or when the own files conflict (then there is no digest at all). A record that cannot be read is
+refused too, with a warning. The new record then overwrites the old one. The report says that the verdict was reused, so
+the person sees which verdict they are reading.
+
+```mermaid
+flowchart TD
+    S[Done check starts] --> T[DoneTree: clean tree, own files merged]
+    T --> D[CodeFingerprint: digest of the code files]
+    D --> R{Last record passed, same digest, files and starting commit?}
+    R -- yes --> K[Reuse: the record's checks, no step runs]
+    R -- no --> N[Merge verdict and each pack's steps, then the record is written]
+    K --> L[DocumentLinkCheck: the documents, always]
+    N --> L
+    L --> P[DoneReport, reused when the record was kept]
 ```
 
 ### Retrying a worker, its fixer and its final state
@@ -941,6 +972,64 @@ When the review is approved, `TicketRun` calls [`PushApprovalGate`](push/approva
 gate writes `**Push:** 🟡 Awaiting code review` on the push line of `PLAN.md`
 ([`TicketPlanFile`](plan/document/document.py), its push line), and prints the next step. The run ends there: nothing
 is committed or pushed.
+
+### Confirming a review on the diff since the last one
+
+A confirm-only review reads only what changed since the review before it, not the whole diff again.
+[`ReviewDiff.snapshot`](review/diff/diff.py) writes the Git tree of `HEAD` with the own files as they are now. It stages
+them in a temporary index in the Git directory, removed whatever happens, so the real index, the working tree, `HEAD`
+and the refs never change, and nothing is committed. [`ReviewDiff.since`](review/diff/diff.py) then diffs the saved
+tree against that snapshot. The snapshot is taken before the diff is read, so a change made in between is read by the
+next confirm review and never missed. When Git no longer knows the saved tree, the whole diff is read instead.
+
+[`TicketReview`](review/review.py) keeps the tree of its last review in the review record (`ReviewRecord.tree`). A
+re-run after a stop, and each fix round, is a confirm-only review: it asks each lens only about its open blocking
+findings, over the diff since that tree. The first review of a ticket is a full review of the whole diff against
+`HEAD`, with [`ReviewDiff.text`](review/diff/diff.py). The record holds the blocking and follow-up findings, so the
+confirm review knows what to check, and its event says how many blocking findings it confirms.
+
+```mermaid
+flowchart TD
+    A[Review asks: snapshot of the own files now] --> B{Confirm review?}
+    B -- no --> F[ReviewDiff.text: whole diff against HEAD]
+    B -- yes --> G{Git still knows the saved tree?}
+    G -- no --> F
+    G -- yes --> S[ReviewDiff.since: diff from the saved tree]
+    F --> R[Reviewers of the open lenses]
+    S --> R
+    R --> K[The snapshot's tree is kept for the next confirm review]
+```
+
+### Explaining a ticket
+
+Once its review approves, [`TicketExplanation`](explanation/explanation.py) writes two documents for the person:
+`EXPLAIN.md`, which says how the ticket works file by file, and `IMPLEMENTATION.md`, which says why it is built this way,
+each choice against its alternatives ([TKT-14](../../../../docs/harness/rules/tkt-14.md)). The explainer agent gets the
+prompt of [`templates/ticket/explanation/explain.md`](../../conf/README.md), filled with the ticket's files, its review and
+the diff of its own files. That diff is an untrusted block, so the explainer reads it as data.
+
+The documents are written only once every link of both resolves. [`DocumentLinkCheck`](done/check/link/link.py) finds the
+broken ones, and the next attempt is given them as a list, one line each, up to `ATTEMPTS_MAX` (2) attempts. When no
+attempt gives a valid answer, or the links still fail after the last one, nothing is written and the run stops with the
+error of the explanation family. The prompt, the answer and the documents are never logged.
+
+Then [`TicketRun`](run/run.py) checks the ticket again. Its done check runs once the documents exist, so the documents
+are checked with the rest, and it reuses the verdict of the last passing run while the code is unchanged, as
+[described above](#reusing-a-passed-verdict). Only a passing check lets the run write the push line that awaits the code
+review. A failing one stops the run with `SETicketRunDoneFailed`, which names the next step.
+
+```mermaid
+flowchart TD
+    A[Review approved] --> B[TicketExplanation: the explainer answers the prompt]
+    B --> C{Every link of both documents resolves?}
+    C -- no, attempts left --> B
+    C -- no, none left --> X[Error of the explanation family: nothing written]
+    C -- yes --> D[EXPLAIN.md and IMPLEMENTATION.md written]
+    D --> E[DoneCheck again: verdict reused while the code is unchanged]
+    E --> F{Passed?}
+    F -- yes --> G[PushApprovalGate: awaiting the code review]
+    F -- no --> H[SETicketRunDoneFailed: the run stops]
+```
 
 ### Approving the push
 
@@ -1368,8 +1457,11 @@ ticket/
 │   ├── evidence/evidence.py        # EvidenceFile: the evidence of each step, secrets masked
 │   ├── lock/lock.py                # EndToEndLock: the one lock that lets one end-to-end step run at a time
 │   └── slot/slot.py                # HeavySlot: the lock files that bound the heavy checks
+├── explanation/                    # The explanation documents of a ticket (TKT-14), see Explaining a ticket
+│   ├── explanation.py              # TicketExplanation: asks the explainer, checks the links, writes EXPLAIN.md and IMPLEMENTATION.md
+│   └── exception/ticket_explanation_errors.py # SETicketExplanationError and its family, each with its exit code
 ├── verdict/                        # The verdict file of a done check (REQ-T06-12)
-│   ├── verdict.py                  # VerdictFile: writes, reads and pages verdict.json in the run folder
+│   ├── verdict.py                  # VerdictFile: writes, reads and pages verdict.json beside state.json
 │   ├── exception/verdict_errors.py # SEVerdictError and its family, each with its exit code
 │   └── record/record.py            # VerdictRecordBuilder: builds the verdict of a done check's report
 ├── run/                            # Running a ticket in waves (UC-F5-04)

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import List, Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 # First-party imports
 from hscaffold.model.module.ticket.done.enums import DoneStatus
@@ -54,11 +54,60 @@ class VerdictRecordBuilder:
                     return CheckStatus.TIMED_OUT
                 return CheckStatus.FAILED
 
+    def check(self, verdict: DoneVerdict, command: Sequence[str], output: Optional[str]) -> VerdictCheck:
+        """Give the check of one verdict, as the verdict file holds it.
+
+        Args:
+            verdict (DoneVerdict): The verdict of the check.
+            command (Sequence[str]): The argument list of the check.
+            output (Optional[str]): The relative POSIX path of the check's output.
+
+        Returns:
+            VerdictCheck: The check.
+        """
+        return VerdictCheck(
+            name=verdict.name,
+            command=list(command),
+            exit_code=verdict.exit_code,
+            status=self.status_of(verdict),
+            output=output,
+            reason=verdict.reason,
+            failures=list(verdict.failures),
+        )
+
+    def verdict(self, check: VerdictCheck) -> DoneVerdict:
+        """Turn a check of the verdict file back into a verdict.
+
+        Args:
+            check (VerdictCheck): The check.
+
+        Returns:
+            DoneVerdict: The verdict, with no evidence.
+        """
+        match check.status:
+            case CheckStatus.PASSED:
+                status = DoneStatus.PASSED
+            case CheckStatus.SKIPPED:
+                status = DoneStatus.NOT_APPLICABLE
+            case CheckStatus.FAILED | CheckStatus.TIMED_OUT:
+                status = DoneStatus.FAILED
+        self.logger.debug("The check %s gives a verdict that is %s.", check.name, status.value)
+        return DoneVerdict(
+            name=check.name,
+            status=status,
+            exit_code=check.exit_code,
+            reason=check.reason,
+            failures=list(check.failures),
+        )
+
     def build(
         self,
         report: DoneReport,
         commands: Mapping[str, Sequence[str]],
         outputs: Mapping[str, str],
+        code: Optional[str] = None,
+        files: Optional[Sequence[str]] = None,
+        base_commit: Optional[str] = None,
     ) -> VerdictRecord:
         """Build the record of a report, one check per verdict in order.
 
@@ -66,22 +115,23 @@ class VerdictRecordBuilder:
             report (DoneReport): The report of the done check.
             commands (Mapping[str, Sequence[str]]): The argument list of each check, by name.
             outputs (Mapping[str, str]): The relative POSIX path of each check's output, by name.
+            code (Optional[str]): The fingerprint of the code files judged.
+            files (Optional[Sequence[str]]): The paths the fingerprint covers, none when ``None``.
+            base_commit (Optional[str]): The commit the checked tree started at.
 
         Returns:
             VerdictRecord: The record.
         """
-        checks: List[VerdictCheck] = []
-        for verdict in report.verdicts:
-            checks.append(
-                VerdictCheck(
-                    name=verdict.name,
-                    command=list(commands.get(verdict.name, [])),
-                    exit_code=verdict.exit_code,
-                    status=self.status_of(verdict),
-                    output=outputs.get(verdict.name),
-                    reason=verdict.reason,
-                    failures=list(verdict.failures),
-                )
-            )
+        checks = [
+            self.check(verdict, commands.get(verdict.name, []), outputs.get(verdict.name))
+            for verdict in report.verdicts
+        ]
         self.logger.debug("Built the verdict of %s with %d checks.", report.ticket, len(checks))
-        return VerdictRecord(ticket=report.ticket, passed=report.passed, checks=checks)
+        return VerdictRecord(
+            ticket=report.ticket,
+            passed=report.passed,
+            checks=checks,
+            code=code,
+            files=list(files or []),
+            base_commit=base_commit,
+        )

@@ -33,7 +33,8 @@ class TestFixParity:
         }
 
     def _started(self, adapter: StandInWorkerAdapter) -> List[JsonValue]:
-        return [line["task"] for line in adapter.runs() if line["event"] == "start" and line["agent"] != "reviewer"]
+        starts = [line for line in adapter.runs() if line["event"] == "start"]
+        return [line["task"] for line in starts if line["agent"] not in ("reviewer", "explainer")]
 
     def _events(self, root: Path) -> List[str]:
         return TicketProgressFile(root / "docs" / "tickets" / TICKET).events()

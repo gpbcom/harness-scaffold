@@ -32,7 +32,7 @@ class MachineSection:
         - Every figure is read from ``/proc`` and the file systems, without ``top`` or ``free``, and each one that
           cannot be read gives its own ⚠️ line: on a machine without ``/proc`` the disks still show.
         - **The free inodes of ``/tmp`` have their own line, a ⚠️ when fewer than a fifth are left**
-          (``INODES_FREE_MIN_PERCENT``, L-205): on 2026-12-30 ``/tmp``, a tmpfs of 1,048,576 inodes, went from 8,165
+          (``INODES_FREE_MIN_PERCENT``, L-206): on 2026-12-30 ``/tmp``, a tmpfs of 1,048,576 inodes, went from 8,165
           free inodes to none in five minutes, while its disk line still showed gigabytes free, and no command of the
           main session could start. A fifth (about 210,000 inodes there) leaves the time of several reports to act:
           a single pytest run of a worker held 407,750 files.

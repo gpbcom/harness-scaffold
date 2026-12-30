@@ -11,7 +11,10 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
 from hscaffold.model.module.ticket.verdict.record.exception import (
+    SEVerdictRecordInvalidBaseCommit,
     SEVerdictRecordInvalidChecks,
+    SEVerdictRecordInvalidCode,
+    SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
@@ -23,14 +26,23 @@ class VerdictRecord(BaseModel):
 
     Attributes:
         TICKET_PATTERN (str): The pattern of a ticket ID.
+        CODE_PATTERN (str): The pattern of a code fingerprint, a SHA-256 in lowercase hexadecimal.
+        COMMIT_PATTERN (str): The pattern of a commit ID, a SHA-1 or SHA-256 in lowercase hexadecimal.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         ticket (str): The ID of the ticket.
         passed (bool): Whether the done check passed.
         checks (List[VerdictCheck]): The checks, at least one.
+        code (Optional[str]): The SHA-256 fingerprint of the code files the verdict judged, ``None`` when none was
+            taken.
+        files (List[str]): The relative POSIX paths the fingerprint covers, in the order given, a path ending in ``/``
+            being a folder.
+        base_commit (Optional[str]): The commit the checked tree started at, written under ``base-commit``.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
+    CODE_PATTERN: ClassVar[str] = r"^[0-9a-f]{64}$"
+    COMMIT_PATTERN: ClassVar[str] = r"^[0-9a-f]{40}([0-9a-f]{24})?$"
 
     model_config = ConfigDict(
         extra="forbid",
@@ -45,6 +57,9 @@ class VerdictRecord(BaseModel):
     ticket: str = Field(description="The ID of the ticket.")
     passed: bool = Field(description="Whether the done check passed.")
     checks: List[VerdictCheck] = Field(description="The checks, at least one.")
+    code: Optional[str] = Field(default=None, description="The SHA-256 fingerprint of the code files judged.")
+    files: List[str] = Field(default=[], description="The relative POSIX paths the fingerprint covers.")
+    base_commit: Optional[str] = Field(default=None, description="The commit the checked tree started at.")
 
     @field_validator("ticket", mode="before")
     def validate_ticket(cls, value: JsonValue) -> str:
@@ -123,6 +138,77 @@ class VerdictRecord(BaseModel):
                     "Fix that check's field.",
                 ) from error
         return checks
+
+    @field_validator("code", mode="before")
+    def validate_code(cls, value: Optional[JsonValue]) -> Optional[str]:
+        """Check that ``code`` is a SHA-256 fingerprint and strip it.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            Optional[str]: The stripped fingerprint, or ``None``.
+
+        Raises:
+            SEVerdictRecordInvalidCode: If the value is no fingerprint.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(cls.CODE_PATTERN, value.strip()):
+            raise SEVerdictRecordInvalidCode(
+                f"Invalid code: {value!r}.", "Must be 64 lowercase hexadecimal characters."
+            )
+        return value.strip()
+
+    @field_validator("files", mode="before")
+    def validate_files(cls, value: Optional[JsonValue]) -> List[str]:
+        """Check that ``files`` is a list of relative POSIX paths and strip each.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            List[str]: The stripped paths, in the order given.
+
+        Raises:
+            SEVerdictRecordInvalidFiles: If the value is no list of paths inside the tree.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SEVerdictRecordInvalidFiles(f"Invalid files: {value!r}.", "Must be a list of relative POSIX paths.")
+        files: List[str] = []
+        for item in value:
+            path = item.strip() if isinstance(item, str) else ""
+            if not path or "\\" in path or path.startswith("/") or ".." in path.split("/"):
+                raise SEVerdictRecordInvalidFiles(
+                    f"Invalid files: {item!r}.",
+                    "Must be a relative POSIX path with no '..' segment.",
+                )
+            files.append(path)
+        return files
+
+    @field_validator("base_commit", mode="before")
+    def validate_base_commit(cls, value: Optional[JsonValue]) -> Optional[str]:
+        """Check that ``base_commit`` is a commit ID and strip it.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            Optional[str]: The stripped commit ID, or ``None``.
+
+        Raises:
+            SEVerdictRecordInvalidBaseCommit: If the value is no commit ID.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(cls.COMMIT_PATTERN, value.strip()):
+            raise SEVerdictRecordInvalidBaseCommit(
+                f"Invalid base_commit: {value!r}.",
+                "Must be 40 or 64 lowercase hexadecimal characters.",
+            )
+        return value.strip()
 
     @model_validator(mode="after")
     def validate_passed_and_checks(self) -> VerdictRecord:  # noqa: N804

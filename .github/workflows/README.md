@@ -237,9 +237,9 @@ the three systems. A push to `develop` or any other event outside the table leav
 
 ### 2. `ci.yml`, job `checks`
 
-Needs `scope`, runs when `code` is `true`, matrix from `scope`, `fail-fast: false`, 20 minutes. Steps, in order, any of
-which fails the job: `uv sync --locked`; `uv run ruff check .`; `uv run ruff format --check .`;
-`uv run mypy src tests --exclude "^tests/(harness|ci)/"`; `pipx install poetry`; `uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci`.
+Needs `scope`, runs when `code` is `true`, matrix from `scope`, `fail-fast: false`, 45 minutes, above its slowest
+passing runs (L-169, L-205). Steps, in order, any of which fails the job: `uv sync --locked`; `uv run ruff check .`;
+`uv run ruff format --check .`; `uv run mypy src tests --exclude "^tests/(harness|ci)/"`; `pipx install poetry`; `uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci`.
 `astral-sh/setup-uv@v6` sets the Python and the cache.
 
 ### 3. `ci.yml`, job `harness`

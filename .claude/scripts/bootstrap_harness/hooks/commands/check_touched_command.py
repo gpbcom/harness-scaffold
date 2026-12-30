@@ -71,7 +71,7 @@ class CheckTouchedCommand(HarnessCommand):
           worker types in its worktree included, never a live run's (``StalePytestRuns``, TKT-27, L-204);
           ``--dry-run`` sweeps nothing.
         - **Each stop of a worker sweeps, too, the temporary folders of the worker worktrees that are gone**, beside
-          the main checkout of its own worktree (``CleanTrees.sweep_worker_temps``, TKT-27, L-205).
+          the main checkout of its own worktree (``CleanTrees.sweep_worker_temps``, TKT-27, L-206).
         - The notes are collected while the checks run and printed on stderr, in the order they arose, before the
           failures, as each part of the hook returns its results rather than printing them.
     """

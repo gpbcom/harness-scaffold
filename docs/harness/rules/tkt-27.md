@@ -28,7 +28,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   sub-agent (`check_touched.py`); it never fails a run, a folder it cannot read or remove being a warning. The tests
   point pytest's temporary root (`PYTEST_DEBUG_TEMPROOT`) at each test's own folder, so that neither a pytest a test
   starts nor the sweep touches the machine's.
-- **Every command a worker runs in its worktree keeps its temporary files beside the main checkout** (L-205): the
+- **Every command a worker runs in its worktree keeps its temporary files beside the main checkout** (L-206): the
   PreToolUse hook on Bash (`guard_git.py`, `TempRedirect`) starts each command run in `<main>/.claude/worktrees/<name>`
   with `export TMPDIR=<folder> TMP=<folder> TEMP=<folder>`, the folder being `worker-<name>-tmp` in
   `<parent>/.<repository>-erp-checks/`, so that pytest's `pytest-of-<user>` and every other tool's scratch files leave
@@ -56,7 +56,7 @@ the folder of one whole-suite pytest a worker had started in its worktree and a 
 35,245 `log-state` folders included. The same day, between 05:08 and 05:13, `/tmp` went from 8,165 free inodes to none
 again: one **live** pytest a worker had started in its worktree held 407,750 files in `/tmp/pytest-of-<user>`, which the
 sweep of killed runs rightly left alone. Claude Code keeps its own temporary files in `/tmp`, so no command of the main
-session could start, and a fixer of T9.39 failed (L-205).
+session could start, and a fixer of T9.39 failed (L-206).
 
 **Check:** the tests of `tests/harness/checks/test_checks_cleanup.py` pass (a killed run's tree is removed, a running
 one is kept, a tree that cannot be made leaves nothing, pytest's folder goes with the tree), and those of

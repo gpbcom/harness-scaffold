@@ -8,6 +8,7 @@ from typing import Callable, Dict, List, Optional, Tuple
 import pytest
 from pydantic import JsonValue
 
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
 from hscaffold.model.module.ticket.review.owner.owner import TaskFindings
@@ -18,7 +19,7 @@ from hscaffold.module.ticket.review.fix.fix import ReviewFixRound
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.run import TicketRun
 from tests.module.ticket.done.check.helpers import CLEAN, PLANTED, TICKET_ID, a_done_check, a_project, git
-from tests.module.ticket.run.helpers import a_limit, a_task
+from tests.module.ticket.run.helpers import a_config, a_limit, a_task
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 FEATURE = "src/feature.py"
@@ -43,8 +44,12 @@ class TestReviewFixRound:
         plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
         tasks = plan.tasks()
         adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks, steps)
+        config = root / "harness.yaml"
+        with_language = config.read_text(encoding="utf-8")
+        HarnessConfigFile().write(a_config(), config)  # No language: the done check of the run needs no tool.
         run = TicketRun(root, TICKET_ID, adapter=adapter, limit=a_limit())
         asyncio.run(run.execute())
+        config.write_text(with_language, encoding="utf-8")
         assert run.recorder is not None
         assert run.load is not None
         integration = TicketIntegration(root, TICKET_ID, tasks, run.recorder, run.progress, adapter)

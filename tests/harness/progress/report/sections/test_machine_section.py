@@ -1,4 +1,4 @@
-"""The 🖥️ Machine section shows the free inodes and space of ``/tmp``, with a warning when few are left (TKT-9, L-205).
+"""The 🖥️ Machine section shows the free inodes and space of ``/tmp``, with a warning when few are left (TKT-9, L-206).
 
 On 2026-12-30 ``/tmp``, a tmpfs of 1,048,576 inodes, went from 8,165 free inodes to none in five minutes while its
 disk line still showed gigabytes free, and no command of the main session could start.

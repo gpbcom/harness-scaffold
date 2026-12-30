@@ -1,4 +1,4 @@
-"""Every command a worker runs in its worktree keeps its temporary files out of ``/tmp`` (TKT-27, L-205).
+"""Every command a worker runs in its worktree keeps its temporary files out of ``/tmp`` (TKT-27, L-206).
 
 The PreToolUse hook on Bash, ``guard_git.py``, gives the command ``TEMP``, ``TMP`` and ``TMPDIR`` pointing at the
 worker's own folder beside the main checkout, so that pytest's ``/tmp/pytest-of-<user>`` and every other tool's

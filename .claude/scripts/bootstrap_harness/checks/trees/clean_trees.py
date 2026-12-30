@@ -45,7 +45,7 @@ class CleanTrees:
           killed run left behind, and remove the latter (TKT-27).
         - Files stored in Git LFS are checked out as their pointers: no check reads an image.
         - The checks folder holds, too, the temporary folder of each worker worktree, ``worker-<name>-tmp``, which
-          its commands use for ``TEMP``, ``TMP`` and ``TMPDIR`` (``worker_temp``, L-205).
+          its commands use for ``TEMP``, ``TMP`` and ``TMPDIR`` (``worker_temp``, L-206).
         - A tree holds ``HEAD`` with the ticket's changes (``isolated_tree``), or, once ``origin/develop`` holds
           commits the shared branch lacks, those changes merged onto it as CI merges them (``develop_tree``).
     """
@@ -413,7 +413,7 @@ class CleanTrees:
         Notes:
             - Every command a worker runs in its worktree takes it for ``TEMP``, ``TMP`` and ``TMPDIR``
               (``TempRedirect``), so that pytest's base temporary folder and every other tool's scratch files leave
-              ``/tmp`` (TKT-27, L-205).
+              ``/tmp`` (TKT-27, L-206).
         """
         folder = self.workers.folder(self.checks_folder(worktree.parents[2]), worktree)
         folder.mkdir(parents=True, exist_ok=True)
@@ -431,7 +431,7 @@ class CleanTrees:
         self.logger.debug("Removed the temporary folder %s.", folder.name)
 
     def sweep_worker_temps(self, root: Optional[Path] = None) -> List[Path]:
-        """Remove the temporary folder of every worker worktree that is gone, and return them (TKT-27, L-205).
+        """Remove the temporary folder of every worker worktree that is gone, and return them (TKT-27, L-206).
 
         Args:
             root (Optional[Path]): A checkout of the repository, ``ROOT`` by default.
@@ -518,7 +518,7 @@ class CleanTrees:
             run removes it, and prunes git's list of worktrees, before it makes its own. A tree still in use by a
             running process is kept. It sweeps, too, the folders that ended or killed pytest runs, the ones a worker
             types in its worktree included, left in ``/tmp/pytest-of-<user>`` (``StalePytestRuns``, L-204), and the
-            temporary folders of the worker worktrees that are gone (``sweep_worker_temps``, L-205).
+            temporary folders of the worker worktrees that are gone (``sweep_worker_temps``, L-206).
         """
         where = self._root(root)
         folder = temp if temp is not None else self.checks_folder(where)

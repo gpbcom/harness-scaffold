@@ -11,7 +11,7 @@ from bootstrap_harness.tickets.tree.scope.repository_path import RepositoryPath
 
 
 class WorkerTemps:
-    """The temporary folders of the worker worktrees, beside the main checkout, never in ``/tmp`` (TKT-27, L-205).
+    """The temporary folders of the worker worktrees, beside the main checkout, never in ``/tmp`` (TKT-27, L-206).
 
     Attributes:
         PREFIX (str): The start of the name of a worker's temporary folder, before its worktree's name.

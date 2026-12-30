@@ -77,7 +77,7 @@ or a table row, so that Markdown never runs two lines into one.
 | | 🧠 RAM used of total, available; 💾 swap | `/proc/meminfo` |
 | | 🤖 Claude processes · 🐳 containers | `/proc/*/cmdline`, `docker ps -q` |
 | | 💾 disk of `/` and `/tmp`: free of total, % used | `shutil.disk_usage` |
-| | 🗂️ inodes of `/tmp`: free of total, % used, and its free space; ⚠️ in place of 🗂️, with `below 20% free`, when fewer than a fifth of its inodes are free (`INODES_FREE_MIN_PERCENT`, L-205) | `os.statvfs` |
+| | 🗂️ inodes of `/tmp`: free of total, % used, and its free space; ⚠️ in place of 🗂️, with `below 20% free`, when fewer than a fifth of its inodes are free (`INODES_FREE_MIN_PERCENT`, L-206) | `os.statvfs` |
 | ⏱️ Running for | Per running ticket: its first `ticket-run` and how long ago, its runs, the time agents worked over them | `TimingsReport`, the `### N. ticket-run · start to end · ⏱️ span` lines of `progress.py timings --ticket <ID>` |
 
 Bars have ten cells: 🟦 in progress, 🟩 complete (only at 100 %), ▫️ left, then the percentage. Agents: ✅ returned,

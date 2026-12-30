@@ -27,7 +27,7 @@ class TempRedirect:
           the worktree's own ``worker-<name>-tmp`` beside the main checkout (``CleanTrees.worker_temp``). pytest's base
           temporary folder, ``pytest-of-<user>``, and every other tool's scratch files then leave ``/tmp``: on
           2026-12-30 one live pytest a worker had started in its worktree held 407,750 files there, and ``/tmp``, a
-          tmpfs of 1,048,576 inodes, ran out of them (L-205).
+          tmpfs of 1,048,576 inodes, ran out of them (L-206).
         - **Why a rewrite of the command**: it is the one mechanism of Claude Code that sets the environment of a
           command from where it runs. The PreToolUse hook receives each call's ``cwd`` and may return the call's input
           changed in ``hookSpecificOutput.updatedInput``. The ``env`` of the settings applies to the whole session,

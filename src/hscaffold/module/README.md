@@ -17,7 +17,7 @@
 > [!NOTE]
 > **Status:** six of the nine modules are built: [`setup/`](setup/README.md), [`lifecycle/`](lifecycle/README.md),
 > [`rule/`](rule/README.md), [`spec/`](spec/README.md), [`document/`](document/README.md) and [`ticket/`](ticket/README.md),
-> the last one up to the check of a plan's approval, and [`board/`](board/README.md) gives the branch verdicts and prunes them. [`adoption/`](adoption/README.md)
+> the last one through the run of a ticket, its review, its explanation and its done check, and [`board/`](board/README.md) gives the branch verdicts and prunes them. [`adoption/`](adoption/README.md)
 > holds the scan (T7.01), with the rest to come in P7, and only [`qa/`](qa/README.md) (P8) holds its package file only,
 > its README saying what is to come.
 
@@ -44,7 +44,7 @@ A module may import every layer below it and none above it, so no module imports
 | [`adoption/`](adoption/README.md) | Installing the harness on a project that already has code | `adopt` | Scan built (T7.01), the rest to come, P7 | [F2](../../../docs/specs/02-functional/f02-project-adoption/README.md) |
 | [`lifecycle/`](lifecycle/README.md) | Upgrade, diagnose and uninstall the managed files of a scope | `upgrade`, `doctor`, `uninstall` | Built | [F3](../../../docs/specs/02-functional/f03-harness-lifecycle/README.md) |
 | [`spec/`](spec/README.md) | The specifications folder: create it, add a page with its next free ID, check it | `spec init`, `spec new`, `spec check` | Built | [F4](../../../docs/specs/02-functional/f04-specifications/README.md) |
-| [`ticket/`](ticket/README.md) | Open a ticket from the roadmap, plan it as a task graph, check its approval | `ticket open`, `ticket plan`, `ticket run` | Built up to the approval gate | [F5](../../../docs/specs/02-functional/f05-tickets/README.md) |
+| [`ticket/`](ticket/README.md) | Open a ticket from the roadmap, plan it as a task graph, check its approval, run it, review it and check it done | `ticket open`, `ticket plan`, `ticket run` | Built through the run, the review and the done check | [F5](../../../docs/specs/02-functional/f05-tickets/README.md) |
 | [`board/`](board/README.md) | The branch verdicts and the prune, built; the board, GitFlow publication and release to come | `board branches`, `board prune`; later `board`, `release`, `claim` | Partly built, P6 | [F6](../../../docs/specs/02-functional/f06-board-gitflow-and-release/README.md) |
 | [`document/`](document/README.md) | The icon list of every specification and ticket document, its legend, its placeholders and the comparison of headings | Built, called by the document writers (no command of its own) | [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) |
 | [`rule/`](rule/README.md) | Rules with their pages, their enforcers, the check, and the hooks | `rule new`, `rule enforce`, `rule check`, `hook` | Built | [F7](../../../docs/specs/02-functional/f07-rules-and-enforcement/README.md) |
@@ -173,7 +173,7 @@ src/hscaffold/module/
 ├── rule/             # Built: rule index and pages, enforcers, RuleCheck, RuleRender and the hooks
 ├── setup/            # Built: the wizard, the checks, the generation, the replay and the interview
 ├── spec/             # Built: SpecFolder, SpecPageCreation, the id allocator and SpecCheck
-└── ticket/           # Built: TicketOpening, TicketPlanning, PlanApprovalGate and TicketAgent
+└── ticket/           # Built: TicketOpening, TicketPlanning, PlanApprovalGate, TicketRun, TicketReview, TicketExplanation, DoneCheck and TicketAgent
 ```
 
 ## ✅ Testing

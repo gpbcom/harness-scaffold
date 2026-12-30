@@ -275,7 +275,7 @@ class TicketIntegrator:
             meta (JsonTypes.Object): The record of the hand-off, with its ``worktree`` and ``branch``.
 
         Notes:
-            - The worker's temporary folder beside the main checkout goes with its worktree (TKT-27, L-205).
+            - The worker's temporary folder beside the main checkout goes with its worktree (TKT-27, L-206).
         """
         path = Path(str(meta.get("worktree") or ""))
         if str(path) and path.exists() and path.resolve() != main.resolve():

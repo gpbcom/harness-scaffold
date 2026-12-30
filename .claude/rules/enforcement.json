@@ -771,7 +771,7 @@
    {
     "kind": "test",
     "path": "tests/harness/progress/report/sections/test_machine_section.py",
-    "what": "the Machine section shows /tmp's free inodes and free space after its disks, a warning on that line once fewer than INODES_FREE_MIN_PERCENT (20%) of its inodes are free and none above, and a file system that counts no inodes gives no warning (L-205)"
+    "what": "the Machine section shows /tmp's free inodes and free space after its disks, a warning on that line once fewer than INODES_FREE_MIN_PERCENT (20%) of its inodes are free and none above, and a file system that counts no inodes gives no warning (L-206)"
    }
   ],
   "TKT-10": [
@@ -1053,7 +1053,7 @@
    {
     "kind": "test",
     "path": "tests/ci/workflows/test_ci_workflow.py",
-    "what": "the Python test job has a time limit of 30 minutes at least, above its slowest passing runs, so a slow runner never cuts a run that passes and holds the merge (L-169)"
+    "what": "the Python test job has a time limit of 45 minutes at least, above its slowest passing runs, so a slow runner never cuts a run that passes and holds the merge (L-169, L-205)"
    },
    {
     "kind": "test",
@@ -2027,17 +2027,17 @@
    {
     "kind": "test",
     "path": "tests/harness/worker_temp/test_temp_redirect.py",
-    "what": "every Bash command run in a worker worktree, or a folder inside it, exports TMPDIR, TMP and TEMP of its own folder beside the main checkout first, so its tools write their temporary files there and not in /tmp; the rest of the call is kept, no permission is decided, a refusal wins, the main session's commands are left as they are and no command gets its folder twice (L-205)"
+    "what": "every Bash command run in a worker worktree, or a folder inside it, exports TMPDIR, TMP and TEMP of its own folder beside the main checkout first, so its tools write their temporary files there and not in /tmp; the rest of the call is kept, no permission is decided, a refusal wins, the main session's commands are left as they are and no command gets its folder twice (L-206)"
    },
    {
     "kind": "test",
     "path": "tests/harness/worker_temp/test_worker_temps.py",
-    "what": "a worker's temporary folder is worker-<name>-tmp in the checks folder beside the main checkout, outside it and .git; the sweep removes the folder of a gone worktree, keeps a live one's, touches nothing else and never fails; checks.py's sweep, the SubagentStop hook and the integration of a worker remove it (L-205)"
+    "what": "a worker's temporary folder is worker-<name>-tmp in the checks folder beside the main checkout, outside it and .git; the sweep removes the folder of a gone worktree, keeps a live one's, touches nothing else and never fails; checks.py's sweep, the SubagentStop hook and the integration of a worker remove it (L-206)"
    },
    {
     "kind": "hook",
     "path": ".claude/hooks/guard_git.py",
-    "what": "the PreToolUse hook on Bash gives every command run in a worker worktree its temporary folder beside the main checkout (TempRedirect, L-205)"
+    "what": "the PreToolUse hook on Bash gives every command run in a worker worktree its temporary folder beside the main checkout (TempRedirect, L-206)"
    }
   ],
   "TKT-28": [

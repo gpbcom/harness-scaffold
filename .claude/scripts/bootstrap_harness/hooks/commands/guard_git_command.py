@@ -51,7 +51,7 @@ class GuardGitCommand(HarnessCommand):
 
         **A command it lets run in a worker worktree gets its temporary folder**: it prints the command's
         ``updatedInput``, which exports ``TMPDIR``, ``TMP`` and ``TEMP`` first, with no permission decision
-        (``TempRedirect``, TKT-27, L-205). A refusal or a question wins over it.
+        (``TempRedirect``, TKT-27, L-206). A refusal or a question wins over it.
     """
 
     def __init__(

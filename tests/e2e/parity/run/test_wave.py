@@ -51,7 +51,8 @@ class TestWaveParity:
         return [a_task("K01"), a_task("K02", depends_on=["K01"])]
 
     def _started(self, adapter: StandInWorkerAdapter) -> List[JsonValue]:
-        return [line["task"] for line in adapter.runs() if line["event"] == "start" and line["agent"] != "reviewer"]
+        starts = [line for line in adapter.runs() if line["event"] == "start"]
+        return [line["task"] for line in starts if line["agent"] not in ("reviewer", "explainer")]
 
     def _most_at_once(self, adapter: StandInWorkerAdapter) -> int:
         running = 0
@@ -87,7 +88,8 @@ class TestWaveParity:
 
         asyncio.run(run.execute())
 
-        events = [(line["event"], line["task"]) for line in adapter.runs() if line["agent"] != "reviewer"]
+        lines = [line for line in adapter.runs() if line["agent"] not in ("reviewer", "explainer")]
+        events = [(line["event"], line["task"]) for line in lines]
         assert {event for event, _ in events[:2]} == {"start"}
         assert events.index(("start", "K03")) > max(events.index(("end", "K01")), events.index(("end", "K02")))
 
@@ -211,6 +213,7 @@ class TestWaveParity:
             "test-writer",
             "implementer",
             "reviewer",
+            "explainer",
         ]
         assert (root / "src" / "new.py").is_file()
         assert git(root, "rev-parse", "HEAD") == head

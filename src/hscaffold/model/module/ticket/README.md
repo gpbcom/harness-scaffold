@@ -35,6 +35,8 @@ T7.05 adds `RoleHolders`, `DonePack`, `TicketHolding`, `TaskFindings`, `ReviewPl
 
 T5.24 adds `VerdictRecord`, the whole verdict of a done check (the content of `verdict.json`), `VerdictCheck`, one check of it, `VerdictPage`, one page of whole checks, and `CheckStatus`, the status of a check, with their exceptions.
 
+T9.59 adds `code`, `files` and `base-commit` to `VerdictRecord`, which bind a passed verdict to the code it judged, `reused` to `DoneReport`, which tells that the verdict of the last passing run was reused, and `ExplanationAnswer`, the explainer's answer holding the Markdown of `EXPLAIN.md` and `IMPLEMENTATION.md`, with their exceptions.
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -80,7 +82,9 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`done/failure/`](done/failure/) | `DoneFailure` | One failure of a check, with its file and its line when it has them |
 | [`done/pack/`](done/pack/) | `DonePack` | The steps of one language pack, one per pack, as the done check selects them |
 | [`done/verdict/`](done/verdict/) | `DoneVerdict` | The verdict of one check, its exit code, its evidence, its reason and its failures |
-| [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check |
+| [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check, and whether the last passing verdict was reused |
+| [`verdict/record/`](verdict/record/) | `VerdictRecord` | The whole verdict of a done check, the content of `verdict.json`, bound to the code fingerprint and the base commit it judged |
+| [`explanation/answer/`](explanation/answer/) | `ExplanationAnswer` | The explainer's answer: the Markdown of `EXPLAIN.md` and the Markdown of `IMPLEMENTATION.md` |
 | [`timing/call/`](timing/call/) | `AgentCall` | One agent call of a ticket run: its id, its task, its agent kind, its start and end in UTC, and its tokens per model, or none when not known |
 | [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
 | [`timing/total/`](timing/total/) | `AgentTotal` | What the calls of one agent kind add up to: their number, their whole seconds and their tokens per model |
@@ -142,6 +146,13 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
   none when the tool reports no count. A none is written `not known` and is never estimated (REQ-T06-07).
 - **A ticket passes when no check failed.** The report of the done check passes when none of its verdicts is `failed`.
   A check that does not apply does not fail the ticket.
+- **A passed verdict is bound to the code it judged.** `VerdictRecord` keeps the `code` fingerprint, the `files` it
+  covers and the `base-commit` the checked tree started at. A verdict that passed is reused only while the code is
+  unchanged: one changed byte runs every check again, and only the documents are checked (UC-F5-05). A verdict with a
+  failing check never counts as passed, and `DoneReport.reused` tells the report that the verdict was reused.
+- **The explainer's text is checked before it is written.** `ExplanationAnswer` holds the Markdown of `EXPLAIN.md` and
+  of `IMPLEMENTATION.md`, each non-empty once stripped, so that the review can write both documents of a ticket
+  (UC-F5-06).
 - **An approval names who gave it and when.** `ApprovalRecord` holds the `kind` (`plan`, `push` or `release`), the
   `subject`, the `person` and the `role` that made the approval valid, the `at` time, the `account` and the
   `subject-hash` of what was approved. Each field is required, so that every approval can be traced to a person and
@@ -174,6 +185,10 @@ flowchart LR
     Step -. "refuses a bad value" .-> Errors
     Kind["ApprovalKind<br/>plan, push or release"] -->|kind| Approval["ApprovalRecord<br/>subject, person, role, at, account, subject-hash"]
     Approval -. "refuses a bad value" .-> Errors
+    Check["Done check passed"] -->|ticket, checks, code, files, base-commit| Record["VerdictRecord<br/>verdict.json"]
+    Record -. "refuses a bad value" .-> Errors
+    Explainer["Explainer answer"] -->|explain, implementation| Explanation["ExplanationAnswer<br/>EXPLAIN.md, IMPLEMENTATION.md"]
+    Explanation -. "refuses a bad value" .-> Errors
     Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SEDone...Exception"]
     Draft -. "refuses a bad value" .-> Errors
     Verdict -. "refuses a bad value" .-> Errors
@@ -213,6 +228,12 @@ flowchart LR
     are checked against `OPTIONS_MIN` and `OPTIONS_MAX`, for distinct answers with `keep` and `other` among them. Its
     `recommended` property is the first option, and its `key` is the kind and the subject joined by a space. The
     question forbids an unknown key and is frozen, with kebab-case keys.
+12. **A verdict record is bound to its code.** [`verdict/record/record.py`](verdict/record/record.py) reads `verdict.json`
+    with the `code` fingerprint, the `files` it covers and the `base-commit`, each checked against `CODE_PATTERN`,
+    `COMMIT_PATTERN` and the relative-path rule. A `passed` record that holds a failing check raises
+    `SEVerdictRecordPassedMismatch`. The keys are kebab-case, as `verdict.json` is written.
+13. **An explanation is two documents.** [`explanation/answer/answer.py`](explanation/answer/answer.py) holds the Markdown of
+    `EXPLAIN.md` and of `IMPLEMENTATION.md`, each stripped and refused when blank.
 12. **The catalogue holds the patterns of the plan check.** [`plan/catalog/catalog.py`](plan/catalog/catalog.py) is the
     plan-questions section of `app.yaml`. Its `compose`, `data-model`, `image` and `storage` lists are non-empty and
     distinct, and its `requirements` list holds prefixes that match `REQUIREMENT_PATTERN`, made of capital letters.
@@ -286,6 +307,15 @@ models are in
 | | `base` | A non-empty string, such as `origin/develop`, or none | `None` |
 | | `changed` | A list of non-empty relative paths, stripped, `None` giving `[]` | `[]` |
 | | `verdicts` | A non-empty list of `DoneVerdict`, or mappings that become them | none, required |
+| | `reused` | A boolean, `None` giving `False`: true only when the last passing verdict was reused because the code is unchanged | `False` |
+| `VerdictRecord` | `ticket` | A ticket ID matching `TICKET_PATTERN`, stripped | none, required |
+| | `passed` | A boolean, which no failing check may contradict | none, required |
+| | `checks` | A non-empty list of `VerdictCheck`, or mappings that become them | none, required |
+| | `code` | A SHA-256 fingerprint of 64 lowercase hexadecimal characters (`CODE_PATTERN`), or none when no fingerprint was taken | `None` |
+| | `files` | A list of relative POSIX paths with no `..` part and no backslash, in the order given, a path ending in `/` being a folder | `[]` |
+| | `base-commit` | A commit ID of 40 or 64 lowercase hexadecimal characters (`COMMIT_PATTERN`), or none | `None` |
+| `ExplanationAnswer` | `explain` | A non-empty string of Markdown, stripped: the text of `EXPLAIN.md` | none, required |
+| | `implementation` | A non-empty string of Markdown, stripped: the text of `IMPLEMENTATION.md` | none, required |
 | `AgentCall` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
 | | `started`, `ended` | A UTC time, `ended` not before `started` | none, required |
 | | `tokens` | A mapping of model name to a count, `{}` for none, or none when not known | `None` |
@@ -317,7 +347,9 @@ and each other class is named after one field and raised by its validator.
 | `DoneFailure` | [`SEInvalidDoneFailureException`](done/failure/exception/done_failure_exceptions.py) and `SEDoneFailureInvalidFile`, `SEDoneFailureInvalidLine`, `SEDoneFailureInvalidMessage`, `SEDoneFailureLineWithoutFile` |
 | `DonePack` | [`SEInvalidDonePackException`](done/pack/exception/done_pack_exceptions.py) and `SEDonePackInvalidPack`, `SEDonePackInvalidSteps`, `SEDonePackStepMismatch` |
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
-| `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
+| `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidReused`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
+| `VerdictRecord` | [`SEInvalidVerdictRecordException`](verdict/record/exception/verdict_record_exceptions.py) and `SEVerdictRecordInvalidBaseCommit`, `SEVerdictRecordInvalidChecks`, `SEVerdictRecordInvalidCode`, `SEVerdictRecordInvalidFiles`, `SEVerdictRecordInvalidPassed`, `SEVerdictRecordInvalidTicket`, `SEVerdictRecordPassedMismatch` |
+| `ExplanationAnswer` | [`SEInvalidExplanationAnswerException`](explanation/answer/exception/explanation_answer_exceptions.py) and `SEExplanationAnswerInvalidExplain`, `SEExplanationAnswerInvalidImplementation` |
 | `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
 | `AgentStep` | [`SEInvalidAgentStepException`](timing/step/exception/agent_step_exceptions.py) and `SEAgentStepInvalidAgent`, `SEAgentStepInvalidCallId`, `SEAgentStepInvalidModel`, `SEAgentStepInvalidProvider`, `SEAgentStepInvalidReasoning`, `SEAgentStepInvalidTask`, `SEAgentStepInvalidTurns` |
 | `AgentTotal` | [`SEInvalidAgentTotalException`](timing/total/exception/agent_total_exceptions.py) and its field exceptions |
@@ -486,7 +518,13 @@ ticket/
 │   ├── enums.py                              # CheckStatus: failed, passed, skipped, timed-out
 │   ├── check/                                # VerdictCheck, one check of the verdict, with exception/
 │   ├── page/                                 # VerdictPage, one page of whole checks, with exception/
-│   └── record/                               # VerdictRecord, the whole verdict, with exception/
+│   └── record/                               # VerdictRecord, the whole verdict bound to its code, with exception/
+├── explanation/answer/                       # ExplanationAnswer, the Markdown of EXPLAIN.md and IMPLEMENTATION.md
+│   ├── __init__.py                           # Package marker, no code
+│   ├── answer.py                             # ExplanationAnswer and its validators, each text stripped and non-empty
+│   └── exception/                            # The exceptions of the answer
+│       ├── __init__.py                       # Re-exports the exceptions of the answer
+│       └── explanation_answer_exceptions.py  # SEInvalidExplanationAnswerException and its fields
 └── row/                                      # RoadmapTicketRow, one row of the roadmap
     ├── __init__.py                           # Package marker, no code
     ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators

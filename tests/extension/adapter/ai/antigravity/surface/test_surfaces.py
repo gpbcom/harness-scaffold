@@ -32,7 +32,7 @@ class TestAntigravityAdapterSurfaces:
         (".agents/hooks.json", ""),
     )
     FOLDERS = [".agents"]
-    KEY_MANAGED: List[str] = []
+    KEY_MANAGED = [".agents/mcp_config.json"]
     GLOBAL_DECLARED = True
 
     def _config(self) -> HarnessConfig:

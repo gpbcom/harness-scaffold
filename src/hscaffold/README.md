@@ -99,7 +99,20 @@ The console script is `hscaffold = "hscaffold.command.hscaffold:HscaffoldCommand
   one, so a company can add its own without changing the engine.
 - **The command line is one contract.** Standard output and exit codes are what scripts rely on
   ([I-T01-01](../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
+- **Team settings survive an upgrade.** The MCP files and the settings files of the AI coding tools are merged key by key,
+  JSON and TOML alike: the harness writes its own keys, and a team's servers, keys and comments stay
+  ([REQ-T07-11](../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md)).
+- **An MCP server is checked before it is written.** The package runner, the environment references and the field names
+  of each entry are checked against the `mcp-check` section, so that a secret never reaches a file
+  ([REQ-T13-14](../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md)).
 - **Each layer can be tested alone.** A lower layer knows nothing of the one above it.
+
+### Runtime dependencies
+
+The package depends at run time on the libraries of [`pyproject.toml`](../../pyproject.toml), among them `tomlkit`
+(`>=0.15.3`), which reads and writes the TOML settings files key by key without losing their comments. Its licence is
+checked against the allow-list of [NFR-LIC-02](../../docs/specs/05-non-functional/licences-of-dependencies.md) by the
+licence job, as for every other dependency.
 
 ## ⚙️ How it works
 

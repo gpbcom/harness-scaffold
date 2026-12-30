@@ -37,7 +37,7 @@ class TestCursorAdapterSurfaces:
         (".cursor/mcp.json", ""),
     )
     FOLDERS = [".cursor", ".grok"]
-    KEY_MANAGED: List[str] = []
+    KEY_MANAGED = [".cursor/mcp.json", ".grok/config.toml"]
     GLOBAL_DECLARED = False
 
     def _config(self) -> HarnessConfig:

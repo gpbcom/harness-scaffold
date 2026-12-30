@@ -11,6 +11,10 @@ class SEManifestEntryInvalidHash(SEInvalidManifestEntryException):
     """Exception raised when an invalid ``hash`` is provided."""
 
 
+class SEManifestEntryInvalidKeys(SEInvalidManifestEntryException):
+    """Exception raised when an invalid ``keys`` is provided."""
+
+
 class SEManifestEntryInvalidOwner(SEInvalidManifestEntryException):
     """Exception raised when an invalid ``owner`` is provided."""
 

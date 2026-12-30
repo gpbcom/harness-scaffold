@@ -17,6 +17,8 @@ from hscaffold.engine.managed.drift.folder.folder import ToolFolder
 from hscaffold.engine.managed.drift.owned.owned import OwnedFileReview
 from hscaffold.engine.managed.exception import SEManifestFileError
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
+from hscaffold.engine.managed.generation.scan.mcp.exception import SEMcpServerFileUnparsable
+from hscaffold.engine.managed.generation.scan.mcp.mcp import McpServerCheck
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
@@ -25,6 +27,7 @@ from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
+from hscaffold.model.engine.managed.safety.mcp.enums import McpFindingKind
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterScopeUnsupported
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostUnauthorizedError
@@ -52,6 +55,7 @@ class Doctor(LifecycleFlow):
         STATUS_LINES (ClassVar[Dict[CheckStatus, LineKind]]): The line kind written for each status.
         HEALTHY (ClassVar[str]): The last line of a report with no problem and no warning.
         REVIEW_FIX (ClassVar[str]): What to do about a finding of a changed team-owned file.
+        SERVER_FIXES (ClassVar[Dict[McpFindingKind, str]]): What to do about each kind of MCP server finding.
         roots (ScopeRoots): The root folder of each scope.
         engine_version (str): The version of the running engine.
         scope (Optional[AiToolScope]): The only scope to examine, or ``None`` for both.
@@ -60,14 +64,17 @@ class Doctor(LifecycleFlow):
         packs (PackSet): The language packs of the configuration.
         git_host (bool): Whether the Git host section is checked.
         library (McpLibrary): The probe of the optional MCP library.
+        mcp_check (McpServerCheck): The check of the team's MCP servers.
         console (TerminalConsole): The console the report is printed through.
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
         logger (Logger): Logger instance.
 
     Notes:
-        - **Nothing is written to the disk by ``diagnose()``.** Only ``doctor()`` writes: ``team.me`` of the personal
-          settings, once, for a verified person, and a manifest whose changed team-owned files were reviewed.
+        - **``diagnose()`` writes nothing but the answers about MCP servers**, which ``McpServerCheck`` records when a
+          person answers in a terminal. ``doctor()`` also writes ``team.me`` of the personal settings, once, for a
+          verified person, and a manifest whose changed team-owned files were reviewed.
+        - **The team's MCP files are only read.**
         - Everything printed goes through the console.
         - **No file content and no credential is logged.**
     """
@@ -103,6 +110,14 @@ class Doctor(LifecycleFlow):
     }
     HEALTHY: ClassVar[str] = "Result: healthy"
     REVIEW_FIX: ClassVar[str] = "Run hscaffold doctor or hscaffold upgrade in a terminal to answer it."
+    SERVER_FIXES: ClassVar[Dict[McpFindingKind, str]] = {
+        McpFindingKind.CREDENTIAL: "Replace the value with a reference to an environment variable.",
+        McpFindingKind.EXTERNAL_CONTENT: "Keep the server only if you trust what it fetches.",
+        McpFindingKind.NOT_HTTPS: "Use the https address of the server.",
+        McpFindingKind.REMOTE_HOST: "Keep the server only if you trust the host of its address.",
+        McpFindingKind.SCAN_PATTERN: "Check what the entry runs before you use the server.",
+        McpFindingKind.UNPINNED_PACKAGE: "Pin the package to an exact version or an image digest.",
+    }
 
     def __init__(
         self,
@@ -115,6 +130,7 @@ class Doctor(LifecycleFlow):
         git_host: bool = True,
         packs: Optional[PackSet] = None,
         library: Optional[McpLibrary] = None,
+        mcp_check: Optional[McpServerCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -129,6 +145,8 @@ class Doctor(LifecycleFlow):
             git_host (bool): Whether to check the Git host credential, ``False`` for the setup verification.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             library (Optional[McpLibrary]): The probe of the MCP library, a new one when ``None``.
+            mcp_check (Optional[McpServerCheck]): The check of the team's MCP servers, a new one on the doctor's console
+                when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -139,6 +157,7 @@ class Doctor(LifecycleFlow):
         self.git_host = git_host
         self.packs = packs if packs else PackSet()
         self.library = library if library else McpLibrary()
+        self.mcp_check = mcp_check if mcp_check else McpServerCheck(console=self.console)
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -211,15 +230,21 @@ class Doctor(LifecycleFlow):
             manifest (Manifest): The manifest of the scope.
 
         Returns:
-            List[DoctorCheck]: One failure per finding.
+            List[DoctorCheck]: One failure per finding, naming the changed key of a key-managed file.
         """
-        report = DriftCheck(root, {entry.path: entry.hash for entry in manifest.engine_files}).check()
+        expected = {entry.path: entry.hash for entry in manifest.engine_files}
+        keys = {entry.path: entry.keys for entry in manifest.engine_files if entry.keys is not None}
+        report = DriftCheck(root, expected, keys=keys).check()
         checks = [
             DoctorCheck(
                 section=CheckSection.DRIFT,
                 status=CheckStatus.FAIL,
                 subject=finding.path,
-                detail=DriftCheck.REASONS[finding.state],
+                detail=(
+                    DriftCheck.REASONS[finding.state]
+                    if finding.detail is None
+                    else f"{DriftCheck.REASONS[finding.state]} ({finding.detail})"
+                ),
                 fix=DriftCheck.FIXES[finding.state],
             )
             for finding in report.findings
@@ -288,6 +313,42 @@ class Doctor(LifecycleFlow):
         ]
         self.logger.debug("Found %d findings in changed team-owned files.", len(checks))
         return checks
+
+    def _server_checks(self, root: Path, manifest: Manifest) -> List[DoctorCheck]:
+        """Warn about the MCP servers of the key-managed files of one scope, without writing those files.
+
+        Args:
+            root (Path): The root of the scope.
+            manifest (Manifest): The manifest of the scope.
+
+        Returns:
+            List[DoctorCheck]: One warning per finding, or one warning when a file cannot be read as servers.
+        """
+        paths = [entry.path for entry in manifest.files if entry.keys is not None]
+        try:
+            findings = self.mcp_check.review_team(root, paths)
+        except SEMcpServerFileUnparsable as error:
+            self.logger.warning("The MCP servers are not checked: %s.", type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=CheckSection.DRIFT,
+                    status=CheckStatus.WARN,
+                    subject="mcp servers",
+                    detail=error.cause,
+                    fix=error.action,
+                )
+            ]
+        self.logger.debug("Found %d findings about MCP servers.", len(findings))
+        return [
+            DoctorCheck(
+                section=CheckSection.DRIFT,
+                status=CheckStatus.WARN,
+                subject=finding.path,
+                detail=f"server {finding.server}: {finding.what}",
+                fix=self.SERVER_FIXES[finding.kind],
+            )
+            for finding in findings
+        ]
 
     def _common_checks(self, manifests: Dict[AiToolScope, Manifest]) -> List[DoctorCheck]:
         """List the files that both scopes manage.
@@ -620,7 +681,11 @@ class Doctor(LifecycleFlow):
         """Examine the installation and build the diagnostic.
 
         Returns:
-            Diagnostic: The facts of the run. Nothing is written.
+            Diagnostic: The facts of the run.
+
+        Raises:
+            SETerminalNonInteractiveError: When the input ends before an answer about an MCP server (raised by the
+                prompts).
         """
         scopes = [self.scope] if self.scope else list(self.SCOPES)
         self.team_check = None
@@ -673,6 +738,8 @@ class Doctor(LifecycleFlow):
             if config is not None:
                 checks.extend(self._folder_checks(config, scope, manifest))
             checks.extend(self._review_checks(self.roots.of(scope), manifest))
+            if not self.drift_only:
+                checks.extend(self._server_checks(self.roots.of(scope), manifest))
         if not self.drift_only and len(installed) == 2:
             checks.extend(self._common_checks(installed))
         self.logger.info("Diagnosed %d scopes with %d checks.", len(installed), len(checks))

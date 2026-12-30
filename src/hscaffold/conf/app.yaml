@@ -7,6 +7,7 @@ comment-styles:
   .jsonc: slash
   .markdown: markup
   .md: markup
+  .toml: hash
   .txt: hash
   .xml: markup
   .yaml: hash
@@ -7201,6 +7202,29 @@ mergeable-files:
   - {pattern: README.md, kind: list}
   - {pattern: .graphify, kind: generated}
   - {pattern: .graphify/*, kind: generated}
+
+# The files merged key by key with the team's keys, each with the key of its MCP servers (KeyManagedFile).
+key-managed-files:
+  - {path: .mcp.json, format: json, servers: mcpServers}
+  - {path: .claude/settings.json, format: json}
+  - {path: .codex/config.toml, format: toml, servers: mcp_servers, tool-list: enabled_tools}
+  - {path: .gemini/settings.json, format: json, servers: mcpServers}
+  - {path: .agents/mcp_config.json, format: json, servers: mcpServers}
+  - {path: .cursor/mcp.json, format: json, servers: mcpServers}
+  - {path: .grok/config.toml, format: toml, servers: mcp_servers}
+  - {path: opencode.json, format: json, servers: mcp}
+
+# The package runners, field names and environment references of an MCP server entry (McpServerCheck).
+mcp-check:
+  package-runners: [npx, uvx, pipx run, bunx, docker run]
+  environment-reference: '^(\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\{env:[A-Za-z_][A-Za-z0-9_]*\})$'
+  fields:
+    command: [command]
+    args: [args]
+    env: [env, environment]
+    url: [url, httpUrl, serverUrl]
+    headers: [headers, http_headers]
+    enabled-tools: [enabled_tools]
 
 # The managed file kind of a team-owned file, by the first folder below its tool folder (OwnedEntry).
 team-file-kinds:

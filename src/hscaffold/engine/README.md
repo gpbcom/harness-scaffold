@@ -55,7 +55,11 @@ Each folder has a README of its own with the detail. These are the classes, by f
 | `TemplateRenderer` | [`file/template/template.py`](managed/file/template/template.py) | `fill`, `render`, `write` | Fills the placeholders of a template from `harness.yaml` or given values |
 | `ManifestFile` | [`file/manifest/manifest.py`](managed/file/manifest/manifest.py) | `location`, `read`, `parse`, `to_model`, `to_json`, `save` | Reads, validates and writes `manifest.json`, without a write when the bytes are the same |
 | `SettingsFile` | [`file/settings/settings.py`](managed/file/settings/settings.py) | `merge`, `remove`, `differences`, `read`, `to_text`, `digest`, `upgrade`, `uninstall`, `key_report` | Manages a JSON settings file key by key, so the team's keys are untouched |
+| `KeyManagedFile` | [`file/key/key.py`](managed/file/key/key.py) | `specs`, `spec`, `handler`, `part`, `keys`, `digest`, `write`, `drift`, `uninstall` | The one entry point to the files managed key by key: reads their list from `app.yaml`, and picks the JSON or the TOML handler by suffix |
+| `TomlSettingsFile` | [`file/toml/toml.py`](managed/file/toml/toml.py) | `to_text`, `parse`, `upgrade`, `uninstall`, `key_report`, `digest` | Merges, removes and checks a TOML settings file key by key, its order, comments and formatting kept |
 | `GitIgnoreFile` | [`file/ignore/ignore.py`](managed/file/ignore/ignore.py) | `lists`, `ensure` | Keeps the `.gitignore` entries of a tool's folder, writing only when one is missing |
+| `McpServerCheck` | [`generation/scan/mcp/mcp.py`](managed/generation/scan/mcp/mcp.py) | `servers`, `check`, `digest`, `tool_list`, `display`, `review`, `review_team` | Checks each MCP server entry before it is written, shows the command it runs and asks the person about each finding |
+| `McpAnswerFile` | [`generation/scan/mcp/answer/answer.py`](managed/generation/scan/mcp/answer/answer.py) | `location`, `read`, `save`, `answered` | Reads and writes `.hscaffold/mcp-answers.json`, the answers given to the MCP findings |
 | `DriftCheck` | [`drift/drift.py`](managed/drift/drift.py) | `check`, `display` | Compares every managed file of a scope with its manifest hash |
 | `ToolFolder` | [`drift/folder/folder.py`](managed/drift/folder/folder.py) | `unmanaged`, `report`, `fix` | Finds files of an AI tool's folders that are neither managed nor an exception, and names the two ways out of each |
 | `OwnedFileReview` | [`drift/owned/owned.py`](managed/drift/owned/owned.py) | `changed`, `findings`, `record`, `review` | Reviews the team-owned files that changed since their recorded hash, and returns the manifest to save; writes no file |
@@ -116,7 +120,10 @@ The errors are in the `exception/` folder of each of these folders.
 | `ThreeWayMerge`, `MergeBaseFolder` | `module/lifecycle` | In use by `upgrade` |
 | `ToolFolder` | `module/lifecycle/doctor` (`Doctor._folder_checks`), `module/adoption/install/team` (`OwnedFileSearch.find`) | In use by `doctor` and `install` |
 | `OwnedFileReview` | `module/lifecycle/doctor` (`Doctor._review_checks`, `Doctor.doctor`), `module/lifecycle/upgrade` (`Upgrade._reviewed`) | In use by `doctor` and `upgrade` |
-| `SettingsFile`, `GitIgnoreFile`, `PackClaim` | none in `src/` | Built and tested, with no caller yet |
+| `SettingsFile`, `TomlSettingsFile` | `KeyManagedFile`, which `Generation`, `DriftCheck`, `Uninstall` and `Doctor` call | In use by `init`, `upgrade`, `doctor` and `uninstall`: every key-managed file is merged key by key |
+| `KeyManagedFile` | `managed/generation` (`Generation`), `managed/drift` (`DriftCheck`), `module/lifecycle/uninstall` (`Uninstall`) | In use by every generation and by `uninstall` |
+| `McpServerCheck`, `McpAnswerFile` | `managed/generation` (`Generation`), `module/lifecycle/doctor` (`Doctor`); `McpAnswerFile` through `McpServerCheck` | In use: each MCP server is checked before its file is written |
+| `GitIgnoreFile`, `PackClaim` | none in `src/` | Built and tested, with no caller yet |
 | `TaskGraph` | `module/ticket/plan/arrangement` | In use by `ticket plan` |
 | `AgentRun` | `module/ticket/agent` (`TicketAgent`) | In use |
 | `FixedCommand` | `module/rule/hook`, and the enforcer run of `module/rule` | In use by the format and check hooks |

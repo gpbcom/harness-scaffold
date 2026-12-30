@@ -37,6 +37,8 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         TEMPLATES (ClassVar[Tuple[Tuple[FileKind, str, str, bool], ...]]): The kind, name, template id and
             repository-only flag of each file.
         TOOL_FOLDERS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.agents`` at the project scope.
+        KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): ``.agents/mcp_config.json`` at the
+            project scope, none at the global scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``AGENTS.md``.
         INSTRUCTION_GLOBS (ClassVar[Tuple[Tuple[str, str], ...]]): The rules, then the agents, of ``.agents``.
         TIER_MODELS (ClassVar[Dict[AgentTier, str]]): The model of each tier.
@@ -50,7 +52,8 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
-        - No folder exception and no file managed key by key, as the user's settings are never a target.
+        - No folder exception. ``.agents/mcp_config.json`` is merged key by key with the team's keys at the project
+          scope, and the user's settings are never a target.
     """
 
     ID: ClassVar[str] = "antigravity"
@@ -98,6 +101,9 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         (FileKind.SKELETON, "mcp-config", "antigravity-mcp-config", True),
     )
     TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (".agents",)}
+    KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {
+        AiToolScope.PROJECT: (".agents/mcp_config.json",)
+    }
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = ("AGENTS.md",)
     INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ((".agents/rules", "*.md"), (".agents/agents", "*.md"))
     TIER_MODELS: ClassVar[Dict[AgentTier, str]] = {

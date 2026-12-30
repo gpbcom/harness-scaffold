@@ -16,7 +16,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** T1.01 writes the models `Template` and `RenderedFile`, with their exceptions. T1.02 adds `ManagedFile`,
+> **Status:** the models of the managed files are complete: the MCP server safety models (`McpServer`, `McpFinding`, `McpAnswerRecord`, `McpToolList`), the key-managed settings (`SettingsSpec` and `SettingsPart`), the managed keys of a manifest entry (`ManagedKey`) and the TOML override format are in place. T1.01 writes the models `Template` and `RenderedFile`, with their exceptions. T1.02 adds `ManagedFile`,
 > `ManifestEntry` and `Manifest`, the kind enum `ManagedFileKind`, and their exceptions. T1.03 adds `Override` and
 > `OverrideReport`, the enums `OverrideFormat` and `OverrideMode`, and their exceptions. The reading and writing of the
 > manifest and of the overrides are in [`managed/`](../../../engine/managed/README.md), which uses these models. T1.04 adds
@@ -51,24 +51,30 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`template/`](../../core/file/template/) | `Template` | One template, its id, its version and the file it is read from |
 | [`rendered/file/`](rendered/file/) | `RenderedFile` | One rendered text, with the id and version of the template that produced it |
 | [`file/`](file/) | `ManagedFile` | One file the tool generates in a scope: its path, tool, kind, template and override |
-| [`manifest/`](manifest/) | `Manifest`, `ManifestEntry` | The managed files of one scope, with the engine version and the manifest version, and in [`entry/`](manifest/entry/) each managed file with the `sha256:` hash of its content |
+| [`manifest/`](manifest/) | `Manifest`, `ManifestEntry`, `ManagedKey` | The managed files of one scope, with the engine version and the manifest version, and in [`entry/`](manifest/entry/) each managed file with the `sha256:` hash of its content and, in [`key/`](manifest/key/), the keys a key-managed file holds, each with its hash |
 | [`override/`](override/) | `Override`, `OverrideReport` | One override of a generated file, and the outcome of merging the overrides of one generation |
 | [`merge/`](merge/) | `FileMerge`, `MergeHunk` | The three-way merge of one overridden managed file, with its base, team and engine texts, and in [`hunk/`](merge/hunk/) each hunk of the merge |
 | [`drift/`](drift/) | `DriftFinding`, `DriftReport` | One managed file that failed the drift check, with its path, its state and the system's reason, and the verdict of one drift check of one scope, with its findings sorted by path |
 | [`pack/ownership/`](pack/ownership/) | `PackOwnership` | The folders one language pack owns in a generation, relative to the root, defaulting to `.` (the whole root), and whether it owns a path or overlaps another pack |
 | [`safety/scan/`](safety/scan/) | `SafetyScanFinding`, `SafetyScanPattern`, `SafetyScanQuestion` | One thing that looks fishy in a skill or a hook, one line pattern of the catalogue, and the question asked about a finding, with its options and the recommended one first |
+| [`safety/mcp/`](safety/mcp/) | `McpServer`, `McpFinding`, `McpAnswerRecord`, `McpToolList` | One MCP server entry as a file declares it, one thing the check warns about in it, the answer the person gave for it, and the tool list of one server for one AI coding tool |
+| [`settings/`](settings/) | `SettingsSpec`, `SettingsPart` | The declaration of one key-managed file, its format and the keys that hold its MCP servers, and the harness's part of that file, with the keys it writes |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](../../core/file/enums.py), and the enums of the overrides,
-`OverrideFormat` and `OverrideMode`, are in [`override/enums.py`](override/enums.py). The state of a drift finding,
+`OverrideFormat` (`json`, `text`, `toml` and `yaml`) and `OverrideMode`, are in [`override/enums.py`](override/enums.py).
+The enums of the MCP check, `McpAnswer`, `McpFindingKind` and `McpServerOwner`, are in [`safety/mcp/enums.py`](safety/mcp/enums.py),
+and the format of a key-managed file, `SettingsFormat` (`json` or `toml`), is in [`settings/enums.py`](settings/enums.py). The state of a drift finding,
 `DriftState`, is in [`drift/finding/enums.py`](drift/finding/enums.py). The enums of the merge, `MergeHunkKind` and
 `OverlapChoice`, are in [`merge/enums.py`](merge/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
 | Templates rendered with the project's configuration, each with an id and a version | [REQ-T07-01](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md) |
-| The manifest of managed files, which records each file with its hash, id and version | [REQ-T07-02](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md) |
+| The manifest of managed files, which records each file with its hash, id and version, and the hash of each key a file holds | [REQ-T07-02](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md) |
 | The manifest file of a scope, with its fields | [E-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md) |
 | The layout of the template and override folders | [I-T07-01](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
+| Every MCP file is merged key by key, TOML included | [REQ-T07-11](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) |
+| MCP servers are checked before they are written | [REQ-T13-14](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | Overrides merged at every generation | [REQ-T07-03](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md) |
 | An override is never overwritten | [BR-F3-02](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) |
@@ -117,6 +123,16 @@ The enum of the folder, `ManagedFileKind`, is in [`enums.py`](../../core/file/en
   chooses the text ([BR-F3-10](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)).
   A `FileMerge` holds the three texts and its hunks, so the choice is always visible before a file is written
   ([REQ-T07-07](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)).
+- **A key-managed file is merged key by key.** A `SettingsSpec` declares a file that holds several keys, in JSON or TOML,
+  and a `SettingsPart` holds the keys the harness writes in it. The manifest records one `ManagedKey` per key with its
+  hash, so a key the team changed is seen without the rest of the file being rewritten
+  ([REQ-T07-11](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md)).
+- **An MCP server is checked before it is written.** An `McpServer` is one server entry as a file declares it. The check
+  returns an `McpFinding` for each thing it warns about (a credential, a remote address that is not `https`, an unpinned
+  package, external content). A credential refuses the entry whatever the person answers, and a finding never quotes its
+  value. The person's answer is kept as an `McpAnswerRecord`, bound to the digest of the entry, so a changed entry is asked
+  again ([REQ-T13-14](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md)).
+  An `McpToolList` writes the tools a server enables under the key of each AI coding tool.
 - **A project of several packs owns each folder once.** `PackOwnership` lists the folders one language pack owns. A
   single-pack project keeps the default `.`, which owns the whole root, so it is unchanged. Two packs never own
   overlapping folders, and `PackOwnership.overlaps` finds the first clash
@@ -215,6 +231,69 @@ classDiagram
     }
     FileMerge o-- MergeHunk
     MergeHunk --> MergeHunkKind
+    class SettingsFormat {
+        <<enumeration>>
+    }
+    class SettingsSpec {
+        +str path
+        +SettingsFormat format
+        +Optional~str~ servers
+        +Optional~str~ tool_list
+    }
+    class SettingsPart {
+        +str path
+        +Dict data
+    }
+    class ManagedKey {
+        +str key
+        +str hash
+    }
+    class McpServer {
+        +str name
+        +str path
+        +McpServerOwner owner
+        +Optional~str~ command
+        +Optional~str~ url
+        +List~str~ enabled_tools
+        +bool fetches_external
+        +shown()
+    }
+    class McpFinding {
+        +str server
+        +str path
+        +McpFindingKind kind
+        +str subject
+        +str what
+        +refused()
+    }
+    class McpAnswerRecord {
+        +str server
+        +str digest
+        +McpFindingKind kind
+        +McpAnswer answer
+    }
+    class McpToolList {
+        +str server
+        +Optional~str~ key
+        +List~str~ tools
+        +Optional~str~ lack
+    }
+    class McpFindingKind {
+        <<enumeration>>
+    }
+    class McpAnswer {
+        <<enumeration>>
+    }
+    class McpServerOwner {
+        <<enumeration>>
+    }
+    SettingsSpec --> SettingsFormat
+    SettingsPart --> SettingsSpec
+    ManifestEntry o-- ManagedKey
+    McpServer --> McpServerOwner
+    McpFinding --> McpFindingKind
+    McpAnswerRecord --> McpAnswer
+    McpAnswerRecord --> McpFindingKind
     class SafetyScanKind {
         <<enumeration>>
     }
@@ -618,12 +697,15 @@ managed/
 ├── file/                    # ManagedFile, one file the tool generates
 │   ├── file.py              # Path, tool, kind, template and override, with their validators
 │   └── exception/           # SEInvalidManagedFileException and its field errors
-├── manifest/                # Manifest and ManifestEntry, the managed files of one scope
+├── manifest/                # Manifest, ManifestEntry and ManagedKey, the managed files of one scope
 │   ├── manifest.py          # Version, engine version, scope, root and files, with their validators
-│   ├── entry/               # ManifestEntry, a managed file with its hash and its owner
-│   │   ├── entry.py         # The hash, checked against the sha256 form, and the team-entry rule
+│   ├── entry/               # ManifestEntry, a managed file with its hash, its owner and its keys
+│   │   ├── entry.py         # The hash, checked against the sha256 form, the keys, and the team-entry rule
 │   │   ├── enums.py         # ManifestOwner: engine or team
 │   │   └── exception/       # SEInvalidManifestEntryException, SEManifestEntryInvalidHash, the owner and team-entry refusals
+│   ├── key/                 # ManagedKey, one key a key-managed file holds, with its hash
+│   │   ├── key.py           # The dotted key and the sha256 hash, with their validators
+│   │   └── exception/       # SEInvalidManagedKeyException, SEManagedKeyInvalidKey and SEManagedKeyInvalidHash
 │   └── exception/           # SEInvalidManifestException and its field errors
 ├── merge/                   # FileMerge and MergeHunk, the three-way merge of an overridden file
 │   ├── enums.py             # MergeHunkKind and OverlapChoice
@@ -645,7 +727,21 @@ managed/
 │   └── file/                # RenderedFile, the text a template renders to
 │       ├── file.py          # Text, template id and template version, with their validators
 │       └── exception/       # SEInvalidRenderedFileException and its field errors
+├── settings/                # SettingsSpec and SettingsPart, the key-managed files and the keys the harness writes in them
+│   ├── enums.py             # SettingsFormat: json or toml
+│   ├── part/                # SettingsPart, the harness's keys of one key-managed file
+│   │   ├── part.py          # Path and data, with their validators
+│   │   └── exception/       # SEInvalidSettingsPartException, SESettingsPartInvalidPath and SESettingsPartInvalidData
+│   └── spec/                # SettingsSpec, the declaration of one key-managed file
+│       ├── spec.py          # Path, format, servers and tool list, with their validators
+│       └── exception/       # SEInvalidSettingsSpecException and its field errors, for the path, format, servers and tool list
 └── safety/
+    ├── mcp/                 # McpServer, McpFinding, McpAnswerRecord and McpToolList, the check of MCP servers
+    │   ├── enums.py         # McpAnswer, McpFindingKind and McpServerOwner
+    │   ├── server/          # McpServer, one MCP server entry as a file declares it
+    │   ├── finding/         # McpFinding, one thing the check warns about
+    │   ├── answer/          # McpAnswerRecord, the answer the person gave to one finding
+    │   └── tool/            # McpToolList, the tools one server enables for one AI coding tool
     └── scan/                # SafetyScanFinding, SafetyScanPattern and SafetyScanQuestion, the safety scan
         ├── enums.py         # SafetyScanKind and SafetyScanAnswer
         ├── finding/         # SafetyScanFinding, one thing that looks fishy

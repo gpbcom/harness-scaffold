@@ -32,6 +32,19 @@ class TestAntigravityAdapterScopes:
             ScopeSpec(name=AiToolScope.GLOBAL, root="~/.gemini/config", kinds=self.GLOBAL_KINDS),
         ]
 
+    def test_the_mcp_config_file_is_key_managed_at_the_project_scope_and_is_a_listed_file(
+        self, harness_config: HarnessConfig
+    ) -> None:
+        adapter = AntigravityAdapter()
+
+        key_managed = adapter.key_managed_paths(AiToolScope.PROJECT)
+
+        assert key_managed == [".agents/mcp_config.json"]
+        assert set(key_managed) <= {spec.path for spec in adapter.files(harness_config, AiToolScope.PROJECT)}
+
+    def test_no_file_is_key_managed_at_the_global_scope(self) -> None:
+        assert AntigravityAdapter().key_managed_paths(AiToolScope.GLOBAL) == []
+
     def test_the_global_root_is_the_config_folder_not_the_gemini_folder(self) -> None:
         assert AntigravityAdapter().scope(AiToolScope.GLOBAL).root == "~/.gemini/config"
 

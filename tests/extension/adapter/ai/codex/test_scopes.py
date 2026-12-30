@@ -66,5 +66,13 @@ class TestCodexAdapterScopes:
         assert list(project.iterdir()) == []
         assert list(home.iterdir()) == []
 
+    def test_the_mcp_config_file_is_key_managed_and_is_a_listed_file(self, harness_config: HarnessConfig) -> None:
+        adapter = CodexAdapter()
+
+        key_managed = adapter.key_managed_paths(AiToolScope.PROJECT)
+
+        assert key_managed == [".codex/config.toml"]
+        assert set(key_managed) <= {spec.path for spec in adapter.files(harness_config, AiToolScope.PROJECT)}
+
     def test_the_description_declares_the_project_scope_only(self) -> None:
         assert CodexAdapter().describe().scopes == [AiToolScope.PROJECT]

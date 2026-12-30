@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from logging import Logger, getLogger
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 # First-party imports
@@ -14,7 +15,8 @@ from hscaffold.core.terminal.prompt.choice.choice import ChoicePrompt
 from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
 from hscaffold.engine.managed.drift.owned.owned import OwnedFileReview
-from hscaffold.engine.managed.exception import SEGenerationFileUnwritable
+from hscaffold.engine.managed.exception import SEGenerationFileUnwritable, SESettingsFileError
+from hscaffold.engine.managed.file.key.key import KeyManagedFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
@@ -75,10 +77,12 @@ class Upgrade(LifecycleFlow):
         guard (OwnRepositoryGuard): The guard that refuses the engine's own repository with dogfooding off.
         screen (UpgradePreview): The screen that prints the preview and the merges.
         resolver (ThreeWayMerge): The three-way merge of an override, its base and the engine's new render.
+        key_files (KeyManagedFile): The catalogue and the merge of the files managed key by key.
         logger (Logger): Logger instance.
 
     Notes:
         - **A file edited by hand is never overwritten unless the person confirms that file**, and a backup is saved.
+        - A key-managed file of the manifest is merged key by key instead, the team's keys kept, without a question.
         - **No file content is logged**, only paths and counts.
         - A second run on the same input changes nothing.
         - **The override file under ``.hscaffold/overrides/`` is never written**, only the managed file.
@@ -109,6 +113,7 @@ class Upgrade(LifecycleFlow):
         assume_yes: bool = False,
         lookup: Optional[AdapterLookup] = None,
         console: Optional[TerminalConsole] = None,
+        key_files: Optional[KeyManagedFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the upgrade.
@@ -121,6 +126,7 @@ class Upgrade(LifecycleFlow):
             assume_yes (bool): Whether to write without asking.
             lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            key_files (Optional[KeyManagedFile]): The files managed key by key, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -133,6 +139,7 @@ class Upgrade(LifecycleFlow):
         self.lookup = lookup if lookup else AdapterLookup()
         self.screen = UpgradePreview(self.COMMAND, self.console)
         self.resolver = ThreeWayMerge()
+        self.key_files = key_files if key_files else KeyManagedFile()
 
     ############################
     # Internal Helpers Methods #
@@ -320,6 +327,113 @@ class Upgrade(LifecycleFlow):
                 self.logger.debug("The override of %s is not three-way.", path)
                 return None
 
+    def _key_merged(self, root: Path, path: str, content: bytes) -> Optional[bytes]:
+        """Give the bytes a write would leave in a key-managed file on disk, without touching it.
+
+        Args:
+            root (Path): The root of the scope.
+            path (str): The path of the file, relative to the root.
+            content (bytes): The rendered content.
+
+        Returns:
+            Optional[bytes]: The merged bytes, or ``None`` when the file is managed whole, is absent
+                or cannot be merged.
+
+        Raises:
+            SESettingsSpecUnreadable: When the catalogue of the key-managed files cannot be read.
+
+        Notes:
+            - The merge runs on a copy in a temporary folder, removed afterwards.
+        """
+        target = root / path
+        if self.key_files.spec(path) is None or not target.is_file():
+            self.logger.debug("No merged text for %s.", path)
+            return None
+        try:
+            with TemporaryDirectory() as folder:
+                copy = Path(folder) / path
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_bytes(target.read_bytes())
+                self.key_files.write(Path(folder), self.key_files.part(path, content))
+                merged = copy.read_bytes()
+        except (OSError, SESettingsFileError) as error:
+            self.logger.warning("Cannot merge %s: %s.", path, type(error).__name__)
+            return None
+        self.logger.debug("Merged %s for the preview.", path)
+        return merged
+
+    def _compare(
+        self,
+        root: Path,
+        scope: AiToolScope,
+        files: Sequence[Tuple[ManagedFile, bytes]],
+        overrides: OverrideReport,
+        manifest: Optional[Manifest],
+    ) -> ChangePreview:
+        """Build the preview of a scope, a key-managed file compared with its merged text.
+
+        Args:
+            root (Path): The root of the scope.
+            scope (AiToolScope): The scope.
+            files (Sequence[Tuple[ManagedFile, bytes]]): Each rendered file with its content.
+            overrides (OverrideReport): The report of the override merge.
+            manifest (Optional[Manifest]): The manifest read before.
+
+        Returns:
+            ChangePreview: The preview.
+
+        Raises:
+            SESettingsSpecUnreadable: When the catalogue of the key-managed files cannot be read.
+
+        Notes:
+            - A team-owned file is compared with its render, as it is never written.
+            - A key-managed file of the manifest is never drifted, since its merge keeps the team's keys.
+        """
+        shown: List[Tuple[ManagedFile, bytes]] = []
+        merged: Set[str] = set()
+        for file, content in files:
+            owned = manifest is not None and manifest.is_team_owned(file.path)
+            text = None if owned else self._key_merged(root, file.path, content)
+            if text is not None:
+                merged.add(file.path)
+            shown.append((file, content if text is None else text))
+        preview = UpgradeDiff(root).compare(scope, shown, overrides, manifest, self.engine_version)
+        changes: List[FileChange] = []
+        for change in preview.changes:
+            if change.path in merged and change.reason == UpgradeDiff.EDITED_BY_HAND:
+                applied = change.path in overrides.applied
+                reason = UpgradeDiff.OVERRIDE_APPLIED if applied else UpgradeDiff.TEMPLATE_CHANGED
+                changes.append(FileChange(path=change.path, kind=ChangeKind.CHANGED, reason=reason))
+            else:
+                changes.append(change)
+        self.logger.debug("Compared %d key-managed files merged.", len(merged))
+        return preview.model_copy(update={"changes": changes})
+
+    def _switched(self, files: Sequence[Tuple[ManagedFile, bytes]], manifest: Optional[Manifest]) -> List[str]:
+        """List the files that were managed whole and are now merged key by key.
+
+        Args:
+            files (Sequence[Tuple[ManagedFile, bytes]]): Each rendered file with its content.
+            manifest (Optional[Manifest]): The manifest read before.
+
+        Returns:
+            List[str]: The paths, in the order of the manifest.
+
+        Raises:
+            SESettingsSpecUnreadable: When the catalogue of the key-managed files cannot be read.
+        """
+        rendered = {file.path for file, _ in files}
+        found = [
+            entry.path
+            for entry in (manifest.files if manifest else [])
+            if entry.keys is None
+            and not entry.is_team_owned
+            and entry.path in rendered
+            and self.key_files.spec(entry.path) is not None
+        ]
+        self.logger.debug("%d files switch to key by key.", len(found))
+        return found
+
     def _offered(
         self,
         root: Path,
@@ -361,14 +475,16 @@ class Upgrade(LifecycleFlow):
                 self.logger.debug("Skipped the merge of %s, which the team owns.", merge.path)
                 continue
             text = self.resolver.resolve(merge)
-            if not merge.has_overlap and self._on_disk(root, merge.path) == text:
+            written = self._key_merged(root, merge.path, text.encode("utf-8"))
+            current = text if written is None else written.decode("utf-8-sig", errors="replace")
+            if not merge.has_overlap and self._on_disk(root, merge.path) == current:
                 taken[merge.path] = text.encode("utf-8")
             else:
                 offered.append(merge)
         if not taken:
             return list(files), offered, preview
         shown = [(file, taken.get(file.path, content)) for file, content in files]
-        again = UpgradeDiff(root).compare(scope, shown, overrides, manifest, self.engine_version)
+        again = self._compare(root, scope, shown, overrides, manifest)
         self.logger.debug("Found %d merges already taken.", len(taken))
         return shown, offered, again
 
@@ -490,7 +606,7 @@ class Upgrade(LifecycleFlow):
             or file.path in settled
         ]
         batch = names.batch(batch, clashes)
-        Generation(root, scope, self.engine_version).generate(batch)
+        Generation(root, scope, self.engine_version, key_files=self.key_files).generate(batch)
         self.save_missing_bases(root, folder, raw)
         written = len([file for file, _ in batch if kinds[file.path] != ChangeKind.UNCHANGED])
         skipped = len(preview.drifted) - len(replaced)
@@ -525,15 +641,17 @@ class Upgrade(LifecycleFlow):
         files, overrides = renderer.render(config, self.scope)
         raw = {file.path: file.text for file in renderer.render_raw(config, self.scope)}
         folder = renderer.packs.overrides(config, root)
-        preview = UpgradeDiff(root).compare(scope, files, overrides, manifest, self.engine_version)
+        preview = self._compare(root, scope, files, overrides, manifest)
         files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, folder)
         self.screen.display(preview)
+        switched = self._switched(files, manifest)
+        self.screen.display_key_switch(switched)
         self.screen.display_merges(offered)
         names = NameClashResolver(root, self.console)
         folders = ToolFolderSet(self.lookup).folders(config, scope)
         found = names.find(files, manifest, folders)
         clashes = [clash for clash in found if manifest and manifest.is_team_owned(clash.path)]
-        if self.dry_run or (preview.is_up_to_date and not offered and not clashes):
+        if self.dry_run or (preview.is_up_to_date and not offered and not clashes and not switched):
             self.logger.info("Wrote nothing for the %s scope.", scope.value)
             return ExitCode.SUCCESS
         replaced: List[str] = []

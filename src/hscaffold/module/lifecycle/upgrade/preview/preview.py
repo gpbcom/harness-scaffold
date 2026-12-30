@@ -29,6 +29,7 @@ class UpgradePreview(TerminalView[ChangePreview]):
         UNMERGED_LINE (ClassVar[str]): The line of an engine change a declined merge leaves out.
         TEAM_SIDE (ClassVar[str]): The heading of the team's side of an overlap.
         ENGINE_SIDE (ClassVar[str]): The heading of the engine's side of an overlap.
+        KEY_SWITCH_LINE (ClassVar[str]): The line of a file that is merged key by key from now on.
         command (str): The name of the command, written in the header.
         console (TerminalConsole): The console everything is printed through.
         logger (Logger): The logger of the screen.
@@ -62,6 +63,7 @@ class UpgradePreview(TerminalView[ChangePreview]):
     UNMERGED_LINE: ClassVar[str] = "unmerged  {path}  line {line}: the engine's change was not merged"
     TEAM_SIDE: ClassVar[str] = "Your text, line {line}:"
     ENGINE_SIDE: ClassVar[str] = "The engine's text, line {line}:"
+    KEY_SWITCH_LINE: ClassVar[str] = "switch  {path}  merged key by key from now on, your team's keys are kept"
 
     def __init__(
         self, command: str, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None
@@ -147,6 +149,16 @@ class UpgradePreview(TerminalView[ChangePreview]):
             f"     Manifest: {preview.manifest}"
         )
         self.logger.info("Showed %d pending changes.", len(preview.pending))
+
+    def display_key_switch(self, paths: Sequence[str]) -> None:
+        """Print one line per file that switches from being managed whole to key by key.
+
+        Args:
+            paths (Sequence[str]): The paths of the files, in the order to print.
+        """
+        for path in paths:
+            self.console.line(LineKind.INFORMATION, self.KEY_SWITCH_LINE.format(path=path))
+        self.logger.info("Showed %d files switching to key by key.", len(paths))
 
     def display_merges(self, merges: Sequence[FileMerge]) -> None:
         """Print the "Merged three ways" block: the merged and the overlapping hunks of every merged file.

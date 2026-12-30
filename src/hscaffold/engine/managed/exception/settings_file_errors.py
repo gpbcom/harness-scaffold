@@ -17,3 +17,11 @@ class SESettingsFileUnreadable(SESettingsFileError):
 
 class SESettingsFileUnwritable(SESettingsFileError):
     """Raised when a settings file or its folders cannot be written or removed."""
+
+
+class SESettingsFileUnsupported(SESettingsFileError):
+    """Raised when a key-managed path ends in neither ``.json`` nor ``.toml``."""
+
+
+class SESettingsSpecUnreadable(SESettingsFileError):
+    """Raised when the ``key-managed-files`` section of ``app.yaml`` cannot be read or is not a list of specs."""

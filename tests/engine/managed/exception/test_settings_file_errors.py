@@ -14,20 +14,26 @@ from hscaffold.engine.managed.exception import (
     SESettingsFileError,
     SESettingsFileUnparsable,
     SESettingsFileUnreadable,
+    SESettingsFileUnsupported,
     SESettingsFileUnwritable,
+    SESettingsSpecUnreadable,
 )
 
 NAMES: List[str] = [
     "SESettingsFileError",
     "SESettingsFileUnparsable",
     "SESettingsFileUnreadable",
+    "SESettingsFileUnsupported",
     "SESettingsFileUnwritable",
+    "SESettingsSpecUnreadable",
 ]
 ALL_ERRORS: List[Type[SESettingsFileError]] = [
     SESettingsFileError,
     SESettingsFileUnparsable,
     SESettingsFileUnreadable,
+    SESettingsFileUnsupported,
     SESettingsFileUnwritable,
+    SESettingsSpecUnreadable,
 ]
 
 

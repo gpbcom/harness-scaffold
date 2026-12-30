@@ -42,7 +42,7 @@ A module may import every layer below it and none above it, so no module imports
 | --- | --- | --- | --- | --- |
 | [`setup/`](setup/README.md) | The setup wizard, its checks, the generation of a new project, the replay of a saved `harness.yaml` and the requirements interview | `init`, `interview` | Built | [F1](../../../docs/specs/02-functional/f01-project-setup/README.md), [F11](../../../docs/specs/02-functional/f11-requirements-interview/README.md) |
 | [`adoption/`](adoption/README.md) | Installing the harness on a project that already has code | `adopt` | Scan built (T7.01), the rest to come, P7 | [F2](../../../docs/specs/02-functional/f02-project-adoption/README.md) |
-| [`lifecycle/`](lifecycle/README.md) | Upgrade, diagnose and uninstall the managed files of a scope | `upgrade`, `doctor`, `uninstall` | Built | [F3](../../../docs/specs/02-functional/f03-harness-lifecycle/README.md) |
+| [`lifecycle/`](lifecycle/README.md) | Upgrade, diagnose and uninstall the managed files of a scope, the MCP and settings files merged key by key | `upgrade`, `doctor`, `uninstall` | Built | [F3](../../../docs/specs/02-functional/f03-harness-lifecycle/README.md) |
 | [`spec/`](spec/README.md) | The specifications folder: create it, add a page with its next free ID, check it | `spec init`, `spec new`, `spec check` | Built | [F4](../../../docs/specs/02-functional/f04-specifications/README.md) |
 | [`ticket/`](ticket/README.md) | Open a ticket from the roadmap, plan it as a task graph, check its approval, run it, review it and check it done | `ticket open`, `ticket plan`, `ticket run` | Built through the run, the review and the done check | [F5](../../../docs/specs/02-functional/f05-tickets/README.md) |
 | [`board/`](board/README.md) | The branch verdicts and the prune, built; the board, GitFlow publication and release to come | `board branches`, `board prune`; later `board`, `release`, `claim` | Partly built, P6 | [F6](../../../docs/specs/02-functional/f06-board-gitflow-and-release/README.md) |
@@ -131,7 +131,10 @@ sequenceDiagram
 3. **The render.** `ScopeRender` asks each adapter for the files of its tool, renders each template with
    `TemplateRenderer`, places the rules, and merges the team's overrides.
 4. **The diff.** `UpgradeDiff` compares the render with the disk and the manifest. A file edited by hand is a drifted
-   one, and an overridden file with a recorded base becomes a three-way merge.
+   one, and an overridden file with a recorded base becomes a three-way merge. A key-managed file (an MCP or settings
+   file) is merged key by key by `KeyManagedFile`: the harness's keys are written and the team's keys kept, and a file
+   that was managed whole and is now key-managed is listed as switched in the preview. `doctor` checks the same files
+   key by key, and reads the team's MCP servers in them without writing.
 5. **The questions.** Without `--yes`, each drifted file asks whether to replace it, each overlap asks which side to keep,
    and a last question asks whether to write, defaulting to No. Without a terminal nothing is written, and the code is
    `FAILURE`.

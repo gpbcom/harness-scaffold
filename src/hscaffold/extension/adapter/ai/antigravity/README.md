@@ -64,7 +64,7 @@ A team that chooses Antigravity CLI gets the same harness as the other tools, wi
 - **A broken run is a failed run.** A headless run whose output is lost, for example when it is piped, is reported as
   failed, never as done.
 - **The user's settings are not the adapter's.** `~/.gemini/antigravity-cli/settings.json` holds the user's own choices,
-  so the adapter does not write it today: `USER_SETTINGS_PATH` is declared only to say it is never a target, and the code comment says another task merges it key by key. [REQ-T05-08](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md), criterion 3, asks for the harness's own keys in the user's settings at global scope, which is not built. The adapter has no key-managed file (`key_managed_paths()` is empty), and it owns the
+  so the adapter does not write it today: `USER_SETTINGS_PATH` is declared only to say it is never a target, and the code comment says another task merges it key by key. [REQ-T05-08](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md), criterion 3, asks for the harness's own keys in the user's settings at global scope, which is not built. Its one key-managed file is `.agents/mcp_config.json` (`key_managed_paths()`), a JSON file merged key by key with the team's keys, and it owns the
   `.agents/` folder at project scope (`tool_folders()`) with no folder exception.
 
 ### The files written at each scope

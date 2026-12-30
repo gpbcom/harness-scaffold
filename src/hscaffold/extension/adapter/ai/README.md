@@ -218,7 +218,7 @@ method is the base class's.
 | `files(config, scope)` | The `FileSpec` of every file to generate at a scope, without writing any. A repository-only file never appears at the global scope | `SEAdapterKindUnsupported` for a kind the scope lacks or a repository-only file at the global scope |
 | `tool_folders(scope)` | The folders the tool owns entirely, whose every file must be managed or an exception | `SEAdapterScopeUnsupported` |
 | `folder_exceptions(scope)` | The paths the engine never writes, a trailing `/` marking a folder | `SEAdapterScopeUnsupported` |
-| `key_managed_paths(scope)` | The JSON files merged key by key with the team's keys | `SEAdapterScopeUnsupported` |
+| `key_managed_paths(scope)` | The JSON or TOML files merged key by key with the team's keys | `SEAdapterScopeUnsupported` |
 | `instruction_files(root)` | The instruction and agent files the tool already holds in a folder, read-only: the existing `INSTRUCTION_PATHS`, then each `INSTRUCTION_GLOBS` folder sorted by name | Nothing |
 | `rule_layout()` | The `RuleLayout` of the tool, `None` in the base class | Nothing |
 | `catalog()` | The provider's `ProviderCatalog`, read once and cached, `None` without a `CATALOG_PROVIDER` | `SECatalogMissing`, `SECatalogUnreadable`, `SECatalogUnparsable` and `SECatalogInvalid` of [`catalog/`](../../catalog/README.md) |

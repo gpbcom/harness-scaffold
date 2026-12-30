@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -12,9 +12,11 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.entry.enums import ManifestOwner
 from hscaffold.model.engine.managed.manifest.entry.exception import (
     SEManifestEntryInvalidHash,
+    SEManifestEntryInvalidKeys,
     SEManifestEntryInvalidOwner,
     SEManifestEntryInvalidTeamEntry,
 )
+from hscaffold.model.engine.managed.manifest.key.key import ManagedKey
 
 
 class ManifestEntry(ManagedFile):
@@ -26,6 +28,12 @@ class ManifestEntry(ManagedFile):
         TEAM_TEMPLATE (ClassVar[str]): The ``template`` of a team-owned entry.
         hash (str): The hash of the file's content.
         owner (ManifestOwner): Who owns the file, the engine unless the entry says otherwise.
+        keys (Optional[List[ManagedKey]]): The keys the harness manages in a key-managed file, possibly none, or
+            ``None`` for a file managed whole.
+
+    Notes:
+        - A file is key-managed exactly when ``keys`` is not ``None``: an empty list still says so.
+        - A ``None`` ``keys`` is left out of the manifest, so a manifest without it keeps its bytes (D47).
     """
 
     HASH_PATTERN: ClassVar[str] = r"^sha256:[0-9a-f]{64}$"
@@ -34,6 +42,10 @@ class ManifestEntry(ManagedFile):
 
     hash: str = Field(description="The hash of the file's content, sha256: and 64 lower-case hex digits.")
     owner: ManifestOwner = Field(default=ManifestOwner.ENGINE, description="Who owns the file, engine or team.")
+    keys: Optional[List[ManagedKey]] = Field(
+        default=None,
+        description="The keys the harness manages in a key-managed file, None when the file is managed whole.",
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -81,6 +93,30 @@ class ManifestEntry(ManagedFile):
         if text is not None and text in allowed:
             return ManifestOwner(text)
         raise SEManifestEntryInvalidOwner(f"Invalid owner: {value!r}.", f"Must be one of {', '.join(allowed)}.")
+
+    @field_validator("keys", mode="before")
+    def validate_keys(
+        cls, value: Union[JsonValue, List[ManagedKey]]
+    ) -> Optional[List[Union[ManagedKey, Dict[str, JsonValue]]]]:
+        """Check that ``keys`` is a list of managed keys or their mappings.
+
+        Args:
+            value (Union[JsonValue, List[ManagedKey]]): The raw input.
+
+        Returns:
+            Optional[List[Union[ManagedKey, Dict[str, JsonValue]]]]: The items, or ``None`` when the value is
+                ``None``.
+
+        Raises:
+            SEManifestEntryInvalidKeys: If the value is no list, or an item is neither a key nor a mapping.
+        """
+        if value is None:
+            return None
+        if isinstance(value, list):
+            items = [item for item in value if isinstance(item, (ManagedKey, dict))]
+            if len(items) == len(value):
+                return items
+        raise SEManifestEntryInvalidKeys(f"Invalid keys: {value!r}.", "Must be a list of keys, each with its hash.")
 
     @model_validator(mode="after")
     def validate_team_entry(self) -> ManifestEntry:  # noqa: N804

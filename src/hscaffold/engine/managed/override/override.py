@@ -2,13 +2,17 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import tomllib
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Dict, FrozenSet, Iterable, List, Mapping, Optional
+from typing import ClassVar, Dict, FrozenSet, Iterable, List, Mapping, MutableMapping, Optional
 
 # Third-party imports
+import tomlkit
 import yaml
 from pydantic import JsonValue
+from tomlkit.exceptions import TOMLKitError
+from tomlkit.items import AoT, Array, InlineTable, Item
 
 # First-party imports
 from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
@@ -30,6 +34,7 @@ class OverrideFolder:
         THREE_WAY_TEXT (ClassVar[str]): The text of the header that makes an override merge three ways.
         JSON_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the JSON targets.
         YAML_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the YAML targets.
+        TOML_SUFFIXES (ClassVar[FrozenSet[str]]): The suffixes of the TOML targets.
         STYLES_SECTION (ClassVar[str]): The section of ``app.yaml`` with the comment style of formats of no language.
         TEAM_OWNED_CAUSE (ClassVar[str]): The cause of the refusal of an override of a team-owned file.
         TEAM_OWNED_ACTION (ClassVar[str]): What the team does instead of overriding its own file.
@@ -47,6 +52,8 @@ class OverrideFolder:
         - **A suffix with the wrong comment style makes its extend header unread, so the override replaces the file**:
           give the styles the language packs declare.
         - The same inputs give the same bytes.
+        - An extended TOML target keeps the generated text's comments and key order, and a merge that does not read
+          back with ``tomllib`` to the merged data is refused.
     """
 
     DEFAULT_FOLDER: ClassVar[str] = ".hscaffold/overrides"
@@ -54,6 +61,7 @@ class OverrideFolder:
     THREE_WAY_TEXT: ClassVar[str] = "hscaffold-override: three-way"
     JSON_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".json"})
     YAML_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".yaml", ".yml"})
+    TOML_SUFFIXES: ClassVar[FrozenSet[str]] = frozenset({".toml"})
     STYLES_SECTION: ClassVar[str] = "comment-styles"
     TEAM_OWNED_CAUSE: ClassVar[str] = "The override of {path} targets a team-owned file."
     TEAM_OWNED_ACTION: ClassVar[str] = (
@@ -182,6 +190,26 @@ class OverrideFolder:
             raise self._invalid(path, "is not valid YAML", "Fix the YAML of the override or of its target.") from error
         return value
 
+    def _load_toml(self, path: str, text: str) -> Dict[str, JsonValue]:
+        """Parse a TOML text.
+
+        Args:
+            path (str): The target path, for the error.
+            text (str): The text to parse.
+
+        Returns:
+            Dict[str, JsonValue]: The parsed table.
+
+        Raises:
+            SEOverrideInvalid: If the text is not valid TOML.
+        """
+        try:
+            value: Dict[str, JsonValue] = tomllib.loads(text)
+        except tomllib.TOMLDecodeError as error:
+            self.logger.error("The override of %s %s.", path, "is not valid TOML")
+            raise self._invalid(path, "is not valid TOML", "Fix the TOML of the override or of its target.") from error
+        return value
+
     def _mapping(self, path: str, value: JsonValue) -> Dict[str, JsonValue]:
         """Require a mapping, an empty document counting as an empty one.
 
@@ -258,6 +286,106 @@ class OverrideFolder:
         merged = self._deep_merge(self._mapping(override.path, left), self._mapping(override.path, right))
         return yaml.safe_dump(merged, allow_unicode=True, default_flow_style=False, sort_keys=False, width=4096)
 
+    def _append_toml(self, table: MutableMapping[str, Item], key: str, items: List[JsonValue]) -> None:
+        """Append items to an array or an array of tables of a ``tomlkit`` table, in place.
+
+        Args:
+            table (MutableMapping[str, Item]): The table that holds the array.
+            key (str): The key of the array.
+            items (List[JsonValue]): The override's items, as plain data.
+        """
+        current = table[key]
+        self.logger.debug("Appending %d items to the array %s.", len(items), key)
+        if isinstance(current, AoT):
+            mappings = [item for item in items if isinstance(item, dict)]
+            if len(mappings) == len(items):
+                for mapping in mappings:
+                    entry = tomlkit.table()
+                    entry.update(mapping)
+                    current.append(entry)
+            else:
+                mixed = tomlkit.item([*current.unwrap(), *items])
+                del table[key]
+                table[key] = mixed
+        elif isinstance(current, Array):
+            for item in items:
+                current.append(item)
+
+    def _merge_toml_table(
+        self,
+        table: MutableMapping[str, Item],
+        override: MutableMapping[str, Item],
+        plain: Dict[str, JsonValue],
+    ) -> None:
+        """Merge the override's table into a table of the generated document, in place.
+
+        Args:
+            table (MutableMapping[str, Item]): The table of the generated document.
+            override (MutableMapping[str, Item]): The same table of the override's document.
+            plain (Dict[str, JsonValue]): The override's table as plain data.
+
+        Notes:
+            - A key that changes between a table and another value is added anew, so that ``tomlkit`` writes it where
+              it belongs.
+        """
+        self.logger.debug("Merging %d override keys into a TOML table.", len(plain))
+        for key, value in plain.items():
+            current = table.get(key)
+            if isinstance(current, dict) and isinstance(value, dict):
+                self._merge_toml_table(current, override[key], value)
+            elif isinstance(current, list) and isinstance(value, list):
+                self._append_toml(table, key, value)
+            else:
+                if isinstance(current, (dict, AoT)) or isinstance(override[key], (dict, AoT)):
+                    table.pop(key, None)
+                if isinstance(table, InlineTable):
+                    table.update({key: value})
+                else:
+                    table[key] = override[key]
+
+    def _canonical(self, data: Dict[str, JsonValue]) -> str:
+        """Write some data in one form, so that two equal documents compare equal whatever their key order.
+
+        Args:
+            data (Dict[str, JsonValue]): The data of a TOML document.
+
+        Returns:
+            str: The canonical JSON, a date written as its text.
+        """
+        return json.dumps(data, sort_keys=True, default=str)
+
+    def _merge_toml(self, generated: str, override: Override) -> str:
+        """Extend a TOML target, keeping the comments and the order of the generated text.
+
+        Args:
+            generated (str): The generated text.
+            override (Override): The override.
+
+        Returns:
+            str: The merged TOML, ending with one line feed.
+
+        Raises:
+            SEOverrideInvalid: If a text is not TOML, or the two cannot be merged into TOML that reads back.
+        """
+        self.logger.debug("Extending the TOML target %s.", override.path)
+        left = self._load_toml(override.path, generated)
+        right = self._load_toml(override.path, override.content)
+        expected = self._canonical(self._deep_merge(left, right))
+        problem = "cannot be merged into the generated TOML"
+        action = "Write the tables and arrays of the override as the generated file writes them."
+        try:
+            document = tomlkit.parse(generated)
+            self._merge_toml_table(document, tomlkit.parse(override.content), right)
+            text = tomlkit.dumps(document).rstrip("\n") + "\n"
+            merged = self._canonical(tomllib.loads(text))
+        except (TOMLKitError, tomllib.TOMLDecodeError, ValueError) as error:
+            self.logger.error("The override of %s %s: %s.", override.path, problem, type(error).__name__)
+            raise self._invalid(override.path, problem, action) from error
+        if merged != expected:
+            self.logger.error("The override of %s %s.", override.path, problem)
+            raise self._invalid(override.path, problem, action)
+        return text
+
     def _merge_text(self, generated: str, override: Override) -> str:
         """Extend a text target by appending the override.
 
@@ -308,6 +436,8 @@ class OverrideFolder:
                 self._load_json(override.path, override.content)
             case OverrideFormat.YAML:
                 self._load_yaml(override.path, override.content)
+            case OverrideFormat.TOML:
+                self._load_toml(override.path, override.content)
             case OverrideFormat.TEXT:
                 self.logger.debug("Replacing a text target %s.", override.path)
         return override.content
@@ -379,7 +509,7 @@ class OverrideFolder:
             path (str): The target path.
 
         Returns:
-            OverrideFormat: JSON, YAML or TEXT.
+            OverrideFormat: JSON, YAML, TOML or TEXT.
         """
         suffix = self._suffix(path)
         self.logger.debug("Choosing the format of a target with the suffix %r.", suffix)
@@ -387,6 +517,8 @@ class OverrideFolder:
             return OverrideFormat.JSON
         if suffix in self.YAML_SUFFIXES:
             return OverrideFormat.YAML
+        if suffix in self.TOML_SUFFIXES:
+            return OverrideFormat.TOML
         return OverrideFormat.TEXT
 
     def header(self, path: str) -> str:
@@ -466,6 +598,8 @@ class OverrideFolder:
                         return self._merge_json(generated, override)
                     case OverrideFormat.YAML:
                         return self._merge_yaml(generated, override)
+                    case OverrideFormat.TOML:
+                        return self._merge_toml(generated, override)
                     case OverrideFormat.TEXT:
                         return self._merge_text(generated, override)
 

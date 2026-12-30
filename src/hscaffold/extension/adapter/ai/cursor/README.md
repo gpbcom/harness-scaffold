@@ -84,7 +84,9 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
   do not set it. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and
   `git push`: the same six as the other adapters (the list is `FORBIDDEN_ACTIONS`, which nothing enforces yet).
 - **What the engine owns here.** At project scope the engine owns the `.cursor/` and `.grok/` folders
-  (`tool_folders()`), and it has no folder exception and no key-managed file. The editor's rule is
+  (`tool_folders()`), and it has no folder exception. Its two key-managed files are `.cursor/mcp.json` and
+  `.grok/config.toml` (`key_managed_paths()`): the JSON and TOML settings are merged key by key with the team's keys, so
+  the team's own entries survive a run. The editor's rule is
   `.cursor/rules/hscaffold.mdc`, from the template `cursor-rule-hscaffold`, and the command line's is
   `.grok/rules/hscaffold.md`.
 - **The rules reach Cursor in its own layout.** The rules of the harness are written into `.cursor/rules/index.mdc`, between the hscaffold rules markers, and the file declares no size limit ([BR-F7-04](../../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).

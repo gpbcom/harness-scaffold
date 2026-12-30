@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import shutil
 import tempfile
 from logging import Logger, getLogger
@@ -17,6 +16,7 @@ from hscaffold.module.qa.runner.canary.canary import Canary
 from hscaffold.module.qa.runner.container.network.factory.factory import RunnerNetworkFactory
 from hscaffold.module.qa.runner.container.network.network import RunnerNetwork
 from hscaffold.module.qa.runner.container.runtime.runtime import ContainerRuntime
+from hscaffold.module.qa.runner.doctor.probe.factory.factory import ProxyProbeFactory
 from hscaffold.module.qa.runner.egress.allowlist.allowlist import EgressAllowlist
 from hscaffold.module.qa.runner.egress.proxy.factory.factory import EgressProxyFactory
 from hscaffold.module.qa.runner.egress.proxy.proxy import EgressProxy
@@ -50,6 +50,7 @@ class QaDoctor:
 
     Notes:
         - **The canary token is never printed or logged.**
+        - The ``CONNECT`` is sent by ``ProxyProbe``: the doctor opens no connection itself.
         - The canary and the temporary export are removed whatever happens.
         - **With a container runtime, the proxy is probed on the gateway of an internal network, the path of a run.**
         - Without one, the proxy is probed on the loopback address and the runtime line warns.
@@ -177,29 +178,6 @@ class QaDoctor:
         self.console.line(LineKind.INFORMATION, f"Runtime: {found[0]} is installed.")
         return found
 
-    async def _exchange(self, proxy: EgressProxy, host: str, port: int) -> int:
-        """Send a ``CONNECT`` through the proxy and read the status of the answer.
-
-        Args:
-            proxy (EgressProxy): The listening proxy.
-            host (str): The destination host.
-            port (int): The destination port.
-
-        Returns:
-            int: The status code, or ``0`` when the answer is not an HTTP status line.
-        """
-        self.logger.debug("Sending a CONNECT to %s:%d through %s.", host, port, proxy.address)
-        reader, writer = await asyncio.open_connection(proxy.host, proxy.port)
-        try:
-            writer.write(f"CONNECT {host}:{port} HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n".encode("ascii"))
-            await writer.drain()
-            line = (await reader.readline()).decode("ascii", errors="replace").split()
-        finally:
-            writer.close()
-        if len(line) > 1 and line[1].isdigit():
-            return int(line[1])
-        return 0
-
     async def _probe(self, proxy: EgressProxy, host: str, port: int) -> int:
         """Probe one destination through the proxy, within the probe timeout.
 
@@ -209,15 +187,12 @@ class QaDoctor:
             port (int): The destination port.
 
         Returns:
-            int: The status code, or ``0`` when nothing usable came back in time.
+            int: The probe's status, ``0`` when nothing usable came back in time.
         """
-        try:
-            status = await asyncio.wait_for(self._exchange(proxy, host, port), self.settings.probe_timeout_s)
-        except (TimeoutError, OSError) as error:
-            self.logger.warning("The probe of %s:%d failed: %s.", host, port, type(error).__name__)
-            return 0
-        self.logger.debug("The probe of %s:%d got %d.", host, port, status)
-        return status
+        probe = ProxyProbeFactory(proxy.host, proxy.port, host, port, self.settings.probe_timeout_s).create()
+        await probe.execute()
+        self.logger.debug("The probe of %s:%d got %d.", host, port, probe.status)
+        return probe.status
 
     async def _allowed_check(self, proxy: EgressProxy, hosts: List[str]) -> bool:
         """Check that the first allowlisted host is reachable and print the result.

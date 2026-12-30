@@ -207,7 +207,10 @@ flowchart TD
 9. **The doctor.** `hscaffold qa doctor` ([`QaDoctor`](runner/doctor/doctor.py)) prints one line per check: the canary in
    the export of the specifications, the container runtime found, an allowlisted host reachable through the proxy, and the
    refused host of the settings answered with `403`. With a runtime, the proxy is probed on the gateway of an internal
-   network the doctor creates and removes, the path of a run; without one, on the loopback address. A runtime that cannot
+   network the doctor creates and removes, the path of a run; without one, on the loopback address. The `CONNECT` itself
+   is sent by [`ProxyProbe`](runner/doctor/probe/probe.py), an `AsyncRunnable` built by
+   [`ProxyProbeFactory`](runner/doctor/probe/factory/factory.py): the doctor only runs it, so one path serves every
+   one-off agent call (D59) and every network exchange is a runnable (REQ-T01-10). A runtime that cannot
    create the network fails the doctor. The runtime line itself never changes the outcome. An optional
    `--allowlist <file>` checks another allowlist.
 
@@ -816,6 +819,7 @@ qa/
 │   │   ├── network/ # RunnerNetwork and its factory: the internal network of a run
 │   │   └── runtime/ # ContainerRuntime: finds docker or podman
 │   ├── doctor/      # QaDoctor: the checks of hscaffold qa doctor
+│   │   └── probe/   # ProxyProbe and its factory: the CONNECT sent through the egress proxy
 │   ├── egress/      # The egress allowlist and proxy
 │   │   ├── allowlist/ # EgressAllowlist: the hosts the runner may reach
 │   │   └── proxy/     # EgressProxy and its factory: relays the allowlist, refuses the rest with 403

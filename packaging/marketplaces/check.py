@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import importlib.util
 import json
 import logging
 import os
 import re
 import shutil
-import subprocess
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
@@ -18,6 +18,8 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception.base_exceptions import SEInvalidModelException
+from hscaffold.engine.orchestrator.run.command.exception import SEFixedCommandUnstartable
+from hscaffold.engine.orchestrator.run.command.factory.factory import FixedCommandFactory
 from hscaffold.model.core.packaging.marketplace.agent.agent import AgentPluginManifest
 from hscaffold.model.core.packaging.marketplace.catalogue.catalogue import MarketplaceCatalogue
 from hscaffold.model.core.packaging.marketplace.layout.layout import ToolLayout
@@ -55,6 +57,7 @@ class PluginCheck:
     Notes:
         - This file runs with the project (``uv run --locked --no-dev python packaging/marketplaces/check.py``), and
           is never imported as a package.
+        - The tool's own check is a ``FixedCommand``, run without a shell and bounded by ``TIMEOUT_S``.
     """
 
     REQUIRED: ClassVar[Tuple[str, ...]] = ("name", "version", "description")
@@ -420,31 +423,29 @@ class PluginCheck:
         return found
 
     def own_check(self) -> Optional[bool]:
-        """Run the tool's own plugin check, where it has one.
+        """Run the tool's own plugin check, where it has one, as a ``FixedCommand`` in the working folder.
 
         Returns:
             Optional[bool]: Whether the check passed, ``None`` when there is no check to run.
+
+        Notes:
+            - The exit code decides, and the merged output is only logged.
+            - A check that cannot start or runs past ``TIMEOUT_S`` fails, and its program is killed.
         """
         command = self.layout.validator.split()
         program = shutil.which(command[0]) if command else None
         if program is None:
             self.logger.info("No own check for %s can run, so only the documented format was checked.", self.tool)
             return None
+        fixed = FixedCommandFactory([program, *command[1:], str(self.folder)], Path.cwd()).create()
         try:
-            done = subprocess.run(
-                [program, *command[1:], str(self.folder)],
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=False,
-                timeout=self.TIMEOUT_S,
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
+            asyncio.run(asyncio.wait_for(fixed.execute(), self.TIMEOUT_S))
+        except (SEFixedCommandUnstartable, TimeoutError) as error:
             self.logger.warning("The own check of %s did not finish: %s.", self.tool, type(error).__name__)
             return False
-        if done.returncode != 0:
-            self.logger.warning("The own check of %s failed: %s%s", self.tool, done.stdout, done.stderr)
+        result = fixed.result
+        if result is None or result.exit_code != 0:
+            self.logger.warning("The own check of %s failed: %s", self.tool, "" if result is None else result.output)
             return False
         self.logger.info("The own check of %s passed.", self.tool)
         return True

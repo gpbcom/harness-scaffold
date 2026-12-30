@@ -151,7 +151,11 @@ flowchart LR
    install must fail, and [`sample.py`](pypi/sample.py) writes a throw-away language pack, which the workflow installs
    beside the tool with `--with`, or with `pipx inject`.
 4. **The environment is read.** [`environment.py`](pypi/environment.py) finds the interpreter of the tool's environment
-   and runs the registry listing with it, to check that the sample pack is listed. The listing is read as `KindListing` models.
+   and runs the registry listing with it, as a `RegistryListing` built by `RegistryListingFactory`, to check that the
+   sample pack is listed. Its standard output is read as JSON and its standard error is kept apart, so neither is
+   mixed into the other. The listing is read as `KindListing` models
+   ([REQ-T01-10](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md),
+   criterion 11).
 5. **The index is asked.** [`index.py`](pypi/index.py) asks the JSON API of the index whether the version already exists,
    and writes the answer to the step summary and the workflow outputs. An existing version is skipped.
 6. **The package is published.** The workflow uploads to the test index, then installs from it, and uploads to PyPI only
@@ -370,7 +374,7 @@ flowchart LR
 | `ScoopManifest` | [`scoop/manifest.py`](scoop/manifest.py) | Writes `hscaffold.json` into `build/scoop/bucket`, with the archive's address and its lower-case SHA-256 under the 64 bit architecture. Its document is a `ScoopDocument` model, with `ScoopArchitecture` and `ScoopInstaller` |
 | `DistributionMetadata` | [`metadata.py`](pypi/metadata.py) | Reads the wheel and the source package that `uv build` wrote to `dist/`, and lists every way their metadata misses what PyPI must receive. Its headers are `MetadataHeader` models and its console scripts `ConsoleScript` models. Reads the environment variables of its `main()` only through the folder it is given |
 | `PackageIndex` | [`index.py`](pypi/index.py) | Asks the JSON API of an index whether one version is published: `HSCAFFOLD_RELEASE_VERSION` is the version, `HSCAFFOLD_PACKAGE_INDEX` the index (PyPI by default), and `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` receive the answer |
-| `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default). Its listing is `KindListing` models |
+| `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. The listing is a `RegistryListing` of `hscaffold.core.packaging.listing`, built by `RegistryListingFactory`, whose standard output is read as JSON and whose standard error is kept apart. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default). Its listing is `KindListing` models |
 | `SamplePack` | [`sample.py`](pypi/sample.py) | Writes the source of a throw-away third-party language pack, a second Python project written at run time and never committed. `HSCAFFOLD_SAMPLE_FOLDER` is the folder to write (`build/sample-pack` by default) |
 | `ChecksumFile` | [`sums.py`](checksums/sums.py) | Writes `SHA256SUMS` for the release folder: one SHA-256 line per archive, wheel and source package. `HSCAFFOLD_RELEASE_FOLDER` is the folder (`release` by default), and `GITHUB_STEP_SUMMARY` receives the answer |
 | `SecretScan` | [`scan.py`](checksums/scan.py) | Searches the release folder, and every member of its archives, for a credential, a token or a private key, and reports each finding by location and kind only. Exit 0 when clean, 1 on a finding, 2 when the folder is missing |

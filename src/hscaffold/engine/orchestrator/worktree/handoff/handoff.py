@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import os
+import re
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
@@ -21,6 +22,7 @@ from hscaffold.engine.orchestrator.worktree.ownership.ownership import FileOwner
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.engine.orchestrator.worktree.handoff.exception import SEInvalidHandoffException
 from hscaffold.model.engine.orchestrator.worktree.handoff.handoff import Handoff
+from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 
@@ -50,6 +52,9 @@ class HandoffFile:
         - A wave is integrated in task order, its patches applied with ``git apply``, never with ``--index``,
           ``--cached`` or ``--3way``, so nothing is staged.
         - Paths are compared as posix strings relative to the checkout.
+        - **A change to an existing file of another task is never applied from the handing task's patch.** Its section
+          of the patch is returned for the owner, and the rest is applied with ``--exclude``. A rename or a copy
+          cannot be split that way, so one that reaches outside its task refuses the whole hand-off.
     """
 
     ENGINE_FOLDER: ClassVar[str] = "hscaffold"
@@ -144,6 +149,46 @@ class HandoffFile:
             suffix = tail.partition("}")[2]
             return self._unquote((head + old + suffix).replace("//", "/"))
         return self._unquote(body.partition(" => ")[0])
+
+    def _escape(self, name: str) -> str:
+        """Escape a path so that ``git apply --exclude`` reads it literally.
+
+        Args:
+            name (str): The relative posix path.
+
+        Returns:
+            str: The path with a backslash before each backslash and glob character.
+        """
+        return "".join(f"\\{char}" if char in "\\*?[" else char for char in name)
+
+    def _sections(self, patch: Path) -> Dict[str, str]:
+        """Split a patch into the ``diff --git`` section of each of its files.
+
+        Args:
+            patch (Path): The patch file.
+
+        Returns:
+            Dict[str, str]: Each section, its header included, keyed by the file's ``b/`` path.
+
+        Raises:
+            OSError: If the patch cannot be read.
+        """
+        text = patch.read_bytes().decode("utf-8", errors="surrogateescape")
+        sections: Dict[str, str] = {}
+        for section in re.split(r"(?m)^(?=diff --git )", text):
+            if not section.startswith("diff --git "):
+                continue
+            header = section.partition("\n")[0][len("diff --git ") :]
+            moved = re.search(r"(?m)^(?:rename|copy) to (.*)$", section)
+            if moved:
+                name = self._unquote(moved.group(1))
+            elif header.endswith('"'):
+                name = self._unquote(header[header.rfind(' "') + 1 :])[2:]
+            else:
+                name = header[(len(header) + 1) // 2 + 2 :]
+            sections[name] = section
+        self.logger.debug("Patch %s holds %d sections.", patch.name, len(sections))
+        return sections
 
     async def _patch_files(self, patch: Path) -> List[str]:
         """Read the files a patch touches, both paths of a rename.
@@ -395,15 +440,21 @@ class HandoffFile:
             protected (Optional[Sequence[str]]): The paths or globs of the tests written first.
 
         Returns:
-            IntegrationResult: The tasks integrated, refused and pending, and the conflict if any.
+            IntegrationResult: The tasks integrated, refused and pending, the changes forwarded to other owners, and
+                the conflict if any.
 
         Raises:
             SEHandoffMissingError: If a task has no saved hand-off.
             SEHandoffUnreadableError: If a hand-off record cannot be read.
             SEGitError: If Git cannot run.
+            OSError: If a patch cannot be read.
 
         Notes:
             - A task whose patch deletes or renames away a protected path is refused before anything is applied.
+            - The path a rename moves away from is held to the ownership rules too, which ``git apply --numstat`` does
+              not name.
+            - The changes a conflicting task made to other tasks' files are forwarded too, so that whoever resolves
+              the conflict leaves those files alone.
         """
         reading = FileOwnership(ownership)
         integrated: List[str] = []
@@ -412,6 +463,7 @@ class HandoffFile:
         conflict_task: Optional[str] = None
         conflict_owners: Dict[str, str] = {}
         pending: List[str] = []
+        forwarded: List[ForwardedChange] = []
         for position, task in enumerate(tasks):
             await self.load(task)
             patch = await self.patch_path(task)
@@ -428,14 +480,24 @@ class HandoffFile:
                         "Refused task %s, which removes tests written first: %s.", task, ", ".join(lost)
                     )
                     continue
+            files += [name for name in await self._removed_files(patch) if name not in files]
             foreign: List[str] = []
             newly: List[str] = []
+            others: Dict[str, str] = {}
+            sections: Dict[str, str] = {}
             for name in files:
                 if reading.owns(task, name):
                     continue
                 if await self._is_appended(task, name, ownership, reading):
                     newly.append(name)
                     self.logger.info("Appended %s to task %s.", name, task)
+                    continue
+                owner = reading.owner(name)
+                sections = sections or self._sections(patch)
+                section = sections.get(name, "")
+                whole = section and not re.search(r"(?m)^(?:rename|copy) from ", section)
+                if owner and whole and not await self._is_new(name):
+                    others[name] = owner
                 else:
                     foreign.append(name)
             if foreign:
@@ -444,17 +506,23 @@ class HandoffFile:
                 continue
             if newly:
                 appended[task] = newly
-            if files:
-                code, stderr = await self.git.probe(["apply", "--check", "--binary", str(patch)], self.checkout)
+            for name, owner in others.items():
+                forwarded.append(ForwardedChange(task=task, owner=owner, file=name, diff=sections[name]))
+                self.logger.info("Forwarded the change of task %s to %s to task %s.", task, name, owner)
+            applied = [name for name in files if name not in others]
+            if applied:
+                excluded = [f"--exclude={self._escape(name)}" for name in others]
+                arguments = ["--binary", *excluded, str(patch)]
+                code, stderr = await self.git.probe(["apply", "--check", *arguments], self.checkout)
                 if code != 0:
                     conflict_task = task
                     conflict_owners = {
-                        name: reading.owner(name) or task for name in self._conflict_files(files, stderr)
+                        name: reading.owner(name) or task for name in self._conflict_files(applied, stderr)
                     }
                     pending = list(tasks[position + 1 :])
                     self.logger.warning("The patch of task %s does not apply: %s.", task, sorted(conflict_owners))
                     break
-                await self.git.call(["apply", "--binary", str(patch)], self.checkout)
+                await self.git.call(["apply", *arguments], self.checkout)
             integrated.append(task)
             await self.remove(task)
             self.logger.info("Integrated task %s.", task)
@@ -465,4 +533,5 @@ class HandoffFile:
             conflict_task=conflict_task,
             conflict_owners=conflict_owners,
             pending=pending,
+            forwarded=forwarded,
         )

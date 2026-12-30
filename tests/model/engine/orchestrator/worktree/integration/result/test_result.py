@@ -10,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.engine.orchestrator.worktree.integration.result import exception as result_exceptions
 from hscaffold.model.engine.orchestrator.worktree.integration.result.exception import (
     SEIntegrationResultConflictWithoutTask,
     SEIntegrationResultInvalidAppended,
@@ -34,6 +35,14 @@ def full() -> Dict[str, JsonValue]:
     }
 
 
+def forwarded() -> Dict[str, JsonValue]:
+    return {"task": "K02", "owner": "K01", "file": "src/z.py", "diff": "diff --git a/src/z.py b/src/z.py"}
+
+
+def full_with_forwarded() -> Dict[str, JsonValue]:
+    return {**full(), "forwarded": [forwarded()]}
+
+
 class TestIntegrationResult:
     def test_defaults(self) -> None:
         result = IntegrationResult()
@@ -43,20 +52,23 @@ class TestIntegrationResult:
         assert result.conflict_task is None
         assert result.conflict_owners == {}
         assert result.pending == []
+        assert result.forwarded == []
         assert result.stopped is False
 
     def test_full_valid_construction(self) -> None:
-        result = IntegrationResult.model_validate(full())
+        result = IntegrationResult.model_validate(full_with_forwarded())
         assert result.integrated == ["K01", "K02"]
         assert result.refused == {"K03": ["src/x.py"]}
         assert result.appended == {"K01": ["src/new.py"]}
         assert result.conflict_task == "K04"
         assert result.conflict_owners == {"src/y.py": "K02"}
         assert result.pending == ["K05"]
+        assert [(c.task, c.owner, c.file) for c in result.forwarded] == [("K02", "K01", "src/z.py")]
+        assert result.forwarded[0].diff == "diff --git a/src/z.py b/src/z.py"
         assert result.stopped is True
 
     @pytest.mark.parametrize(
-        "field", ["integrated", "refused", "appended", "conflict-task", "conflict-owners", "pending"]
+        "field", ["integrated", "refused", "appended", "conflict-task", "conflict-owners", "pending", "forwarded"]
     )
     def test_none_becomes_the_default(self, field: str) -> None:
         result = IntegrationResult.model_validate({field: None})
@@ -97,12 +109,29 @@ class TestIntegrationResult:
         with pytest.raises(exception):
             IntegrationResult.model_validate({**full(), field: value})
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "K01",
+            {"task": "K02"},
+            ["src/z.py"],
+            [None],
+            [{}],
+            [{"task": "K02", "owner": "K02", "file": "a.py", "diff": "diff --git a/a.py b/a.py"}],
+            [{"task": "K02", "owner": "K01", "file": "/a.py", "diff": "diff --git a/a.py b/a.py"}],
+        ],
+    )
+    def test_rejects_bad_forwarded_values(self, value: JsonValue) -> None:
+        with pytest.raises(result_exceptions.SEIntegrationResultInvalidForwarded):
+            IntegrationResult.model_validate({**full(), "forwarded": value})
+
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError, match="colour"):
             IntegrationResult.model_validate({"colour": "red"})
 
     def test_round_trip(self) -> None:
-        result = IntegrationResult.model_validate(full())
+        result = IntegrationResult.model_validate(full_with_forwarded())
+        assert json.loads(result.model_dump_json()) == full_with_forwarded()
         assert IntegrationResult.model_validate_json(result.model_dump_json()) == result
         assert IntegrationResult.model_validate(result.model_dump()) == result
 
@@ -149,3 +178,6 @@ class TestIntegrationResult:
     def test_every_integration_result_exception_is_an_invalid_model_exception(self) -> None:
         assert issubclass(SEInvalidIntegrationResultException, SEInvalidModelException)
         assert issubclass(SEIntegrationResultConflictWithoutTask, SEInvalidIntegrationResultException)
+
+    def test_the_forwarded_exception_is_an_invalid_integration_result_exception(self) -> None:
+        assert issubclass(result_exceptions.SEIntegrationResultInvalidForwarded, SEInvalidIntegrationResultException)

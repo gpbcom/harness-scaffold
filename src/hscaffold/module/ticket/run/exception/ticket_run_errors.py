@@ -58,6 +58,26 @@ class SETicketRunPathMissing(SETicketRunError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SETicketRunPlanChangeNeeded(SETicketRunError):
+    """Raised when a proved claim asks for a file that no task of the plan may take, so the person changes and approves the plan.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """  # noqa: E501
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
+class SETicketRunRebuildNeeded(SETicketRunError):
+    """Raised when a claimed file no task owns has changed on the development branch since the ticket started, so the ticket is rebuilt on it.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """  # noqa: E501
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SETicketRunTaskFailed(SETicketRunError):
     """Raised when a task fails twice.
 

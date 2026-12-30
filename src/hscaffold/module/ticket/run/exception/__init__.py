@@ -6,6 +6,8 @@ from hscaffold.module.ticket.run.exception.ticket_run_errors import (
     SETicketRunDoneFailed,
     SETicketRunError,
     SETicketRunPathMissing,
+    SETicketRunPlanChangeNeeded,
+    SETicketRunRebuildNeeded,
     SETicketRunTaskFailed,
 )
 
@@ -15,5 +17,7 @@ __all__ = [
     "SETicketRunDoneFailed",
     "SETicketRunError",
     "SETicketRunPathMissing",
+    "SETicketRunPlanChangeNeeded",
+    "SETicketRunRebuildNeeded",
     "SETicketRunTaskFailed",
 ]

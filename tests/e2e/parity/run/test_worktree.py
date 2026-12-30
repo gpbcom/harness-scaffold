@@ -74,16 +74,19 @@ class TestWorktreeParity:
         """Proves the parity row of ``.claude/scripts/tickets/ticket_tree.py``."""
         root = sample_project([a_task("K01"), a_task("K02")])
         head = git(root, "rev-parse", "HEAD")
+        before = (root / "src" / "app.py").read_text(encoding="utf-8")
         self._hand_off(root, "K01", {"src/k01.py": "# K01\n"})
         self._hand_off(root, "K02", {"src/k02.py": "# K02\n", "src/app.py": "# not mine\n"})
         ownership = {**OWNERSHIP, "K03": ["src/app.py"]}
 
         result = asyncio.run(HandoffFile(root, TICKET).integrate(["K01", "K02"], ownership))
 
-        assert result.integrated == ["K01"]
-        assert result.refused == {"K02": ["src/app.py"]}
+        assert result.integrated == ["K01", "K02"]
+        assert result.refused == {}
+        assert [(change.owner, change.file) for change in result.forwarded] == [("K03", "src/app.py")]
         assert (root / "src" / "k01.py").read_text(encoding="utf-8") == "# K01\n"
-        assert not (root / "src" / "k02.py").exists()
+        assert (root / "src" / "k02.py").read_text(encoding="utf-8") == "# K02\n"
+        assert (root / "src" / "app.py").read_text(encoding="utf-8") == before
         assert git(root, "diff", "--cached", "--name-only") == ""
         assert git(root, "rev-parse", "HEAD") == head
 

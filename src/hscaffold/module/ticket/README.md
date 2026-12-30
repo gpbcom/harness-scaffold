@@ -619,6 +619,42 @@ flowchart LR
     I -- all integrated --> C[Clean-up of the worktrees]
 ```
 
+### Blocker claims of a run
+
+[`TicketClaims`](run/claim/claim.py) proves the blocker claims of a run once for both places that act on them: the
+waves ([`TicketWave`](run/wave/wave.py)) and the review fix round ([`ReviewFixRound`](review/fix/fix.py)). It holds the
+current ownership, the proofs of each round and the hand-offs of the ticket, and it judges a blocked task's claims
+through the [`ClaimJudge`](../../engine/orchestrator/fix/judge/judge.py) of the orchestrator
+([BR-F5-15](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-15-a-blocker-claim-is-proved-before-a-file-changes-hands.md)).
+Each claim is proved by [`PackClaimCheck`](run/check/check.py), which runs its one test target once with the test command
+of the project's language packs, never the whole suite, and keeps the last lines of its output.
+
+```mermaid
+flowchart LR
+    W[TicketWave or ReviewFixRound] --> J[TicketClaims judges the claims]
+    J --> RT[RETURN: the worker runs again, with the output]
+    J --> FX[FIX: the owner of the file runs]
+    J --> GV[GIVE: the file goes to a task]
+    J --> ST[STOP: rebuild or change the plan]
+    FX --> OW{Owner integrated?}
+    OW -- no --> HD[Held in waiting]
+    OW -- yes --> RR[The blocked task runs again]
+```
+
+How the two users act on each decision:
+
+- **The waves.** `TicketWave` holds a blocked task in `waiting` until the owners of its files are integrated in the same
+  wave, then fixes the files and runs the task once more. A claim given to the blocked task, or to a coding task, is
+  written into the instruction of the next run. A returned claim is written into it with the output of its check. A
+  change forwarded to another task is held in `held` until its owner is integrated, and then sent to that owner, which
+  runs once with the change as its instruction. A decision to stop ends the run, with the action of a rebuild or of a
+  plan change.
+- **The review fix round.** `ReviewFixRound` sends each blocking finding to the first task in plan order that owns its
+  file, as the present owner rule does. Only the claims of a blocked fixer's `blocked_by` entries go through
+  `TicketClaims` and the `ClaimJudge` of the orchestrator. A claim that stops the round raises
+  `SETicketReviewFixFailed`, with the reasons of the stop. Each owner then runs once on its entries, and forwarded changes
+  go to their owners in the same way.
+
 ### Checking a ticket (the done check)
 
 `DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
@@ -704,7 +740,8 @@ the selection falls back on the toolchain's commands, and its own checks are hel
 The file is written as UTF-8 JSON through a temporary file and a rename. `page(offset, size_items)` reads it back in
 pages of whole checks, so a long verdict never has to be read at once. The blockers of the failing checks are routed
 through `VerdictFile.blockers()`, which [`FixRouter`](../../engine/orchestrator/fix/router/router.py) can send to the
-owners of their files. The review fix round keeps its present owner rule until it adopts `FixRouter` (T5.09 owns that change).
+owners of their files. The review fix round routes its blocking findings by the present owner rule, and judges only the claims of its
+blocked fixers, as the waves do; see [Blocker claims of a run](#blocker-claims-of-a-run).
 
 ```mermaid
 flowchart LR
@@ -1531,6 +1568,8 @@ ticket/
 │   ├── factory/factory.py          # TicketRunFactory: builds the run of one ticket
 │   ├── gate/gate.py                # TicketRunGate: the approval, the paths and the tool, before any agent
 │   ├── integration/integration.py  # TicketIntegration: applies the hand-offs and resolves conflicts
+│   ├── check/check.py               # PackClaimCheck: runs one claim's test target with the test command of the language packs
+│   ├── claim/claim.py              # TicketClaims: proves and judges the blocker claims, shared by the waves and the fix round
 │   ├── document/document.py        # TicketDocumentGuard: keeps a ticket's own documents from a task its plan does not list
 │   ├── load/load.py                # TicketTestLoad: loads the tests a test-writer wrote
 │   ├── prompt/

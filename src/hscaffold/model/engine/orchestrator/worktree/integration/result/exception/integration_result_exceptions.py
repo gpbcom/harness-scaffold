@@ -23,6 +23,10 @@ class SEIntegrationResultInvalidConflictTask(SEInvalidIntegrationResultException
     """Exception raised when an invalid ``conflict_task`` is provided."""
 
 
+class SEIntegrationResultInvalidForwarded(SEInvalidIntegrationResultException):
+    """Exception raised when an invalid ``forwarded`` is provided."""
+
+
 class SEIntegrationResultInvalidIntegrated(SEInvalidIntegrationResultException):
     """Exception raised when an invalid ``integrated`` is provided."""
 

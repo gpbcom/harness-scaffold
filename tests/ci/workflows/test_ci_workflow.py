@@ -190,4 +190,4 @@ class TestCiWorkflow:
         assert all("timeout-minutes" in body for body in jobs(name).values())
 
     def test_the_test_job_leaves_room_above_its_slowest_runs(self) -> None:
-        assert cast(int, jobs("ci.yml")["checks"]["timeout-minutes"]) >= 30
+        assert cast(int, jobs("ci.yml")["checks"]["timeout-minutes"]) >= 45

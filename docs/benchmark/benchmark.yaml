@@ -1,7 +1,7 @@
 # The published benchmark (REQ-T11-10). Every fact carries its public source and the date it was read.
 # Keys are kebab-case (D38). The page is rendered from this file and from docs/head-to-head/result.md.
 
-date: 2026-12-29
+date: 2026-12-30
 engine-version: 1.0.0
 key-figures:
 - contenders
@@ -166,7 +166,7 @@ contenders:
   sources:
   - &id043
     url: https://github.com/gpbcom/harness-scaffold
-    read: 2026-12-29
+    read: 2026-12-30
     vendor: true
 - id: bmad
   name: BMAD Method
@@ -3799,7 +3799,7 @@ contexts:
   - kiro
   - tessl
   why: Admin consoles, locks and device-management pushes are delivered today, and Tessl's install policies apply at three levels.
-  engine: 'Built: each AI tool''s settings are merged key by key (the settings and hooks row at ✅). There is no company layer and no admin console in the cells, so a company pushes its policy through each tool.'
+  engine: 'Built: each AI tool''s settings are merged key by key (the settings and hooks row at ✅). A company level read from a Git repository, with locked keys, is not built yet (ships in 1.0.0, T9.48). There is no admin console and no device-management push, so a company pushes its policy through each tool.'
   sources:
   - *id044
   - *id045
@@ -3848,7 +3848,7 @@ contexts:
   - bmad
   - claude-code
   why: These tools have evaluations with baselines built today; GitHub Copilot's Evals are in preview.
-  engine: 'Partly built: black-box QA is 🟡, with fleet contracts, an isolated runner and verdicts by script. No test of whether a skill''s description triggers, and no blind A/B.'
+  engine: 'Partly built: a suite replays three reference tickets on the changed and the current version of a pack, a brief or a tier (`tests/e2e/replay/`). It runs with stand-in agents, and its runs with the real tools are not made yet. No test of whether a skill''s description triggers, and no blind A/B.'
   sources:
   - *id060
   - *id061
@@ -3898,7 +3898,7 @@ contexts:
   - github-copilot
   - oh-my-claudecode
   why: Cross-runtime execution is built in these tools, so one run can use agents from several vendors.
-  engine: Built for five AI tools, one at a time (ai-tools ✅). Routing agent kinds to several tools in one run is specified, not built.
+  engine: 'Built (ai-tools ✅): `orchestrator.routing` runs each agent kind on its own tool of `ai-tools` (`src/hscaffold/engine/orchestrator/routing/`), so one run can use the agents of several vendors. By default, every kind runs on the first tool.'
   sources:
   - *id080
   - *id081
@@ -3915,7 +3915,7 @@ contexts:
   - opencode
   - gsd-core
   why: These tools have providers for local and open-weight models built in, and GSD Core runs reviewer lanes on them.
-  engine: 'Not built: no cell covers local or open-weight models, and a sixth adapter for another provider is not built.'
+  engine: 'Built through one adapter: OpenCode runs the packs on any provider it reaches, local models included (`src/hscaffold/extension/adapter/ai/opencode/`). No cell scores local or open-weight models.'
   sources:
   - *id049
   - *id050
@@ -3978,7 +3978,7 @@ combinations:
   - mattpocock-skills
   - harness-scaffold
   how: The skills of the two tools become a skill pack, which runs under Harness-Scaffold's gates.
-  why: 'This needs a skill pack the release does not yet hold: it is a gap of the design note, not built, so the team installs the skills by hand.'
+  why: 'This needs a pack kind for skills, which is not built yet (ships in 1.0.0, T9.47). Until then, the team installs the skills by hand.'
   sources: []
 - title: Any of them on Claude Code or Codex with managed settings
   tools:
@@ -4027,7 +4027,7 @@ better-fit:
   - tessl
   - bmad
   - claude-code
-  why: with built evaluations, baselines and a cost per solve, where Harness-Scaffold's replay of reference tickets is still to be built
+  why: with built evaluations, baselines and a cost per solve, where Harness-Scaffold's replay of three reference tickets is built, but its runs with the real tools are not made yet
   weak-point: true
 - id: company-layer
   need: One company policy pushed to every developer

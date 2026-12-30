@@ -6,7 +6,8 @@ and took up to 787 s on a quiet machine, and with ten tickets running at a load 
 3600 s cap, which could not rise while it was also the only bound on a run: two commands of it filled the verifier's
 one Bash call of 7200 s. A run now has its own deadline, and the cap of one command may be more than half of it (L-201).
 On 2026-12-30 T9.39's push run took 1610.94 s with six tickets running, past a third of the 4800 s cap: its evidence
-was not merged yet, so the run is kept in ``SEEN_RUNS_S`` until it is (L-207).
+was not merged yet, so the run is kept in ``SEEN_RUNS_S`` until it is (L-207). The same day T9.40's suite took
+1822.93 s with four tickets running, past a third of the 5400 s cap, and is kept there too (L-208).
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ class TestTimeoutRoom:
     CLEANUP_COMMANDS: ClassVar[int] = 2
     TREE_REMOVAL_S: ClassVar[int] = 300
     DURATION: ClassVar[Pattern[str]] = re.compile(r" passed.* in (\d+(?:\.\d+)?)s")
-    SEEN_RUNS_S: ClassVar[List[float]] = [1610.94]
+    SEEN_RUNS_S: ClassVar[List[float]] = [1610.94, 1822.93]
 
     def recorded_suite_durations_s(self) -> List[float]:
         durations: List[float] = list(self.SEEN_RUNS_S)

@@ -142,7 +142,7 @@ hold one of the machine's heavy-work slots (TKT-16), and every command they run 
 killed whole on its timeout or when `checks.py` is stopped (TKT-27).
 **A run of `checks.py` ends inside that Bash call, and a long command may still use most of it** (L-201): the run has
 one deadline, `CheckCommands.DEADLINE_S` (6600 s from its start, its wait for a heavy-work slot included), and each
-command is capped at `CheckCommands.TIMEOUT_S` (4800 s, at least three times the longest `pytest` run recorded in a
+command is capped at `CheckCommands.TIMEOUT_S` (5400 s, at least three times the longest `pytest` run recorded in a
 ticket's evidence) or at the time left before the deadline, whichever is shorter. A command cut by the deadline is
 reported timed out (exit code 124, its whole process group killed), a command the deadline leaves no time for is not
 started and is reported the same way, and a wait for a slot that lasts until the deadline ends the run with one
@@ -169,6 +169,8 @@ failed again on "the readable view is out of date".
 On 2026-12-29 the engine suite took up to 1256 s (T9.67, T9.35, T9.18), past a third of the 3600 s cap of one
 command, which was also the only bound on a run, held to half of the verifier's Bash call: the cap could neither keep
 its load margin nor rise.
+On 2026-12-30 T9.39's push run stopped at Verify: its suite took 1611 s with six tickets running, past a third of the
+4800 s cap, and the guard of the cap failed on its evidence (L-207); the cap is now 5400 s.
 
 **Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the

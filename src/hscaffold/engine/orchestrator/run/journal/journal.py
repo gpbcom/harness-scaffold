@@ -24,6 +24,9 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
 )
 from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
+from hscaffold.model.engine.orchestrator.run.journal.event.event import JournalEvent
+from hscaffold.model.engine.orchestrator.run.journal.event.exception import SEInvalidJournalEventException
 from hscaffold.model.engine.orchestrator.run.journal.exception import SEInvalidRunJournalException
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 from hscaffold.model.engine.orchestrator.run.journal.task.exception import SEInvalidJournalTaskException
@@ -48,6 +51,8 @@ class JournalRecorder:
         - Each transition reads the journal from disk,
           changes it and saves it atomically before it returns.
         - **A killed run loses at most the task being integrated.**
+        - The journal also holds the events of the run (E-F5-03), kept through every transition and adoption.
+        - **The reason of an event is never logged.**
         - A plan approved again keeps an integrated task whose definition is unchanged (REQ-T06-30).
         - The write goes through a temporary file and a rename, so a reader never sees a half-written journal.
         - **No content of the journal is ever logged**, only paths, ids, states and type names.
@@ -273,6 +278,32 @@ class JournalRecorder:
                 "Check the state, the times and the hand-off of the transition.",
             ) from error
 
+    def _build_event(self, kind: JournalEventKind, by: str, reason: Optional[str], pid: Optional[int]) -> JournalEvent:
+        """Build one validated event, stamped by the clock.
+
+        Args:
+            kind (JournalEventKind): What happened.
+            by (str): Who caused the event.
+            reason (Optional[str]): Why the event happened.
+            pid (Optional[int]): The id of the process the event is about.
+
+        Returns:
+            JournalEvent: The validated event.
+
+        Raises:
+            SEJournalTransitionRefused: If the model refuses the event.
+        """
+        data: Dict[str, JsonValue] = {"time": self._stamp(), "kind": kind.value, "by": by, "reason": reason, "pid": pid}
+        self.logger.debug("Building the %s event of %s.", kind.value, self.ticket)
+        try:
+            return JournalEvent.model_validate(data)
+        except (SEInvalidJournalEventException, ValidationError) as error:
+            self.logger.error("The model refused the %s event: %s.", kind.value, type(error).__name__)
+            raise SEJournalTransitionRefused(
+                f"The {kind.value} event of {self.ticket} cannot be recorded.",
+                "Check the author, the reason and the process id of the event.",
+            ) from error
+
     def _adopt_task(self, task_id: str, digest: str, definition: str, old: Optional[JournalTask]) -> JournalTask:
         """Choose the entry of a plan task, from its earlier one when it may be kept.
 
@@ -309,7 +340,11 @@ class JournalRecorder:
         )
 
     def _build_journal(
-        self, own_files: Sequence[str], tasks: Sequence[Dict[str, JsonValue]], kept: Dict[str, JournalTask]
+        self,
+        own_files: Sequence[str],
+        tasks: Sequence[Dict[str, JsonValue]],
+        kept: Dict[str, JournalTask],
+        events: Sequence[JournalEvent],
     ) -> RunJournal:
         """Build a journal for a plan, adopting the given tasks that the plan leaves standing.
 
@@ -317,6 +352,7 @@ class JournalRecorder:
             own_files (Sequence[str]): The files the ticket owns.
             tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
             kept (Dict[str, JournalTask]): The tasks of an earlier journal, by id.
+            events (Sequence[JournalEvent]): The events of an earlier journal, oldest first.
 
         Returns:
             RunJournal: The validated journal.
@@ -335,6 +371,7 @@ class JournalRecorder:
             "plan-digest": self.planner.plan_digest(tasks),
             "own-files": list(own_files),
             "tasks": entries,
+            "events": [event.model_dump(mode="json", by_alias=True, exclude_none=True) for event in events],
         }
         try:
             return RunJournal.model_validate(data)
@@ -565,7 +602,7 @@ class JournalRecorder:
             self.planner.check_plan(existing, tasks)
             self.logger.debug("The journal of %s matches the plan.", self.ticket)
             return existing
-        created = self._build_journal(own_files, tasks, {})
+        created = self._build_journal(own_files, tasks, {}, [])
         self.save(created)
         self.logger.info("Created the journal of %s with %d tasks.", self.ticket, len(created.tasks))
         return created
@@ -587,7 +624,8 @@ class JournalRecorder:
         """
         existing = self.journal()
         kept = {task.id: task for task in existing.tasks} if existing is not None else {}
-        adopted = self._build_journal(own_files, tasks, kept)
+        events = existing.events if existing is not None else []
+        adopted = self._build_journal(own_files, tasks, kept, events)
         self.save(adopted)
         self.logger.info(
             "Adopted the plan of %s with %d tasks, %d still integrated.",
@@ -596,6 +634,57 @@ class JournalRecorder:
             len(adopted.integrated_ids()),
         )
         return adopted
+
+    def events(self) -> List[JournalEvent]:
+        """List the events of the run.
+
+        Returns:
+            List[JournalEvent]: The events, oldest first, empty when there is no journal.
+
+        Raises:
+            SEJournalUnreadable: If the journal cannot be read.
+        """
+        journal = self.journal()
+        if journal is None:
+            self.logger.debug("No journal of %s, so no event.", self.ticket)
+            return []
+        return list(journal.events)
+
+    def record_event(
+        self,
+        kind: JournalEventKind,
+        by: str = "engine",
+        reason: Optional[str] = None,
+        pid: Optional[int] = None,
+    ) -> RunJournal:
+        """Record one event of the run at the current time.
+
+        Args:
+            kind (JournalEventKind): What happened.
+            by (str): Who caused the event.
+            reason (Optional[str]): Why the event happened.
+            pid (Optional[int]): The id of the process the event is about.
+
+        Returns:
+            RunJournal: The saved journal.
+
+        Raises:
+            SEJournalMissing: If there is no journal.
+            SEJournalTransitionRefused: If the model refuses the event.
+            SEJournalUnreadable: If the journal cannot be read.
+            SEJournalUnwritable: If the journal cannot be written.
+        """
+        journal = self.journal()
+        if journal is None:
+            self.logger.error("There is no journal of %s for the %s event.", self.ticket, kind.value)
+            raise SEJournalMissing(
+                f"There is no journal of {self.ticket} to record the {kind.value} event.",
+                "Begin the run before recording an event.",
+            )
+        updated = journal.with_event(self._build_event(kind, by, reason, pid))
+        self.save(updated)
+        self.logger.info("Recorded the %s event of %s.", kind.value, self.ticket)
+        return updated
 
     def task_started(self, task_id: str, tool: Optional[str] = None) -> RunJournal:
         """Record the start of a task.

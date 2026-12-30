@@ -223,6 +223,32 @@ class TicketProgressFile:
         """
         return [item.split(" ", 1)[-1] for item in self._items(self.EVENTS)]
 
+    def moments(self, prefix: str) -> List[datetime]:
+        """Read the times of the events whose text starts with a prefix.
+
+        Args:
+            prefix (str): The start of the text of the events, after their time.
+
+        Returns:
+            List[datetime]: The UTC times, oldest first, empty when the file or the section is absent.
+
+        Notes:
+            - An event whose time is not written as ``MOMENT_FORMAT`` is skipped with a warning.
+        """
+        found: List[datetime] = []
+        for item in self._items(self.EVENTS):
+            stamp, _, text = item.partition(" ")
+            if not text.startswith(prefix):
+                continue
+            try:
+                moment = datetime.strptime(stamp, self.MOMENT_FORMAT)
+            except ValueError:
+                self.logger.warning("Skipped an event of %s whose time cannot be read.", self.path)
+                continue
+            found.append(moment.replace(tzinfo=UTC))
+        self.logger.debug("Read %d moments from %s.", len(found), self.path)
+        return sorted(found)
+
     def add_event(self, text: str, moment: Optional[datetime] = None) -> None:
         """Add one event, stamped with its UTC time.
 

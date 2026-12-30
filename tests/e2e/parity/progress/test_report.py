@@ -94,7 +94,6 @@ class TestProgressParity:
         (line,) = [item for item in console_output.getvalue().splitlines() if item.startswith("K01")]
         assert expected in line
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a progress source that reads the journal of a run.")
     def test_the_journal_of_a_run_can_be_reported(self, command_options: List[Set[str]]) -> None:
         """Proves the parity rows of ``TKT-9`` and ``.claude/scripts/reports/progress.py``."""
         assert command_options, "The application of the engine was not built."
@@ -102,12 +101,10 @@ class TestProgressParity:
 
         assert sources, "No source of the engine reads the journal of a run into a progress report."
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a command that times the person's code review.")
     def test_the_code_review_of_the_person_can_be_timed(self, command_options: List[Set[str]]) -> None:
         """Proves the parity row of ``progress-review``."""
         assert any({"--start", "--end"} <= options for options in command_options)
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a command that records a run stopped by hand.")
     def test_a_run_stopped_by_hand_can_be_recorded(self, command_options: List[Set[str]]) -> None:
         """Proves the parity row of ``progress-stop``."""
         assert any({"--run", "--reason"} <= options for options in command_options)

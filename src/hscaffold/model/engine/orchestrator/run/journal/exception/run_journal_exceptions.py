@@ -12,6 +12,10 @@ class SERunJournalDuplicateTask(SEInvalidRunJournalException):
     """Exception raised when two entries of ``tasks`` share one ``id``."""
 
 
+class SERunJournalInvalidEvents(SEInvalidRunJournalException):
+    """Exception raised when an invalid ``events`` is provided."""
+
+
 class SERunJournalInvalidOwnFiles(SEInvalidRunJournalException):
     """Exception raised when an invalid ``own_files`` is provided."""
 

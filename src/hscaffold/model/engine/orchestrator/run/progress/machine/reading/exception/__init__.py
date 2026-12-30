@@ -5,7 +5,13 @@ from hscaffold.model.engine.orchestrator.run.progress.machine.reading.exception.
     SEMachineReadingInvalidCpuPercent,
     SEMachineReadingInvalidMemoryTotalBytes,
     SEMachineReadingInvalidMemoryUsedBytes,
+    SEMachineReadingInvalidTempFreeBytes,
+    SEMachineReadingInvalidTempFreeInodes,
+    SEMachineReadingInvalidTempTotalBytes,
+    SEMachineReadingInvalidTempTotalInodes,
     SEMachineReadingMemoryUsedAboveTotal,
+    SEMachineReadingTempFreeBytesAboveTotal,
+    SEMachineReadingTempFreeInodesAboveTotal,
 )
 
 __all__ = [
@@ -13,5 +19,11 @@ __all__ = [
     "SEMachineReadingInvalidCpuPercent",
     "SEMachineReadingInvalidMemoryTotalBytes",
     "SEMachineReadingInvalidMemoryUsedBytes",
+    "SEMachineReadingInvalidTempFreeBytes",
+    "SEMachineReadingInvalidTempFreeInodes",
+    "SEMachineReadingInvalidTempTotalBytes",
+    "SEMachineReadingInvalidTempTotalInodes",
     "SEMachineReadingMemoryUsedAboveTotal",
+    "SEMachineReadingTempFreeBytesAboveTotal",
+    "SEMachineReadingTempFreeInodesAboveTotal",
 ]

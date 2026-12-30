@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
@@ -10,9 +10,12 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
+from hscaffold.model.engine.orchestrator.run.journal.event.event import JournalEvent
 from hscaffold.model.engine.orchestrator.run.journal.exception import (
     SEInvalidRunJournalException,
     SERunJournalDuplicateTask,
+    SERunJournalInvalidEvents,
     SERunJournalInvalidOwnFiles,
     SERunJournalInvalidPlanDigest,
     SERunJournalInvalidTasks,
@@ -52,6 +55,10 @@ def raw(**changes: JsonValue) -> Dict[str, JsonValue]:
     }
     data.update(changes)
     return data
+
+
+def an_event(kind: str, minute: int = 0) -> JournalEvent:
+    return JournalEvent.model_validate({"time": f"2026-12-03T09:{minute:02d}:00Z", "kind": kind})
 
 
 class TestRunJournal:
@@ -221,3 +228,95 @@ class TestRunJournal:
         self, states: Tuple[str, ...], expected: bool
     ) -> None:
         assert a_journal(*states).is_finished() is expected
+
+    @pytest.mark.parametrize("changes", [{}, {"events": []}, {"events": None}])
+    def test_a_journal_without_events_dumps_with_no_events_key(self, changes: Dict[str, JsonValue]) -> None:
+        data = raw(**changes)
+
+        journal = RunJournal.model_validate(data)
+
+        assert journal.events == []
+        assert journal.model_dump(mode="json", by_alias=True) == raw()
+        assert "events" not in journal.model_dump()
+        assert '"events"' not in journal.model_dump_json()
+
+    def test_a_journal_with_events_round_trips(self) -> None:
+        events = [an_event("launch"), an_event("stop", 1)]
+        journal = RunJournal.model_validate(raw(events=[item.model_dump(mode="json") for item in events]))
+
+        dumped = journal.model_dump(mode="json", by_alias=True)
+
+        assert [item["kind"] for item in dumped["events"]] == ["launch", "stop"]
+        assert RunJournal.model_validate(dumped) == journal
+        assert RunJournal.model_validate_json(journal.model_dump_json()) == journal
+        assert journal.events == events
+
+    def test_events_are_accepted_as_models(self) -> None:
+        event = an_event("start")
+
+        assert RunJournal.model_validate({**raw(), "events": [event]}).events == [event]
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "start",
+            5,
+            True,
+            {"time": "2026-12-03T09:12:00Z", "kind": "start"},
+            ["start"],
+            [5],
+            [None],
+            [{"kind": "start"}],
+            [{"time": "2026-12-03T09:12:00", "kind": "start"}],
+            [{"time": "2026-12-03T09:12:00Z", "kind": "pause"}],
+            [{"time": "2026-12-03T09:12:00Z", "kind": "start", "colour": "red"}],
+        ],
+    )
+    def test_bad_events_are_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SERunJournalInvalidEvents) as raised:
+            RunJournal.model_validate(raw(events=value))
+        assert isinstance(raised.value, SEInvalidRunJournalException)
+
+    def test_with_task_keeps_the_events(self) -> None:
+        journal = a_journal().with_event(an_event("start"))
+
+        replaced = journal.with_task(a_task("K02", "integrated"))
+
+        assert replaced.events == [an_event("start")]
+
+    def test_with_event_appends_one_event_and_leaves_the_original_unchanged(self) -> None:
+        journal = a_journal("integrated", "pending").with_event(an_event("start"))
+
+        appended = journal.with_event(an_event("stop", 1))
+
+        assert appended is not journal
+        assert appended.events == [an_event("start"), an_event("stop", 1)]
+        assert journal.events == [an_event("start")]
+        assert appended.ticket == journal.ticket
+        assert appended.plan_digest == journal.plan_digest
+        assert appended.own_files == journal.own_files
+        assert appended.tasks == journal.tasks
+
+    @pytest.mark.parametrize(
+        ("kinds", "expected"),
+        [
+            ([JournalEventKind.STOP], 1),
+            ([JournalEventKind.START], 2),
+            ([JournalEventKind.START, JournalEventKind.LAUNCH], 3),
+            ([JournalEventKind.STOP, JournalEventKind.START], 2),
+            ([JournalEventKind.END], None),
+            ([], None),
+        ],
+    )
+    def test_last_event_gives_the_last_event_in_list_order_of_the_given_kinds(
+        self, kinds: List[JournalEventKind], expected: Optional[int]
+    ) -> None:
+        events = [an_event("start", 30), an_event("stop", 20), an_event("start", 10), an_event("launch", 5)]
+        journal = a_journal()
+        for event in events:
+            journal = journal.with_event(event)
+
+        assert journal.last_event(kinds) == (None if expected is None else events[expected])
+
+    def test_last_event_of_a_journal_without_events_is_none(self) -> None:
+        assert a_journal().last_event(list(JournalEventKind)) is None

@@ -17,6 +17,7 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
     SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidStallAfter,
     SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
 )
@@ -33,6 +34,7 @@ class OrchestratorConfig(HarnessSection):
         PERCENT_MIN (ClassVar[int]): The smallest percentage.
         PERCENT_MAX (ClassVar[int]): The largest percentage.
         REPORT_INTERVAL_S_MIN (ClassVar[int]): The shortest report interval, in seconds.
+        STALL_AFTER_S_MIN (ClassVar[int]): The shortest stall delay, in seconds.
         ROLE_PATTERN (ClassVar[str]): The regular expression of a role name, in kebab-case.
         TOOL_PATTERN (ClassVar[str]): The regular expression of a tool entry, a name with an optional prefix.
         NAME_PATTERN (ClassVar[str]): The regular expression of a workflow pack or tool name, in kebab-case.
@@ -42,6 +44,8 @@ class OrchestratorConfig(HarnessSection):
         max_cpu_percent (int): The CPU load, in percent, above which no agent starts.
         max_memory_percent (int): The memory use, in percent, above which no agent starts.
         report_interval_s (int): The seconds between two progress reports.
+        stall_after_s (int): The seconds without a change of the journal after which a run in which no agent works is
+            stalled.
         ci_roles (Optional[Dict[str, List[str]]]): The tools of each CI agent role, absent unless written.
         workflow (Optional[str]): The workflow pack the project's tickets run, default when absent.
         routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
@@ -54,6 +58,7 @@ class OrchestratorConfig(HarnessSection):
     PERCENT_MIN: ClassVar[int] = 1
     PERCENT_MAX: ClassVar[int] = 100
     REPORT_INTERVAL_S_MIN: ClassVar[int] = 1
+    STALL_AFTER_S_MIN: ClassVar[int] = 1
     ROLE_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
     TOOL_PATTERN: ClassVar[str] = r"[A-Za-z][A-Za-z0-9_]*(\([^()\s][^()]*\))?"
     NAME_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
@@ -64,6 +69,10 @@ class OrchestratorConfig(HarnessSection):
     max_cpu_percent: int = Field(default=85, description="The CPU load, in percent, above which no agent starts.")
     max_memory_percent: int = Field(default=80, description="The memory use, in percent, above which no agent starts.")
     report_interval_s: int = Field(default=120, description="The seconds between two progress reports.")
+    stall_after_s: int = Field(
+        default=1200,
+        description="The seconds without a change of the journal after which a run in which no agent works is stalled.",
+    )
     ci_roles: Optional[Dict[str, List[str]]] = Field(
         default=None, description="The tools of each CI agent role, absent unless written."
     )
@@ -173,6 +182,28 @@ class OrchestratorConfig(HarnessSection):
             return value
         raise SEOrchestratorConfigInvalidReportInterval(
             f"Invalid orchestrator.report-interval-s: {value!r}.",
+            "Must be an integer of at least 1.",
+        )
+
+    @field_validator("stall_after_s", mode="before")
+    def validate_stall_after_s(cls, value: JsonValue) -> int:
+        """Check the delay after which a quiet run is stalled.
+
+        Args:
+            value (JsonValue): The raw value.
+
+        Returns:
+            int: The value, or the default.
+
+        Raises:
+            SEOrchestratorConfigInvalidStallAfter: If it is not an integer in range.
+        """
+        if value is None:
+            return 1200
+        if isinstance(value, int) and not isinstance(value, bool) and value >= OrchestratorConfig.STALL_AFTER_S_MIN:
+            return value
+        raise SEOrchestratorConfigInvalidStallAfter(
+            f"Invalid orchestrator.stall-after-s: {value!r}.",
             "Must be an integer of at least 1.",
         )
 

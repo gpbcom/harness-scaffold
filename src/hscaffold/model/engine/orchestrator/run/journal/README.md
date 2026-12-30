@@ -17,8 +17,9 @@
 
 > [!NOTE]
 > **Status:** the four models (`JournalTaskState`, `JournalTask`, `RunJournal` and `TaskDigest`), their kebab-case keys
-> and their exceptions exist. The files that read, write and resume the journal are in
-> [`orchestrator/journal/`](../../../../../engine/orchestrator/run/journal/).
+> and their exceptions exist. The journal also keeps the events of the run, `JournalEvent` and its kind
+> `JournalEventKind`, in its `event/` folder, with `RunJournal.events` (E-F5-03). The files that read, write and resume
+> the journal are in [`orchestrator/journal/`](../../../../../engine/orchestrator/run/journal/).
 
 ## 📑 Table of contents
 
@@ -55,6 +56,7 @@ sure a journal on disk says only what a run can act on.
 | --- | --- | --- |
 | A journal names one safe ticket and one plan digest | A ticket's journal sits in one folder of the repository, and a digest that is not a `sha256:` value cannot tie the run to a plan | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | Each task is listed once, in plan order | A resume must know each task's place in the waves, so two tasks of one id would be ambiguous | [REQ-T06-05](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md) |
+| The launches, starts, stops and ends of a run are kept in order | A watch that follows a run needs to know when it was launched, stopped or ended, and a journal without events reads as before | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | A task with a hand-off names its patch | A handed-off or integrated task that lost its patch cannot be integrated, so the journal refuses it | [E-F5-04](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
 | A running task has a start time, and no task ends before it starts | The timings a person reads in the progress report are true | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | Times are kept in UTC | A journal written on one machine reads the same on another | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
@@ -69,10 +71,27 @@ classDiagram
         +str plan_digest
         +List~str~ own_files
         +List~JournalTask~ tasks
+        +List~JournalEvent~ events
         +task(task_id) JournalTask
         +with_task(task) RunJournal
+        +with_event(event) RunJournal
+        +last_event(kinds) JournalEvent
         +integrated_ids() List~str~
         +is_finished() bool
+    }
+    class JournalEvent {
+        +datetime time
+        +JournalEventKind kind
+        +str by
+        +str reason
+        +int pid
+    }
+    class JournalEventKind {
+        <<enumeration>>
+        LAUNCH
+        START
+        STOP
+        END
     }
     class JournalTask {
         +str id
@@ -98,12 +117,14 @@ classDiagram
         BLOCKED
     }
     RunJournal "1" *-- "many" JournalTask : tasks
+    RunJournal "1" *-- "many" JournalEvent : events
+    JournalEvent --> JournalEventKind : kind
     RunJournal ..> TaskDigest : planned digests
     JournalTask --> JournalTaskState : state
 ```
 
 **Keys.** Every model reads and writes its keys in kebab-case (D38): `plan-digest`, `own-files`, `started`, `handoff`,
-`tool` and `definition`.
+`tool` and `definition`, and the event keys `time`, `kind`, `by`, `reason` and `pid`.
 Each model forbids unknown keys, freezes its values and validates its defaults. The enum values are kebab-case too,
 such as `handed-off`.
 
@@ -113,10 +134,14 @@ such as `handed-off`.
 2. `plan_digest` is `sha256:` then 64 lowercase hexadecimal characters.
 3. `own_files` is a non-empty list of unique, non-empty, stripped paths.
 4. `tasks` is a non-empty list, and no two tasks share an id.
+5. `events` (default `[]`) is a list of [`JournalEvent`](event/event.py) models, or mappings they accept, in the order
+   they happened. `None` becomes `[]`. A journal with no event leaves the `events` key out of its file, so a journal
+   written before events existed is written exactly as before (E-F5-03).
 
 `task()` finds one task, `with_task()` returns a journal with one task replaced, `integrated_ids()` lists the
-integrated tasks in plan order and `is_finished()` tells whether every task is integrated. The model never changes
-itself: each method returns a new journal.
+integrated tasks in plan order and `is_finished()` tells whether every task is integrated. `with_event()` returns a
+journal with one event appended at the end, and `last_event(kinds)` returns the last event whose kind is one of
+`kinds`, or `None`. The model never changes itself: each method returns a new journal.
 
 **Task.** [`JournalTask`](task/task.py) is one task of the plan:
 
@@ -143,9 +168,20 @@ The provider, model, reasoning and turns of a step are not in this journal: they
 record, as [REQ-T06-18](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
 sets, and that record belongs to T5.25.
 
+**Event.** [`JournalEvent`](event/event.py) is one event of a run, such as its launch, a start, a stop or its end:
+
+1. `time` is a timezone-aware time, converted to UTC, as an ISO 8601 string or a datetime.
+2. `kind` is a [`JournalEventKind`](event/enums.py) or its value: `launch`, `start`, `stop` or `end`.
+3. `by` is a non-empty, stripped name of who caused the event, `engine` by default, and `None` becomes `engine`.
+4. `reason` is an optional non-empty, stripped text saying why the event happened.
+5. `pid` is an optional process id of at least 1, never a bool. It is the process the event is about.
+
 **Digest.** [`TaskDigest`](digest/digest.py) is the digest of one task of a plan, `id` and `digest`, in plan order. The
 orchestrator's `JournalResumePlanner.task_digests` gives one per task, so the list of a plan is a list of models, never a
 dictionary. Its `id` is a non-empty, stripped string, and its `digest` a `sha256:` value like the task's.
+
+**Event kinds.** [`JournalEventKind`](event/enums.py) has four kinds, each a kebab-case value: `launch`, `start`,
+`stop` and `end`.
 
 **Enum.** [`JournalTaskState`](enums.py) has six states, each a kebab-case value: `pending` (not started), `running`,
 `handed-off` (its patch waits to be integrated), `integrated`, `failed` and `blocked` (it needs something it cannot
@@ -159,6 +195,12 @@ get).
 | `RunJournal` | `plan_digest` (`plan-digest`) | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 | `RunJournal` | `own_files` (`own-files`) | `List[str]` | required | Non-empty, each entry stripped, non-empty and unique |
 | `RunJournal` | `tasks` | `List[JournalTask]` | required | Non-empty, ids distinct |
+| `RunJournal` | `events` | `List[JournalEvent]` | `[]` | A list of events, `None` becomes `[]`, left out of the file while empty |
+| `JournalEvent` | `time` | `datetime` | required | Timezone-aware, kept in UTC |
+| `JournalEvent` | `kind` | `JournalEventKind` | required | `launch`, `start`, `stop` or `end` |
+| `JournalEvent` | `by` | `str` | `engine` | Stripped, non-empty, `None` becomes `engine` |
+| `JournalEvent` | `reason` | `Optional[str]` | `None` | Stripped and non-empty when given |
+| `JournalEvent` | `pid` | `Optional[int]` | `None` | An integer of at least 1, never a bool |
 | `JournalTask` | `id` | `str` | required | Stripped, non-empty |
 | `JournalTask` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 | `JournalTask` | `state` | `JournalTaskState` | `pending` | A state or its value, `None` becomes `pending` |
@@ -173,7 +215,8 @@ get).
 **Refusals.** Each refusal derives from `SEInvalidModelException` through its model's base, names the field and the
 value, and says what must hold. The task refusals are in
 [`task/exception/journal_task_exceptions.py`](task/exception/journal_task_exceptions.py), and the journal's in
-[`exception/run_journal_exceptions.py`](exception/run_journal_exceptions.py).
+[`exception/run_journal_exceptions.py`](exception/run_journal_exceptions.py), and the event's in
+[`event/exception/journal_event_exceptions.py`](event/exception/journal_event_exceptions.py).
 
 | Exception | Raised when |
 | --- | --- |
@@ -184,6 +227,13 @@ value, and says what must hold. The task refusals are in
 | `SERunJournalInvalidTasks` | `tasks` is no list or is empty |
 | `SERunJournalDuplicateTask` | Two entries of `tasks` share one `id` |
 | `SERunJournalUnknownTask` | `with_task` is given a task whose id is not in `tasks` |
+| `SERunJournalInvalidEvents` | `events` is no list, or one of its items is no valid event |
+| `SEInvalidJournalEventException` | Base of the event's refusals |
+| `SEJournalEventInvalidBy` | `by` is no string or is empty |
+| `SEJournalEventInvalidKind` | `kind` is neither a kind nor one of the four values |
+| `SEJournalEventInvalidPid` | `pid` is given and is no integer of at least 1 |
+| `SEJournalEventInvalidReason` | `reason` is given and is no string or is empty |
+| `SEJournalEventInvalidTime` | `time` is not a timezone-aware ISO 8601 time |
 | `SEInvalidJournalTaskException` | Base of the task's refusals |
 | `SEJournalTaskInvalidId` | `id` is no string or is empty |
 | `SEJournalTaskInvalidDigest` | `digest` is not a `sha256:` value of 64 lowercase hexadecimal characters |
@@ -219,7 +269,14 @@ journal/
 ├── README.md                           # This page
 ├── __init__.py                         # The run journal models package
 ├── enums.py                            # JournalTaskState: the states of one task
-├── journal.py                          # RunJournal: the ticket, its plan digest, its files and its tasks
+├── journal.py                          # RunJournal: the ticket, its plan digest, its files, its tasks and its events
+├── event/                              # One entity: one event of the run, with its kind
+│   ├── __init__.py                     # Re-exports JournalEvent
+│   ├── enums.py                        # JournalEventKind: launch, start, stop, end
+│   ├── event.py                        # JournalEvent: when, what, by whom, why and which process
+│   └── exception/
+│       ├── __init__.py                 # Re-exports the event's exceptions, sorted in __all__
+│       └── journal_event_exceptions.py # SEInvalidJournalEventException and its refusals
 ├── digest/                             # One entity: the digest of one planned task
 │   ├── __init__.py                     # Re-exports TaskDigest
 │   ├── digest.py                       # TaskDigest: the id and the digest of one task, in plan order

@@ -23,7 +23,9 @@
 > result, output) are not here: they are in the adapters' models, `model/extension/adapter/ai/run/`. T5.24 adds
 > `FixBlocker` and `FixRouting`, the blocking problems routed to the owners of their files, and `AgentEndCause`, the
 > cause of an agent run that ends without its result, with their exceptions. T7.05 adds `AgentRoute`, the tool one agent
-> kind is routed to, with its exceptions.
+> kind is routed to, with its exceptions. E-F5-03 adds `JournalEvent` and `JournalEventKind` to the run journal, with
+> `RunJournal.events`, and the watch of REQ-T06-29 adds `RunStatus` and `RunWatchState`, and `PullRequestLine` for the
+> checks of a pull request, in the progress report. The temporary volume of `MachineReading` is specified by REQ-T06-08.
 
 ## 📑 Table of contents
 
@@ -48,8 +50,8 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 | [`routing/route/`](routing/route/route.py) | `AgentRoute` | The tool one agent kind of a run is routed to: its kind and the name of its tool, with its own exceptions |
 | [`run/graph/task/`](run/graph/task/task.py) | `PlanTask`, with `AgentRole` in [`run/graph/enums.py`](run/graph/enums.py) | One task of a plan's graph: its id, its agent, its dependencies, its files, its brief and how it is accepted. `AgentRole` is `code`, `tests` or `other` |
 | [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
-| [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState` | The journal of a run, its own README |
-| [`run/progress/`](run/progress/README.md) | `ProgressReport`, `RunSnapshot`, `ProgressAgentLine`, `MachineReading` | The progress report, its own README |
+| [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState`, `JournalEvent`, `JournalEventKind` | The journal of a run, with the events of its launches, starts, stops and ends, its own README |
+| [`run/progress/`](run/progress/README.md) | `ProgressReport`, `RunSnapshot`, `ProgressAgentLine`, `MachineReading`, `PullRequestLine`, `RunStatus` | The progress report, and the state the watch gives a run, its own README |
 | [`limit/credit/`](limit/credit/README.md) | `CreditPolicy`, `CreditBudget`, `CreditShare`, `CreditGrant`, `CreditHold`, `CreditWait` | The credit check, its own README |
 | [`limit/throttle/`](limit/throttle/README.md) | `ThrottleSlot`, `ThrottleWait`, `ThrottleState` | The throttle that caps the agents running on the machine, its own README |
 | [`worktree/`](worktree/worktree.py) | `Worktree` | One worker's worktree: its ticket, its task, its absolute path, the commit it started from and the tree its patch is made against |
@@ -147,6 +149,28 @@ classDiagram
         +AgentKind kind
         +str tool
     }
+    class RunJournal {
+        +List~JournalEvent~ events
+        +with_event(event) RunJournal
+        +last_event(kinds) JournalEvent
+    }
+    class JournalEvent {
+        +datetime time
+        +JournalEventKind kind
+        +str by
+        +int pid
+    }
+    class JournalEventKind {
+        <<enumeration>>
+    }
+    class RunStatus {
+        +str ticket_id
+        +RunWatchState state
+        +is_over() bool
+    }
+    class RunWatchState {
+        <<enumeration>>
+    }
     class PlanTask {
         +str id
         +str title
@@ -172,6 +196,9 @@ classDiagram
     }
     FixedCommandResult --> FixedCommandStatus
     AgentRoute ..> AgentKind : the kind it is routed for
+    RunJournal "1" *-- "many" JournalEvent : events
+    JournalEvent --> JournalEventKind : kind
+    RunStatus --> RunWatchState : state
     Handoff --> HandoffStatus
     GitRefusal --> GitAction
     IntegrationResult ..> Handoff : integrates the hand-offs of one wave
@@ -380,8 +407,8 @@ orchestrator/
 │   ├── graph/
 │   │   ├── enums.py                   # AgentRole: code, other, tests
 │   │   └── task/                      # PlanTask and its exception
-│   ├── journal/                       # RunJournal, JournalTask, JournalTaskState (own README)
-│   └── progress/                      # ProgressReport, RunSnapshot, ProgressAgentLine, MachineReading (own README)
+│   ├── journal/                       # RunJournal, JournalTask, JournalTaskState, JournalEvent, JournalEventKind (own README)
+│   └── progress/                      # ProgressReport, RunSnapshot, ProgressAgentLine, MachineReading, PullRequestLine, RunStatus (own README)
 └── worktree/
     ├── worktree.py                    # The Worktree model
     ├── exception/                     # SEInvalidWorktreeException and its subclasses

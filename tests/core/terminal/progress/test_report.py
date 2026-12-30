@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import pytest
 
@@ -75,6 +75,29 @@ def a_report(
     )
     reading = machine or MachineReading(cpu_percent=62.0, memory_used_bytes=int(9.1 * GIB), memory_total_bytes=16 * GIB)
     return ProgressReport(number=7, snapshot=snapshot, machine=reading, limits=OrchestratorConfig())
+
+
+def a_temp_reading(
+    free_inodes: Optional[int] = 400000,
+    total_inodes: Optional[int] = 1000000,
+    free_bytes: Optional[int] = int(12.5 * GIB),
+    total_bytes: Optional[int] = 100 * GIB,
+) -> MachineReading:
+    return MachineReading(
+        cpu_percent=62.0,
+        memory_used_bytes=int(9.1 * GIB),
+        memory_total_bytes=16 * GIB,
+        temp_free_inodes=free_inodes,
+        temp_total_inodes=total_inodes,
+        temp_free_bytes=free_bytes,
+        temp_total_bytes=total_bytes,
+    )
+
+
+def machine_line(make_console: KitBuilder, reading: MachineReading, tty: bool = False) -> str:
+    console, out = make_console(tty=tty, columns=200)
+    ProgressReportPrinter(console).print_report(a_report(machine=reading))
+    return re.sub("\x1b\\[[0-9;]*m", "", out.getvalue()).splitlines()[-1]
 
 
 def plain_text(make_console: KitBuilder, report: ProgressReport, columns: Optional[int] = None) -> str:
@@ -246,3 +269,69 @@ class TestProgressReportPrinter:
         header = plain_text(make_console, a_report_marked(stopped=False)).splitlines()[0]
         assert header == plain_text(make_console, a_report()).splitlines()[0]
         assert header.endswith("report 7")
+
+    def test_the_temporary_folder_figures_stand_between_the_ram_and_the_integrated_tasks(
+        self, make_console: KitBuilder
+    ) -> None:
+        line = machine_line(make_console, a_temp_reading())
+        assert (
+            "(limit 80%)   Temp inodes 40.0% free (min 10%)"
+            "   Temp space 12.5 of 100.0 GB free (min 10%)   Integrated 4 of 9 tasks"
+        ) in line
+
+    @pytest.mark.parametrize("tty", [False, True])
+    @pytest.mark.parametrize(
+        ("reading", "low_part", "other_part"),
+        [
+            (
+                {"free_inodes": 50000},
+                "Temp inodes 5.0% free (min 10%)",
+                "Temp space 12.5 of 100.0 GB free (min 10%)",
+            ),
+            (
+                {"free_bytes": 5 * GIB},
+                "Temp space 5.0 of 100.0 GB free (min 10%)",
+                "Temp inodes 40.0% free (min 10%)",
+            ),
+        ],
+        ids=["inodes", "space"],
+    )
+    def test_a_temporary_folder_figure_below_its_threshold_starts_with_the_warning_badge(
+        self, make_console: KitBuilder, tty: bool, reading: Dict[str, int], low_part: str, other_part: str
+    ) -> None:
+        badge = make_console(tty=tty).console.theme.badge(LineKind.WARNING, not tty)
+        line = machine_line(make_console, a_temp_reading(**reading), tty=tty)
+        assert f"   {badge} {low_part}   " in line
+        assert f"   {other_part}   " in line
+        assert line.count(badge) == 1
+
+    @pytest.mark.parametrize("tty", [False, True])
+    def test_a_temporary_folder_figure_at_its_threshold_has_no_badge(self, make_console: KitBuilder, tty: bool) -> None:
+        badge = make_console(tty=tty).console.theme.badge(LineKind.WARNING, not tty)
+        line = machine_line(make_console, a_temp_reading(free_inodes=100000, free_bytes=10 * GIB), tty=tty)
+        assert "   Temp inodes 10.0% free (min 10%)   Temp space 10.0 of 100.0 GB free (min 10%)   " in line
+        assert badge not in line
+
+    @pytest.mark.parametrize("tty", [False, True])
+    def test_unknown_temporary_folder_figures_print_not_known_with_the_thresholds(
+        self, make_console: KitBuilder, tty: bool
+    ) -> None:
+        line = machine_line(make_console, MachineReading(), tty=tty)
+        assert "   Temp inodes not known (min 10%)   Temp space not known (min 10%)   Integrated 4 of 9 tasks" in line
+
+    @pytest.mark.parametrize(
+        "reading", [{"free_bytes": None}, {"total_bytes": None}], ids=["no-free-bytes", "no-total-bytes"]
+    )
+    def test_the_temporary_space_is_not_known_when_one_of_its_figures_is_missing(
+        self, make_console: KitBuilder, reading: Dict[str, None]
+    ) -> None:
+        line = machine_line(make_console, a_temp_reading(**reading))
+        assert "   Temp inodes 40.0% free (min 10%)   Temp space not known (min 10%)   " in line
+
+    def test_a_plain_report_with_low_temporary_figures_holds_no_escape_code(self, make_console: KitBuilder) -> None:
+        reading = a_temp_reading(free_inodes=50000, free_bytes=5 * GIB)
+        text = plain_text(make_console, a_report(machine=reading))
+        assert "Temp inodes 5.0% free" in text
+        assert "\x1b" not in text
+        assert "\r" not in text
+        assert text.isascii()

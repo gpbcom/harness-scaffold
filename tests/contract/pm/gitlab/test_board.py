@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Dict, List, Optional, Union
 
 # Third-party imports
@@ -55,12 +56,12 @@ class TestGitLabBoard:
         return value
 
     def _columns(self, adapter: GitLabIssueAdapter) -> List[str]:
-        columns = adapter.columns()
+        columns = asyncio.run(adapter.columns())
         assert isinstance(columns, list)
         return columns
 
     def _board(self, adapter: GitLabIssueAdapter) -> ProjectBoard:
-        board = adapter.ensure_project()
+        board = asyncio.run(adapter.ensure_project())
         assert isinstance(board, ProjectBoard)
         return board
 
@@ -74,27 +75,29 @@ class TestGitLabBoard:
 
     def _build(self, adapter: GitLabIssueAdapter) -> None:
         self._board(adapter)
-        adapter.ensure_labels(["roadmap", "phase"])
+        asyncio.run(adapter.ensure_labels(["roadmap", "phase"]))
         ids: Dict[str, str] = {}
         for roadmap_id, title in self.PHASES:
-            adapter.ensure_milestone(title)
+            asyncio.run(adapter.ensure_milestone(title))
             ids[roadmap_id] = self._create(adapter, BoardItemKind.PHASE, roadmap_id, title, title)
         for roadmap_id, parent in self.EPICS:
             milestone = dict(self.PHASES)[parent]
             ids[roadmap_id] = self._create(adapter, BoardItemKind.EPIC, roadmap_id, "Epic " + roadmap_id, milestone)
-            adapter.link(LinkKind.PARENT, ids[roadmap_id], ids[parent])
+            asyncio.run(adapter.link(LinkKind.PARENT, ids[roadmap_id], ids[parent]))
         epic_phase = dict(self.EPICS)
         for roadmap_id, parent in self.TICKETS:
             milestone = dict(self.PHASES)[epic_phase[parent]]
             ids[roadmap_id] = self._create(adapter, BoardItemKind.TICKET, roadmap_id, "Ticket " + roadmap_id, milestone)
-            adapter.link(LinkKind.PARENT, ids[roadmap_id], ids[parent])
+            asyncio.run(adapter.link(LinkKind.PARENT, ids[roadmap_id], ids[parent]))
 
     def _create(
         self, adapter: GitLabIssueAdapter, kind: BoardItemKind, roadmap_id: str, title: str, milestone: str
     ) -> str:
         item = self._item(
-            adapter.create_item(
-                kind=kind, roadmap_id=roadmap_id, title=title, body="Body.", labels=["roadmap"], milestone=milestone
+            asyncio.run(
+                adapter.create_item(
+                    kind=kind, roadmap_id=roadmap_id, title=title, body="Body.", labels=["roadmap"], milestone=milestone
+                )
             )
         )
         assert item.tool_id is not None
@@ -127,7 +130,7 @@ class TestGitLabBoard:
         labels = [body["name"] for body in self._bodies(gitlab_stand_in, "POST", self.LABELS)]
         assert "roadmap" in labels
         assert "phase" in labels
-        listed = {item.roadmap_id: item for item in adapter.list_items()}
+        listed = {item.roadmap_id: item for item in asyncio.run(adapter.list_items())}
         assert len(listed) == 11
         for roadmap_id, parent in self.TICKETS + self.EPICS:
             assert listed[roadmap_id].parent == parent
@@ -165,7 +168,7 @@ class TestGitLabBoard:
         project = ProjectManagementConfig.model_validate({"tool": "gitlab", "project": "nowhere/at/all"})
         adapter = GitLabIssueAdapter(project=project, mapping=column_mapping, client=gitlab_adapter.client)
         with pytest.raises(SEProjectToolRefusedError, match="nowhere/at/all"):
-            adapter.ensure_project()
+            asyncio.run(adapter.ensure_project())
 
     def test_the_columns_are_open_the_lists_and_closed(self, gitlab_adapter: GitLabIssueAdapter) -> None:
         assert self._columns(gitlab_adapter) == self.LISTS["column_mapping"]
@@ -173,14 +176,14 @@ class TestGitLabBoard:
     def test_no_state_is_missing_from_a_complete_board(
         self, gitlab_adapter: GitLabIssueAdapter, column_mapping: ColumnMapping
     ) -> None:
-        assert gitlab_adapter.check_columns(column_mapping) == []
+        assert asyncio.run(gitlab_adapter.check_columns(column_mapping)) == []
 
     def test_every_state_is_missing_without_boards_and_nothing_is_created(
         self, gitlab_adapter: GitLabIssueAdapter, column_mapping: ColumnMapping, gitlab_stand_in: GitLabStandIn
     ) -> None:
         gitlab_stand_in.without_boards()
         sent = len(gitlab_stand_in.requests)
-        assert set(gitlab_adapter.check_columns(column_mapping)) == set(TicketState)
+        assert set(asyncio.run(gitlab_adapter.check_columns(column_mapping))) == set(TicketState)
         assert self._creations(gitlab_stand_in, sent) == []
 
     def test_the_board_url_is_none_without_a_project_and_makes_no_call(
@@ -191,7 +194,7 @@ class TestGitLabBoard:
         assert len(gitlab_stand_in.requests) == sent
 
     def test_the_access_check_names_the_account_and_the_scopes(self, gitlab_adapter: GitLabIssueAdapter) -> None:
-        check = gitlab_adapter.check_access()
+        check = asyncio.run(gitlab_adapter.check_access())
         assert isinstance(check, AccessCheck)
         assert check.account is not None
         assert check.account.id == "harness-bot"
@@ -203,7 +206,7 @@ class TestGitLabBoard:
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
         gitlab_stand_in.without_scopes()
-        degradation: Optional[Union[AccessCheck, Degradation]] = gitlab_adapter.check_access()
+        degradation: Optional[Union[AccessCheck, Degradation]] = asyncio.run(gitlab_adapter.check_access())
         assert isinstance(degradation, Degradation)
         assert degradation.operation == "check_access"
 
@@ -212,4 +215,4 @@ class TestGitLabBoard:
     ) -> None:
         gitlab_stand_in.fail_next(401)
         with pytest.raises(SEProjectToolUnauthorizedError):
-            gitlab_adapter.check_access()
+            asyncio.run(gitlab_adapter.check_access())

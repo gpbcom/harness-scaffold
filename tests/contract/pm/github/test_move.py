@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Iterator, List
 
 # Third-party imports
@@ -42,7 +43,7 @@ class TestGitHubProjectMove:
         return GitHubProjectAdapter(project=config, mapping=column_mapping, client=client)
 
     def a_ticket(self, adapter: GitHubProjectAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
@@ -60,13 +61,13 @@ class TestGitHubProjectMove:
     ) -> None:
         item_id = self.a_ticket(github_adapter)
 
-        moved = github_adapter.move_item(item_id, state)
+        moved = asyncio.run(github_adapter.move_item(item_id, state))
 
         assert isinstance(moved, BoardItem)
         statuses = recorded_api.projects()[0]["statuses"]
         assert isinstance(statuses, dict)
         assert statuses[item_id] == column_mapping.column_for(state)
-        read = github_adapter.read_item(item_id)
+        read = asyncio.run(github_adapter.read_item(item_id))
         assert isinstance(read, BoardItem)
         assert read.column == state
 
@@ -84,7 +85,7 @@ class TestGitHubProjectMove:
         fresh = GitHubProjectAdapter(project=project_config, mapping=column_mapping, client=github_client)
         before = len(recorded_api.operations)
 
-        fresh.move_item(item_id, state)
+        asyncio.run(fresh.move_item(item_id, state))
 
         sent = self.sent_since(recorded_api, before)
         assert len(sent) <= 3
@@ -92,12 +93,12 @@ class TestGitHubProjectMove:
         assert "RemoveAssignees" not in sent
 
     def test_the_columns_of_the_project_are_listed(self, other_adapter: GitHubProjectAdapter) -> None:
-        assert other_adapter.columns() == ["Todo", "In Progress", "Done"]
+        assert asyncio.run(other_adapter.columns()) == ["Todo", "In Progress", "Done"]
 
     def test_the_columns_the_status_field_lacks_are_listed_in_board_order(
         self, other_adapter: GitHubProjectAdapter, column_mapping: ColumnMapping
     ) -> None:
-        assert other_adapter.check_columns(column_mapping) == [
+        assert asyncio.run(other_adapter.check_columns(column_mapping)) == [
             TicketState.BACKLOG,
             TicketState.READY,
             TicketState.PLANNED,
@@ -109,7 +110,7 @@ class TestGitHubProjectMove:
         item_id = self.a_ticket(other_adapter)
 
         with pytest.raises(SEProjectToolColumnError) as caught:
-            other_adapter.move_item(item_id, TicketState.READY)
+            asyncio.run(other_adapter.move_item(item_id, TicketState.READY))
 
         assert caught.value.adapter_id == "github-projects"
         assert caught.value.operation == "move_item"
@@ -123,7 +124,7 @@ class TestGitHubProjectMove:
         statuses_before = other_api.projects()[0]["statuses"]
 
         with pytest.raises(SEProjectToolColumnError):
-            other_adapter.move_item(item_id, TicketState.READY)
+            asyncio.run(other_adapter.move_item(item_id, TicketState.READY))
 
         assert "SetStatus" not in other_api.operations
         assert other_api.projects()[0]["statuses"] == statuses_before
@@ -139,7 +140,7 @@ class TestGitHubProjectMove:
         unmapped = GitHubProjectAdapter(project=project_config, client=github_client)
 
         with pytest.raises(SEProjectToolColumnError):
-            unmapped.move_item(item_id, TicketState.READY)
+            asyncio.run(unmapped.move_item(item_id, TicketState.READY))
 
         assert "SetStatus" not in recorded_api.operations
 
@@ -147,10 +148,10 @@ class TestGitHubProjectMove:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         item_id = self.a_ticket(github_adapter)
-        github_adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
 
-        github_adapter.move_item(item_id, TicketState.RUNNING)
-        closed = github_adapter.close_item(item_id)
+        asyncio.run(github_adapter.move_item(item_id, TicketState.RUNNING))
+        closed = asyncio.run(github_adapter.close_item(item_id))
 
         assert isinstance(closed, BoardItem)
         assert closed.closed is True
@@ -162,9 +163,9 @@ class TestGitHubProjectMove:
 
     def test_a_move_keeps_the_assignee_on_the_item_it_returns(self, github_adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(github_adapter)
-        github_adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
 
-        moved = github_adapter.move_item(item_id, TicketState.RUNNING)
+        moved = asyncio.run(github_adapter.move_item(item_id, TicketState.RUNNING))
 
         assert isinstance(moved, BoardItem)
         assert moved.assignee is not None
@@ -172,10 +173,10 @@ class TestGitHubProjectMove:
 
     def test_another_account_cannot_take_a_claimed_item(self, github_adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(github_adapter)
-        github_adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
 
         with pytest.raises(SEProjectToolClaimedError) as caught:
-            github_adapter.assign(item_id, self.ACCOUNT_B)
+            asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_B))
 
         assert "Account A" in str(caught.value) or "account-a" in str(caught.value)
 
@@ -183,10 +184,10 @@ class TestGitHubProjectMove:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         item_id = self.a_ticket(github_adapter)
-        github_adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
         before = recorded_api.operations.count("AddAssignees")
 
-        again = github_adapter.assign(item_id, self.ACCOUNT_A)
+        again = asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
 
         assert isinstance(again, BoardItem)
         assert again.assignee is not None
@@ -197,9 +198,9 @@ class TestGitHubProjectMove:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         item_id = self.a_ticket(github_adapter)
-        github_adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(github_adapter.assign(item_id, self.ACCOUNT_A))
 
-        github_adapter.unassign(item_id)
+        asyncio.run(github_adapter.unassign(item_id))
 
         assert recorded_api.issues()[0]["assignees"] == []
 
@@ -208,15 +209,15 @@ class TestGitHubProjectMove:
     ) -> None:
         item_id = self.a_ticket(github_adapter)
 
-        github_adapter.unassign(item_id)
+        asyncio.run(github_adapter.unassign(item_id))
 
         assert "RemoveAssignees" not in recorded_api.operations
 
     def test_an_account_is_found_by_its_handle(self, github_adapter: GitHubProjectAdapter) -> None:
-        account = github_adapter.find_account("account-a")
+        account = asyncio.run(github_adapter.find_account("account-a"))
 
         assert account is not None
         assert account.handle == "account-a"
 
     def test_an_unknown_handle_finds_no_account(self, github_adapter: GitHubProjectAdapter) -> None:
-        assert github_adapter.find_account("nobody") is None
+        assert asyncio.run(github_adapter.find_account("nobody")) is None

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import ClassVar, Dict, Iterator, List, Optional, Tuple, Union
 
@@ -81,7 +82,7 @@ class TestTrelloAdapterCredentials:
         self, tokenless_adapter: TrelloAdapter, trello_stand_in: TrelloStandIn
     ) -> None:
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            tokenless_adapter.check_access()
+            asyncio.run(tokenless_adapter.check_access())
         text = str(raised.value)
         assert "trello" in text
         assert "hscaffold credentials set trello" in text
@@ -93,12 +94,12 @@ class TestTrelloAdapterCredentials:
     ) -> None:
         trello_stand_in.refuse_credentials()
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            trello_adapter.check_access()
+            asyncio.run(trello_adapter.check_access())
         assert TrelloStandIn.KEY not in str(raised.value)
         assert TrelloStandIn.TOKEN not in str(raised.value)
 
     def test_check_access_gives_the_account_and_the_permissions(self, trello_adapter: TrelloAdapter) -> None:
-        result = trello_adapter.check_access()
+        result = asyncio.run(trello_adapter.check_access())
         assert isinstance(result, AccessCheck)
         assert result.account == ToolAccount(id="account-a", display_name="Account A", handle="accounta")
         assert result.granted == ["read", "write"]
@@ -107,7 +108,7 @@ class TestTrelloAdapterCredentials:
     def test_check_access_on_a_read_only_token_grants_read_only(
         self, read_only_adapter: Tuple[TrelloAdapter, TrelloStandIn]
     ) -> None:
-        result = read_only_adapter[0].check_access()
+        result = asyncio.run(read_only_adapter[0].check_access())
         assert isinstance(result, AccessCheck)
         assert result.granted == ["read"]
         assert result.needed == ["read", "write"]
@@ -122,27 +123,31 @@ class TestTrelloAdapterCredentials:
         returned: List[str] = []
         errors: List[str] = []
         with caplog.at_level(logging.DEBUG, logger="hscaffold"):
-            access = trello_adapter.check_access()
-            first = trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "T9.01 One", "Body.", ["one"], None)
-            second = trello_adapter.create_item(BoardItemKind.TICKET, "T9.02", "T9.02 Two", "Body.", [], None)
+            access = asyncio.run(trello_adapter.check_access())
+            first = asyncio.run(
+                trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "T9.01 One", "Body.", ["one"], None)
+            )
+            second = asyncio.run(
+                trello_adapter.create_item(BoardItemKind.TICKET, "T9.02", "T9.02 Two", "Body.", [], None)
+            )
             assert isinstance(first, BoardItem)
             assert isinstance(second, BoardItem)
             assert first.tool_id is not None
             assert second.tool_id is not None
-            updated = trello_adapter.update_item(first.tool_id, "T9.01 One", "New body.", ["two"])
-            read = trello_adapter.read_item(first.tool_id)
-            linked = trello_adapter.link(LinkKind.PARENT, second.tool_id, first.tool_id)
-            moved = trello_adapter.move_item(first.tool_id, TicketState.READY)
-            account = trello_adapter.find_account("accounta")
+            updated = asyncio.run(trello_adapter.update_item(first.tool_id, "T9.01 One", "New body.", ["two"]))
+            read = asyncio.run(trello_adapter.read_item(first.tool_id))
+            linked = asyncio.run(trello_adapter.link(LinkKind.PARENT, second.tool_id, first.tool_id))
+            moved = asyncio.run(trello_adapter.move_item(first.tool_id, TicketState.READY))
+            account = asyncio.run(trello_adapter.find_account("accounta"))
             assert account is not None
-            assigned = trello_adapter.assign(first.tool_id, account)
-            filed = trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG)
+            assigned = asyncio.run(trello_adapter.assign(first.tool_id, account))
+            filed = asyncio.run(trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG))
             trello_stand_in.rate_limit(2)
-            listed = trello_adapter.list_items()
+            listed = asyncio.run(trello_adapter.list_items())
             for model in (access, first, second, updated, read, linked, moved, account, assigned, filed, *listed):
                 returned.append(model.model_dump_json())
             with pytest.raises(SEProjectToolRefusedError) as raised:
-                trello_adapter.read_item("card-unknown")
+                asyncio.run(trello_adapter.read_item("card-unknown"))
             errors.append(str(raised.value))
         for secret in secrets:
             assert all(secret not in record.getMessage() for record in caplog.records)
@@ -163,15 +168,15 @@ class TestTrelloAdapterCredentials:
     ) -> None:
         unset = TrelloAdapter(project=project, mapping=column_mapping, api=trello_api)
         for name, arguments in self.ITEM_ARGUMENTS:
-            result = getattr(unset, name)(*arguments)
+            result = asyncio.run(getattr(unset, name)(*arguments))
             assert isinstance(result, Degradation), name
             assert result.adapter == "trello"
             assert result.operation == name
             assert result.reason == TrelloAdapter.NO_BOARD
             assert result.instead == TrelloAdapter.NO_BOARD_INSTEAD
-        assert unset.check_columns(column_mapping) == []
-        assert unset.list_items() == []
-        assert unset.find_account("accounta") is None
+        assert asyncio.run(unset.check_columns(column_mapping)) == []
+        assert asyncio.run(unset.list_items()) == []
+        assert asyncio.run(unset.find_account("accounta")) is None
         assert unset.board_url() is None
         assert trello_stand_in.calls == []
 
@@ -181,7 +186,7 @@ class TestTrelloAdapterCredentials:
     ) -> None:
         description = TrelloAdapter(project=project, api=trello_api).describe()
         assert description.tool_id == "trello"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert description.capabilities == []
         assert trello_stand_in.calls == []
 
@@ -191,7 +196,7 @@ class TestTrelloAdapterCredentials:
         backend = StandInKeyring()
         store = CredentialStore(environment={}, backend=backend, masks=[])
         api = TrelloApi(store=store, base_url=trello_stand_in.url, retry_wait_s=0.0)
-        result = TrelloAdapter(project=None, mapping=column_mapping, api=api).check_access()
+        result = asyncio.run(TrelloAdapter(project=None, mapping=column_mapping, api=api).check_access())
         assert isinstance(result, Degradation)
         assert backend.calls == []
         assert trello_stand_in.calls == []

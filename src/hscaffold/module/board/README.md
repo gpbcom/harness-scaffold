@@ -51,12 +51,24 @@ the `module/` layer: it uses [`engine/`](../../engine/README.md), [`extension/`]
 [`core/`](../../core/README.md) and [`model/`](../../model/README.md), and [`command/`](../../command/README.md) calls it.
 It never names a tool: it reaches the Git host through `GitHostAdapter` ([`host.py`](../../extension/adapter/git/host.py)),
 which `AdapterLookup` builds from `harness.yaml`, and reads the local repository through `BranchRepository`. The
-project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/adapter/pm/tool.py)) is not used yet.
+project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/adapter/pm/tool.py)) is awaited the same
+way.
 
 The host calls are awaited. The publication of a branch, the branch verdicts, the prune, the release, the view link and
 the filing of an issue are coroutines that the flow awaits on the host adapter's coroutine methods, with no thread in
 between, so that the host's HTTP client runs on the event loop of the command (`asyncio.run`). A claim of a ticket
-awaits the host for the verified account; the board tool, which is not the host, is still called from a thread.
+awaits the host for the verified account.
+
+The board flows that reach the project tool await its coroutines too, with no `asyncio.to_thread`: board creation
+(`BoardCreation.create`, run once by `hscaffold board create` through `asyncio.run`), the claims (`TicketClaim`,
+`ClaimItem` and `release_idle`, run by `hscaffold claim idle`), the columns (`BoardColumn.missing`), the issues
+(`IssueApproval.remove`, `CustomerIssueFiling.file`), the moves (`BoardMove.step` and `move`, `BoardClosing.close`,
+`ParentMove.follow`, `PendingReplay.replay`, `WaitingMove.unblock`), the sync (`BoardSync.sync`, `CardAlignment.align`)
+and the view (`BoardView._synced`). The cache, the order of the moves, the write pacing, the degradations, the console
+lines and the exit codes are unchanged (D47). The rule of the tool's interface is
+[I-T04-01](../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md),
+and the criteria 7 and 8 of [REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)
+hold for it.
 
 ### What is built: the branch verdicts, the prune, the release and the board creation
 
@@ -315,7 +327,7 @@ flowchart TD
     state --> column[BoardColumn.mapping: column of the state]
     column -->|no tool| none[NO_TOOL: no move]
     column -->|column missing| missing[COLUMN_MISSING: no move]
-    column --> send[ProjectToolAdapter.move_item]
+    column --> send[await ProjectToolAdapter.move_item: coroutine, no thread]
     send -->|tool down| pending[PENDING: kept in the cache]
     send -->|moved| cache[BoardCacheFile: column recorded, untracked]
     cache --> parents[ParentMove.follow: epic, then phase]

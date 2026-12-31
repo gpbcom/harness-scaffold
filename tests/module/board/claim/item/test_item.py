@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import List, Optional
 
@@ -84,20 +85,20 @@ class TestClaimItem:
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
     ) -> None:
         self._add_item(stand_in_tool, an_item("42"))
-        assert ClaimItem(stand_in_tool, board).read("T6.09").tool_id == "42"
+        assert asyncio.run(ClaimItem(stand_in_tool, board).read("T6.09")).tool_id == "42"
 
     @pytest.mark.parametrize("ticket_id", ["T6.99", "T6.10"])
     def test_read_without_a_record_is_refused(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile, ticket_id: str
     ) -> None:
         with pytest.raises(SEClaimItemMissing):
-            ClaimItem(stand_in_tool, board).read(ticket_id)
+            asyncio.run(ClaimItem(stand_in_tool, board).read(ticket_id))
 
     def test_read_of_a_degradation_has_no_assignee(self, stand_in_tool: ProjectToolAdapter, board: BoardFile) -> None:
         self._no_assignee(stand_in_tool)
         self._add_item(stand_in_tool, an_item())
         with pytest.raises(SEClaimNoAssignee):
-            ClaimItem(stand_in_tool, board).read("T6.09")
+            asyncio.run(ClaimItem(stand_in_tool, board).read("T6.09"))
 
     def test_read_of_a_tool_error_is_unreachable_and_keeps_the_cause(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
@@ -105,7 +106,7 @@ class TestClaimItem:
         cause = SEProjectToolUnreachableError("stand-in", "read_item", "Down.", "Retry.")
         self._fail_with(stand_in_tool, cause)
         with pytest.raises(SEClaimToolUnreachable) as caught:
-            ClaimItem(stand_in_tool, board).read("T6.09")
+            asyncio.run(ClaimItem(stand_in_tool, board).read("T6.09"))
         assert caught.value.__cause__ is cause
 
     def test_the_account_of_a_person_is_looked_up_by_the_tool_account_first(
@@ -113,20 +114,20 @@ class TestClaimItem:
     ) -> None:
         self._add_account(stand_in_tool, an_account("ana-tool"))
         self._add_account(stand_in_tool, an_account("ana-martin"))
-        account = ClaimItem(stand_in_tool, board).account_of(a_person(pm_account="ana-tool"))
+        account = asyncio.run(ClaimItem(stand_in_tool, board).account_of(a_person(pm_account="ana-tool")))
         assert account.id == "ana-tool"
 
     def test_the_account_of_a_person_falls_back_to_the_git_account(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
     ) -> None:
         self._add_account(stand_in_tool, an_account("ana-martin"))
-        assert ClaimItem(stand_in_tool, board).account_of(a_person()).id == "ana-martin"
+        assert asyncio.run(ClaimItem(stand_in_tool, board).account_of(a_person())).id == "ana-martin"
 
     def test_a_person_without_an_account_is_refused_by_id(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
     ) -> None:
         with pytest.raises(SEClaimAccountMissing) as caught:
-            ClaimItem(stand_in_tool, board).account_of(a_person())
+            asyncio.run(ClaimItem(stand_in_tool, board).account_of(a_person()))
         assert "ana" in f"{caught.value.cause} {caught.value.action}"
 
     def test_assign_writes_then_reads_back_and_returns_the_item_assigned(
@@ -134,7 +135,7 @@ class TestClaimItem:
     ) -> None:
         self._add_item(stand_in_tool, an_item())
         account = an_account("ana-martin")
-        item = ClaimItem(stand_in_tool, board).assign(an_item(), account)
+        item = asyncio.run(ClaimItem(stand_in_tool, board).assign(an_item(), account))
         assert item.assignee == account
         assert self._calls(stand_in_tool)[-1] != "unassign 42"
         assert "assign 42 ana-martin" in self._calls(stand_in_tool)
@@ -145,19 +146,19 @@ class TestClaimItem:
         self._add_item(stand_in_tool, an_item())
         self._race_with(stand_in_tool, an_account("bob-stone"))
         with pytest.raises(SEClaimRaced):
-            ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin"))
+            asyncio.run(ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin")))
 
     def test_an_item_claimed_by_another_account_passes_through_unchanged(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
     ) -> None:
         self._add_item(stand_in_tool, an_item().model_copy(update={"assignee": an_account("bob-stone")}))
         with pytest.raises(SEProjectToolClaimedError):
-            ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin"))
+            asyncio.run(ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin")))
 
     def test_assign_of_a_degradation_has_no_assignee(self, stand_in_tool: ProjectToolAdapter, board: BoardFile) -> None:
         self._no_assignee(stand_in_tool)
         with pytest.raises(SEClaimNoAssignee):
-            ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin"))
+            asyncio.run(ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin")))
 
     def test_assign_of_another_tool_error_is_unreachable(
         self, stand_in_tool: ProjectToolAdapter, board: BoardFile
@@ -165,11 +166,11 @@ class TestClaimItem:
         self._add_item(stand_in_tool, an_item())
         self._fail_with(stand_in_tool, SEProjectToolUnreachableError("stand-in", "assign", "Down.", "Retry."))
         with pytest.raises(SEClaimToolUnreachable):
-            ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin"))
+            asyncio.run(ClaimItem(stand_in_tool, board).assign(an_item(), an_account("ana-martin")))
 
     def test_unassign_writes_through_the_tool(self, stand_in_tool: ProjectToolAdapter, board: BoardFile) -> None:
         self._add_item(stand_in_tool, an_item())
-        ClaimItem(stand_in_tool, board).unassign(an_item())
+        asyncio.run(ClaimItem(stand_in_tool, board).unassign(an_item()))
         assert self._calls(stand_in_tool) == ["unassign 42"]
 
     def test_unassign_of_a_degradation_has_no_assignee(
@@ -177,10 +178,10 @@ class TestClaimItem:
     ) -> None:
         self._no_assignee(stand_in_tool)
         with pytest.raises(SEClaimNoAssignee):
-            ClaimItem(stand_in_tool, board).unassign(an_item())
+            asyncio.run(ClaimItem(stand_in_tool, board).unassign(an_item()))
 
     def test_unassign_of_a_tool_error_is_unreachable(self, stand_in_tool: ProjectToolAdapter, board: BoardFile) -> None:
         self._add_item(stand_in_tool, an_item())
         self._fail_with(stand_in_tool, SEProjectToolUnreachableError("stand-in", "unassign", "Down.", "Retry."))
         with pytest.raises(SEClaimToolUnreachable):
-            ClaimItem(stand_in_tool, board).unassign(an_item())
+            asyncio.run(ClaimItem(stand_in_tool, board).unassign(an_item()))

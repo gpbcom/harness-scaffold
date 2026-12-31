@@ -34,7 +34,9 @@ class TestLinearAdapter:
     def test_its_identity_is_linear(self) -> None:
         assert LinearAdapter.ID == "linear"
         assert LinearAdapter.DISPLAY_NAME == "Linear"
-        assert LinearAdapter.INTERFACE_VERSION == "1"
+
+    def test_it_speaks_version_2_of_the_interface(self) -> None:
+        assert LinearAdapter.INTERFACE_VERSION == "2"
 
     def test_it_needs_read_and_write_permissions(self) -> None:
         assert LinearAdapter.NEEDED_PERMISSIONS == ("read", "write")
@@ -50,7 +52,7 @@ class TestLinearAdapter:
         description = LinearAdapter().describe()
 
         assert description.tool_id == "linear"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert [capability.value for capability in description.capabilities] == [
             "assignees",
             "blocked-by-links",

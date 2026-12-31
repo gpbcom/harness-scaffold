@@ -65,11 +65,13 @@ and it reads and writes the board items of [E-F6-01](../../../../../../docs/spec
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines. They await the client's `execute` method, which awaits `_send_async`, and the reader's calls. `describe` and `board_url` stay synchronous, and so does the parsing of an answer, which send nothing.
+
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[LinearAdapter]
-    Adapter --> Reader[LinearIssueReader]
-    Adapter --> Client[LinearGraphqlClient]
+    Adapter -- awaits --> Reader[LinearIssueReader]
+    Adapter -- awaits --> Client[LinearGraphqlClient]
     Client --> Store[(Credential store)]
     Client --> Api[Linear GraphQL API]
     Api -- RATELIMITED or 429 --> Retry[Wait, then retry]

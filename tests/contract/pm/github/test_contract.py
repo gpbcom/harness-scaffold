@@ -1,5 +1,11 @@
 from __future__ import annotations
 
+# Standard library imports
+import inspect
+
+# Third-party imports
+import pytest
+
 # First-party imports
 from hscaffold.extension.adapter.pm.github.github import GitHubProjectAdapter
 from tests.contract.pm.contract import PmAdapterContract
@@ -7,6 +13,37 @@ from tests.contract.pm.contract import PmAdapterContract
 
 class TestGitHubProjectContract:
     contract = PmAdapterContract()
+    COROUTINES = [
+        "check_access",
+        "ensure_project",
+        "columns",
+        "check_columns",
+        "create_item",
+        "update_item",
+        "read_item",
+        "assignee",
+        "comment",
+        "comments",
+        "list_items",
+        "link",
+        "move_item",
+        "close_item",
+        "ensure_milestone",
+        "close_milestone",
+        "ensure_labels",
+        "assign",
+        "unassign",
+        "find_account",
+        "remove_label",
+        "file_issue",
+    ]
+
+    def test_the_adapter_declares_interface_version_two(self) -> None:
+        assert GitHubProjectAdapter.INTERFACE_VERSION == "2"
+
+    @pytest.mark.parametrize("operation", COROUTINES)
+    def test_an_operation_that_calls_the_tool_is_a_coroutine(self, operation: str) -> None:
+        assert inspect.iscoroutinefunction(getattr(GitHubProjectAdapter, operation))
 
     def test_every_operation_is_present_callable_and_not_abstract(self) -> None:
         self.contract.check_operations(GitHubProjectAdapter)

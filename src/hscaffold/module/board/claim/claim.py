@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from datetime import UTC, datetime
 from functools import partial
 from logging import Logger, getLogger
@@ -56,8 +55,6 @@ class TicketClaim(BoardFlow):
 
     Notes:
         - It is not a runnable and starts no process.
-        - Only the verified account is awaited on the event loop.
-        - **The project tool is called from a thread**, since its HTTP client runs an event loop of its own.
         - ``git config`` is never read, and no email or token is printed or logged.
     """
 
@@ -134,59 +131,6 @@ class TicketClaim(BoardFlow):
         items = ClaimItem(self.lookup.project_tool(config), BoardFile(self.root))
         self.logger.debug("Built the claim tools.")
         return team, Claimant(team, identity), items
-
-    def _account_matches(self, items: ClaimItem, person: TeamPerson, account: ToolAccount) -> bool:
-        """Tell whether the tool account of a person is the given account.
-
-        Args:
-            items (ClaimItem): The item reader, which finds the account of a person.
-            person (TeamPerson): The person.
-            account (ToolAccount): The account that holds an item.
-
-        Returns:
-            bool: ``True`` when the tool account id of the person is the id of the account.
-        """
-        try:
-            return items.account_of(person).id == account.id
-        except SEClaimAccountMissing:
-            self.logger.debug("The person %s has no account on the tool.", person.id)
-            return False
-
-    def _holder(self, team: TeamConfig, item: BoardItem, items: ClaimItem) -> Optional[TeamPerson]:
-        """Find the person who holds an item.
-
-        Args:
-            team (TeamConfig): The team.
-            item (BoardItem): The item.
-            items (ClaimItem): The item reader, which finds the tool account of a person.
-
-        Returns:
-            Optional[TeamPerson]: The person whose tool account is the assignee, else ``None``.
-
-        Notes:
-            - The handle, the person id, the tool account and the git account are the fast path.
-            - Otherwise the tool account id of the person of the local claim, then of each active person, is
-              compared with the id of the assignee, which is all a real adapter gives.
-        """
-        account = item.assignee
-        if account is None:
-            self.logger.debug("The item %s has no assignee.", item.roadmap_id)
-            return None
-        names = {name.casefold() for name in (account.handle,) if name}
-        for person in team.people:
-            known = {person.id, person.git_account}
-            if person.pm_account:
-                known.add(person.pm_account)
-            if names & {name.casefold() for name in known}:
-                return person
-        record = self.claims.read().of(item.roadmap_id)
-        active = [person for person in team.people if person.active]
-        recorded = [person for person in active if record is not None and person.id == record.person]
-        others = [person for person in active if person not in recorded]
-        for person in recorded + others:
-            if self._account_matches(items, person, account):
-                return person
-        return None
 
     def _check_open(self, item: BoardItem) -> None:
         """Refuse an item that is closed or done.
@@ -278,7 +222,60 @@ class TicketClaim(BoardFlow):
         self.console.line(LineKind.DONE, f"{ticket} claimed by {person.id}")
         self.console.line(LineKind.NEXT_STEP, self.NEXT_STEP.format(ticket=ticket))
 
-    def _take_one(
+    async def _account_matches(self, items: ClaimItem, person: TeamPerson, account: ToolAccount) -> bool:
+        """Tell whether the tool account of a person is the given account.
+
+        Args:
+            items (ClaimItem): The item reader, which finds the account of a person.
+            person (TeamPerson): The person.
+            account (ToolAccount): The account that holds an item.
+
+        Returns:
+            bool: ``True`` when the tool account id of the person is the id of the account.
+        """
+        try:
+            return (await items.account_of(person)).id == account.id
+        except SEClaimAccountMissing:
+            self.logger.debug("The person %s has no account on the tool.", person.id)
+            return False
+
+    async def _holder(self, team: TeamConfig, item: BoardItem, items: ClaimItem) -> Optional[TeamPerson]:
+        """Find the person who holds an item.
+
+        Args:
+            team (TeamConfig): The team.
+            item (BoardItem): The item.
+            items (ClaimItem): The item reader, which finds the tool account of a person.
+
+        Returns:
+            Optional[TeamPerson]: The person whose tool account is the assignee, else ``None``.
+
+        Notes:
+            - The handle, the person id, the tool account and the git account are the fast path.
+            - Otherwise the tool account id of the person of the local claim, then of each active person, is
+              compared with the id of the assignee, which is all a real adapter gives.
+        """
+        account = item.assignee
+        if account is None:
+            self.logger.debug("The item %s has no assignee.", item.roadmap_id)
+            return None
+        names = {name.casefold() for name in (account.handle,) if name}
+        for person in team.people:
+            known = {person.id, person.git_account}
+            if person.pm_account:
+                known.add(person.pm_account)
+            if names & {name.casefold() for name in known}:
+                return person
+        record = self.claims.read().of(item.roadmap_id)
+        active = [person for person in team.people if person.active]
+        recorded = [person for person in active if record is not None and person.id == record.person]
+        others = [person for person in active if person not in recorded]
+        for person in recorded + others:
+            if await self._account_matches(items, person, account):
+                return person
+        return None
+
+    async def _take_one(
         self,
         ticket: str,
         me: TeamPerson,
@@ -305,9 +302,9 @@ class TicketClaim(BoardFlow):
         Raises:
             SEClaimTakeOverRefused: When a take-over is asked without a role that allows it.
         """
-        item = items.read(ticket)
+        item = await items.read(ticket)
         self._check_open(item)
-        holder = self._holder(team, item, items)
+        holder = await self._holder(team, item, items)
         previous: Optional[str] = None
         if item.assignee is not None:
             if holder is not None and holder.id == me.id:
@@ -333,13 +330,13 @@ class TicketClaim(BoardFlow):
                 self.logger.warning("The ticket %s is held by another person, left.", ticket)
                 ClaimConflictScreen(self.console).show(conflict, self.clock())
                 return False
-            items.unassign(item)
-        items.assign(item, items.account_of(me))
+            await items.unassign(item)
+        await items.assign(item, await items.account_of(me))
         self._record(ticket, me, verification, previous)
         self._announce(ticket, me)
         return True
 
-    def _take_all(
+    async def _take_all(
         self,
         ticket_ids: List[str],
         me: TeamPerson,
@@ -365,12 +362,12 @@ class TicketClaim(BoardFlow):
         """
         code = ExitCode.SUCCESS
         for ticket in ticket_ids:
-            if not self._take_one(ticket, me, verification, take_over, team, claimant, items):
+            if not await self._take_one(ticket, me, verification, take_over, team, claimant, items):
                 code = ExitCode.FAILURE
         self.logger.debug("Took %d tickets.", len(ticket_ids))
         return code
 
-    def _hand_over_one(
+    async def _hand_over_one(
         self,
         ticket_id: str,
         to: str,
@@ -397,8 +394,8 @@ class TicketClaim(BoardFlow):
         Raises:
             SEClaimNotHolder: When the caller does not hold the claim.
         """
-        item = items.read(ticket_id)
-        holder = self._holder(team, item, items)
+        item = await items.read(ticket_id)
+        holder = await self._holder(team, item, items)
         if holder is None or holder.id != me.id:
             self.logger.error("The person %s does not hold %s.", me.id, ticket_id)
             raise SEClaimNotHolder(
@@ -409,15 +406,15 @@ class TicketClaim(BoardFlow):
         if receiver.id == me.id:
             self.logger.info("Handed %s over to oneself, nothing done.", ticket_id)
             return ExitCode.SUCCESS
-        account = items.account_of(receiver)
-        items.unassign(item)
-        items.assign(item, account)
+        account = await items.account_of(receiver)
+        await items.unassign(item)
+        await items.assign(item, account)
         self._record(ticket_id, receiver, verification, me.id)
         self.logger.info("Handed %s over from %s to %s.", ticket_id, me.id, receiver.id)
         self.console.line(LineKind.DONE, f"{ticket_id} handed over from {me.id} to {receiver.id}")
         return ExitCode.SUCCESS
 
-    def _release_one(
+    async def _release_one(
         self, ticket_id: str, me: TeamPerson, team: TeamConfig, claimant: Claimant, items: ClaimItem
     ) -> ExitCode:
         """Release one ticket.
@@ -435,16 +432,16 @@ class TicketClaim(BoardFlow):
         Raises:
             SEClaimNotHolder: When the caller neither holds the claim nor may take over.
         """
-        item = items.read(ticket_id)
+        item = await items.read(ticket_id)
         if item.assignee is not None:
-            holder = self._holder(team, item, items)
+            holder = await self._holder(team, item, items)
             if (holder is None or holder.id != me.id) and not claimant.can_take_over(me):
                 self.logger.error("The person %s may not release %s.", me.id, ticket_id)
                 raise SEClaimNotHolder(
                     f"The person {me.id!r} does not hold {ticket_id}.",
                     "Only the holder or a person with take-over can release a ticket.",
                 )
-            items.unassign(item)
+            await items.unassign(item)
         else:
             self.logger.debug("The ticket %s has no assignee.", ticket_id)
         self.claims.write(self.claims.read().without(ticket_id))
@@ -456,7 +453,7 @@ class TicketClaim(BoardFlow):
     # Publicly Exposed Methods #
     ############################
 
-    def release_idle(self) -> ExitCode:
+    async def release_idle(self) -> ExitCode:
         """Release every claim that has been left idle.
 
         Returns:
@@ -467,10 +464,10 @@ class TicketClaim(BoardFlow):
         now = self.clock()
         released = 0
         for record in self.claims.read().claims:
-            item = items.read(record.ticket)
+            item = await items.read(record.ticket)
             if not idle.is_idle(record, item, now):
                 continue
-            items.unassign(item)
+            await items.unassign(item)
             self.claims.write(self.claims.read().without(record.ticket))
             self.console.line(
                 LineKind.DONE, f"{record.ticket} released from {record.person}, {ClaimReleaseReason.IDLE.value}"
@@ -492,8 +489,8 @@ class TicketClaim(BoardFlow):
         """
         team, claimant, items = self._tools()
         me, verification = await claimant.verified()
-        self.logger.debug("Taking %s from a thread.", ticket_ids)
-        return await asyncio.to_thread(self._take_all, ticket_ids, me, verification, take_over, team, claimant, items)
+        self.logger.debug("Taking %s.", ticket_ids)
+        return await self._take_all(ticket_ids, me, verification, take_over, team, claimant, items)
 
     async def hand_over(self, ticket_id: str, to: str) -> ExitCode:
         """Hand a ticket the caller holds over to another person.
@@ -510,8 +507,8 @@ class TicketClaim(BoardFlow):
         """
         team, claimant, items = self._tools()
         me, verification = await claimant.verified()
-        self.logger.debug("Handing %s over from a thread.", ticket_id)
-        return await asyncio.to_thread(self._hand_over_one, ticket_id, to, me, verification, team, claimant, items)
+        self.logger.debug("Handing %s over.", ticket_id)
+        return await self._hand_over_one(ticket_id, to, me, verification, team, claimant, items)
 
     async def release(self, ticket_id: str) -> ExitCode:
         """Release a ticket, as its holder or a person who may take over.
@@ -527,5 +524,5 @@ class TicketClaim(BoardFlow):
         """
         team, claimant, items = self._tools()
         me, _ = await claimant.verified()
-        self.logger.debug("Releasing %s from a thread.", ticket_id)
-        return await asyncio.to_thread(self._release_one, ticket_id, me, team, claimant, items)
+        self.logger.debug("Releasing %s.", ticket_id)
+        return await self._release_one(ticket_id, me, team, claimant, items)

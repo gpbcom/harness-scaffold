@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 
@@ -23,23 +24,23 @@ class TestFileBugSink:
         assert sink.describe() == "file sink"
 
     def test_checking_does_nothing(self, tmp_path: Path) -> None:
-        FileBugSink(tmp_path / "sink").check()
+        asyncio.run(FileBugSink(tmp_path / "sink").check())
         assert not (tmp_path / "sink").exists()
 
     def test_no_item_is_ever_closed(self, tmp_path: Path) -> None:
-        assert FileBugSink(tmp_path / "sink").closed("sink/anything.md") is False
+        assert asyncio.run(FileBugSink(tmp_path / "sink").closed("sink/anything.md")) is False
 
     def test_a_report_is_written_as_markdown(self, tmp_path: Path) -> None:
         report = self._report()
         folder = tmp_path / "sink"
-        FileBugSink(folder).file(report, "A title", "The body", [], {})
+        asyncio.run(FileBugSink(folder).file(report, "A title", "The body", [], {}))
         text = (folder / f"{report.fingerprint}.md").read_bytes()
         assert text == b"# A title\n\nThe body\n"
 
     def test_a_report_is_written_as_json(self, tmp_path: Path) -> None:
         report = self._report()
         folder = tmp_path / "sink"
-        FileBugSink(folder).file(report, "A title", "The body", [], {})
+        asyncio.run(FileBugSink(folder).file(report, "A title", "The body", [], {}))
         content = (folder / f"{report.fingerprint}.json").read_text(encoding="utf-8")
         assert json.loads(content)
         assert report.fingerprint in content
@@ -47,27 +48,27 @@ class TestFileBugSink:
     def test_each_attachment_is_written_under_the_fingerprint(self, tmp_path: Path) -> None:
         report = self._report()
         folder = tmp_path / "sink"
-        FileBugSink(folder).file(report, "A title", "The body", [], {"shot.txt": "one", "log.txt": "two"})
+        asyncio.run(FileBugSink(folder).file(report, "A title", "The body", [], {"shot.txt": "one", "log.txt": "two"}))
         assert (folder / report.fingerprint / "shot.txt").read_text(encoding="utf-8") == "one"
         assert (folder / report.fingerprint / "log.txt").read_text(encoding="utf-8") == "two"
 
     def test_the_reference_is_the_relative_path_of_the_markdown_file(self, tmp_path: Path) -> None:
         report = self._report()
-        reference = FileBugSink(tmp_path / "sink").file(report, "A title", "The body", [], {})
+        reference = asyncio.run(FileBugSink(tmp_path / "sink").file(report, "A title", "The body", [], {}))
         assert reference == f"sink/{report.fingerprint}.md"
 
     def test_a_second_call_leaves_the_bytes_unchanged(self, tmp_path: Path) -> None:
         report = self._report()
         folder = tmp_path / "sink"
         sink = FileBugSink(folder)
-        sink.file(report, "A title", "The body", [], {"shot.txt": "one"})
+        asyncio.run(sink.file(report, "A title", "The body", [], {"shot.txt": "one"}))
         names = [f"{report.fingerprint}.md", f"{report.fingerprint}.json", f"{report.fingerprint}/shot.txt"]
         before = {name: (folder / name).read_bytes() for name in names}
-        sink.file(report, "A title", "The body", [], {"shot.txt": "one"})
+        asyncio.run(sink.file(report, "A title", "The body", [], {"shot.txt": "one"}))
         assert {name: (folder / name).read_bytes() for name in names} == before
 
     def test_a_folder_that_is_a_file_is_unwritable(self, tmp_path: Path) -> None:
         blocker = tmp_path / "sink"
         blocker.write_text("not a folder", encoding="utf-8")
         with pytest.raises(SEBugSinkUnwritable):
-            FileBugSink(blocker).file(self._report(), "A title", "The body", [], {})
+            asyncio.run(FileBugSink(blocker).file(self._report(), "A title", "The body", [], {}))

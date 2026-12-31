@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import json
 from functools import partial
 from logging import Logger, getLogger
@@ -67,6 +66,7 @@ class HttpClient(Generic[ErrorT]):
           may hold a token.
         - The texts of the errors are templates: ``{service}``, ``{operation}``, ``{address}``, ``{credential}`` and
           ``{variable}`` are always filled in, and each text has its own values besides.
+        - A request is awaited through ``_send_async``, and each attempt runs one ``HttpExchange``.
         - A subclass says when a request is sent again in ``_wait_s``, and reads the status of the answer itself.
         - How often a request is sent again is the ``http.<adapter_id>`` entry of call-retry, unless
           ``retries_max`` is given.
@@ -301,26 +301,6 @@ class HttpClient(Generic[ErrorT]):
         error.wait_s = wait_s
         self.logger.debug("%s asks %s to wait %.1f s.", self.SERVICE, operation, wait_s)
         return error
-
-    def _send(
-        self, operation: str, method: str, url: str, headers: Dict[str, str], data: Optional[bytes] = None
-    ) -> Tuple[int, Dict[str, str], bytes]:
-        """Send one request, again after each wait the service asks for, for a synchronous caller.
-
-        Args:
-            operation (str): The operation the errors name.
-            method (str): The HTTP method.
-            url (str): The address.
-            headers (Dict[str, str]): The headers.
-            data (Optional[bytes]): The body, if any.
-
-        Returns:
-            Tuple[int, Dict[str, str], bytes]: The HTTP status, the headers with lower-case names, and the body.
-
-        Notes:
-            - It cannot run inside a running event loop: a coroutine calls it through ``asyncio.to_thread``.
-        """
-        return asyncio.run(self._send_async(operation, method, url, headers, data))
 
     def _loaded(self, raw: bytes) -> JsonValue:
         """Parse a body that may not be JSON, such as the one of an error.

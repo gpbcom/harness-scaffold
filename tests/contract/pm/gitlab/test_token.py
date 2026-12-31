@@ -53,8 +53,8 @@ class TestGitLabToken:
     def test_every_request_carries_the_token(
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
-        gitlab_adapter.check_access()
-        gitlab_adapter.list_items()
+        asyncio.run(gitlab_adapter.check_access())
+        asyncio.run(gitlab_adapter.list_items())
         assert gitlab_stand_in.tokens
         assert set(gitlab_stand_in.tokens) == {GitLabStandIn.TOKEN}
 
@@ -72,9 +72,9 @@ class TestGitLabToken:
                 site=second_stand_in.url, project="acme/missing", store=gitlab_store, retry_wait_s=0.0
             ),
         )
-        first.list_items()
+        asyncio.run(first.list_items())
         with pytest.raises(SEProjectToolRefusedError):
-            other.ensure_project()
+            asyncio.run(other.ensure_project())
         assert gitlab_stand_in.requests
         assert second_stand_in.requests
         assert all(
@@ -93,7 +93,7 @@ class TestGitLabToken:
             site=gitlab_stand_in.url, project=GitLabStandIn.PROJECT, store=store, retry_wait_s=0.0
         )
         host = GitLabApi(gitlab_stand_in.url, GitLabStandIn.PROJECT, store)
-        issues.request("read-user", "GET", "/user", GitLabUser)
+        asyncio.run(issues.request("read-user", "GET", "/user", GitLabUser))
         asyncio.run(host.user("read-user"))
         assert len(gitlab_stand_in.tokens) >= 2
         assert set(gitlab_stand_in.tokens) == {GitLabStandIn.TOKEN}
@@ -102,7 +102,7 @@ class TestGitLabToken:
         self, gitlab_stand_in: GitLabStandIn, gitlab_project: ProjectManagementConfig
     ) -> None:
         adapter = self._adapter_with(self._store_with(GitLabStandIn.TOKEN), gitlab_stand_in, gitlab_project)
-        access = adapter.check_access()
+        access = asyncio.run(adapter.check_access())
         assert isinstance(access, AccessCheck)
         assert access.account is not None
         assert access.account.id == "harness-bot"
@@ -115,7 +115,7 @@ class TestGitLabToken:
         keyring.entries[(CredentialStore.SERVICE, CredentialName.GITLAB.value)] = "glpat-keyring-9999999999"
         store = CredentialStore(environment={"HSCAFFOLD_GITLAB_TOKEN": GitLabStandIn.TOKEN}, backend=keyring, masks=[])
         adapter = self._adapter_with(store, gitlab_stand_in, gitlab_project)
-        adapter.check_access()
+        asyncio.run(adapter.check_access())
         assert set(gitlab_stand_in.tokens) == {GitLabStandIn.TOKEN}
 
     def test_harness_yaml_cannot_hold_a_token(self) -> None:
@@ -130,7 +130,7 @@ class TestGitLabToken:
         store = CredentialStore(environment={}, backend=StandInKeyring(), masks=[])
         adapter = self._adapter_with(store, gitlab_stand_in, gitlab_project)
         with pytest.raises(SEProjectToolUnauthorizedError) as error:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
         text = str(error.value)
         assert error.value.adapter_id == "gitlab"
         assert "HSCAFFOLD_GITLAB_TOKEN" in text
@@ -144,7 +144,7 @@ class TestGitLabToken:
         store = CredentialStore(environment={"HSCAFFOLD_GITLAB_TOKEN": wrong}, backend=StandInKeyring(), masks=[])
         adapter = self._adapter_with(store, gitlab_stand_in, gitlab_project)
         with pytest.raises(SEProjectToolUnauthorizedError) as error:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
         assert wrong not in str(error.value)
 
     def test_the_token_is_in_no_log_record_no_answer_and_no_error(
@@ -156,9 +156,11 @@ class TestGitLabToken:
         caplog.set_level(logging.DEBUG)
         token = GitLabStandIn.TOKEN
         texts: List[str] = []
-        gitlab_adapter.ensure_project()
-        epic = gitlab_adapter.create_item(BoardItemKind.EPIC, "E1.1", "Epic", "Body", ["epic"], None)
-        ticket = gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", ["ticket"], None)
+        asyncio.run(gitlab_adapter.ensure_project())
+        epic = asyncio.run(gitlab_adapter.create_item(BoardItemKind.EPIC, "E1.1", "Epic", "Body", ["epic"], None))
+        ticket = asyncio.run(
+            gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", ["ticket"], None)
+        )
         assert isinstance(epic, BoardItem)
         assert isinstance(ticket, BoardItem)
         assert epic.tool_id is not None
@@ -166,18 +168,18 @@ class TestGitLabToken:
         answers = [
             epic,
             ticket,
-            gitlab_adapter.check_access(),
-            gitlab_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id),
-            gitlab_adapter.move_item(ticket.tool_id, TicketState.READY),
-            gitlab_adapter.file_issue("Broken", "Details", ["bug"], "fp-1", FiledIssueKind.BUG),
+            asyncio.run(gitlab_adapter.check_access()),
+            asyncio.run(gitlab_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id)),
+            asyncio.run(gitlab_adapter.move_item(ticket.tool_id, TicketState.READY)),
+            asyncio.run(gitlab_adapter.file_issue("Broken", "Details", ["bug"], "fp-1", FiledIssueKind.BUG)),
         ]
-        account = gitlab_adapter.find_account("alice")
+        account = asyncio.run(gitlab_adapter.find_account("alice"))
         assert account is not None
-        answers.append(gitlab_adapter.assign(ticket.tool_id, account))
+        answers.append(asyncio.run(gitlab_adapter.assign(ticket.tool_id, account)))
         texts.extend(answer.model_dump_json() for answer in answers if answer is not None)
         gitlab_stand_in.fail_next(400)
         with pytest.raises(SEProjectToolRefusedError) as refusal:
-            gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.02", "Other", "Body", [], None)
+            asyncio.run(gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.02", "Other", "Body", [], None))
         texts.append(str(refusal.value))
         assert token not in "\n".join(texts)
         assert all(token not in record.getMessage() for record in caplog.records)
@@ -185,23 +187,23 @@ class TestGitLabToken:
     def test_two_rate_limits_are_retried_and_the_call_succeeds(
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
-        gitlab_adapter.ensure_project()
+        asyncio.run(gitlab_adapter.ensure_project())
         gitlab_stand_in.fail_next(429, count=2)
-        item = gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None)
+        item = asyncio.run(gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None))
         assert isinstance(item, BoardItem)
         assert item.roadmap_id == "T1.01"
 
     def test_four_rate_limits_are_refused_as_rate_limited(
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
-        gitlab_adapter.ensure_project()
+        asyncio.run(gitlab_adapter.ensure_project())
         gitlab_stand_in.fail_next(429, count=4)
         with pytest.raises(SEProjectToolRateLimitedError):
-            gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None)
+            asyncio.run(gitlab_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None))
 
     def test_a_closed_stand_in_is_unreachable(
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
         gitlab_stand_in.close()
         with pytest.raises(SEProjectToolUnreachableError):
-            gitlab_adapter.check_access()
+            asyncio.run(gitlab_adapter.check_access())

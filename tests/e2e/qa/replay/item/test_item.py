@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import ERROR
+from pathlib import Path
 from typing import ClassVar, List, Optional, Type
 
 # Third-party imports
@@ -18,6 +20,7 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnreachableError,
 )
 from hscaffold.module.qa.exception import SEQaError
+from hscaffold.module.qa.replay import replay as replay_module
 from hscaffold.module.qa.replay.exception import SEReplayError, SEReplayItemUnreadable
 from hscaffold.module.qa.replay.item.item import ReplayItem
 from tests.e2e.qa.replay.item.stand_in_tool import StandInTool
@@ -42,30 +45,34 @@ class TestReplayItem:
         assert tool.reads == [self.REFERENCE]
         assert tool.others == []
 
+    def test_the_replay_hands_nothing_to_a_thread(self) -> None:
+        source = Path(replay_module.__file__).read_text(encoding="utf-8")
+        assert "to_thread" not in source
+
     def test_the_fingerprint_label_gives_the_fingerprint(self) -> None:
         tool = StandInTool(self._item(self.PLAIN_TITLE, ["qa-fp-" + self.FINGERPRINT, "bug"]))
-        assert ReplayItem(tool).fingerprint(self.REFERENCE) == self.FINGERPRINT
+        assert asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE)) == self.FINGERPRINT
         self._assert_only_read(tool)
 
     def test_the_label_wins_over_the_title(self) -> None:
         tool = StandInTool(self._item(f"{self.OTHER} high REQ-1: Text", ["bug", "qa-fp-" + self.FINGERPRINT]))
-        assert ReplayItem(tool).fingerprint(self.REFERENCE) == self.FINGERPRINT
+        assert asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE)) == self.FINGERPRINT
 
     def test_a_label_without_a_fingerprint_is_passed_over(self) -> None:
         labels = ["qa-fp-nothing", "qa-fp-" + self.FINGERPRINT]
         tool = StandInTool(self._item(self.PLAIN_TITLE, labels))
-        assert ReplayItem(tool).fingerprint(self.REFERENCE) == self.FINGERPRINT
+        assert asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE)) == self.FINGERPRINT
 
     @pytest.mark.parametrize("labels", [[], ["bug"], ["qa-fp-nothing"]])
     def test_without_a_fingerprint_label_the_first_word_of_the_title_gives_it(self, labels: List[str]) -> None:
         tool = StandInTool(self._item(f"{self.FINGERPRINT} high REQ-1: Text", labels))
-        assert ReplayItem(tool).fingerprint(self.REFERENCE) == self.FINGERPRINT
+        assert asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE)) == self.FINGERPRINT
         self._assert_only_read(tool)
 
     def test_a_custom_label_prefix_is_used(self) -> None:
         labels = ["qa-fp-" + self.OTHER, "fp:" + self.FINGERPRINT]
         tool = StandInTool(self._item(self.PLAIN_TITLE, labels))
-        assert ReplayItem(tool, label_prefix="fp:").fingerprint(self.REFERENCE) == self.FINGERPRINT
+        assert asyncio.run(ReplayItem(tool, label_prefix="fp:").fingerprint(self.REFERENCE)) == self.FINGERPRINT
         self._assert_only_read(tool)
 
     @pytest.mark.parametrize(
@@ -83,7 +90,7 @@ class TestReplayItem:
     ) -> None:
         tool = StandInTool(self._item(title, labels))
         with pytest.raises(SEReplayItemUnreadable):
-            ReplayItem(tool).fingerprint(self.REFERENCE)
+            asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE))
         assert any(record.levelno == ERROR for record in caplog.records)
         assert title not in caplog.text
         self._assert_only_read(tool)
@@ -93,7 +100,7 @@ class TestReplayItem:
             Degradation(adapter="none", operation="read_item", reason="No tool is set.", instead="Set one.")
         )
         with pytest.raises(SEReplayItemUnreadable):
-            ReplayItem(tool).fingerprint(self.REFERENCE)
+            asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE))
         assert any(record.levelno == ERROR for record in caplog.records)
         self._assert_only_read(tool)
 
@@ -104,7 +111,7 @@ class TestReplayItem:
         failure = error_type("none", "read_item", "The item is not found.", "Check the reference.")
         tool = StandInTool(failure)
         with pytest.raises(SEReplayItemUnreadable) as caught:
-            ReplayItem(tool).fingerprint(self.REFERENCE)
+            asyncio.run(ReplayItem(tool).fingerprint(self.REFERENCE))
         assert caught.value.__cause__ is failure
         assert any(record.levelno == ERROR for record in caplog.records)
         self._assert_only_read(tool)

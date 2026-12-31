@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from base64 import b64encode
 from typing import Callable, ClassVar, Dict, List, Optional, Tuple, Union
@@ -78,7 +79,9 @@ class TestJiraBoard:
         roadmap_id: str,
         milestone: Optional[str] = None,
     ) -> BoardItem:
-        return self._item(adapter.create_item(kind, roadmap_id, "A title", "A body", ["hscaffold"], milestone))
+        return self._item(
+            asyncio.run(adapter.create_item(kind, roadmap_id, "A title", "A body", ["hscaffold"], milestone))
+        )
 
     def _posts(self, api: RecordedJiraApi, suffix: str) -> int:
         return sum(1 for method, path, _ in api.requests if method == "POST" and path.split("?")[0].endswith(suffix))
@@ -172,7 +175,7 @@ class TestJiraBoard:
     ) -> None:
         api = jira_api_with(initiative=False)
         adapter = self._adapter(api, jira_mapping, jira_environment)
-        result = adapter.create_item(BoardItemKind.PHASE, "P4", "A title", "A body", [], None)
+        result = asyncio.run(adapter.create_item(BoardItemKind.PHASE, "P4", "A title", "A body", [], None))
         assert isinstance(result, Degradation)
         assert result.adapter == "jira"
         assert result.operation == "create_item"
@@ -194,7 +197,7 @@ class TestJiraBoard:
         assert second.milestone == "P4 Phase"
         assert first.tool_id is not None
         assert self._fields(jira_api, first.tool_id)["fixVersions"] != []
-        assert self._item(adapter.read_item(first.tool_id)).milestone == "P4 Phase"
+        assert self._item(asyncio.run(adapter.read_item(first.tool_id))).milestone == "P4 Phase"
 
     @pytest.mark.parametrize(("body", "document"), DOCUMENTS, ids=["blank body", "two paragraphs"])
     def test_creating_an_item_posts_its_whole_body_with_a_document_of_the_paragraphs(
@@ -206,7 +209,7 @@ class TestJiraBoard:
         document: Dict[str, JsonValue],
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        adapter.create_item(BoardItemKind.TICKET, "T4.10", "A title", body, ["hscaffold", "engine"], None)
+        asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T4.10", "A title", body, ["hscaffold", "engine"], None))
         assert self._sent(jira_api, "POST", "/issue") == [
             {
                 "fields": {
@@ -249,7 +252,7 @@ class TestJiraBoard:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert ticket.tool_id is not None
-        adapter.update_item(ticket.tool_id, "A new title", body, ["new"])
+        asyncio.run(adapter.update_item(ticket.tool_id, "A new title", body, ["new"]))
         assert self._sent(jira_api, "PUT", f"/issue/{ticket.tool_id}") == [
             {"fields": {"summary": "T4.10 A new title", "description": document, "labels": ["new", "hscaffold"]}}
         ]
@@ -264,7 +267,7 @@ class TestJiraBoard:
         document: Dict[str, JsonValue],
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        adapter.file_issue("A bug", body, ["bug"], "abc123", FiledIssueKind.BUG)
+        asyncio.run(adapter.file_issue("A bug", body, ["bug"], "abc123", FiledIssueKind.BUG))
         assert self._sent(jira_api, "POST", "/issue") == [
             {
                 "fields": {
@@ -285,11 +288,11 @@ class TestJiraBoard:
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert epic.tool_id is not None
         assert ticket.tool_id is not None
-        link = adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id)
+        link = asyncio.run(adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id))
         assert link == ItemLink(
             kind=LinkKind.PARENT, from_id=ticket.tool_id, to_id=epic.tool_id, tool_link="parent", exact=True
         )
-        assert self._item(adapter.read_item(ticket.tool_id)).parent == "E4.1"
+        assert self._item(asyncio.run(adapter.read_item(ticket.tool_id))).parent == "E4.1"
 
     def test_linking_blocked_by_posts_a_blocks_link_and_reads_back_the_blocker(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
@@ -299,7 +302,7 @@ class TestJiraBoard:
         blocked = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert blocker.tool_id is not None
         assert blocked.tool_id is not None
-        link = adapter.link(LinkKind.BLOCKED_BY, blocked.tool_id, blocker.tool_id)
+        link = asyncio.run(adapter.link(LinkKind.BLOCKED_BY, blocked.tool_id, blocker.tool_id))
         assert isinstance(link, ItemLink)
         assert link.kind == LinkKind.BLOCKED_BY
         assert link.tool_link == "is blocked by"
@@ -311,7 +314,7 @@ class TestJiraBoard:
                 "outwardIssue": {"key": blocked.tool_id},
             }
         ]
-        assert self._item(adapter.read_item(blocked.tool_id)).blocked_by == ["T4.09"]
+        assert self._item(asyncio.run(adapter.read_item(blocked.tool_id))).blocked_by == ["T4.09"]
 
     def test_a_refused_parent_becomes_an_inexact_relates_link(
         self,
@@ -325,7 +328,7 @@ class TestJiraBoard:
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert epic.tool_id is not None
         assert ticket.tool_id is not None
-        link = adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id)
+        link = asyncio.run(adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id))
         assert isinstance(link, ItemLink)
         assert link.exact is False
         assert link.tool_link == "relates to"
@@ -337,11 +340,13 @@ class TestJiraBoard:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert ticket.tool_id is not None
-        account = adapter.find_account("Account A")
+        account = asyncio.run(adapter.find_account("Account A"))
         assert account is not None
-        adapter.assign(ticket.tool_id, account)
+        asyncio.run(adapter.assign(ticket.tool_id, account))
         self._labels(jira_api, ticket.tool_id).append("added-by-a-person")
-        updated = self._item(adapter.update_item(ticket.tool_id, "A new title", "A new body", ["hscaffold", "new"]))
+        updated = self._item(
+            asyncio.run(adapter.update_item(ticket.tool_id, "A new title", "A new body", ["hscaffold", "new"]))
+        )
         assert updated.title == "T4.10 A new title"
         assert updated.roadmap_id == "T4.10"
         assert set(updated.labels) == {"hscaffold", "new", "added-by-a-person"}
@@ -360,7 +365,7 @@ class TestJiraBoard:
             self._create(adapter, BoardItemKind.TICKET, f"T4.{number:02d}")
         self._post_foreign_issue(api, "No roadmap identifier here")
         assert len(api.issues) == 5
-        listed = adapter.list_items()
+        listed = asyncio.run(adapter.list_items())
         assert sorted(item.roadmap_id for item in listed) == ["T4.01", "T4.02", "T4.03", "T4.04"]
         searches = [path for method, path, _ in api.requests if "/search/jql" in path]
         assert len(searches) >= 3
@@ -369,8 +374,8 @@ class TestJiraBoard:
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        first = adapter.file_issue("A bug", "Its body", ["bug"], "abc123", FiledIssueKind.BUG)
-        second = adapter.file_issue("A bug", "Its body", ["bug"], "abc123", FiledIssueKind.BUG)
+        first = asyncio.run(adapter.file_issue("A bug", "Its body", ["bug"], "abc123", FiledIssueKind.BUG))
+        second = asyncio.run(adapter.file_issue("A bug", "Its body", ["bug"], "abc123", FiledIssueKind.BUG))
         assert not isinstance(first, Degradation)
         assert not isinstance(second, Degradation)
         assert second.tool_id == first.tool_id
@@ -385,8 +390,8 @@ class TestJiraBoard:
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        adapter.ensure_milestone("P4 Phase")
-        adapter.ensure_milestone("P4 Phase")
+        asyncio.run(adapter.ensure_milestone("P4 Phase"))
+        asyncio.run(adapter.ensure_milestone("P4 Phase"))
         assert self._posts(jira_api, "/version") == 1
         assert [version["name"] for version in jira_api.versions] == ["P4 Phase"]
 
@@ -394,8 +399,8 @@ class TestJiraBoard:
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        adapter.ensure_milestone("P4 Phase")
-        adapter.close_milestone("P4 Phase")
+        asyncio.run(adapter.ensure_milestone("P4 Phase"))
+        asyncio.run(adapter.close_milestone("P4 Phase"))
         assert [version["released"] for version in jira_api.versions] == [True]
 
     def test_closing_an_unknown_milestone_is_refused(
@@ -403,13 +408,13 @@ class TestJiraBoard:
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
         with pytest.raises(SEProjectToolRefusedError):
-            adapter.close_milestone("No such milestone")
+            asyncio.run(adapter.close_milestone("No such milestone"))
 
     def test_ensuring_labels_makes_no_request(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        adapter.ensure_labels(["one", "two"])
+        asyncio.run(adapter.ensure_labels(["one", "two"]))
         assert jira_api.requests == []
 
     def test_removing_a_label_removes_it_from_the_issue(
@@ -419,14 +424,14 @@ class TestJiraBoard:
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert ticket.tool_id is not None
         assert "hscaffold" in self._labels(jira_api, ticket.tool_id)
-        adapter.remove_label(ticket.tool_id, "hscaffold")
+        asyncio.run(adapter.remove_label(ticket.tool_id, "hscaffold"))
         assert "hscaffold" not in self._labels(jira_api, ticket.tool_id)
 
     def test_finding_an_account_by_its_handle(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        account = adapter.find_account("Account A")
+        account = asyncio.run(adapter.find_account("Account A"))
         assert isinstance(account, ToolAccount)
         assert account.display_name == "Account A"
         assert account.handle == "Account A"
@@ -435,7 +440,7 @@ class TestJiraBoard:
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        assert adapter.find_account("nobody") is None
+        assert asyncio.run(adapter.find_account("nobody")) is None
 
     def test_a_second_account_cannot_take_an_assigned_issue_and_an_unassign_frees_it(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
@@ -443,19 +448,19 @@ class TestJiraBoard:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
         ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
         assert ticket.tool_id is not None
-        account_a = adapter.find_account("Account A")
-        account_b = adapter.find_account("Account B")
+        account_a = asyncio.run(adapter.find_account("Account A"))
+        account_b = asyncio.run(adapter.find_account("Account B"))
         assert account_a is not None
         assert account_b is not None
-        assigned = self._item(adapter.assign(ticket.tool_id, account_a))
+        assigned = self._item(asyncio.run(adapter.assign(ticket.tool_id, account_a)))
         assert assigned.assignee is not None
         assert assigned.assignee.id == account_a.id
         with pytest.raises(SEProjectToolClaimedError) as raised:
-            adapter.assign(ticket.tool_id, account_b)
+            asyncio.run(adapter.assign(ticket.tool_id, account_b))
         assert "Account A" in str(raised.value)
-        adapter.unassign(ticket.tool_id)
-        assert self._item(adapter.read_item(ticket.tool_id)).assignee is None
-        taken = self._item(adapter.assign(ticket.tool_id, account_b))
+        asyncio.run(adapter.unassign(ticket.tool_id))
+        assert self._item(asyncio.run(adapter.read_item(ticket.tool_id))).assignee is None
+        taken = self._item(asyncio.run(adapter.assign(ticket.tool_id, account_b)))
         assert taken.assignee is not None
         assert taken.assignee.id == account_b.id
 
@@ -463,7 +468,7 @@ class TestJiraBoard:
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
-        assert adapter.ensure_project() == ProjectBoard(
+        assert asyncio.run(adapter.ensure_project()) == ProjectBoard(
             tool_id="10000", name="Harness Scaffold", url=jira_api.site + "/browse/HS"
         )
 
@@ -472,7 +477,7 @@ class TestJiraBoard:
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment, project="NOPE")
         with pytest.raises(SEProjectToolRefusedError):
-            adapter.ensure_project()
+            asyncio.run(adapter.ensure_project())
 
     def test_the_board_url_is_the_browse_address_of_the_project(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
@@ -504,5 +509,5 @@ class TestJiraBoard:
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment, site=site, project=project)
         with pytest.raises(SEProjectToolRefusedError):
-            adapter.ensure_project()
+            asyncio.run(adapter.ensure_project())
         assert jira_api.requests == []

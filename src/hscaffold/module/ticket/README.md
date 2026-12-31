@@ -49,6 +49,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [⏳ The await chain](#️-the-await-chain)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -1560,6 +1561,44 @@ flowchart TD
     Build --> Notifier["Notifier.send"]
     Notifier --> Sinks["Command and webhook sinks"]
 ```
+
+## ⏳ The await chain
+
+The assignee and the team start rule await the project tool. Their calls to [`ProjectToolAdapter`](../../extension/adapter/pm/tool.py)
+are coroutines awaited directly, with no thread, so a wait on the tool never blocks the event loop. The chain is:
+
+```mermaid
+flowchart TD
+    assignee["TicketAssignee.ensure, a coroutine"] --> read["_read, awaits the item"]
+    read --> tool["ProjectToolAdapter.read_item, awaited"]
+    assignee --> claim["_claim, awaits assign"]
+    claim --> tool
+    rule["StartRule.judge, a coroutine"] --> items["ProjectToolAdapter.list_items, awaited"]
+    items --> tool
+    rule --> kept["_kept, awaits the started record"]
+    rule --> behind["_behind, awaits the checkout"]
+    group["TicketGroupRun, awaits each start"] --> force["StartRule.force, a coroutine"]
+    force --> forced["StartTeam.forced, awaited"]
+    forced --> comments["the comments on the overlapped tickets, awaited"]
+```
+
+- **The assignee.** [`TicketAssignee`](assignee/assignee.py) reads each ticket's item and claims it when the person is free to. Its
+  `ensure` and `require` are coroutines, and so are its helpers that read and claim: they await the project tool directly.
+  Only two steps run in a thread, `asyncio.to_thread`: `_leave` and `_confirm`, the two questions asked to the person,
+  so that waiting for an answer does not block the loop. The claim and the page writes (the claims file and the page
+  itself) run on the event loop.
+- **The team start rule.** [`StartRule`](start/rule/rule.py) judges a ticket with `judge`, a coroutine. The open items of
+  the team come from `ProjectToolAdapter.list_items`, which is awaited, and the team's open pull requests come from the
+  Git host, also awaited ([the start rule across the team](#the-start-rule-across-the-team)).
+- **The forced start.** `ticket run --force` passes the forced start to the group run. [`StartRule.force`](start/rule/rule.py)
+  and [`StartTeam.forced`](start/rule/team/team.py) are coroutines: the group run awaits them directly, with no thread and
+  no `asyncio.run`, and `StartTeam.forced` awaits the comments it posts on the overlapped tickets.
+- **Retries.** The project tool's calls are retried by the decorators of `core` (`AsyncCallGuard`) where a call is
+  guarded: the waits are `asyncio.sleep`, never `time.sleep`
+  ([REQ-T01-09](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md)).
+- **The rule.** Every class that calls the network is a runnable built by its factory
+  ([REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)).
+  The retries keep the harness's behaviour as it is today ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 🕸️ Code graph
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List
 
@@ -39,8 +40,8 @@ class TestShortcutToken:
     def test_every_request_carries_the_token(
         self, shortcut_adapter: ShortcutAdapter, shortcut_stand_in: ShortcutStandIn
     ) -> None:
-        shortcut_adapter.check_access()
-        shortcut_adapter.list_items()
+        asyncio.run(shortcut_adapter.check_access())
+        asyncio.run(shortcut_adapter.list_items())
         assert shortcut_stand_in.tokens
         assert set(shortcut_stand_in.tokens) == {ShortcutStandIn.TOKEN}
 
@@ -51,7 +52,7 @@ class TestShortcutToken:
         keyring.entries[(CredentialStore.SERVICE, CredentialName.SHORTCUT.value)] = ShortcutStandIn.TOKEN
         store = CredentialStore(environment={}, backend=keyring, masks=[])
         adapter = _adapter_with(store, shortcut_stand_in, shortcut_project)
-        access = adapter.check_access()
+        access = asyncio.run(adapter.check_access())
         assert isinstance(access, AccessCheck)
         assert access.account is not None
         assert access.account.id == "member-viewer"
@@ -69,7 +70,7 @@ class TestShortcutToken:
         store = CredentialStore(environment={}, backend=StandInKeyring(), masks=[])
         adapter = _adapter_with(store, shortcut_stand_in, shortcut_project)
         with pytest.raises(SEProjectToolUnauthorizedError) as error:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
         text = str(error.value)
         assert error.value.adapter_id == "shortcut"
         assert "shortcut" in text
@@ -84,7 +85,7 @@ class TestShortcutToken:
         store = CredentialStore(environment={"HSCAFFOLD_SHORTCUT_TOKEN": wrong}, backend=StandInKeyring(), masks=[])
         adapter = _adapter_with(store, shortcut_stand_in, shortcut_project)
         with pytest.raises(SEProjectToolUnauthorizedError) as error:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
         assert wrong not in str(error.value)
 
     def test_the_token_is_in_no_log_record_no_answer_and_no_error(
@@ -96,8 +97,10 @@ class TestShortcutToken:
         caplog.set_level(logging.DEBUG)
         token = ShortcutStandIn.TOKEN
         texts: List[str] = []
-        epic = shortcut_adapter.create_item(BoardItemKind.EPIC, "E1.1", "Epic", "Body", ["epic"], None)
-        ticket = shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", ["ticket"], None)
+        epic = asyncio.run(shortcut_adapter.create_item(BoardItemKind.EPIC, "E1.1", "Epic", "Body", ["epic"], None))
+        ticket = asyncio.run(
+            shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", ["ticket"], None)
+        )
         assert isinstance(epic, BoardItem)
         assert isinstance(ticket, BoardItem)
         assert epic.tool_id is not None
@@ -105,18 +108,18 @@ class TestShortcutToken:
         answers = [
             epic,
             ticket,
-            shortcut_adapter.check_access(),
-            shortcut_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id),
-            shortcut_adapter.move_item(ticket.tool_id, TicketState.READY),
-            shortcut_adapter.file_issue("Broken", "Details", ["bug"], "fp-1", FiledIssueKind.BUG),
+            asyncio.run(shortcut_adapter.check_access()),
+            asyncio.run(shortcut_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id)),
+            asyncio.run(shortcut_adapter.move_item(ticket.tool_id, TicketState.READY)),
+            asyncio.run(shortcut_adapter.file_issue("Broken", "Details", ["bug"], "fp-1", FiledIssueKind.BUG)),
         ]
-        account = shortcut_adapter.find_account("alice")
+        account = asyncio.run(shortcut_adapter.find_account("alice"))
         assert account is not None
-        answers.append(shortcut_adapter.assign(ticket.tool_id, account))
+        answers.append(asyncio.run(shortcut_adapter.assign(ticket.tool_id, account)))
         texts.extend(answer.model_dump_json() for answer in answers if answer is not None)
         shortcut_stand_in.forbid("Ready", "Planned")
         with pytest.raises(SEProjectToolTransitionError) as refusal:
-            shortcut_adapter.move_item(ticket.tool_id, TicketState.PLANNED)
+            asyncio.run(shortcut_adapter.move_item(ticket.tool_id, TicketState.PLANNED))
         texts.append(str(refusal.value))
         assert token not in "\n".join(texts)
         assert all(token not in record.getMessage() for record in caplog.records)
@@ -125,7 +128,7 @@ class TestShortcutToken:
         self, shortcut_adapter: ShortcutAdapter, shortcut_stand_in: ShortcutStandIn
     ) -> None:
         shortcut_stand_in.fail_next(429, count=2)
-        item = shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None)
+        item = asyncio.run(shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None))
         assert isinstance(item, BoardItem)
         assert item.roadmap_id == "T1.01"
 
@@ -134,14 +137,14 @@ class TestShortcutToken:
     ) -> None:
         shortcut_stand_in.fail_next(429, count=4)
         with pytest.raises(SEProjectToolRateLimitedError):
-            shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None)
+            asyncio.run(shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None))
 
     def test_a_refused_call_quotes_the_answer_message(
         self, shortcut_adapter: ShortcutAdapter, shortcut_stand_in: ShortcutStandIn
     ) -> None:
         shortcut_stand_in.fail_next(400)
         with pytest.raises(SEProjectToolRefusedError) as error:
-            shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None)
+            asyncio.run(shortcut_adapter.create_item(BoardItemKind.TICKET, "T1.01", "Ticket", "Body", [], None))
         assert "Stand-in failure." in str(error.value)
 
     def test_a_closed_stand_in_is_unreachable(
@@ -149,4 +152,4 @@ class TestShortcutToken:
     ) -> None:
         shortcut_stand_in.close()
         with pytest.raises(SEProjectToolUnreachableError):
-            shortcut_adapter.check_access()
+            asyncio.run(shortcut_adapter.check_access())

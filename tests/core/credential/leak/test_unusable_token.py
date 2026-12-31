@@ -50,12 +50,14 @@ class TestUnusableToken:
             ),
             (
                 CredentialName.LINEAR,
-                lambda store, site: LinearGraphqlClient(site, store).execute("check", "Q", "q", {}, LinearViewerAnswer),
+                lambda store, site: asyncio.run(
+                    LinearGraphqlClient(site, store).execute("check", "Q", "q", {}, LinearViewerAnswer)
+                ),
                 SEProjectToolUnauthorizedError,
             ),
             (
                 CredentialName.SHORTCUT,
-                lambda store, site: ShortcutRestClient(site, store).request("check", "GET", "/member"),
+                lambda store, site: asyncio.run(ShortcutRestClient(site, store).request("check", "GET", "/member")),
                 SEProjectToolUnauthorizedError,
             ),
         ],

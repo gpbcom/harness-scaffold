@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -25,7 +26,7 @@ class TestParentMove:
 
         record = register.find("T1.01")
         assert record is not None
-        result = ParentMove(tool, console).follow(cache, register, record)
+        result = asyncio.run(ParentMove(tool, console).follow(cache, register, record))
 
         assert "move #2 running" in tool.calls
         assert result.state_of("E1.1") == TicketState.RUNNING
@@ -52,7 +53,7 @@ class TestParentMove:
 
         record = register.find("T1.01")
         assert record is not None
-        result = ParentMove(tool, console).follow(cache, register, record)
+        result = asyncio.run(ParentMove(tool, console).follow(cache, register, record))
 
         assert "move #2 running" not in tool.calls
         assert result.state_of("E1.1") != TicketState.RUNNING
@@ -71,7 +72,7 @@ class TestParentMove:
 
         record = register.find("T1.02")
         assert record is not None
-        result = ParentMove(tool, console).follow(cache, register, record)
+        result = asyncio.run(ParentMove(tool, console).follow(cache, register, record))
 
         assert tool.calls == ["move #2 done", "move #1 done"]
         assert result.state_of("E1.1") == TicketState.DONE
@@ -86,7 +87,7 @@ class TestParentMove:
 
         record = register.find("T1.01")
         assert record is not None
-        result = ParentMove(tool, console).follow(cache, register, record)
+        result = asyncio.run(ParentMove(tool, console).follow(cache, register, record))
 
         lines = capsys.readouterr().out.splitlines()
         assert result.pending == [PendingMove(roadmap_id="E1.1", state=TicketState.RUNNING)]

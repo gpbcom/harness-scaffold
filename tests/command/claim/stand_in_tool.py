@@ -31,7 +31,7 @@ class StandInTool(StubPmToolAdapter):
     def holder_of(self, tool_id: str) -> Optional[ToolAccount]:
         return self.items[tool_id].assignee
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         held = self.items[tool_id].assignee
         if held is not None and held.id != account.id:
             raise SEProjectToolClaimedError(
@@ -40,12 +40,12 @@ class StandInTool(StubPmToolAdapter):
         self.items[tool_id] = self.items[tool_id].model_copy(update={"assignee": account})
         return self.items[tool_id]
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         self.items[tool_id] = self.items[tool_id].model_copy(update={"assignee": None})
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         return self.accounts.get(handle)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         return self.items[tool_id]

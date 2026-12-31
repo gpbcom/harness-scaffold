@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # First-party imports
@@ -18,7 +19,7 @@ class TestStartRuleForcedProgress:
         verdict = judge(rule, row)
         assert verdict.state is StartState.HELD
         assert len(verdict.reasons) == 2
-        assert rule.force(row, verdict) == []
+        assert asyncio.run(rule.force(row, verdict)) == []
         events = TicketProgressFile(root / "docs" / "tickets" / OTHER).events()
         assert events == [StartRule.FORCED_EVENT.format(reason=reason) for reason in verdict.reasons]
 
@@ -27,7 +28,7 @@ class TestStartRuleForcedProgress:
         row = a_row(OTHER)
         verdict = judge(rule, row)
         assert verdict.reasons == [StartRule.PLAN_REASON.format(ticket=OTHER)]
-        assert rule.force(row, verdict) == []
+        assert asyncio.run(rule.force(row, verdict)) == []
         progress = TicketProgressFile(root / "docs" / "tickets" / OTHER)
         assert progress.path.is_file()
         assert progress.events() == [StartRule.FORCED_EVENT.format(reason=verdict.reasons[0])]

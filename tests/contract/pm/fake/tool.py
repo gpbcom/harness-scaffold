@@ -94,25 +94,29 @@ class FakePmToolAdapter(ProjectToolAdapter):
             self.columns_of[tool_id] = self.mapping.column_for(TicketState.BACKLOG)
         return tool_id
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Return the board address."""
+        return "https://fake.example/board"
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Report the first account, with nothing missing."""
         return AccessCheck(account=self.ACCOUNTS[0], granted=["write"], needed=["write"])
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Return the one board."""
         return ProjectBoard(tool_id="board-1", name="Fake board")
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """Return the mapped column names."""
         if self.mapping is None:
             return []
         return [self.mapping.column_for(state) for state in ColumnMapping.STATES]
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Return no state, since every column exists."""
         return []
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -127,30 +131,32 @@ class FakePmToolAdapter(ProjectToolAdapter):
                 return self._view(tool_id)
         return self._view(self._add(kind, roadmap_id, title, labels, milestone))
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Change the title and add the labels, keeping the ones a person added."""
         item = self._item("update_item", tool_id)
         merged = list(item.labels) + [label for label in labels if label not in item.labels]
         self.items[tool_id] = item.model_copy(update={"title": title, "labels": merged})
         return self._view(tool_id)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Return one item."""
         self._item("read_item", tool_id)
         return self._view(tool_id)
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """Return every item."""
         return [self._view(tool_id) for tool_id in self.items]
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two items, the blocked-by link as its closest equivalent."""
         if kind == LinkKind.BLOCKED_BY:
             self.logger.warning("Fake tool has no blocked-by link: %s uses relates-to for %s.", from_id, to_id)
             return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link="relates-to", exact=False)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link="parent")
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one item to the column of the state, refusing backlog straight to done."""
         if self.mapping is None:
             raise self._error(
@@ -171,25 +177,25 @@ class FakePmToolAdapter(ProjectToolAdapter):
         self.columns_of[tool_id] = self.mapping.column_for(state)
         return self._view(tool_id)
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close one item, keeping its assignee."""
         item = self._item("close_item", tool_id)
         self.items[tool_id] = item.model_copy(update={"closed": True})
         return self._view(tool_id)
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Accept the milestone."""
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Accept the closing."""
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Accept the labels."""
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign an item to an account, refusing it when another account holds it."""
         item = self._item("assign", tool_id)
         holder = item.assignee
@@ -203,26 +209,26 @@ class FakePmToolAdapter(ProjectToolAdapter):
         self.items[tool_id] = item.model_copy(update={"assignee": account})
         return self._view(tool_id)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee."""
         item = self._item("unassign", tool_id)
         self.items[tool_id] = item.model_copy(update={"assignee": None})
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Return the account of a handle, or ``None``."""
         for account in self.ACCOUNTS:
             if account.handle == handle:
                 return account
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label."""
         item = self._item("remove_label", tool_id)
         self.items[tool_id] = item.model_copy(update={"labels": [name for name in item.labels if name != label]})
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one issue per fingerprint."""
@@ -231,7 +237,3 @@ class FakePmToolAdapter(ProjectToolAdapter):
                 tool_id=f"issue-{len(self.issues) + 1}", fingerprint=fingerprint, kind=kind
             )
         return self.issues[fingerprint]
-
-    def board_url(self) -> Optional[str]:
-        """Return the board address."""
-        return "https://fake.example/board"

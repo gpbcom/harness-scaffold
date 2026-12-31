@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 
 # Third-party imports
@@ -14,7 +15,7 @@ from tests.extension.adapter.pm.stub_pm_tool import StubPmToolAdapter
 
 class TestProjectToolAdapterComment:
     def test_writing_a_comment_degrades_by_default(self) -> None:
-        degradation = StubPmToolAdapter().comment("42", "The areas of the ticket.")
+        degradation = asyncio.run(StubPmToolAdapter().comment("42", "The areas of the ticket."))
 
         assert isinstance(degradation, Degradation)
         assert degradation.adapter == "stub"
@@ -23,7 +24,7 @@ class TestProjectToolAdapterComment:
         assert degradation.instead
 
     def test_reading_the_comments_degrades_by_default(self) -> None:
-        degradation = StubPmToolAdapter().comments("42")
+        degradation = asyncio.run(StubPmToolAdapter().comments("42"))
 
         assert isinstance(degradation, Degradation)
         assert degradation.adapter == "stub"
@@ -33,13 +34,13 @@ class TestProjectToolAdapterComment:
 
     def test_writing_a_comment_that_degrades_logs_one_warning(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.DEBUG):
-            StubPmToolAdapter().comment("42", "The areas of the ticket.")
+            asyncio.run(StubPmToolAdapter().comment("42", "The areas of the ticket."))
 
         assert [record.levelno for record in caplog.records].count(logging.WARNING) == 1
 
     def test_reading_comments_that_degrades_logs_one_warning(self, caplog: pytest.LogCaptureFixture) -> None:
         with caplog.at_level(logging.DEBUG):
-            StubPmToolAdapter().comments("42")
+            asyncio.run(StubPmToolAdapter().comments("42"))
 
         assert [record.levelno for record in caplog.records].count(logging.WARNING) == 1
 

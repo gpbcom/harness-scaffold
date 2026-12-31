@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 from pathlib import Path
 from typing import Callable
@@ -16,7 +17,7 @@ class TestTracking:
     def _four_moves(self, root: Path, tool: StandInTool) -> None:
         move = BoardMove(root, console=TerminalConsole(), adapter=tool)
         for step in [TicketStep.PLAN_WRITTEN, TicketStep.RUN_STARTED, TicketStep.PULL_REQUEST_OPEN, TicketStep.MERGED]:
-            move.step("T1.01", step)
+            asyncio.run(move.step("T1.01", step))
 
     def test_no_tracked_file_changes_and_the_board_file_keeps_its_bytes(self, root: Path, tool: StandInTool) -> None:
         board = root / ".hscaffold" / "board.json"

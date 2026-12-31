@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
@@ -119,23 +118,6 @@ class StartTeam:
     # Internal Helpers Methods #
     ############################
 
-    def _list_items(self) -> bool:
-        """Remember the items of the board, building the adapter at first use.
-
-        Returns:
-            bool: ``False`` when the tool cannot be reached.
-        """
-        if self.tool is None:
-            self.tool = AdapterLookup().project_tool(self.config)
-        try:
-            listed = self.tool.list_items()
-        except SEProjectToolError:
-            self.logger.warning("The project-management tool cannot be reached to list its items.")
-            return False
-        self.items = {item.roadmap_id: item for item in listed}
-        self.logger.debug("The board holds %d items.", len(self.items))
-        return True
-
     def _own_tickets(self, ticket_id: str) -> Set[str]:
         """Find the tickets of the person starting.
 
@@ -155,7 +137,24 @@ class StartTeam:
         self.logger.debug("The person starting %s holds %d items.", ticket_id, len(held))
         return held | {ticket_id}
 
-    def _comments(self, tool_id: str) -> Optional[List[str]]:
+    async def _list_items(self) -> bool:
+        """Remember the items of the board, building the adapter at first use.
+
+        Returns:
+            bool: ``False`` when the tool cannot be reached.
+        """
+        if self.tool is None:
+            self.tool = AdapterLookup().project_tool(self.config)
+        try:
+            listed = await self.tool.list_items()
+        except SEProjectToolError:
+            self.logger.warning("The project-management tool cannot be reached to list its items.")
+            return False
+        self.items = {item.roadmap_id: item for item in listed}
+        self.logger.debug("The board holds %d items.", len(self.items))
+        return True
+
+    async def _comments(self, tool_id: str) -> Optional[List[str]]:
         """Read the comments of one item.
 
         Args:
@@ -168,7 +167,7 @@ class StartTeam:
             self.logger.debug("There is no project-management tool to read comments from.")
             return None
         try:
-            comments = self.tool.comments(tool_id)
+            comments = await self.tool.comments(tool_id)
         except SEProjectToolError:
             self.logger.warning("The project-management tool cannot be reached to read comments.")
             return None
@@ -177,7 +176,7 @@ class StartTeam:
             return None
         return comments
 
-    def _comment(self, tool_id: str, body: str) -> bool:
+    async def _comment(self, tool_id: str, body: str) -> bool:
         """Write one comment on one item.
 
         Args:
@@ -191,7 +190,7 @@ class StartTeam:
             self.logger.debug("There is no project-management tool to comment with.")
             return False
         try:
-            degradation = self.tool.comment(tool_id, body)
+            degradation = await self.tool.comment(tool_id, body)
         except SEProjectToolError:
             self.logger.warning("The project-management tool cannot be reached to write a comment.")
             return False
@@ -200,7 +199,7 @@ class StartTeam:
             return False
         return True
 
-    def _records(self, ticket_id: str) -> List[str]:
+    async def _records(self, ticket_id: str) -> List[str]:
         """Add the holders the records of other people's open items give.
 
         Args:
@@ -220,7 +219,7 @@ class StartTeam:
             if item.tool_id is None:
                 self.logger.debug("The item of %s has no id to read its record from.", roadmap_id)
                 continue
-            comments = self._comments(item.tool_id)
+            comments = await self._comments(item.tool_id)
             if comments is None:
                 reasons.append(self.UNREAD_RECORD_REASON.format(ticket=roadmap_id))
                 continue
@@ -264,6 +263,31 @@ class StartTeam:
             self.holders.append((self.PULL_HOLDER.format(number=request.number), files))
         return reasons
 
+    async def _tell(self, ticket_id: str, reasons: Sequence[str]) -> List[str]:
+        """Write the comment of a forced start on each item a reason names.
+
+        Args:
+            ticket_id (str): The ticket started with ``--force``.
+            reasons (Sequence[str]): The reasons the start would have been refused for.
+
+        Returns:
+            List[str]: The sorted tickets commented on.
+        """
+        body = self.FORCED_COMMENT.format(
+            ticket=ticket_id, person=self.person or self.UNKNOWN_PERSON, reasons=" ".join(reasons)
+        )
+        commented: List[str] = []
+        for other, name in self.owners.items():
+            label = self.TICKET_HOLDER.format(ticket=other, person=name)
+            item = self.items[other]
+            if item.tool_id is None or not any(label in reason for reason in reasons):
+                continue
+            if await self._comment(item.tool_id, body):
+                self.logger.info("Commented on %s about the forced start of %s.", other, ticket_id)
+                commented.append(other)
+        self.logger.debug("The forced start of %s was told to %d tickets.", ticket_id, len(commented))
+        return sorted(commented)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -279,7 +303,19 @@ class StartTeam:
         """
         return self.owners.get(ticket_id)
 
-    def publish(self, ticket_id: str, paths: Sequence[str]) -> Optional[str]:
+    async def forced(self, ticket_id: str, reasons: Sequence[str]) -> List[str]:
+        """Comment on the items of the other people's tickets a forced start overlaps, after a read.
+
+        Args:
+            ticket_id (str): The ticket started with ``--force``.
+            reasons (Sequence[str]): The reasons the start would have been refused for.
+
+        Returns:
+            List[str]: The sorted tickets commented on.
+        """
+        return await self._tell(ticket_id, reasons)
+
+    async def publish(self, ticket_id: str, paths: Sequence[str]) -> Optional[str]:
         """Publish the areas and plan files of the ticket on its item, after a read.
 
         Args:
@@ -298,41 +334,16 @@ class StartTeam:
             self.logger.warning("%s has no item to publish its record on.", ticket_id)
             return refusal
         body = self.publication.body(ticket_id, paths)
-        comments = self._comments(item.tool_id)
+        comments = await self._comments(item.tool_id)
         published = None if comments is None else self.publication.paths(ticket_id, comments)
         if published is not None and published == self.publication.paths(ticket_id, [body]):
             self.logger.debug("The record of %s is already published.", ticket_id)
             return None
-        if not self._comment(item.tool_id, body):
+        if not await self._comment(item.tool_id, body):
             self.logger.warning("The record of %s is not published.", ticket_id)
             return refusal
         self.logger.info("Published the record of %s.", ticket_id)
         return None
-
-    def forced(self, ticket_id: str, reasons: Sequence[str]) -> List[str]:
-        """Comment on the items of the other people's tickets a forced start overlaps, after a read.
-
-        Args:
-            ticket_id (str): The ticket started with ``--force``.
-            reasons (Sequence[str]): The reasons the start would have been refused for.
-
-        Returns:
-            List[str]: The sorted tickets commented on.
-        """
-        body = self.FORCED_COMMENT.format(
-            ticket=ticket_id, person=self.person or self.UNKNOWN_PERSON, reasons=" ".join(reasons)
-        )
-        commented: List[str] = []
-        for other, name in self.owners.items():
-            label = self.TICKET_HOLDER.format(ticket=other, person=name)
-            item = self.items[other]
-            if item.tool_id is None or not any(label in reason for reason in reasons):
-                continue
-            if self._comment(item.tool_id, body):
-                self.logger.info("Commented on %s about the forced start of %s.", other, ticket_id)
-                commented.append(other)
-        self.logger.debug("The forced start of %s was told to %d tickets.", ticket_id, len(commented))
-        return sorted(commented)
 
     async def read(self, ticket_id: str) -> List[str]:
         """Read every person's open tickets, records and pull requests.
@@ -349,14 +360,14 @@ class StartTeam:
         if self.config.project_management.tool is ProjectManagementTool.NONE:
             self.logger.debug("There is no project-management tool, so only pull requests are read.")
             self.notes.append(self.NOT_VISIBLE_NOTE)
-        elif not await asyncio.to_thread(self._list_items):
-            self.logger.debug("The items were read off the event loop, without success.")
+        elif not await self._list_items():
+            self.logger.debug("The items could not be listed.")
             return [self.UNREACHABLE_REASON.format(place=self.TOOL_PLACE)]
         else:
             item = self.items.get(ticket_id)
             self.person = item.assignee.display_name if item and item.assignee else None
-            self.logger.debug("Reading the records off the event loop.")
-            reasons = await asyncio.to_thread(self._records, ticket_id)
+            self.logger.debug("Reading the records.")
+            reasons = await self._records(ticket_id)
         reasons += await self._pull_requests(ticket_id)
         self.holders.sort(key=lambda holder: holder[0])
         self.logger.debug("Read %d holders and %d reasons for %s.", len(self.holders), len(reasons), ticket_id)

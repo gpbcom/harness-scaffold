@@ -22,7 +22,7 @@ class ListingTool(StandInTool):
     # Publicly Exposed Methods #
     ############################
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         self.listings += 1
         if self.failure is not None:
             raise self.failure

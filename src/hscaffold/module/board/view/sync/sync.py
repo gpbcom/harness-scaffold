@@ -76,7 +76,7 @@ class BoardSync:
     # Publicly Exposed Methods #
     ############################
 
-    def sync(self, cache: BoardCache) -> Optional[BoardCache]:
+    async def sync(self, cache: BoardCache) -> Optional[BoardCache]:
         """Read the cards of the board and rewrite the board cache.
 
         Args:
@@ -87,7 +87,7 @@ class BoardSync:
             cannot be read, in which case nothing changes (UC-F6-03, 3a).
         """
         try:
-            items = self.adapter.list_items()
+            items = await self.adapter.list_items()
         except SEProjectToolError as error:
             self.logger.warning("The board cannot be read, the cache is kept: %s.", type(error).__name__)
             return None

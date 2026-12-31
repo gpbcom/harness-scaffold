@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List
 
@@ -30,13 +31,15 @@ class TestLinearMove:
     }
 
     def _create(self, adapter: LinearAdapter) -> str:
-        created = adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+        created = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None))
         assert isinstance(created, BoardItem)
         assert created.tool_id is not None
         return created.tool_id
 
     def _state_name(self, adapter: LinearAdapter, tool_id: str) -> str:
-        answer = adapter.client.execute("read", "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id}, LinearIssueAnswer)
+        answer = asyncio.run(
+            adapter.client.execute("read", "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id}, LinearIssueAnswer)
+        )
         return answer.issue.state.name
 
     def _updates(self, stand_in: LinearStandIn) -> List[str]:
@@ -55,11 +58,11 @@ class TestLinearMove:
     ) -> None:
         tool_id = self._create(linear_adapter)
 
-        moved = linear_adapter.move_item(tool_id, state)
+        moved = asyncio.run(linear_adapter.move_item(tool_id, state))
 
         assert isinstance(moved, BoardItem)
         assert moved.column == state
-        read = linear_adapter.read_item(tool_id)
+        read = asyncio.run(linear_adapter.read_item(tool_id))
         assert isinstance(read, BoardItem)
         assert read.column == state
         assert self._state_name(linear_adapter, tool_id) == self.STATE_NAMES[state]
@@ -71,7 +74,7 @@ class TestLinearMove:
         tool_id = self._create(adapter)
 
         with pytest.raises(SEProjectToolColumnError) as caught:
-            adapter.move_item(tool_id, TicketState.RUNNING)
+            asyncio.run(adapter.move_item(tool_id, TicketState.RUNNING))
 
         assert "running" in str(caught.value)
         assert "Doing" in str(caught.value)
@@ -88,7 +91,7 @@ class TestLinearMove:
         sent = len(self._updates(linear_stand_in))
 
         with pytest.raises(SEProjectToolColumnError):
-            adapter.move_item(tool_id, TicketState.RUNNING)
+            asyncio.run(adapter.move_item(tool_id, TicketState.RUNNING))
 
         assert len(self._updates(linear_stand_in)) == sent
         assert self._state_name(adapter, tool_id) == before
@@ -98,12 +101,12 @@ class TestLinearMove:
     ) -> None:
         adapter = LinearAdapter(project=linear_project, mapping=self._doing_mapping(), client=linear_client)
 
-        assert adapter.check_columns(self._doing_mapping()) == [TicketState.RUNNING]
+        assert asyncio.run(adapter.check_columns(self._doing_mapping())) == [TicketState.RUNNING]
 
     def test_check_columns_returns_nothing_for_the_full_mapping(
         self, linear_adapter: LinearAdapter, column_mapping: ColumnMapping
     ) -> None:
-        assert linear_adapter.check_columns(column_mapping) == []
+        assert asyncio.run(linear_adapter.check_columns(column_mapping)) == []
 
     def test_check_columns_warns_naming_the_state_and_the_column(
         self,
@@ -114,13 +117,13 @@ class TestLinearMove:
         adapter = LinearAdapter(project=linear_project, mapping=self._doing_mapping(), client=linear_client)
 
         with caplog.at_level(logging.WARNING):
-            adapter.check_columns(self._doing_mapping())
+            asyncio.run(adapter.check_columns(self._doing_mapping()))
 
         warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
         assert any("running" in message and "Doing" in message for message in warnings)
 
     def test_columns_lists_the_seven_team_states(self, linear_adapter: LinearAdapter) -> None:
-        columns = linear_adapter.columns()
+        columns = asyncio.run(linear_adapter.columns())
 
         assert columns == ["Backlog", "Ready", "Planned", "Running", "In review", "Done", "Canceled"]
 
@@ -128,11 +131,11 @@ class TestLinearMove:
         self, linear_adapter: LinearAdapter, linear_stand_in: LinearStandIn
     ) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.move_item(tool_id, TicketState.BACKLOG)
+        asyncio.run(linear_adapter.move_item(tool_id, TicketState.BACKLOG))
         linear_stand_in.forbid("Backlog", "Done")
 
         with pytest.raises(SEProjectToolTransitionError) as caught:
-            linear_adapter.move_item(tool_id, TicketState.DONE)
+            asyncio.run(linear_adapter.move_item(tool_id, TicketState.DONE))
 
         assert caught.value.adapter_id == "linear"
         assert caught.value.operation == "move_item"
@@ -144,10 +147,10 @@ class TestLinearMove:
         self, linear_adapter: LinearAdapter, linear_stand_in: LinearStandIn
     ) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.move_item(tool_id, TicketState.BACKLOG)
+        asyncio.run(linear_adapter.move_item(tool_id, TicketState.BACKLOG))
         linear_stand_in.forbid("Backlog", "Done")
 
-        moved = linear_adapter.move_item(tool_id, TicketState.READY)
+        moved = asyncio.run(linear_adapter.move_item(tool_id, TicketState.READY))
 
         assert isinstance(moved, BoardItem)
         assert moved.column == TicketState.READY
@@ -161,12 +164,12 @@ class TestLinearMove:
         )
 
         with pytest.raises(SEProjectToolColumnError):
-            adapter.move_item(tool_id, TicketState.READY)
+            asyncio.run(adapter.move_item(tool_id, TicketState.READY))
 
     def test_close_item_puts_the_item_in_done_and_closed(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
 
-        closed = linear_adapter.close_item(tool_id)
+        closed = asyncio.run(linear_adapter.close_item(tool_id))
 
         assert isinstance(closed, BoardItem)
         assert closed.closed is True

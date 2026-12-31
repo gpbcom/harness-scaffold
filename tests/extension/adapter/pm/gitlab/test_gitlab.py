@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import ast
+import inspect
 from pathlib import Path
 from typing import Callable, List
 
@@ -54,11 +55,20 @@ class TestGitLabIssueAdapter:
         assert GitLabIssueAdapter.FINGERPRINT_MARKER == "<!-- hscaffold-fingerprint: {fingerprint} -->"
         assert GitLabIssueAdapter.SELF_LINK == "none"
 
+    def test_the_adapter_speaks_version_two_with_every_tool_call_a_coroutine(self) -> None:
+        synchronous = {"describe", "board_url"}
+        operations = [*ProjectToolAdapter.OPERATIONS, "assignee", "comment", "comments"]
+        calling = [name for name in operations if name not in synchronous]
+
+        assert GitLabIssueAdapter.INTERFACE_VERSION == "2"
+        assert [name for name in calling if not inspect.iscoroutinefunction(getattr(GitLabIssueAdapter, name))] == []
+        assert [name for name in synchronous if inspect.iscoroutinefunction(getattr(GitLabIssueAdapter, name))] == []
+
     def test_describe_needs_no_network(self) -> None:
         description = GitLabIssueAdapter().describe()
 
         assert description.tool_id == "gitlab"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert set(description.capabilities) == set(GitLabIssueAdapter.CAPABILITIES)
 
     def test_the_constructor_makes_no_call_and_reads_no_credential(self, gitlab_stand_in: GitLabStandIn) -> None:

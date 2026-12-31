@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import socket
 import threading
@@ -54,11 +55,17 @@ class TestNotionClient:
             "properties": {},
         }
 
+    def _users(self, client: NotionClient) -> List[NotionUser]:
+        async def collect() -> List[NotionUser]:
+            return [user async for user in client.users("find an account")]
+
+        return asyncio.run(collect())
+
     def _call(self, scenario: str, client: NotionClient) -> None:
         if scenario == "not-found":
-            client.page("read a page", "unknown")
+            asyncio.run(client.page("read a page", "unknown"))
         else:
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
     def _fail(self, scenario: str, stand_in: NotionStandIn, client_with: ClientFactory) -> SEProjectToolError:
         good = {"HSCAFFOLD_NOTION_TOKEN": NotionStandIn.TOKEN}
@@ -93,13 +100,13 @@ class TestNotionClient:
             client = client_with(f"http://127.0.0.1:{port}", {"HSCAFFOLD_NOTION_TOKEN": NotionStandIn.TOKEN}, None)
 
             with pytest.raises(SEProjectToolUnreachableError):
-                client.bot("read the bot user")
+                asyncio.run(client.bot("read the bot user"))
             thread.join(timeout=5)
 
     def test_a_call_sends_the_token_the_version_and_the_content_type(
         self, client: NotionClient, stand_in: NotionStandIn
     ) -> None:
-        client.bot("read the bot user")
+        asyncio.run(client.bot("read the bot user"))
 
         headers = {key.lower(): value for key, value in stand_in.headers[-1].items()}
         assert headers["authorization"] == f"Bearer {NotionStandIn.TOKEN}"
@@ -113,7 +120,7 @@ class TestNotionClient:
         client = client_with(stand_in.url, {}, None)
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
         assert caught.value.adapter_id == "notion"
         assert caught.value.operation == "read the bot user"
@@ -125,7 +132,7 @@ class TestNotionClient:
         client = client_with(stand_in.url, {}, StandInKeyring(failing=True))
 
         with pytest.raises(SEProjectToolUnauthorizedError):
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
         assert stand_in.calls == []
 
@@ -133,11 +140,11 @@ class TestNotionClient:
         client = client_with(stand_in.url, {"HSCAFFOLD_NOTION_TOKEN": "ntn_wrong"}, None)
 
         with pytest.raises(SEProjectToolUnauthorizedError):
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
     def test_a_404_is_refused_and_quotes_notions_message(self, client: NotionClient) -> None:
         with pytest.raises(SEProjectToolRefusedError) as caught:
-            client.page("read a page", "unknown")
+            asyncio.run(client.page("read a page", "unknown"))
 
         assert "404" in str(caught.value)
         assert caught.value.adapter_id == "notion"
@@ -145,7 +152,7 @@ class TestNotionClient:
     def test_a_rate_limit_is_waited_out_and_retried(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         stand_in.rate_limited = 2
 
-        answer = client.bot("read the bot user")
+        answer = asyncio.run(client.bot("read the bot user"))
 
         assert isinstance(answer, NotionUser)
         assert len(stand_in.calls) == 3
@@ -156,7 +163,7 @@ class TestNotionClient:
         stand_in.rate_limited = 10
 
         with pytest.raises(SEProjectToolRateLimitedError):
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
         assert len(stand_in.calls) == 1 + NotionClient.RETRIES_MAX
 
@@ -166,7 +173,7 @@ class TestNotionClient:
         stand_in.server_errors = 10
 
         with pytest.raises(SEProjectToolUnreachableError):
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
         assert len(stand_in.calls) == 1 + NotionClient.RETRIES_MAX
 
@@ -174,7 +181,7 @@ class TestNotionClient:
         client = client_with(self._closed_port_url(), {"HSCAFFOLD_NOTION_TOKEN": NotionStandIn.TOKEN}, None)
 
         with pytest.raises(SEProjectToolUnreachableError):
-            client.bot("read the bot user")
+            asyncio.run(client.bot("read the bot user"))
 
     @pytest.mark.parametrize(
         "scenario",
@@ -208,13 +215,13 @@ class TestNotionClient:
     ) -> None:
         caplog.set_level(logging.DEBUG)
 
-        answer = client.bot("read the bot user")
+        answer = asyncio.run(client.bot("read the bot user"))
 
         assert NotionStandIn.TOKEN not in repr(answer)
         assert all(NotionStandIn.TOKEN not in record.getMessage() for record in caplog.records)
 
     def test_the_bot_is_read_as_a_user_that_is_no_person(self, client: NotionClient, stand_in: NotionStandIn) -> None:
-        answer = client.bot("read the bot user")
+        answer = asyncio.run(client.bot("read the bot user"))
 
         assert answer == NotionUser(id="b0t00000-0000-4000-8000-000000000001", name="Harness-Scaffold", person=False)
         assert stand_in.bodies == [{}]
@@ -222,10 +229,10 @@ class TestNotionClient:
     def test_a_bot_answer_without_an_id_gives_no_user(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         stand_in.bot = {"object": "user", "name": "Nameless"}
 
-        assert client.bot("read the bot user") is None
+        assert asyncio.run(client.bot("read the bot user")) is None
 
     def test_a_database_is_read_as_a_model(self, client: NotionClient, stand_in: NotionStandIn) -> None:
-        answer = client.database("read the database", NotionStandIn.DATABASE_ID)
+        answer = asyncio.run(client.database("read the database", NotionStandIn.DATABASE_ID))
 
         properties = stand_in.database["properties"]
         assert isinstance(properties, dict)
@@ -240,7 +247,7 @@ class TestNotionClient:
 
     def test_a_database_id_is_quoted_in_the_path(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         with pytest.raises(SEProjectToolRefusedError):
-            client.database("read the database", "My roadmap/x")
+            asyncio.run(client.database("read the database", "My roadmap/x"))
 
         assert stand_in.calls == [("GET", "/v1/databases/My%20roadmap%2Fx")]
 
@@ -249,7 +256,7 @@ class TestNotionClient:
     ) -> None:
         stand_in.database = {"object": "database", "id": 7, "url": "", "title": "Roadmap", "properties": []}
 
-        answer = client.database("read the database", NotionStandIn.DATABASE_ID)
+        answer = asyncio.run(client.database("read the database", NotionStandIn.DATABASE_ID))
 
         assert answer.id is None
         assert not answer.name
@@ -261,12 +268,12 @@ class TestNotionClient:
     ) -> None:
         stand_in.database["title"] = [{"plain_text": "Road"}, "noise", {"plain_text": 3}, {"plain_text": "map"}]
 
-        assert client.database("read the database", NotionStandIn.DATABASE_ID).name == "Roadmap"
+        assert asyncio.run(client.database("read the database", NotionStandIn.DATABASE_ID)).name == "Roadmap"
 
     def test_a_page_is_read_as_a_model(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         self._stored_page(stand_in, "page-1")
 
-        answer = client.page("read a page", "page-1")
+        answer = asyncio.run(client.page("read a page", "page-1"))
 
         properties = stand_in.pages["page-1"]["properties"]
         assert isinstance(properties, dict)
@@ -282,7 +289,7 @@ class TestNotionClient:
     def test_a_malformed_page_answer_gives_empty_values(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         stand_in.pages["page-1"] = {"object": "page", "id": 7, "url": "", "archived": "yes"}
 
-        answer = client.page("read a page", "page-1")
+        answer = asyncio.run(client.page("read a page", "page-1"))
 
         assert answer.id is None
         assert answer.url is None
@@ -297,7 +304,7 @@ class TestNotionClient:
             self._stored_page(stand_in, identifier)
         sent: Dict[str, JsonValue] = {} if criteria is None else {"filter": criteria}
 
-        answer = client.query("query the database", NotionStandIn.DATABASE_ID, criteria)
+        answer = asyncio.run(client.query("query the database", NotionStandIn.DATABASE_ID, criteria))
 
         assert [page.id for page in answer] == identifiers
         assert all(isinstance(page, NotionPage) for page in answer)
@@ -315,7 +322,7 @@ class TestNotionClient:
         ]
         paragraphs = [NotionParagraph(chunks=["one", "two"]), NotionParagraph(chunks=["three"])]
 
-        answer = client.create_page("create a page", NotionStandIn.DATABASE_ID, properties, paragraphs)
+        answer = asyncio.run(client.create_page("create a page", NotionStandIn.DATABASE_ID, properties, paragraphs))
 
         assert stand_in.calls == [("POST", "/v1/pages")]
         assert stand_in.bodies == [
@@ -385,7 +392,9 @@ class TestNotionClient:
     ) -> None:
         self._stored_page(stand_in, "page-1")
 
-        answer = client.update_page("update a page", "page-1", [NotionProperty(name=name, kind=kind, values=values)])
+        answer = asyncio.run(
+            client.update_page("update a page", "page-1", [NotionProperty(name=name, kind=kind, values=values)])
+        )
 
         assert stand_in.calls == [("PATCH", "/v1/pages/page-1")]
         assert stand_in.bodies == [{"properties": {name: wire}}]
@@ -395,7 +404,7 @@ class TestNotionClient:
     def test_set_options_sends_the_options_of_a_multi_select_property(
         self, client: NotionClient, stand_in: NotionStandIn
     ) -> None:
-        client.set_options("add labels", NotionStandIn.DATABASE_ID, "Labels", ["bug", "docs"])
+        asyncio.run(client.set_options("add labels", NotionStandIn.DATABASE_ID, "Labels", ["bug", "docs"]))
 
         assert stand_in.calls == [("PATCH", f"/v1/databases/{NotionStandIn.DATABASE_ID}")]
         assert stand_in.bodies == [
@@ -405,14 +414,14 @@ class TestNotionClient:
     def test_add_relations_sends_a_relation_to_the_database_itself_for_each_name(
         self, client: NotionClient, stand_in: NotionStandIn
     ) -> None:
-        client.add_relations("add relations", NotionStandIn.DATABASE_ID, ["Parent", "Blocked by"])
+        asyncio.run(client.add_relations("add relations", NotionStandIn.DATABASE_ID, ["Parent", "Blocked by"]))
 
         relation: Dict[str, JsonValue] = {"relation": {"database_id": NotionStandIn.DATABASE_ID, "single_property": {}}}
         assert stand_in.calls == [("PATCH", f"/v1/databases/{NotionStandIn.DATABASE_ID}")]
         assert stand_in.bodies == [{"properties": {"Parent": relation, "Blocked by": relation}}]
 
     def test_users_are_read_as_models_across_every_page(self, client: NotionClient, stand_in: NotionStandIn) -> None:
-        answer = list(client.users("find an account"))
+        answer = self._users(client)
 
         assert answer == [
             NotionUser(id="account-a", name="Account A", email="a@example.com", person=True),
@@ -426,12 +435,15 @@ class TestNotionClient:
     def test_users_follow_the_cursor_only_when_asked_for_more(
         self, client: NotionClient, stand_in: NotionStandIn
     ) -> None:
-        users = client.users("find an account")
+        async def first_user() -> None:
+            users = client.users("find an account")
 
-        assert next(users).id == "account-a"
-        assert len(stand_in.calls) == 1
+            assert (await anext(users)).id == "account-a"
+            assert len(stand_in.calls) == 1
+
+        asyncio.run(first_user())
 
     def test_a_user_without_an_id_is_skipped(self, client: NotionClient, stand_in: NotionStandIn) -> None:
         stand_in.users = [{"object": "user", "name": "Nameless"}, {"object": "user", "id": "u1"}]
 
-        assert list(client.users("find an account")) == [NotionUser(id="u1")]
+        assert self._users(client) == [NotionUser(id="u1")]

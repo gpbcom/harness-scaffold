@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -31,12 +32,12 @@ class TestBoardCreationFailure:
         failing = make_tool(adapter_id, fail_on_create=4)
 
         with pytest.raises(SEBoardCreationToolFailed):
-            BoardCreation(root, console=console, adapter=failing).create()
+            asyncio.run(BoardCreation(root, console=console, adapter=failing).create())
 
         kept = [record.roadmap_id for record in BoardFile(root).read().items]
         assert kept == ["P1", "P2", "E1.1"]
         working = make_tool(adapter_id)
-        BoardCreation(root, console=console, adapter=working).create()
+        asyncio.run(BoardCreation(root, console=console, adapter=working).create())
         assert working.writes.count("create_item") == 8
         assert len(BoardFile(root).read().items) == 11
 
@@ -51,7 +52,7 @@ class TestBoardCreationFailure:
         tool = make_tool()
 
         with pytest.raises(SEBoardCreationRoadmapMissing):
-            BoardCreation(root, console=console, adapter=tool).create()
+            asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
 
         assert tool.writes == []
 
@@ -66,7 +67,7 @@ class TestBoardCreationFailure:
         tool = make_tool()
 
         with pytest.raises(SEBoardCreationRoadmapMalformed):
-            BoardCreation(root, console=console, adapter=tool).create()
+            asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
 
         assert tool.writes == []
         assert not BoardFile(root).path().exists()
@@ -81,7 +82,7 @@ class TestBoardCreationFailure:
         tool = make_tool(adapter_id, refuse_access=True)
 
         with pytest.raises(SEBoardCreationToolRefused) as raised:
-            BoardCreation(root, console=console, adapter=tool).create()
+            asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
 
         assert "hscaffold credentials set" in raised.value.action
         assert tool.writes == []

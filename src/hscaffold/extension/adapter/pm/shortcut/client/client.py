@@ -103,7 +103,9 @@ class ShortcutRestClient(ProjectToolClient):
     # Publicly Exposed Methods #
     ############################
 
-    def request(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> JsonValue:
+    async def request(
+        self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None
+    ) -> JsonValue:
         """Send one request to Shortcut, sending it again when it is rate-limited.
 
         Args:
@@ -126,7 +128,7 @@ class ShortcutRestClient(ProjectToolClient):
         }
         data = json.dumps(body).encode("utf-8") if body is not None else None
         self.logger.debug("Shortcut %s %s for %s.", method, path, operation)
-        status, _, raw = self._send(operation, method, self.address + path, headers, data)
+        status, _, raw = await self._send_async(operation, method, self.address + path, headers, data)
         if status < 400:
             return self._decoded(operation, status, raw)
         if status in (401, 403):

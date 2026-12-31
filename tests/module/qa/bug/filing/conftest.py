@@ -31,14 +31,14 @@ class ForeignSink(BugSink):
         self.calls.append("describe")
         return "foreign sink"
 
-    def check(self) -> None:
+    async def check(self) -> None:
         self.calls.append("check")
 
-    def closed(self, remote: str) -> bool:
+    async def closed(self, remote: str) -> bool:
         self.calls.append("closed")
         return False
 
-    def file(
+    async def file(
         self, report: BugReport, title: str, body: str, labels: List[str], attachments: Mapping[str, str]
     ) -> Optional[str]:
         self.calls.append("file")

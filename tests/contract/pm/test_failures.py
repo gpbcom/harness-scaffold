@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Standard library imports
+import asyncio
+
 # Third-party imports
 import pytest
 
@@ -59,11 +62,11 @@ class TestPmAdapterContractFailures:
 
     def test_the_fake_refuses_backlog_straight_to_done_and_still_passes(self, column_mapping: ColumnMapping) -> None:
         adapter = FakePmToolAdapter(mapping=column_mapping)
-        created = adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+        created = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None))
         assert isinstance(created, BoardItem)
         assert created.tool_id is not None
 
         with pytest.raises(SEProjectToolTransitionError):
-            adapter.move_item(created.tool_id, TicketState.DONE)
+            asyncio.run(adapter.move_item(created.tool_id, TicketState.DONE))
 
         self.contract.check_move_uses_mapping(FakePmToolAdapter(mapping=column_mapping))

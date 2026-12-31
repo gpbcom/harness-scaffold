@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
@@ -132,39 +131,6 @@ class BoardSync(BoardFlow):
                 self.console.line(LineKind.WARNING, line)
         self.logger.debug("Checked the prerequisites of the done tickets.")
 
-    def _read_tool(
-        self, adapter: ProjectToolAdapter, mapping: ColumnMapping
-    ) -> Tuple[List[TicketState], List[BoardItem]]:
-        """Read the columns and the items of the tool.
-
-        Args:
-            adapter (ProjectToolAdapter): The project tool.
-            mapping (ColumnMapping): The column of each state.
-
-        Returns:
-            Tuple[List[TicketState], List[BoardItem]]: The states whose column is missing, and the items.
-
-        Raises:
-            SEBoardSyncToolFailed: If the tool refuses the credential or cannot be read.
-        """
-        try:
-            missing = adapter.check_columns(mapping)
-            items = adapter.list_items()
-        except SEProjectToolUnauthorizedError as error:
-            self.logger.error("The %s tool refused the credential.", adapter.ID)
-            raise SEBoardSyncToolFailed(
-                f"The tool {adapter.ID} refused the credential.",
-                f"Set the credential of {adapter.ID} with hscaffold credentials set.",
-            ) from error
-        except SEProjectToolError as error:
-            self.logger.error("The %s tool cannot be read (%s).", adapter.ID, type(error).__name__)
-            raise SEBoardSyncToolFailed(
-                f"The tool {adapter.ID} cannot be read: {error.cause}",
-                "Run hscaffold board sync again.",
-            ) from error
-        self.logger.info("Read %d items from %s.", len(items), adapter.ID)
-        return missing, items
-
     def _preview(self, records: List[BoardRecord]) -> None:
         """Print what a dry run would close, and its summary.
 
@@ -176,31 +142,6 @@ class BoardSync(BoardFlow):
         line = self.DRY_RUN_LINE.format(moves=self.moved, closes=len(records))
         self.console.line(LineKind.INFORMATION, line)
         self.logger.info("A dry run would make %d moves and %d closes.", self.moved, len(records))
-
-    def _close(
-        self, adapter: ProjectToolAdapter, cache: BoardCache, register: BoardRegister, target: BoardCache
-    ) -> BoardCache:
-        """Close what the done tickets leave done, and count the items closed.
-
-        Args:
-            adapter (ProjectToolAdapter): The project tool.
-            cache (BoardCache): The cache after the alignment.
-            register (BoardRegister): The tracked board.
-            target (BoardCache): The column the repository gives each item.
-
-        Returns:
-            BoardCache: The new cache.
-        """
-        before = cache
-        closing = BoardClosing(adapter, self.console)
-        for record in register.items:
-            if record.kind == BoardItemKind.TICKET and target.state_of(record.roadmap_id) == TicketState.DONE:
-                cache = closing.close(cache, register, record)
-        self.closed = sum(
-            1 for item in register.items if cache.is_closed(item.roadmap_id) and not before.is_closed(item.roadmap_id)
-        )
-        self.logger.info("Closed %d items.", self.closed)
-        return cache
 
     def _write(self, cache: BoardCache, old: BoardCache) -> ExitCode:
         """Write the board cache when it changed.
@@ -224,6 +165,64 @@ class BoardSync(BoardFlow):
         self.logger.debug("Kept the board cache.")
         return ExitCode.SUCCESS
 
+    async def _read_tool(
+        self, adapter: ProjectToolAdapter, mapping: ColumnMapping
+    ) -> Tuple[List[TicketState], List[BoardItem]]:
+        """Read the columns and the items of the tool.
+
+        Args:
+            adapter (ProjectToolAdapter): The project tool.
+            mapping (ColumnMapping): The column of each state.
+
+        Returns:
+            Tuple[List[TicketState], List[BoardItem]]: The states whose column is missing, and the items.
+
+        Raises:
+            SEBoardSyncToolFailed: If the tool refuses the credential or cannot be read.
+        """
+        try:
+            missing = await adapter.check_columns(mapping)
+            items = await adapter.list_items()
+        except SEProjectToolUnauthorizedError as error:
+            self.logger.error("The %s tool refused the credential.", adapter.ID)
+            raise SEBoardSyncToolFailed(
+                f"The tool {adapter.ID} refused the credential.",
+                f"Set the credential of {adapter.ID} with hscaffold credentials set.",
+            ) from error
+        except SEProjectToolError as error:
+            self.logger.error("The %s tool cannot be read (%s).", adapter.ID, type(error).__name__)
+            raise SEBoardSyncToolFailed(
+                f"The tool {adapter.ID} cannot be read: {error.cause}",
+                "Run hscaffold board sync again.",
+            ) from error
+        self.logger.info("Read %d items from %s.", len(items), adapter.ID)
+        return missing, items
+
+    async def _close(
+        self, adapter: ProjectToolAdapter, cache: BoardCache, register: BoardRegister, target: BoardCache
+    ) -> BoardCache:
+        """Close what the done tickets leave done, and count the items closed.
+
+        Args:
+            adapter (ProjectToolAdapter): The project tool.
+            cache (BoardCache): The cache after the alignment.
+            register (BoardRegister): The tracked board.
+            target (BoardCache): The column the repository gives each item.
+
+        Returns:
+            BoardCache: The new cache.
+        """
+        before = cache
+        closing = BoardClosing(adapter, self.console)
+        for record in register.items:
+            if record.kind == BoardItemKind.TICKET and target.state_of(record.roadmap_id) == TicketState.DONE:
+                cache = await closing.close(cache, register, record)
+        self.closed = sum(
+            1 for item in register.items if cache.is_closed(item.roadmap_id) and not before.is_closed(item.roadmap_id)
+        )
+        self.logger.info("Closed %d items.", self.closed)
+        return cache
+
     async def _sync_board(
         self, config: HarnessConfig, adapter: ProjectToolAdapter, mapping: ColumnMapping, register: BoardRegister
     ) -> ExitCode:
@@ -246,11 +245,9 @@ class BoardSync(BoardFlow):
         old = self.cache_file.read()
         target = await self.states.recompute(register, old)
         self._report_inconsistent(register, target)
-        self.logger.debug("Reading the tool off the event loop.")
-        missing, items = await asyncio.to_thread(self._read_tool, adapter, mapping)
+        missing, items = await self._read_tool(adapter, mapping)
         alignment = CardAlignment(adapter, self.console, self.pace, mapping, self.dry_run)
-        self.logger.debug("Aligning the cards off the event loop.")
-        cache = await asyncio.to_thread(alignment.align, BoardCache(), register, items, target, missing)
+        cache = await alignment.align(BoardCache(), register, items, target, missing)
         self.moved = alignment.moved
         self.pending = alignment.queued
         close_done = config.board is None or config.board.close_done
@@ -258,8 +255,7 @@ class BoardSync(BoardFlow):
             self._preview(alignment.closable(cache, register, target) if close_done else [])
             return ExitCode.SUCCESS
         if close_done:
-            self.logger.debug("Closing what is done off the event loop.")
-            cache = await asyncio.to_thread(self._close, adapter, cache, register, target)
+            cache = await self._close(adapter, cache, register, target)
         outcome = self._write(cache, old)
         line = self.SYNCED_LINE.format(
             items=len(register.items), moved=self.moved, closed=self.closed, pending=self.pending

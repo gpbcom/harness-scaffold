@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Callable, Dict
 
@@ -31,7 +32,7 @@ class TestSecret:
         self._plant(run_folder)
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", evidence=["evidence/trace.log"])
-        filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         assert len(tool.filed) == 1
         for title, body, labels, _, _ in tool.filed:
             assert self.TOKEN not in title
@@ -48,7 +49,7 @@ class TestSecret:
         self._plant(run_folder)
         folder = tmp_path / "sink"
         finding = make_finding("closed order accepts a line", evidence=["evidence/trace.log"])
-        filing(FileBugSink(folder)).file([finding])
+        asyncio.run(filing(FileBugSink(folder)).file([finding]))
         files = [path for path in folder.rglob("*") if path.is_file()]
         copy = folder / str(finding["fingerprint"]) / "trace.log"
         assert files
@@ -66,7 +67,7 @@ class TestSecret:
         (run_folder / "evidence" / "screen.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x01\x02\xff\xfe")
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", evidence=["evidence/screen.png"])
-        filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         expected = BugBody().body(BugReport.model_validate(finding), ["evidence/screen.png"])
         assert tool.filed[0][1] == expected
         assert "evidence/screen.png" in tool.filed[0][1]
@@ -81,5 +82,5 @@ class TestSecret:
         (run_folder / "evidence" / "screen.png").write_bytes(b"\x89PNG\r\n\x1a\n\x00\x01\x02\xff\xfe")
         folder = tmp_path / "sink"
         finding = make_finding("closed order accepts a line", evidence=["evidence/screen.png"])
-        filing(FileBugSink(folder)).file([finding])
+        asyncio.run(filing(FileBugSink(folder)).file([finding]))
         assert not [path for path in folder.rglob("screen.png")]

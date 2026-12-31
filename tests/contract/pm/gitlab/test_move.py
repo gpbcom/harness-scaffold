@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import List
 
 # Third-party imports
@@ -27,24 +28,26 @@ class TestGitLabMove:
         self, project: ProjectManagementConfig, client: GitLabIssueClient, mapping: ColumnMapping
     ) -> GitLabIssueAdapter:
         adapter = GitLabIssueAdapter(project=project, mapping=mapping, client=client)
-        adapter.ensure_project()
+        asyncio.run(adapter.ensure_project())
         return adapter
 
     def _create(self, adapter: GitLabIssueAdapter, labels: List[str]) -> str:
-        item = adapter.create_item(
-            kind=BoardItemKind.TICKET,
-            roadmap_id="T4.11",
-            title="Move a card",
-            body="The body.",
-            labels=labels,
-            milestone=None,
+        item = asyncio.run(
+            adapter.create_item(
+                kind=BoardItemKind.TICKET,
+                roadmap_id="T4.11",
+                title="Move a card",
+                body="The body.",
+                labels=labels,
+                milestone=None,
+            )
         )
         assert isinstance(item, BoardItem)
         assert item.tool_id
         return str(item.tool_id)
 
     def _issue(self, client: GitLabIssueClient, tool_id: str) -> GitLabIssue:
-        return client.request("read-issue", "GET", client.issue_path("read-issue", tool_id), GitLabIssue)
+        return asyncio.run(client.request("read-issue", "GET", client.issue_path("read-issue", tool_id), GitLabIssue))
 
     def _labels(self, client: GitLabIssueClient, tool_id: str) -> List[str]:
         return self._issue(client, tool_id).labels
@@ -70,12 +73,12 @@ class TestGitLabMove:
         adapter = self._adapter(gitlab_project, gitlab_client, mapping)
         tool_id = self._create(adapter, [])
         for earlier in ColumnMapping.STATES:
-            adapter.move_item(tool_id, earlier)
-        item = adapter.move_item(tool_id, state)
+            asyncio.run(adapter.move_item(tool_id, earlier))
+        item = asyncio.run(adapter.move_item(tool_id, state))
         column = mapping.column_for(state)
         expected = [] if column in IMPLICIT_COLUMNS else [column]
         present = [label for label in self._labels(gitlab_client, tool_id) if label in self._column_labels(mapping)]
-        read = adapter.read_item(tool_id)
+        read = asyncio.run(adapter.read_item(tool_id))
         assert present == expected
         assert isinstance(item, BoardItem)
         assert isinstance(read, BoardItem)
@@ -90,7 +93,7 @@ class TestGitLabMove:
     ) -> None:
         adapter = self._adapter(gitlab_project, gitlab_client, scoped_mapping)
         tool_id = self._create(adapter, ["status::blocked", "by-hand"])
-        adapter.move_item(tool_id, TicketState.RUNNING)
+        asyncio.run(adapter.move_item(tool_id, TicketState.RUNNING))
         labels = self._labels(gitlab_client, tool_id)
         assert "status::blocked" not in labels
         assert "by-hand" in labels
@@ -104,9 +107,9 @@ class TestGitLabMove:
     ) -> None:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
-        adapter.move_item(tool_id, TicketState.DONE)
+        asyncio.run(adapter.move_item(tool_id, TicketState.DONE))
         assert self._issue(gitlab_client, tool_id).state == "closed"
-        adapter.move_item(tool_id, TicketState.RUNNING)
+        asyncio.run(adapter.move_item(tool_id, TicketState.RUNNING))
         assert self._issue(gitlab_client, tool_id).state == "opened"
 
     def test_a_move_is_one_put(
@@ -119,7 +122,7 @@ class TestGitLabMove:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
         before = self._puts(gitlab_stand_in, tool_id)
-        adapter.move_item(tool_id, TicketState.READY)
+        asyncio.run(adapter.move_item(tool_id, TicketState.READY))
         assert self._puts(gitlab_stand_in, tool_id) - before == 1
 
     def test_an_adapter_with_no_mapping_cannot_move_an_item_and_sends_no_put(
@@ -130,7 +133,7 @@ class TestGitLabMove:
     ) -> None:
         adapter = GitLabIssueAdapter(project=gitlab_project, client=gitlab_client)
         with pytest.raises(SEProjectToolColumnError):
-            adapter.move_item("1", TicketState.READY)
+            asyncio.run(adapter.move_item("1", TicketState.READY))
         assert [request for request in gitlab_stand_in.requests if request["method"] == "PUT"] == []
 
     def test_a_move_to_a_column_the_board_lacks_names_the_state_and_the_column_and_sends_no_put(
@@ -150,7 +153,7 @@ class TestGitLabMove:
         adapter = GitLabIssueAdapter(project=gitlab_project, mapping=mapping, client=gitlab_client)
         tool_id = self._create(adapter, [])
         with pytest.raises(SEProjectToolColumnError) as raised:
-            adapter.move_item(tool_id, TicketState.READY)
+            asyncio.run(adapter.move_item(tool_id, TicketState.READY))
         assert "ready" in str(raised.value)
         assert "Blocked" in str(raised.value)
         assert raised.value.operation == "move_item"
@@ -169,7 +172,7 @@ class TestGitLabMove:
         )
         adapter = self._adapter(gitlab_project, gitlab_client, mapping)
         tool_id = self._create(adapter, [])
-        adapter.move_item(tool_id, TicketState.PLANNED)
+        asyncio.run(adapter.move_item(tool_id, TicketState.PLANNED))
         assert "Ready" in self._labels(gitlab_client, tool_id)
 
     def test_an_issue_closed_by_hand_reads_as_done(
@@ -180,10 +183,15 @@ class TestGitLabMove:
     ) -> None:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
-        gitlab_client.send(
-            "close-by-hand", "PUT", gitlab_client.issue_path("close-by-hand", tool_id), body={"state_event": "close"}
+        asyncio.run(
+            gitlab_client.send(
+                "close-by-hand",
+                "PUT",
+                gitlab_client.issue_path("close-by-hand", tool_id),
+                body={"state_event": "close"},
+            )
         )
-        read = adapter.read_item(tool_id)
+        read = asyncio.run(adapter.read_item(tool_id))
         assert isinstance(read, BoardItem)
         assert read.column == TicketState.DONE
         assert read.closed is True
@@ -197,9 +205,9 @@ class TestGitLabMove:
     ) -> None:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
-        adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
+        asyncio.run(adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A")))
         gitlab_stand_in.requests.clear()
-        item = adapter.close_item(tool_id)
+        item = asyncio.run(adapter.close_item(tool_id))
         issue = self._issue(gitlab_client, tool_id)
         assert issue.state == "closed"
         assert [assignee.username for assignee in issue.assignees] == ["account-a"]
@@ -218,7 +226,7 @@ class TestGitLabMove:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
         for state in ColumnMapping.STATES:
-            adapter.move_item(tool_id, state)
+            asyncio.run(adapter.move_item(tool_id, state))
         bodies = gitlab_stand_in.bodies("PUT", f"{ISSUES}/{tool_id}")
         assert len(bodies) == len(ColumnMapping.STATES)
         assert all("assignee_ids" not in body for body in bodies)

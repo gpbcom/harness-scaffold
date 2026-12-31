@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -21,7 +22,7 @@ class TestPending:
     ) -> None:
         tool.refused_ids = [tool.tool_id("T1.02")]
 
-        BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         lines = [line for line in capsys.readouterr().out.splitlines() if "pending" in line]
         assert BoardCacheFile(root).read().pending == [
@@ -38,10 +39,10 @@ class TestPending:
     ) -> None:
         move = BoardMove(root, console=console, adapter=tool)
         tool.refused_ids = [tool.tool_id("T1.02")]
-        move.move("T1.01", TicketState.DONE)
+        asyncio.run(move.move("T1.01", TicketState.DONE))
         tool.refused_ids = []
 
-        move.move("T1.06", TicketState.PLANNED)
+        asyncio.run(move.move("T1.06", TicketState.PLANNED))
 
         cache = BoardCacheFile(root).read()
         assert cache.state_of("T1.02") == TicketState.READY

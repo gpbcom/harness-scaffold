@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # First-party imports
@@ -16,7 +17,7 @@ class TestReady:
     def test_a_done_ticket_makes_the_tickets_that_waited_only_on_it_ready_in_the_same_move(
         self, root: Path, tool: StandInPacedTool, console: TerminalConsole
     ) -> None:
-        outcome = BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         cache = BoardCacheFile(root).read()
         assert outcome == BoardMoveOutcome.MOVED
@@ -27,7 +28,7 @@ class TestReady:
     def test_a_ticket_still_waiting_on_another_one_and_an_unrelated_one_are_not_moved(
         self, root: Path, tool: StandInPacedTool, console: TerminalConsole
     ) -> None:
-        BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         cache = BoardCacheFile(root).read()
         assert cache.state_of("T1.02") == TicketState.READY
@@ -41,7 +42,7 @@ class TestReady:
         tool_id = tool.tool_id("T1.02")
         tool.items[tool_id] = tool.items[tool_id].model_copy(update={"column": TicketState.RUNNING})
 
-        BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         assert tool.moves_of("T1.03") == [f"move {tool.tool_id('T1.03')} ready"]
         assert tool.moves_of("T1.02") == []

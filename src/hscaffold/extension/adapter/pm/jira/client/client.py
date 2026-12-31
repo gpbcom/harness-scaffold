@@ -108,7 +108,7 @@ class JiraClient(ProjectToolClient):
     # Publicly Exposed Methods #
     ############################
 
-    def request(
+    async def request(
         self,
         operation: str,
         method: str,
@@ -142,7 +142,7 @@ class JiraClient(ProjectToolClient):
         headers = {"Authorization": self.basic, "Accept": "application/json"}
         if data is not None:
             headers["Content-Type"] = "application/json"
-        status, _, raw = self._send(operation, method, url, headers, data)
+        status, _, raw = await self._send_async(operation, method, url, headers, data)
         if 200 <= status < 300:
             return self._decoded(operation, status, raw)
         if status in (401, 403):

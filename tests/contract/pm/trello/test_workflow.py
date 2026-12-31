@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Standard library imports
+import asyncio
+
 # Third-party imports
 import pytest
 
@@ -18,7 +21,7 @@ from tests.contract.pm.trello.server.server import TrelloStandIn
 
 class TestTrelloWorkflow:
     def _created(self, adapter: TrelloAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
@@ -37,9 +40,9 @@ class TestTrelloWorkflow:
         trello_stand_in.forbid_move("Done")
 
         with pytest.raises(SEProjectToolTransitionError) as caught:
-            trello_adapter.move_item(tool_id, TicketState.DONE)
+            asyncio.run(trello_adapter.move_item(tool_id, TicketState.DONE))
 
-        item = trello_adapter.read_item(tool_id)
+        item = asyncio.run(trello_adapter.read_item(tool_id))
         assert caught.value.adapter_id == "trello"
         assert isinstance(item, BoardItem)
         assert item.column == TicketState.BACKLOG
@@ -53,7 +56,7 @@ class TestTrelloWorkflow:
             api = TrelloApi(store=trello_store, base_url=stand_in.url, retry_wait_s=0.0)
             adapter = TrelloAdapter(project=trello_project, mapping=column_mapping, api=api)
 
-            missing = adapter.check_columns(column_mapping)
+            missing = asyncio.run(adapter.check_columns(column_mapping))
         finally:
             stand_in.close()
 
@@ -70,7 +73,7 @@ class TestTrelloWorkflow:
             tool_id = self._created(adapter)
 
             with pytest.raises(SEProjectToolColumnError):
-                adapter.move_item(tool_id, TicketState.IN_REVIEW)
+                asyncio.run(adapter.move_item(tool_id, TicketState.IN_REVIEW))
 
             posted = [path for method, path in stand_in.calls if method == "POST" and path.startswith("/1/lists")]
             names = stand_in.list_names()

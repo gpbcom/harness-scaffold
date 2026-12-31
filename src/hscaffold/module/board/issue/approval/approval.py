@@ -63,7 +63,7 @@ class IssueApproval:
         """
         return self.labels.approval_label not in item.labels
 
-    def remove(self, tool_id: str) -> Optional[Degradation]:
+    async def remove(self, tool_id: str) -> Optional[Degradation]:
         """Remove the approval label of an item, for a person only.
 
         Args:
@@ -76,6 +76,6 @@ class IssueApproval:
             SEGitHostReservedError: When the caller is an agent.
         """
         ApprovalLabelGuard(self.host, self.labels.approval_label).check_removal(self.labels.approval_label)
-        result = self.tool.remove_label(tool_id, self.labels.approval_label)
+        result = await self.tool.remove_label(tool_id, self.labels.approval_label)
         self.logger.info("Removed the label %s of the item %s.", self.labels.approval_label, tool_id)
         return result

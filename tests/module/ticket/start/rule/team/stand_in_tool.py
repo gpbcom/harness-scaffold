@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional, Set, Union
+from typing import ClassVar, Dict, List, Optional, Set, Union
 
 # First-party imports
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
@@ -14,12 +14,15 @@ class StandInBoardTool(StubPmToolAdapter):
     """A project tool that holds a board and the comments of its items, which several rules may share.
 
     Attributes:
+        INTERFACE_VERSION (ClassVar[str]): ``2``, the version with coroutines.
         items (List[BoardItem]): The items of the board.
         item_comments (Dict[str, List[str]]): The comment bodies of each tool item id, oldest first.
         reachable (bool): Whether the tool can be reached.
         degraded (Set[str]): The operations that degrade, among ``comment`` and ``comments``.
         calls (List[str]): The operations called.
     """
+
+    INTERFACE_VERSION: ClassVar[str] = "2"
 
     def __init__(self) -> None:
         """Create a reachable tool with an empty board."""
@@ -63,7 +66,7 @@ class StandInBoardTool(StubPmToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the items of the board.
 
         Returns:
@@ -72,7 +75,7 @@ class StandInBoardTool(StubPmToolAdapter):
         self._call("list_items")
         return list(self.items)
 
-    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+    async def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
         """Add a comment to an item.
 
         Args:
@@ -88,7 +91,7 @@ class StandInBoardTool(StubPmToolAdapter):
         self.item_comments.setdefault(tool_id, []).append(body)
         return None
 
-    def comments(self, tool_id: str) -> Union[List[str], Degradation]:
+    async def comments(self, tool_id: str) -> Union[List[str], Degradation]:
         """Read the comments of an item.
 
         Args:

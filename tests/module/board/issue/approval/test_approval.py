@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import List
@@ -33,26 +34,26 @@ class TestIssueApproval:
     def test_an_agent_cannot_remove_the_approval_label(self, tmp_path: Path) -> None:
         tool = StandInTool()
         with pytest.raises(SEGitHostReservedError):
-            self.approval(GitCaller.AGENT, tool, tmp_path).remove("7")
+            asyncio.run(self.approval(GitCaller.AGENT, tool, tmp_path).remove("7"))
 
     def test_a_refused_removal_is_logged_at_error_and_never_reaches_the_tool(
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         tool = StandInTool()
         with caplog.at_level(logging.DEBUG), pytest.raises(SEGitHostReservedError):
-            self.approval(GitCaller.AGENT, tool, tmp_path).remove("7")
+            asyncio.run(self.approval(GitCaller.AGENT, tool, tmp_path).remove("7"))
         assert [record.levelno for record in caplog.records].count(logging.ERROR) >= 1
         assert tool.removed == []
 
     def test_a_person_removes_the_approval_label_through_the_tool(self, tmp_path: Path) -> None:
         tool = StandInTool()
-        assert self.approval(GitCaller.PERSON, tool, tmp_path).remove("7") is None
+        assert asyncio.run(self.approval(GitCaller.PERSON, tool, tmp_path).remove("7")) is None
         assert tool.removed == [("7", "needs-maintainer-approval")]
 
     def test_the_result_of_the_tool_is_returned(self, tmp_path: Path) -> None:
         degradation = Degradation(adapter="stand-in", operation="remove_label", reason="No labels.", instead="Do it.")
         tool = StandInTool(result=degradation)
-        assert self.approval(GitCaller.PERSON, tool, tmp_path).remove("7") == degradation
+        assert asyncio.run(self.approval(GitCaller.PERSON, tool, tmp_path).remove("7")) == degradation
 
     def test_an_item_with_the_approval_label_is_not_plannable(self, tmp_path: Path) -> None:
         tool = StandInTool()
@@ -63,7 +64,7 @@ class TestIssueApproval:
         tool = StandInTool()
         approval = self.approval(GitCaller.PERSON, tool, tmp_path)
         item = an_item(["USER-REPORTED-BUG", "needs-maintainer-approval"])
-        approval.remove("7")
+        asyncio.run(approval.remove("7"))
         approved = item.model_copy(update={"labels": ["USER-REPORTED-BUG"]})
         assert approval.plannable(approved) is True
 

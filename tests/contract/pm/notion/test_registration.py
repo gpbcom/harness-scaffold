@@ -34,6 +34,9 @@ class TestNotionRegistration:
         assert registry.get(RegistryKind.PM_TOOL, "notion") is NotionAdapter
         assert "notion" in registry.names(RegistryKind.PM_TOOL)
 
+    def test_the_notion_adapter_declares_interface_version_2(self) -> None:
+        assert NotionAdapter.INTERFACE_VERSION == "2"
+
     def test_the_lookup_builds_a_notion_adapter_for_the_notion_tool(self) -> None:
         config = self._config({"tool": "notion", "project": NotionStandIn.DATABASE_ID})
 
@@ -57,6 +60,6 @@ class TestNotionRegistration:
         ]
 
         assert description.tool_id == "notion"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert sorted(description.capabilities) == sorted(expected)
         assert len(description.capabilities) == 5

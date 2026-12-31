@@ -69,11 +69,13 @@ The adapter is split in two packages, which keep the HTTP and the mapping apart:
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines. They await the reader's calls and the client's `request` method, which awaits `_send_async`. `describe` and `board_url` stay synchronous, and so does the parsing of an answer and the error mapping, which send nothing.
+
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[ShortcutAdapter]
-    Adapter --> Client[ShortcutRestClient]
-    Adapter --> Reader[ShortcutStoryReader]
+    Adapter -- awaits --> Client[ShortcutRestClient]
+    Adapter -- awaits --> Reader[ShortcutStoryReader]
     Client --> Token{Token in the store?}
     Token -- no --> Unauthorized[SEProjectToolUnauthorizedError]
     Token -- yes --> API[REST API v3 of Shortcut]

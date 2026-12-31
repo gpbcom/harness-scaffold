@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -33,7 +34,7 @@ class TestNoTool:
         root = make_root(tmp_path / "project", tool_name, board=board)
         tool = make_tool("jira")
 
-        outcome = BoardMove(root, console=console, adapter=tool).step("T1.01", TicketStep.PLAN_WRITTEN)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).step("T1.01", TicketStep.PLAN_WRITTEN))
 
         assert outcome == expected
         assert capsys.readouterr().out == ""

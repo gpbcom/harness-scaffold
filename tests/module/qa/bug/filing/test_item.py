@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Callable, Dict
 
 import pytest
@@ -23,7 +24,7 @@ class TestItem:
     ) -> None:
         tool = StandInTool()
         bug = make_finding("closed order accepts a line", spec_refs=[])
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([bug])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([bug]))
         assert summary.unclassified == [f"{bug['fingerprint']}: SEBugReportNoSpecRefs"]
         assert tool.filed == []
         assert ledger.read(str(bug["fingerprint"])) is None
@@ -34,12 +35,12 @@ class TestItem:
         tool = StandInTool()
         unknown = make_finding("closed order accepts a line", spec_refs=["UC-ZZ-99"])
         known = make_finding("closed order loses a line", spec_refs=["UC-A1-04"])
-        summary = filing(ToolBugSink(tool, delay_s=0.0), known_ids=["UC-A1-04"]).file([unknown, known])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0), known_ids=["UC-A1-04"]).file([unknown, known]))
         assert summary.unclassified == [f"{unknown['fingerprint']}: SEBugReportUnknownSpecRef"]
         assert [item[3] for item in tool.filed] == [str(known["fingerprint"])]
 
     def test_a_finding_without_a_fingerprint_is_listed_by_its_index(self, filing: Callable[..., BugFiling]) -> None:
-        summary = filing(ToolBugSink(StandInTool(), delay_s=0.0)).file([{"kind": "bug"}])
+        summary = asyncio.run(filing(ToolBugSink(StandInTool(), delay_s=0.0)).file([{"kind": "bug"}]))
         assert len(summary.unclassified) == 1
         assert summary.unclassified[0].startswith("#0: ")
 
@@ -53,7 +54,7 @@ class TestItem:
     ) -> None:
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", kind=kind)
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         assert [entry.status for entry in summary.entries] == [FilingStatus.NOT_FILED]
         assert tool.filed == []
         assert ledger.read(str(finding["fingerprint"])) is None
@@ -64,7 +65,7 @@ class TestItem:
         tool = StandInTool()
         bug = make_finding("closed order accepts a line")
         fingerprint = str(bug["fingerprint"])
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([bug])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([bug]))
         replay = BugFingerprint().replay(fingerprint)
         _, body, labels, _, _ = tool.filed[0]
         entry = summary.entries[0]

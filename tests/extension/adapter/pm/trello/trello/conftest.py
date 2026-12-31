@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Iterator, List, Optional
 
 # Third-party imports
@@ -101,7 +102,7 @@ def new_card(trello_adapter: TrelloAdapter) -> Callable[..., BoardItem]:
         adapter: Optional[TrelloAdapter] = None,
     ) -> BoardItem:
         made = adapter if adapter else trello_adapter
-        created = made.create_item(kind, roadmap_id, title, "A body.", labels if labels else [], None)
+        created = asyncio.run(made.create_item(kind, roadmap_id, title, "A body.", labels if labels else [], None))
         assert isinstance(created, BoardItem)
         return created
 

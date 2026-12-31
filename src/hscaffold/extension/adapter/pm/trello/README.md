@@ -65,12 +65,14 @@ and [REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-s
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines. They await the reader's calls (`find_board`, `ensure_board`, `require_board`, `lists`, `labels`, `label_ids` and `members`) and the client's `request` and `permissions` methods, which await `_send_async`. `describe` and `board_url` stay synchronous, and so does the parsing of an answer, which send nothing.
+
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[TrelloAdapter]
-    Adapter --> Reader[TrelloReader]
-    Reader --> Api[TrelloApi]
-    Adapter --> Api
+    Adapter -- awaits --> Reader[TrelloReader]
+    Reader -- awaits --> Api[TrelloApi]
+    Adapter -- awaits --> Api
     Api --> Store[Credential store]
     Api --> Trello[(Trello REST API)]
 ```

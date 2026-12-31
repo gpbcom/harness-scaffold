@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, List
 
@@ -19,18 +20,18 @@ class TestShortcutAssignee:
     ALICE_NAME = "Alice Martin"
 
     def _create(self, adapter: ShortcutAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T4.15", "T4.15 Shortcut", "Body.", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T4.15", "T4.15 Shortcut", "Body.", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
 
     def _alice(self, adapter: ShortcutAdapter) -> ToolAccount:
-        account = adapter.find_account("alice")
+        account = asyncio.run(adapter.find_account("alice"))
         assert account is not None
         return account
 
     def _read(self, adapter: ShortcutAdapter, tool_id: str) -> BoardItem:
-        item = adapter.read_item(tool_id)
+        item = asyncio.run(adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         return item
 
@@ -49,7 +50,7 @@ class TestShortcutAssignee:
     def test_an_active_member_is_found_by_any_of_its_handles(
         self, shortcut_adapter: ShortcutAdapter, handle: str
     ) -> None:
-        account = shortcut_adapter.find_account(handle)
+        account = asyncio.run(shortcut_adapter.find_account(handle))
 
         assert account == ToolAccount(id=self.ALICE_ID, display_name=self.ALICE_NAME, handle=handle)
 
@@ -58,7 +59,7 @@ class TestShortcutAssignee:
         self, shortcut_adapter: ShortcutAdapter, caplog: pytest.LogCaptureFixture, handle: str
     ) -> None:
         with caplog.at_level(logging.WARNING):
-            account = shortcut_adapter.find_account(handle)
+            account = asyncio.run(shortcut_adapter.find_account(handle))
 
         assert account is None
         assert any(record.levelno == logging.WARNING and handle in record.getMessage() for record in caplog.records)
@@ -68,7 +69,7 @@ class TestShortcutAssignee:
     ) -> None:
         tool_id = self._create(shortcut_adapter)
 
-        shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter))
+        asyncio.run(shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter)))
 
         assert self._puts(shortcut_stand_in, tool_id)[-1]["body"] == {"owner_ids": [self.ALICE_ID]}
         assignee = self._read(shortcut_adapter, tool_id).assignee
@@ -80,20 +81,20 @@ class TestShortcutAssignee:
     ) -> None:
         tool_id = self._create(shortcut_adapter)
         account = self._alice(shortcut_adapter)
-        shortcut_adapter.assign(tool_id, account)
+        asyncio.run(shortcut_adapter.assign(tool_id, account))
         puts = len(self._puts(shortcut_stand_in, tool_id))
 
-        item = shortcut_adapter.assign(tool_id, account)
+        item = asyncio.run(shortcut_adapter.assign(tool_id, account))
 
         assert isinstance(item, BoardItem)
         assert len(self._puts(shortcut_stand_in, tool_id)) == puts
 
     def test_another_account_cannot_take_a_claimed_item(self, shortcut_adapter: ShortcutAdapter) -> None:
         tool_id = self._create(shortcut_adapter)
-        shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter))
+        asyncio.run(shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter)))
 
         with pytest.raises(SEProjectToolClaimedError) as raised:
-            shortcut_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
+            asyncio.run(shortcut_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A")))
 
         assert raised.value.operation == "assign"
         assert self.ALICE_NAME in str(raised.value)
@@ -103,14 +104,14 @@ class TestShortcutAssignee:
         self, shortcut_adapter: ShortcutAdapter, shortcut_stand_in: ShortcutStandIn
     ) -> None:
         tool_id = self._create(shortcut_adapter)
-        shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter))
+        asyncio.run(shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter)))
 
-        shortcut_adapter.unassign(tool_id)
+        asyncio.run(shortcut_adapter.unassign(tool_id))
 
         assert self._puts(shortcut_stand_in, tool_id)[-1]["body"] == {"owner_ids": []}
         assert self._read(shortcut_adapter, tool_id).assignee is None
         account = ToolAccount(id="account-a", display_name="Account A")
-        shortcut_adapter.assign(tool_id, account)
+        asyncio.run(shortcut_adapter.assign(tool_id, account))
         assignee = self._read(shortcut_adapter, tool_id).assignee
         assert assignee is not None
         assert assignee.id == "account-a"
@@ -120,15 +121,15 @@ class TestShortcutAssignee:
         self, shortcut_adapter: ShortcutAdapter, shortcut_stand_in: ShortcutStandIn, operation: str
     ) -> None:
         tool_id = self._create(shortcut_adapter)
-        shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter))
+        asyncio.run(shortcut_adapter.assign(tool_id, self._alice(shortcut_adapter)))
         assigned_puts = len(self._puts(shortcut_stand_in, tool_id))
 
         if operation == "update":
-            shortcut_adapter.update_item(tool_id, "T4.15 Renamed", "New body.", ["kept"])
+            asyncio.run(shortcut_adapter.update_item(tool_id, "T4.15 Renamed", "New body.", ["kept"]))
         elif operation == "move":
-            shortcut_adapter.move_item(tool_id, TicketState.RUNNING)
+            asyncio.run(shortcut_adapter.move_item(tool_id, TicketState.RUNNING))
         else:
-            shortcut_adapter.close_item(tool_id)
+            asyncio.run(shortcut_adapter.close_item(tool_id))
 
         assignee = self._read(shortcut_adapter, tool_id).assignee
         assert assignee is not None

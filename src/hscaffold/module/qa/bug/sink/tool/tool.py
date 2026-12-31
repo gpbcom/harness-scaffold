@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
-import time
-from functools import partial
 from logging import Logger, getLogger
-from typing import Callable, ClassVar, Dict, List, Mapping, Optional, TypeVar, Union
+from typing import Callable, ClassVar, Coroutine, Dict, List, Mapping, Optional, ParamSpec, TypeVar, Union
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.core.call.policy.policy import RetryPolicy
+from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.pm.enums import FiledIssueKind
 from hscaffold.model.extension.adapter.pm.exception import (
@@ -15,12 +17,14 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
+from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
 from hscaffold.model.module.qa.bug.bug import BugReport
 from hscaffold.model.module.qa.bug.filing.enums import SinkKind
 from hscaffold.model.module.qa.enums import FindingKind
 from hscaffold.module.qa.bug.exception import SEBugSinkRefused, SEBugToolUnauthorized, SEBugToolUnreachable
 from hscaffold.module.qa.bug.sink.sink import BugSink
 
+ParamsT = ParamSpec("ParamsT")
 ResultT = TypeVar("ResultT")
 
 
@@ -31,7 +35,7 @@ class ToolBugSink(BugSink):
         KIND (ClassVar[SinkKind]): ``SinkKind.TOOL``.
         KINDS (ClassVar[Dict[FindingKind, FiledIssueKind]]): The kind of issue of each kind of finding filed.
         RETRIES (ClassVar[int]): The attempts in all.
-        DELAY_S (ClassVar[float]): The default delay between attempts, multiplied by the attempt number.
+        DELAY_S (ClassVar[float]): The default delay before the second attempt, doubled before the third.
         CREDENTIALS_ACTION (ClassVar[str]): What to do when the credential is refused.
         adapter (ProjectToolAdapter): The adapter.
         delay_s (float): The delay between attempts, in seconds.
@@ -39,6 +43,9 @@ class ToolBugSink(BugSink):
 
     Notes:
         - **Attachments are never sent**, as the interface has no upload.
+        - The retries and the error mapping are those of ``AsyncCallGuard``. A wait the tool asks for replaces the
+          delay, never longer than twice ``delay_s``.
+        - The doubled wait is the delay times the attempt number only while ``RETRIES`` is 3 or less.
         - Nothing logged holds a title, a body, an attachment or a credential.
     """
 
@@ -70,53 +77,91 @@ class ToolBugSink(BugSink):
     # Internal Helpers Methods #
     ############################
 
-    def _unauthorized(self, error: SEProjectToolUnauthorizedError) -> SEBugToolUnauthorized:
-        """Build the refusal for a missing or insufficient credential.
-
-        Args:
-            error (SEProjectToolUnauthorizedError): The error of the tool.
+    def _policy(self) -> RetryPolicy:
+        """Give the retry policy of a call to the tool.
 
         Returns:
-            SEBugToolUnauthorized: The refusal, to raise from the error.
+            RetryPolicy: ``RETRIES`` attempts, waiting ``delay_s`` and then twice it, on an unreachable or rate
+                limited tool only.
         """
-        return SEBugToolUnauthorized(
-            f"The credential of {self.adapter.ID} is missing or cannot create items.",
-            self.CREDENTIALS_ACTION.format(adapter=self.adapter.ID),
+        return RetryPolicy(
+            attempts=self.RETRIES,
+            wait_s=self.delay_s,
+            factor=2.0,
+            max_wait_s=self.delay_s * (self.RETRIES - 1),
+            retried=[SEProjectToolUnreachableError.__name__, SEProjectToolRateLimitedError.__name__],
         )
 
-    def _retried(self, call: Callable[[], ResultT], subject: str) -> ResultT:
-        """Call the tool, retrying with a growing delay while it is unreachable or rate limited.
-
-        Args:
-            call (Callable[[], ResultT]): The call to the adapter.
-            subject (str): The fingerprint or the tool id the call is about, for the log.
+    def _refused(self) -> AsyncCallGuard:
+        """Build the guard of a refused credential, which is never retried.
 
         Returns:
-            ResultT: What the call returned.
-
-        Raises:
-            SEBugToolUnauthorized: If the tool refuses the credential.
-            SEBugToolUnreachable: If the tool failed every attempt.
+            AsyncCallGuard: The guard that raises ``SEBugToolUnauthorized`` at once.
         """
-        last: Union[SEProjectToolUnreachableError, SEProjectToolRateLimitedError, None] = None
-        for attempt in range(1, self.RETRIES + 1):
-            try:
-                return call()
-            except SEProjectToolUnauthorizedError as error:
-                self.logger.error("The credential of %s is refused for %s.", self.adapter.ID, subject)
-                raise self._unauthorized(error) from error
-            except (SEProjectToolUnreachableError, SEProjectToolRateLimitedError) as error:
-                last = error
-                self.logger.warning(
-                    "%s failed attempt %d of %d for %s.", self.adapter.ID, attempt, self.RETRIES, subject
-                )
-                if attempt < self.RETRIES:
-                    time.sleep(self.delay_s * attempt)
-        self.logger.error("%s stayed unreachable for %s.", self.adapter.ID, subject)
-        raise SEBugToolUnreachable(
-            f"{self.adapter.ID} stayed unreachable after {self.RETRIES} attempts.",
-            "Check the network and the tool, then run the command again.",
-        ) from last
+        return AsyncCallGuard(
+            SEBugToolUnauthorized,
+            cause=f"The credential of {self.adapter.ID} is missing or cannot create items.",
+            action=self.CREDENTIALS_ACTION.format(adapter=self.adapter.ID),
+            mapped=(SEProjectToolUnauthorizedError,),
+        )
+
+    def _retried(
+        self, function: Callable[ParamsT, Coroutine[None, None, ResultT]]
+    ) -> Callable[ParamsT, Coroutine[None, None, ResultT]]:
+        """Guard a call that is retried while the tool is unreachable or rate limited.
+
+        Args:
+            function (Callable[ParamsT, Coroutine[None, None, ResultT]]): The call to the adapter.
+
+        Returns:
+            Callable[ParamsT, Coroutine[None, None, ResultT]]: The call, which raises ``SEBugToolUnauthorized`` for a
+                refused credential and ``SEBugToolUnreachable`` once every attempt has failed.
+        """
+        unreachable = AsyncCallGuard(
+            SEBugToolUnreachable,
+            policy=self._policy(),
+            cause=f"{self.adapter.ID} stayed unreachable after {self.RETRIES} attempts.",
+            action="Check the network and the tool, then run the command again.",
+            mapped=(SEProjectToolUnreachableError, SEProjectToolRateLimitedError),
+        )
+        self.logger.debug("Guarding a call to %s.", self.adapter.ID)
+        return self._refused()(unreachable(function))
+
+    async def _check_access(self) -> Union[AccessCheck, Degradation]:
+        """Ask the adapter to check its access.
+
+        Returns:
+            Union[AccessCheck, Degradation]: The check, or the degradation of the adapter.
+        """
+        return await self.adapter.check_access()
+
+    async def _read_item(self, remote: str) -> Union[BoardItem, Degradation]:
+        """Ask the adapter to read one item.
+
+        Args:
+            remote (str): The tool id of the item.
+
+        Returns:
+            Union[BoardItem, Degradation]: The item, or the degradation of the adapter.
+        """
+        return await self.adapter.read_item(remote)
+
+    async def _file_issue(
+        self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
+    ) -> Union[FiledIssue, Degradation]:
+        """Ask the adapter to file one issue.
+
+        Args:
+            title (str): The redacted title.
+            body (str): The redacted body.
+            labels (List[str]): The labels.
+            fingerprint (str): The fingerprint of the finding.
+            kind (FiledIssueKind): The kind of issue.
+
+        Returns:
+            Union[FiledIssue, Degradation]: The issue, or the degradation of the adapter.
+        """
+        return await self.adapter.file_issue(title, body, labels, fingerprint, kind)
 
     ############################
     # Publicly Exposed Methods #
@@ -130,23 +175,19 @@ class ToolBugSink(BugSink):
         """
         return self.adapter.DISPLAY_NAME
 
-    def check(self) -> None:
+    async def check(self) -> None:
         """Check the credential of the adapter.
 
         Raises:
             SEBugToolUnauthorized: If the tool refuses the credential.
         """
-        try:
-            result = self.adapter.check_access()
-        except SEProjectToolUnauthorizedError as error:
-            self.logger.error("The credential of %s is refused on the check.", self.adapter.ID)
-            raise self._unauthorized(error) from error
+        result = await self._refused()(self._check_access)()
         if isinstance(result, Degradation):
             self.logger.warning("%s cannot check its access, so it is accepted.", self.adapter.ID)
             return
         self.logger.debug("The access of %s is checked.", self.adapter.ID)
 
-    def closed(self, remote: str) -> bool:
+    async def closed(self, remote: str) -> bool:
         """Tell whether the team closed an item, retrying while the tool is unreachable or rate limited.
 
         Args:
@@ -159,14 +200,14 @@ class ToolBugSink(BugSink):
             SEBugToolUnauthorized: If the tool refuses the credential.
             SEBugToolUnreachable: If the tool failed every attempt.
         """
-        item = self._retried(partial(self.adapter.read_item, remote), remote)
+        item = await self._retried(self._read_item)(remote)
         if isinstance(item, Degradation):
             self.logger.warning("%s cannot read an item, so it is taken as open.", self.adapter.ID)
             return False
         self.logger.debug("Read an item of %s, closed: %s.", self.adapter.ID, item.closed)
         return item.closed
 
-    def file(
+    async def file(
         self, report: BugReport, title: str, body: str, labels: List[str], attachments: Mapping[str, str]
     ) -> Optional[str]:
         """File one item, retrying while the tool is unreachable or rate limited.
@@ -194,9 +235,7 @@ class ToolBugSink(BugSink):
                 "File only a bug, a usability issue or an ambiguity.",
             )
         self.logger.debug("Not sending %d attachments of %s.", len(attachments), report.fingerprint)
-        issue = self._retried(
-            partial(self.adapter.file_issue, title, body, labels, report.fingerprint, kind), report.fingerprint
-        )
+        issue = await self._retried(self._file_issue)(title, body, labels, report.fingerprint, kind)
         if isinstance(issue, Degradation):
             self.logger.warning("%s cannot file %s, so it is not filed.", self.adapter.ID, report.fingerprint)
             return None

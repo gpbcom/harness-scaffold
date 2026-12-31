@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import List
 
 import pytest
@@ -37,7 +38,7 @@ class TestGitLabIssueBoard:
     def test_the_recorded_board_is_found_and_nothing_is_created(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
     ) -> None:
-        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        board = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
         assert board.tool_id == "9"
         assert board.name == "Roadmap"
         assert board.url == f"{WEB_URL}/-/boards/9"
@@ -49,7 +50,7 @@ class TestGitLabIssueBoard:
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
     ) -> None:
         gitlab_stand_in.without_boards()
-        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        board = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
         assert gitlab_stand_in.bodies("POST", f"{PROJECT_PATH}/boards") == [{"name": "Roadmap"}]
         assert self._label_names(gitlab_stand_in) == COLUMNS
         for body in gitlab_stand_in.bodies("POST", f"{PROJECT_PATH}/labels"):
@@ -65,8 +66,8 @@ class TestGitLabIssueBoard:
     ) -> None:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        first = gitlab.ensure("ensure", mapping)
-        second = gitlab.ensure("ensure", mapping)
+        first = asyncio.run(gitlab.ensure("ensure", mapping))
+        second = asyncio.run(gitlab.ensure("ensure", mapping))
         assert second == first
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == len(COLUMNS)
@@ -76,19 +77,21 @@ class TestGitLabIssueBoard:
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore, mapping: ColumnMapping
     ) -> None:
         gitlab_stand_in.without_boards()
-        first = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
-        second = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        first = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
+        second = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
         assert second == first
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == len(COLUMNS)
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{first.tool_id}/lists") == len(COLUMNS)
 
     def _stop_after_first_list(self, stand_in: GitLabStandIn, gitlab: GitLabIssueBoard, mapping: ColumnMapping) -> str:
-        board = gitlab.ensure("setup")
-        labels = gitlab.ensure_labels("setup", [COLUMNS[0]])
+        board = asyncio.run(gitlab.ensure("setup"))
+        labels = asyncio.run(gitlab.ensure_labels("setup", [COLUMNS[0]]))
         path = f"/boards/{board.tool_id}/lists"
-        gitlab.client.send(
-            "setup", "POST", gitlab.client.project_path("setup", path), body={"label_id": int(labels[0].id)}
+        asyncio.run(
+            gitlab.client.send(
+                "setup", "POST", gitlab.client.project_path("setup", path), body={"label_id": int(labels[0].id)}
+            )
         )
         return board.tool_id
 
@@ -98,8 +101,8 @@ class TestGitLabIssueBoard:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
         tool_id = self._stop_after_first_list(gitlab_stand_in, gitlab, mapping)
-        gitlab.ensure("ensure", mapping)
-        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Closed"]
+        asyncio.run(gitlab.ensure("ensure", mapping))
+        assert asyncio.run(gitlab.columns("columns")) == ["Open", *COLUMNS, "Closed"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{tool_id}/lists") == len(COLUMNS)
 
     def test_a_run_stopped_after_one_list_is_completed_by_a_new_object(
@@ -108,8 +111,8 @@ class TestGitLabIssueBoard:
         gitlab_stand_in.without_boards()
         tool_id = self._stop_after_first_list(gitlab_stand_in, self._board(gitlab_stand_in, gitlab_store), mapping)
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        gitlab.ensure("ensure", mapping)
-        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Closed"]
+        asyncio.run(gitlab.ensure("ensure", mapping))
+        assert asyncio.run(gitlab.columns("columns")) == ["Open", *COLUMNS, "Closed"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{tool_id}/lists") == len(COLUMNS)
 
     def test_a_board_holding_some_mapped_lists_gets_the_others(
@@ -124,8 +127,8 @@ class TestGitLabIssueBoard:
             done="Blocked",
         )
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        gitlab.ensure("ensure", mapping)
-        assert gitlab.columns("columns") == ["Open", *COLUMNS, "Blocked", "Closed"]
+        asyncio.run(gitlab.ensure("ensure", mapping))
+        assert asyncio.run(gitlab.columns("columns")) == ["Open", *COLUMNS, "Blocked", "Closed"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/9/lists") == 1
 
     def test_open_and_closed_never_become_a_label_or_a_list(
@@ -135,7 +138,7 @@ class TestGitLabIssueBoard:
         mapping = ColumnMapping(
             backlog="Open", ready="Ready", planned="Planned", running="Running", in_review="In review", done="Closed"
         )
-        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        board = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
         assert self._label_names(gitlab_stand_in) == ["Ready", "Planned", "Running", "In review"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 4
 
@@ -146,7 +149,7 @@ class TestGitLabIssueBoard:
         mapping = ColumnMapping(
             backlog="Todo", ready="Todo", planned="Planned", running="Running", in_review="In review", done="Done"
         )
-        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping)
+        board = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure", mapping))
         assert self._label_names(gitlab_stand_in) == ["Todo", "Planned", "Running", "In review", "Done"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 5
 
@@ -155,10 +158,12 @@ class TestGitLabIssueBoard:
     ) -> None:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        made = gitlab.client.request(
-            "setup", "POST", gitlab.client.project_path("setup", "/boards"), GitLabBoard, body={"name": "Mine"}
+        made = asyncio.run(
+            gitlab.client.request(
+                "setup", "POST", gitlab.client.project_path("setup", "/boards"), GitLabBoard, body={"name": "Mine"}
+            )
         )
-        board = gitlab.ensure("ensure", mapping)
+        board = asyncio.run(gitlab.ensure("ensure", mapping))
         assert board.name == "Roadmap"
         assert board.tool_id != str(made.id)
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{made.id}/lists") == 0
@@ -167,7 +172,7 @@ class TestGitLabIssueBoard:
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
         gitlab_stand_in.without_boards()
-        board = self._board(gitlab_stand_in, gitlab_store).ensure("ensure")
+        board = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure("ensure"))
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 1
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{board.tool_id}/lists") == 0
@@ -175,27 +180,27 @@ class TestGitLabIssueBoard:
     def test_columns_give_open_the_lists_by_position_then_closed(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
-        columns = self._board(gitlab_stand_in, gitlab_store).columns("columns")
+        columns = asyncio.run(self._board(gitlab_stand_in, gitlab_store).columns("columns"))
         assert columns == ["Open", *COLUMNS, "Closed"]
 
     def test_columns_with_no_board_are_open_and_closed_only(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
         gitlab_stand_in.without_boards()
-        columns = self._board(gitlab_stand_in, gitlab_store).columns("columns")
+        columns = asyncio.run(self._board(gitlab_stand_in, gitlab_store).columns("columns"))
         assert columns == ["Open", "Closed"]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
 
     def test_url_is_the_address_of_the_board(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
-        assert self._board(gitlab_stand_in, gitlab_store).url("url") == f"{WEB_URL}/-/boards/9"
+        assert asyncio.run(self._board(gitlab_stand_in, gitlab_store).url("url")) == f"{WEB_URL}/-/boards/9"
 
     def test_url_with_no_board_is_the_boards_page_and_creates_nothing(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
         gitlab_stand_in.without_boards()
-        assert self._board(gitlab_stand_in, gitlab_store).url("url") == f"{WEB_URL}/-/boards"
+        assert asyncio.run(self._board(gitlab_stand_in, gitlab_store).url("url")) == f"{WEB_URL}/-/boards"
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
 
     def test_ensure_labels_creates_each_missing_label_once_and_returns_them_in_first_asked_order(
@@ -203,8 +208,8 @@ class TestGitLabIssueBoard:
     ) -> None:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        first = gitlab.ensure_labels("labels", ["beta", "alpha", "beta"])
-        second = gitlab.ensure_labels("labels", ["beta", "alpha"])
+        first = asyncio.run(gitlab.ensure_labels("labels", ["beta", "alpha", "beta"]))
+        second = asyncio.run(gitlab.ensure_labels("labels", ["beta", "alpha"]))
         assert all(isinstance(label, ToolLabel) for label in first)
         assert [label.name for label in first] == ["beta", "alpha"]
         assert all(label.id.isdigit() for label in first)
@@ -216,7 +221,7 @@ class TestGitLabIssueBoard:
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
         recorded = [label for label in gitlab_stand_in.workspace.labels if label["name"] == "Backlog"]
-        labels = self._board(gitlab_stand_in, gitlab_store).ensure_labels("labels", ["Backlog"])
+        labels = asyncio.run(self._board(gitlab_stand_in, gitlab_store).ensure_labels("labels", ["Backlog"]))
         assert labels == [ToolLabel(id=str(recorded[0]["id"]), name="Backlog")]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
 
@@ -226,5 +231,5 @@ class TestGitLabIssueBoard:
     ) -> None:
         gitlab = self._board(gitlab_stand_in, gitlab_store, project="acme/tools/missing")
         with pytest.raises(SEProjectToolRefusedError):
-            getattr(gitlab, method)(method)
+            asyncio.run(getattr(gitlab, method)(method))
         assert gitlab_stand_in.count("POST", "/projects") == 0

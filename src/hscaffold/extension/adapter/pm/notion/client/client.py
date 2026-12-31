@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import json
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Iterator, List, Optional, Tuple, Type
+from typing import AsyncIterator, ClassVar, Dict, List, Optional, Tuple, Type
 from urllib.parse import quote
 
 # Third-party imports
@@ -284,7 +284,7 @@ class NotionClient(ProjectToolClient):
         self.logger.debug("Writing a paragraph of %d chunks.", len(rich_text))
         return {"object": "block", "type": "paragraph", "paragraph": {"rich_text": rich_text}}
 
-    def _request(
+    async def _request(
         self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None
     ) -> Dict[str, JsonValue]:
         """Send one call to Notion, waiting and retrying after a 429 or a 5xx answer.
@@ -310,7 +310,7 @@ class NotionClient(ProjectToolClient):
         }
         data = json.dumps(body).encode("utf-8") if body is not None else None
         self.logger.debug("Notion %s %s for %s.", method, path, operation)
-        status, _, raw = self._send(operation, method, self.address + path, headers, data)
+        status, _, raw = await self._send_async(operation, method, self.address + path, headers, data)
         answer = self._loaded(raw)
         if status in (401, 403):
             raise self._unsupported(
@@ -341,7 +341,7 @@ class NotionClient(ProjectToolClient):
     # Publicly Exposed Methods #
     ############################
 
-    def database(self, operation: str, database_id: str) -> NotionDatabase:
+    async def database(self, operation: str, database_id: str) -> NotionDatabase:
         """Read a database.
 
         Args:
@@ -351,9 +351,9 @@ class NotionClient(ProjectToolClient):
         Returns:
             NotionDatabase: The database.
         """
-        return self._database_of(self._request(operation, "GET", f"/v1/databases/{quote(database_id, safe='')}"))
+        return self._database_of(await self._request(operation, "GET", f"/v1/databases/{quote(database_id, safe='')}"))
 
-    def query(
+    async def query(
         self, operation: str, database_id: str, criteria: Optional[Dict[str, JsonValue]] = None
     ) -> List[NotionPage]:
         """Query a database, following the cursor of every page of results.
@@ -375,7 +375,7 @@ class NotionClient(ProjectToolClient):
                 body["filter"] = criteria
             if cursor is not None:
                 body["start_cursor"] = cursor
-            answer = self._request(operation, "POST", path, body)
+            answer = await self._request(operation, "POST", path, body)
             pages.extend(self._page_of(entry) for entry in self._objects(answer.get("results")))
             cursor = self._string(answer, "next_cursor")
             if answer.get("has_more") is not True or cursor is None:
@@ -383,7 +383,7 @@ class NotionClient(ProjectToolClient):
         self.logger.debug("The query of %s found %d pages.", operation, len(pages))
         return pages
 
-    def page(self, operation: str, page_id: str) -> NotionPage:
+    async def page(self, operation: str, page_id: str) -> NotionPage:
         """Read a page.
 
         Args:
@@ -393,9 +393,9 @@ class NotionClient(ProjectToolClient):
         Returns:
             NotionPage: The page.
         """
-        return self._page_of(self._request(operation, "GET", f"/v1/pages/{page_id}"))
+        return self._page_of(await self._request(operation, "GET", f"/v1/pages/{page_id}"))
 
-    def create_page(
+    async def create_page(
         self,
         operation: str,
         database_id: str,
@@ -419,9 +419,9 @@ class NotionClient(ProjectToolClient):
             "children": [self._block_of(paragraph) for paragraph in paragraphs],
         }
         self.logger.debug("Creating a page for %s.", operation)
-        return self._page_of(self._request(operation, "POST", "/v1/pages", body))
+        return self._page_of(await self._request(operation, "POST", "/v1/pages", body))
 
-    def update_page(self, operation: str, page_id: str, properties: List[NotionProperty]) -> NotionPage:
+    async def update_page(self, operation: str, page_id: str, properties: List[NotionProperty]) -> NotionPage:
         """Set properties of a page.
 
         Args:
@@ -434,9 +434,9 @@ class NotionClient(ProjectToolClient):
         """
         body: Dict[str, JsonValue] = {"properties": self._properties_of(properties)}
         self.logger.debug("Updating the page %s for %s.", page_id, operation)
-        return self._page_of(self._request(operation, "PATCH", f"/v1/pages/{page_id}", body))
+        return self._page_of(await self._request(operation, "PATCH", f"/v1/pages/{page_id}", body))
 
-    def set_options(self, operation: str, database_id: str, property_name: str, options: List[str]) -> None:
+    async def set_options(self, operation: str, database_id: str, property_name: str, options: List[str]) -> None:
         """Set the options of a multi-select property of a database.
 
         Args:
@@ -447,10 +447,10 @@ class NotionClient(ProjectToolClient):
         """
         named: List[JsonValue] = [{"name": name} for name in options]
         body: Dict[str, JsonValue] = {"properties": {property_name: {"multi_select": {"options": named}}}}
-        self._request(operation, "PATCH", f"/v1/databases/{database_id}", body)
+        await self._request(operation, "PATCH", f"/v1/databases/{database_id}", body)
         self.logger.debug("Set %d options of the property %s.", len(named), property_name)
 
-    def add_relations(self, operation: str, database_id: str, names: List[str]) -> None:
+    async def add_relations(self, operation: str, database_id: str, names: List[str]) -> None:
         """Add relation properties from a database to itself.
 
         Args:
@@ -461,10 +461,10 @@ class NotionClient(ProjectToolClient):
         schema: Dict[str, JsonValue] = {
             name: {"relation": {"database_id": database_id, "single_property": {}}} for name in names
         }
-        self._request(operation, "PATCH", f"/v1/databases/{database_id}", {"properties": schema})
+        await self._request(operation, "PATCH", f"/v1/databases/{database_id}", {"properties": schema})
         self.logger.debug("Added the relations %s.", names)
 
-    def bot(self, operation: str) -> Optional[NotionUser]:
+    async def bot(self, operation: str) -> Optional[NotionUser]:
         """Read the bot user of the token.
 
         Args:
@@ -473,9 +473,9 @@ class NotionClient(ProjectToolClient):
         Returns:
             Optional[NotionUser]: The bot, ``None`` when the answer has no id.
         """
-        return self._user_of(self._request(operation, "GET", "/v1/users/me"))
+        return self._user_of(await self._request(operation, "GET", "/v1/users/me"))
 
-    def users(self, operation: str) -> Iterator[NotionUser]:
+    async def users(self, operation: str) -> AsyncIterator[NotionUser]:
         """List the users, asking for a page of results only when it is needed.
 
         Args:
@@ -486,7 +486,7 @@ class NotionClient(ProjectToolClient):
         """
         path = "/v1/users"
         while True:
-            answer = self._request(operation, "GET", path)
+            answer = await self._request(operation, "GET", path)
             for entry in self._objects(answer.get("results")):
                 user = self._user_of(entry)
                 if user is not None:

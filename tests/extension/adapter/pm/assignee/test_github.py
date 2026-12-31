@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Dict, Iterator, List
 
 # Third-party imports
@@ -47,7 +48,7 @@ class TestGitHubAssignee:
         return GitHubProjectAdapter(project=config, mapping=mapping, client=client)
 
     def a_ticket(self, adapter: GitHubProjectAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
@@ -89,7 +90,7 @@ class TestGitHubAssignee:
     ) -> None:
         item_id = self.a_ticket(adapter)
 
-        assigned = adapter.assign(item_id, self.ACCOUNT_A)
+        assigned = asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
         assert isinstance(assigned, BoardItem)
         assert assigned.assignee is not None
@@ -100,10 +101,10 @@ class TestGitHubAssignee:
         self, adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
         before = recorded_api.operations.count("AddAssignees")
 
-        again = adapter.assign(item_id, self.ACCOUNT_A)
+        again = asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
         assert isinstance(again, BoardItem)
         assert again.assignee is not None
@@ -119,7 +120,7 @@ class TestGitHubAssignee:
         before = recorded_api.operations.count("AddAssignees")
 
         with pytest.raises(SEProjectToolClaimedError) as caught:
-            adapter.assign(item_id, self.ACCOUNT_B)
+            asyncio.run(adapter.assign(item_id, self.ACCOUNT_B))
 
         assert caught.value.adapter_id == GitHubAssignee.ADAPTER_ID
         assert caught.value.operation == "assign"
@@ -131,46 +132,46 @@ class TestGitHubAssignee:
     def test_the_assignee_of_a_free_item_is_none(self, adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(adapter)
 
-        assert adapter.assignee(item_id) is None
+        assert asyncio.run(adapter.assignee(item_id)) is None
 
     def test_the_assignee_of_a_held_item_is_its_account(self, adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
-        assert adapter.assignee(item_id) == self.ACCOUNT_A
+        assert asyncio.run(adapter.assignee(item_id)) == self.ACCOUNT_A
 
     def test_unassign_frees_the_item(self, adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
-        assert adapter.unassign(item_id) is None
+        assert asyncio.run(adapter.unassign(item_id)) is None
 
         assert recorded_api.issues()[0]["assignees"] == []
-        assert adapter.assignee(item_id) is None
+        assert asyncio.run(adapter.assignee(item_id)) is None
 
     def test_an_unknown_login_finds_no_account(self, adapter: GitHubProjectAdapter) -> None:
-        assert adapter.find_account("nobody") is None
+        assert asyncio.run(adapter.find_account("nobody")) is None
 
     def test_a_move_leaves_the_assignee_as_it_is(self, adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
-        adapter.move_item(item_id, TicketState.RUNNING)
+        asyncio.run(adapter.move_item(item_id, TicketState.RUNNING))
 
-        assert adapter.assignee(item_id) == self.ACCOUNT_A
+        assert asyncio.run(adapter.assignee(item_id)) == self.ACCOUNT_A
 
     def test_an_update_leaves_the_assignee_as_it_is(self, adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
-        adapter.update_item(item_id, "T1.01: Renamed", "New body.", [])
+        asyncio.run(adapter.update_item(item_id, "T1.01: Renamed", "New body.", []))
 
-        assert adapter.assignee(item_id) == self.ACCOUNT_A
+        assert asyncio.run(adapter.assignee(item_id)) == self.ACCOUNT_A
 
     def test_a_close_leaves_the_assignee_as_it_is(self, adapter: GitHubProjectAdapter) -> None:
         item_id = self.a_ticket(adapter)
-        adapter.assign(item_id, self.ACCOUNT_A)
+        asyncio.run(adapter.assign(item_id, self.ACCOUNT_A))
 
-        adapter.close_item(item_id)
+        asyncio.run(adapter.close_item(item_id))
 
-        assert adapter.assignee(item_id) == self.ACCOUNT_A
+        assert asyncio.run(adapter.assignee(item_id)) == self.ACCOUNT_A

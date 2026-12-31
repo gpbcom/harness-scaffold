@@ -116,28 +116,6 @@ class CardAlignment:
         )
         self.console.line(LineKind.WARNING, line)
 
-    def _read(self, roadmap_id: str, tool_id: str) -> Optional[BoardItem]:
-        """Read an item the tool did not list.
-
-        Args:
-            roadmap_id (str): The roadmap id of the item.
-            tool_id (str): The id of the item on the tool.
-
-        Returns:
-            Optional[BoardItem]: The item, or ``None`` when the tool does not know it or cannot read it.
-        """
-        try:
-            result = self.adapter.read_item(tool_id)
-        except SEProjectToolRefusedError as error:
-            self.logger.warning("Skipped %s, which cannot be read after %s.", roadmap_id, type(error).__name__)
-            self.console.line(LineKind.WARNING, self.MISSING_LINE.format(item=roadmap_id, adapter=self.adapter.ID))
-            return None
-        if isinstance(result, Degradation):
-            self._say_degraded(roadmap_id, result)
-            return None
-        self.logger.debug("Read %s, which was not listed.", roadmap_id)
-        return result
-
     def _settle(
         self,
         cache: BoardCache,
@@ -172,7 +150,29 @@ class CardAlignment:
         self.logger.debug("%s has to move to %s.", roadmap_id, state.value)
         return None
 
-    def _move(
+    async def _read(self, roadmap_id: str, tool_id: str) -> Optional[BoardItem]:
+        """Read an item the tool did not list.
+
+        Args:
+            roadmap_id (str): The roadmap id of the item.
+            tool_id (str): The id of the item on the tool.
+
+        Returns:
+            Optional[BoardItem]: The item, or ``None`` when the tool does not know it or cannot read it.
+        """
+        try:
+            result = await self.adapter.read_item(tool_id)
+        except SEProjectToolRefusedError as error:
+            self.logger.warning("Skipped %s, which cannot be read after %s.", roadmap_id, type(error).__name__)
+            self.console.line(LineKind.WARNING, self.MISSING_LINE.format(item=roadmap_id, adapter=self.adapter.ID))
+            return None
+        if isinstance(result, Degradation):
+            self._say_degraded(roadmap_id, result)
+            return None
+        self.logger.debug("Read %s, which was not listed.", roadmap_id)
+        return result
+
+    async def _move(
         self, cache: BoardCache, roadmap_id: str, tool_id: str, state: TicketState, item: BoardItem
     ) -> BoardCache:
         """Move one card, or say the move in a dry run.
@@ -199,7 +199,7 @@ class CardAlignment:
             return cache
         self.pace.wait()
         try:
-            result = self.adapter.move_item(tool_id, state)
+            result = await self.adapter.move_item(tool_id, state)
         except SEProjectToolColumnError as error:
             self.logger.warning("The tool refused the column of %s with %s.", roadmap_id, type(error).__name__)
             self._say_no_column(roadmap_id, state)
@@ -212,7 +212,7 @@ class CardAlignment:
         self.moved += 1
         return cache.moved(roadmap_id, state)
 
-    def _align_card(
+    async def _align_card(
         self,
         cache: BoardCache,
         roadmap_id: str,
@@ -237,7 +237,7 @@ class CardAlignment:
         Raises:
             SEProjectToolError: If the tool fails in a way that stops the calls.
         """
-        found = item if item else self._read(roadmap_id, tool_id)
+        found = item if item else await self._read(roadmap_id, tool_id)
         if found is None:
             self.logger.debug("%s is left as it is.", roadmap_id)
             return cache
@@ -245,13 +245,34 @@ class CardAlignment:
         if settled is not None:
             self.logger.debug("%s needs no write.", roadmap_id)
             return settled
-        return self._move(cache, roadmap_id, tool_id, state, found)
+        return await self._move(cache, roadmap_id, tool_id, state, found)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def align(
+    def closable(self, cache: BoardCache, register: BoardRegister, target: BoardCache) -> List[BoardRecord]:
+        """Give the records whose item is done in the repository and still open.
+
+        Args:
+            cache (BoardCache): The cache.
+            register (BoardRegister): The tracked board.
+            target (BoardCache): The column the repository gives each item.
+
+        Returns:
+            List[BoardRecord]: The records, in register order.
+        """
+        records = [
+            record
+            for record in register.items
+            if record.tool_id is not None
+            and target.state_of(record.roadmap_id) == TicketState.DONE
+            and not cache.is_closed(record.roadmap_id)
+        ]
+        self.logger.debug("%d items can be closed.", len(records))
+        return records
+
+    async def align(
         self,
         cache: BoardCache,
         register: BoardRegister,
@@ -287,7 +308,7 @@ class CardAlignment:
             item = listed.get(record.tool_id)
             if failure is None:
                 try:
-                    cache = self._align_card(cache, roadmap_id, record.tool_id, state, item, missing)
+                    cache = await self._align_card(cache, roadmap_id, record.tool_id, state, item, missing)
                     continue
                 except SEProjectToolError as error:
                     self.logger.warning("Stopped the moves at %s after %s.", roadmap_id, type(error).__name__)
@@ -309,24 +330,3 @@ class CardAlignment:
             self.console.line(LineKind.WARNING, line)
         self.logger.info("Aligned the cards: %d moves, %d pending.", self.moved, self.queued)
         return cache
-
-    def closable(self, cache: BoardCache, register: BoardRegister, target: BoardCache) -> List[BoardRecord]:
-        """Give the records whose item is done in the repository and still open.
-
-        Args:
-            cache (BoardCache): The cache.
-            register (BoardRegister): The tracked board.
-            target (BoardCache): The column the repository gives each item.
-
-        Returns:
-            List[BoardRecord]: The records, in register order.
-        """
-        records = [
-            record
-            for record in register.items
-            if record.tool_id is not None
-            and target.state_of(record.roadmap_id) == TicketState.DONE
-            and not cache.is_closed(record.roadmap_id)
-        ]
-        self.logger.debug("%d items can be closed.", len(records))
-        return records

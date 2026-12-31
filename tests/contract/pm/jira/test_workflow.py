@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, Dict, Optional
 
@@ -35,7 +36,7 @@ class TestJiraWorkflow:
         )
 
     def _new_item(self, adapter: JiraAdapter) -> BoardItem:
-        created = adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None)
+        created = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "First ticket", "Body.", [], None))
         assert isinstance(created, BoardItem)
         assert created.tool_id is not None
         return created
@@ -57,10 +58,10 @@ class TestJiraWorkflow:
         item = self._new_item(adapter)
         assert item.tool_id is not None
 
-        moved = adapter.move_item(item.tool_id, state)
+        moved = asyncio.run(adapter.move_item(item.tool_id, state))
 
         assert moved.column == state
-        assert adapter.read_item(item.tool_id).column == state
+        assert asyncio.run(adapter.read_item(item.tool_id)).column == state
         assert self._transition_posts(jira_api) == 1
 
     def test_on_the_linear_workflow_a_move_from_backlog_to_running_walks_three_transitions(
@@ -74,10 +75,10 @@ class TestJiraWorkflow:
         item = self._new_item(adapter)
         assert item.tool_id is not None
 
-        adapter.move_item(item.tool_id, TicketState.RUNNING)
+        asyncio.run(adapter.move_item(item.tool_id, TicketState.RUNNING))
 
         assert self._transition_posts(api) == 3
-        assert adapter.read_item(item.tool_id).column == TicketState.RUNNING
+        assert asyncio.run(adapter.read_item(item.tool_id)).column == TicketState.RUNNING
 
     def test_closing_an_item_from_ready_walks_to_done_and_keeps_the_assignee(
         self,
@@ -89,12 +90,12 @@ class TestJiraWorkflow:
         adapter = self._adapter(api, jira_mapping, jira_environment)
         item = self._new_item(adapter)
         assert item.tool_id is not None
-        account = adapter.find_account("Account A")
+        account = asyncio.run(adapter.find_account("Account A"))
         assert account is not None
-        adapter.assign(item.tool_id, account)
-        adapter.move_item(item.tool_id, TicketState.READY)
+        asyncio.run(adapter.assign(item.tool_id, account))
+        asyncio.run(adapter.move_item(item.tool_id, TicketState.READY))
 
-        closed = adapter.close_item(item.tool_id)
+        closed = asyncio.run(adapter.close_item(item.tool_id))
 
         assert closed.closed is True
         assert closed.column == TicketState.DONE
@@ -111,17 +112,17 @@ class TestJiraWorkflow:
         adapter = self._adapter(api, jira_mapping, jira_environment)
         item = self._new_item(adapter)
         assert item.tool_id is not None
-        adapter.move_item(item.tool_id, TicketState.RUNNING)
+        asyncio.run(adapter.move_item(item.tool_id, TicketState.RUNNING))
 
         with pytest.raises(SEProjectToolTransitionError) as caught:
-            adapter.move_item(item.tool_id, TicketState.BACKLOG)
+            asyncio.run(adapter.move_item(item.tool_id, TicketState.BACKLOG))
 
         assert caught.value.adapter_id == "jira"
         assert caught.value.operation == "move_item"
         assert "In progress" in caught.value.cause
         assert "Backlog" in caught.value.cause
         assert "In review" in caught.value.cause
-        assert adapter.read_item(item.tool_id).column == TicketState.RUNNING
+        assert asyncio.run(adapter.read_item(item.tool_id)).column == TicketState.RUNNING
 
     def test_a_move_from_done_on_the_linear_workflow_names_none_as_allowed(
         self,
@@ -133,10 +134,10 @@ class TestJiraWorkflow:
         adapter = self._adapter(api, jira_mapping, jira_environment)
         item = self._new_item(adapter)
         assert item.tool_id is not None
-        adapter.close_item(item.tool_id)
+        asyncio.run(adapter.close_item(item.tool_id))
 
         with pytest.raises(SEProjectToolTransitionError) as caught:
-            adapter.move_item(item.tool_id, TicketState.BACKLOG)
+            asyncio.run(adapter.move_item(item.tool_id, TicketState.BACKLOG))
 
         assert "Done" in caught.value.cause
         assert "none" in caught.value.cause
@@ -152,7 +153,7 @@ class TestJiraWorkflow:
         adapter = self._adapter(api, jira_mapping, jira_environment)
 
         with caplog.at_level(logging.WARNING):
-            missing = adapter.check_columns(jira_mapping)
+            missing = asyncio.run(adapter.check_columns(jira_mapping))
 
         assert missing == [TicketState.PLANNED]
         warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
@@ -170,7 +171,7 @@ class TestJiraWorkflow:
         assert item.tool_id is not None
 
         with pytest.raises(SEProjectToolColumnError) as caught:
-            adapter.move_item(item.tool_id, TicketState.PLANNED)
+            asyncio.run(adapter.move_item(item.tool_id, TicketState.PLANNED))
 
         assert "planned" in caught.value.cause
         assert "Planned" in caught.value.cause
@@ -184,7 +185,7 @@ class TestJiraWorkflow:
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
 
-        assert adapter.columns() == [
+        assert asyncio.run(adapter.columns()) == [
             "Backlog",
             "Selected for development",
             "Planned",
@@ -201,7 +202,7 @@ class TestJiraWorkflow:
         adapter = self._adapter(jira_api, None, jira_environment)
 
         with pytest.raises(SEProjectToolColumnError):
-            adapter.move_item("HS-1", TicketState.RUNNING)
+            asyncio.run(adapter.move_item("HS-1", TicketState.RUNNING))
 
     def test_a_mapping_whose_case_differs_from_the_statuses_still_reads_back_its_column(
         self,
@@ -220,7 +221,7 @@ class TestJiraWorkflow:
         item = self._new_item(adapter)
         assert item.tool_id is not None
 
-        moved = adapter.move_item(item.tool_id, TicketState.RUNNING)
+        moved = asyncio.run(adapter.move_item(item.tool_id, TicketState.RUNNING))
 
         assert moved.column == TicketState.RUNNING
-        assert adapter.read_item(item.tool_id).column == TicketState.RUNNING
+        assert asyncio.run(adapter.read_item(item.tool_id)).column == TicketState.RUNNING

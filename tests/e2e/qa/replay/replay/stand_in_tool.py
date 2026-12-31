@@ -21,7 +21,7 @@ class StandInTool(NoToolAdapter):
         self.calls.append(operation)
         return super()._no_op(operation)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self.reads.append(tool_id)
         return BoardItem(
             roadmap_id="T1.01",

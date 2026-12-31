@@ -55,7 +55,7 @@ class BoardColumn:
         self.logger.debug("Mapped the ticket states to their columns: %s.", mapping)
         return mapping
 
-    def missing(self, adapter: ProjectToolAdapter, mapping: ColumnMapping, state: TicketState) -> Optional[str]:
+    async def missing(self, adapter: ProjectToolAdapter, mapping: ColumnMapping, state: TicketState) -> Optional[str]:
         """Find the column of a state when the tool lacks it, so that no move is made.
 
         Args:
@@ -69,7 +69,7 @@ class BoardColumn:
         Raises:
             SEProjectToolError: If the adapter cannot check the columns of the tool.
         """
-        if state in adapter.check_columns(mapping):
+        if state in await adapter.check_columns(mapping):
             column = mapping.column_for(state)
             self.logger.debug("The tool lacks the column %s of the state %s.", column, state.value)
             return column

@@ -44,7 +44,7 @@ class ParentMove:
     # Internal Helpers Methods #
     ############################
 
-    def _move(self, cache: BoardCache, parent: BoardRecord, state: TicketState) -> BoardCache:
+    async def _move(self, cache: BoardCache, parent: BoardRecord, state: TicketState) -> BoardCache:
         """Move one parent when its column changes.
 
         Args:
@@ -62,7 +62,7 @@ class ParentMove:
             self.logger.debug("%s has no item on the board, so it is not moved.", parent.roadmap_id)
             return cache
         try:
-            self.adapter.move_item(parent.tool_id, state)
+            await self.adapter.move_item(parent.tool_id, state)
         except SEProjectToolError as error:
             self.logger.warning("The move of %s is pending after %s.", parent.roadmap_id, type(error).__name__)
             line = self.LINE.format(item=parent.roadmap_id, state=state.value, cause=error.cause)
@@ -75,7 +75,7 @@ class ParentMove:
     # Publicly Exposed Methods #
     ############################
 
-    def follow(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
+    async def follow(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
         """Move the epic, then the phase, of a ticket to the column their children give.
 
         Args:
@@ -97,7 +97,7 @@ class ParentMove:
                 if item.kind == BoardItemKind.TICKET and item.parent == epic.roadmap_id
             ]
         )
-        cache = self._move(cache, epic, epic_state)
+        cache = await self._move(cache, epic, epic_state)
         phase = register.find(epic.parent) if epic.parent else None
         if phase is None:
             self.logger.debug("%s has no phase on the board.", epic.roadmap_id)
@@ -111,4 +111,4 @@ class ParentMove:
                 if item.kind == BoardItemKind.EPIC and item.parent == phase.roadmap_id
             ]
         )
-        return self._move(cache, phase, phase_state)
+        return await self._move(cache, phase, phase_state)

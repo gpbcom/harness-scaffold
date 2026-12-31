@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Dict, List, Optional
 
 # Third-party imports
@@ -79,18 +80,18 @@ class TestBoardColumn:
         tool.missing = [state]
         mapping = ColumnMapping(**DEFAULT_NAMES)
 
-        assert BoardColumn().missing(tool, mapping, state) == mapping.column_for(state)
+        assert asyncio.run(BoardColumn().missing(tool, mapping, state)) == mapping.column_for(state)
 
     @pytest.mark.parametrize("missing", [[], [TicketState.DONE, TicketState.READY]])
     def test_a_state_whose_column_the_tool_has_is_answered_with_none(self, missing: List[TicketState]) -> None:
         tool = StandInTool()
         tool.missing = missing
 
-        assert BoardColumn().missing(tool, ColumnMapping(**DEFAULT_NAMES), TicketState.RUNNING) is None
+        assert asyncio.run(BoardColumn().missing(tool, ColumnMapping(**DEFAULT_NAMES), TicketState.RUNNING)) is None
 
     def test_an_unreachable_tool_is_not_hidden(self) -> None:
         tool = StandInTool()
         tool.unreachable = True
 
         with pytest.raises(SEProjectToolUnreachableError):
-            BoardColumn().missing(tool, ColumnMapping(**DEFAULT_NAMES), TicketState.RUNNING)
+            asyncio.run(BoardColumn().missing(tool, ColumnMapping(**DEFAULT_NAMES), TicketState.RUNNING))

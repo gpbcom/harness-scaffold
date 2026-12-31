@@ -99,11 +99,13 @@ never longer than 60 seconds, and each call has a timeout of 30 seconds.
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines. They await the reader's calls and the client's `_request`, which awaits `_send_async`. The client's public methods (`database`, `query`, `page`, `create_page`, `update_page`, `set_options`, `add_relations`, `bot` and `users`) are coroutines too. `describe` and `board_url` stay synchronous, and so does the parsing of an answer and the error mapping, which send nothing.
+
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[NotionAdapter]
-    Adapter --> Reader[NotionReader]
-    Adapter --> Client[NotionClient]
+    Adapter -- awaits --> Reader[NotionReader]
+    Adapter -- awaits --> Client[NotionClient]
     Client --> Store[Credential store]
     Client --> Api[Notion API]
     Api --> Retry{429 or 5xx?}

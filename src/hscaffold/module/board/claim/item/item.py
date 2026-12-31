@@ -74,7 +74,7 @@ class ClaimItem:
     # Publicly Exposed Methods #
     ############################
 
-    def read(self, ticket_id: str) -> BoardItem:
+    async def read(self, ticket_id: str) -> BoardItem:
         """Read the board item of a ticket through the adapter.
 
         Args:
@@ -96,8 +96,8 @@ class ClaimItem:
                 "Run the board creation to add the ticket.",
             )
         try:
-            item = self.tool.read_item(records[0].tool_id)
-            holder = self.tool.assignee(records[0].tool_id)
+            item = await self.tool.read_item(records[0].tool_id)
+            holder = await self.tool.assignee(records[0].tool_id)
         except SEProjectToolError as error:
             self.logger.error("The tool failed %s: %s.", "reading the item", type(error).__name__)
             raise SEClaimToolUnreachable(
@@ -113,7 +113,7 @@ class ClaimItem:
         self.logger.debug("Read the item of %s.", ticket_id)
         return item
 
-    def account_of(self, person: TeamPerson) -> ToolAccount:
+    async def account_of(self, person: TeamPerson) -> ToolAccount:
         """Find the account of a person on the tool.
 
         Args:
@@ -125,7 +125,7 @@ class ClaimItem:
         Raises:
             SEClaimAccountMissing: If the tool knows no account for the person.
         """
-        account = self.tool.find_account(person.pm_account or person.git_account)
+        account = await self.tool.find_account(person.pm_account or person.git_account)
         if account is None:
             self.logger.error("The tool has no account for the person %s.", person.id)
             raise SEClaimAccountMissing(
@@ -135,7 +135,7 @@ class ClaimItem:
         self.logger.debug("Found the account of the person %s.", person.id)
         return account
 
-    def assign(self, item: BoardItem, account: ToolAccount) -> BoardItem:
+    async def assign(self, item: BoardItem, account: ToolAccount) -> BoardItem:
         """Assign an item to an account, then read it back.
 
         Args:
@@ -152,14 +152,14 @@ class ClaimItem:
             SEClaimRaced: If the read back is of another account.
         """
         try:
-            assigned = self.tool.assign(self._tool_id(item), account)
+            assigned = await self.tool.assign(self._tool_id(item), account)
             if isinstance(assigned, Degradation):
                 self.logger.error("The tool has no assignee for %s.", item.roadmap_id)
                 raise SEClaimNoAssignee(
                     "The project tool cannot hold an assignee.",
                     "Use a tool with assignees, or claim by hand.",
                 )
-            holder = self.tool.assignee(self._tool_id(item))
+            holder = await self.tool.assignee(self._tool_id(item))
         except SEProjectToolClaimedError:
             self.logger.error("Another account holds %s.", item.roadmap_id)
             raise
@@ -184,7 +184,7 @@ class ClaimItem:
         self.logger.info("Assigned %s.", item.roadmap_id)
         return assigned
 
-    def unassign(self, item: BoardItem) -> None:
+    async def unassign(self, item: BoardItem) -> None:
         """Remove the assignee of an item.
 
         Args:
@@ -195,7 +195,7 @@ class ClaimItem:
             SEClaimToolUnreachable: If the tool fails.
         """
         try:
-            result = self.tool.unassign(self._tool_id(item))
+            result = await self.tool.unassign(self._tool_id(item))
         except SEProjectToolError as error:
             self.logger.error("The tool failed %s: %s.", "removing the assignee", type(error).__name__)
             raise SEClaimToolUnreachable(

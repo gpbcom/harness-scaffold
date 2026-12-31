@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import datetime
 from logging import Logger, getLogger
 from pathlib import Path
@@ -112,7 +111,7 @@ class QaReplay:
     # Internal Helpers Methods #
     ############################
 
-    def _resolve(self) -> str:
+    async def _resolve(self) -> str:
         """Give the fingerprint to replay, read from the filed item when one is given.
 
         Returns:
@@ -129,7 +128,7 @@ class QaReplay:
             if adapter is None:
                 config = HarnessConfigFile().load(self.project / self.CONFIG_FILE)
                 adapter = AdapterLookup().project_tool(config)
-            fingerprint = ReplayItem(adapter).fingerprint(self.item)
+            fingerprint = await ReplayItem(adapter).fingerprint(self.item)
             self.logger.debug("Resolved the item %s to the fingerprint %s.", self.item, fingerprint)
             return fingerprint
         self.logger.error("A replay needs exactly one of a fingerprint and an item.")
@@ -154,8 +153,8 @@ class QaReplay:
             SEBugLedgerUnreadable: If the ledger file cannot be read or is refused.
             SEBugLedgerUnwritable: If the ledger file cannot be written.
         """
-        self.logger.debug("Resolving the fingerprint off the event loop.")
-        fingerprint = await asyncio.to_thread(self._resolve)
+        self.logger.debug("Resolving the fingerprint.")
+        fingerprint = await self._resolve()
         hidden = RunnerSettingsSection().read().credential_variables
         run = QaReplayRunFactory(
             self.project,

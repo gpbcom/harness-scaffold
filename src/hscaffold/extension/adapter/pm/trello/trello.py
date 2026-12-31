@@ -176,21 +176,6 @@ class TrelloAdapter(ProjectToolAdapter):
             self.logger.warning("A card holds the unknown kind %s: it is read as a ticket.", values[0])
             return BoardItemKind.TICKET
 
-    def _context(self, operation: str) -> Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]:
-        """Read what a card's ids are looked up in.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]: The open lists, the members and the labels.
-        """
-        lists = self.reader.lists(operation)
-        members = self.reader.members(operation)
-        labels = self.reader.labels(operation)
-        self.logger.debug("Read the context of %s.", operation)
-        return lists, members, labels
-
     def _item(self, card: JsonValue, context: Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]) -> BoardItem:
         """Turn a card into a board item.
 
@@ -231,7 +216,37 @@ class TrelloAdapter(ProjectToolAdapter):
             labels=[label.name for label in labels if label.id in card_labels],
         )
 
-    def _cards(self, operation: str) -> List[JsonValue]:
+    def _title_of(self, roadmap_id: str, title: str) -> str:
+        """Prefix a title with its roadmap id unless it starts with it, whole.
+
+        Args:
+            roadmap_id (str): The roadmap id.
+            title (str): The title.
+
+        Returns:
+            str: The title of the card.
+        """
+        if not roadmap_id or self._id_of(title) == roadmap_id:
+            self.logger.debug("The title is kept as it is.")
+            return title
+        return f"{roadmap_id} {title}"
+
+    async def _context(self, operation: str) -> Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]:
+        """Read what a card's ids are looked up in.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]: The open lists, the members and the labels.
+        """
+        lists = await self.reader.lists(operation)
+        members = await self.reader.members(operation)
+        labels = await self.reader.labels(operation)
+        self.logger.debug("Read the context of %s.", operation)
+        return lists, members, labels
+
+    async def _cards(self, operation: str) -> List[JsonValue]:
         """Read every card of the board.
 
         Args:
@@ -240,15 +255,15 @@ class TrelloAdapter(ProjectToolAdapter):
         Returns:
             List[JsonValue]: The cards.
         """
-        board_id = self.reader.require_board(operation)
-        answer = self.api.request(
+        board_id = await self.reader.require_board(operation)
+        answer = await self.api.request(
             "GET", f"/boards/{board_id}/cards/all", operation, params={"fields": self.CARD_FIELDS}
         )
         cards = list(answer) if isinstance(answer, list) else []
         self.logger.debug("Read %d cards of the board.", len(cards))
         return cards
 
-    def _plain_cards(self, operation: str) -> List[JsonValue]:
+    async def _plain_cards(self, operation: str) -> List[JsonValue]:
         """Read the cards of the board that are not filed issues.
 
         Args:
@@ -259,11 +274,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         return [
             card
-            for card in self._cards(operation)
+            for card in await self._cards(operation)
             if not self.reader.values_of(self._text(card, "desc"), TrelloReader.FINGERPRINT_KEY)
         ]
 
-    def _card(self, tool_id: str, operation: str) -> JsonValue:
+    async def _card(self, tool_id: str, operation: str) -> JsonValue:
         """Read one card.
 
         Args:
@@ -273,9 +288,9 @@ class TrelloAdapter(ProjectToolAdapter):
         Returns:
             JsonValue: The card.
         """
-        return self.api.request("GET", f"/cards/{tool_id}", operation, params={"fields": self.CARD_FIELDS})
+        return await self.api.request("GET", f"/cards/{tool_id}", operation, params={"fields": self.CARD_FIELDS})
 
-    def _read(self, tool_id: str, operation: str) -> BoardItem:
+    async def _read(self, tool_id: str, operation: str) -> BoardItem:
         """Read one card as an item.
 
         Args:
@@ -285,9 +300,9 @@ class TrelloAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item.
         """
-        return self._item(self._card(tool_id, operation), self._context(operation))
+        return self._item(await self._card(tool_id, operation), await self._context(operation))
 
-    def _list_id(self, state: TicketState, operation: str) -> str:
+    async def _list_id(self, state: TicketState, operation: str) -> str:
         """Find the open list of a state, which is never created.
 
         Args:
@@ -308,7 +323,7 @@ class TrelloAdapter(ProjectToolAdapter):
                 "No column mapping is set",
                 "Set project-management.columns in harness.yaml",
             )
-        lists = {entry.name: entry.id for entry in self.reader.lists(operation)}
+        lists = {entry.name: entry.id for entry in await self.reader.lists(operation)}
         column = self.mapping.column_for(state)
         if column not in lists:
             self.logger.error("The list %s of the state %s is not an open list of the board", column, state.value)
@@ -321,7 +336,7 @@ class TrelloAdapter(ProjectToolAdapter):
         self.logger.debug("The state %s is the list %s.", state.value, column)
         return lists[column]
 
-    def _create_list(self, operation: str) -> str:
+    async def _create_list(self, operation: str) -> str:
         """Find the list new cards go to.
 
         Args:
@@ -334,8 +349,8 @@ class TrelloAdapter(ProjectToolAdapter):
             SEProjectToolColumnError: When the board has no list for the backlog.
         """
         if self.mapping is not None:
-            return self._list_id(TicketState.BACKLOG, operation)
-        lists = self.reader.lists(operation)
+            return await self._list_id(TicketState.BACKLOG, operation)
+        lists = await self.reader.lists(operation)
         if not lists:
             self.logger.error("The board has no open list")
             raise SEProjectToolColumnError(
@@ -347,22 +362,7 @@ class TrelloAdapter(ProjectToolAdapter):
         self.logger.debug("No mapping: cards go to the first list.")
         return lists[0].id
 
-    def _title_of(self, roadmap_id: str, title: str) -> str:
-        """Prefix a title with its roadmap id unless it starts with it, whole.
-
-        Args:
-            roadmap_id (str): The roadmap id.
-            title (str): The title.
-
-        Returns:
-            str: The title of the card.
-        """
-        if not roadmap_id or self._id_of(title) == roadmap_id:
-            self.logger.debug("The title is kept as it is.")
-            return title
-        return f"{roadmap_id} {title}"
-
-    def _put(self, tool_id: str, params: Dict[str, str], operation: str) -> JsonValue:
+    async def _put(self, tool_id: str, params: Dict[str, str], operation: str) -> JsonValue:
         """Update one card.
 
         Args:
@@ -373,7 +373,7 @@ class TrelloAdapter(ProjectToolAdapter):
         Returns:
             JsonValue: Trello's answer.
         """
-        return self.api.request("PUT", f"/cards/{tool_id}", operation, params=params)
+        return await self.api.request("PUT", f"/cards/{tool_id}", operation, params=params)
 
     ############################
     # Publicly Exposed Methods #
@@ -390,7 +390,22 @@ class TrelloAdapter(ProjectToolAdapter):
             return ToolDescription(tool_id=self.ID, interface_version=self.INTERFACE_VERSION, capabilities=[])
         return super().describe()
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the board, as an earlier operation found it, with no call.
+
+        Returns:
+            Optional[str]: The address, ``None`` when no board is set or none was found yet.
+
+        Notes:
+            - ``ensure_project``, and every operation that reads the board, finds it and keeps its address.
+        """
+        if not self.reader.name:
+            self._no_board("board_url")
+            return None
+        self.logger.debug("The board has %s address.", "an" if self.reader.url else "no")
+        return self.reader.url
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Read the account in use and the permissions of its token.
 
         Returns:
@@ -398,17 +413,17 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("check_access")
-        me = self.api.request("GET", "/members/me", "check_access", params={"fields": "fullName,username"})
+        me = await self.api.request("GET", "/members/me", "check_access", params={"fields": "fullName,username"})
         account = ToolAccount(
             id=self._text(me, "id"),
             display_name=self._text(me, "fullName") or self._text(me, "username"),
             handle=self._text(me, "username") or None,
         )
-        granted = self.api.permissions("check_access")
+        granted = await self.api.permissions("check_access")
         self.logger.info("Checked the Trello access of %s.", account.display_name)
         return AccessCheck(account=account, granted=granted, needed=list(self.NEEDED))
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the board, or create it with no list.
 
         Returns:
@@ -416,11 +431,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("ensure_project")
-        found = self.reader.ensure_board("ensure_project")
+        found = await self.reader.ensure_board("ensure_project")
         self.logger.info("Ensured the Trello board %s.", found.name)
         return found
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the open lists of the board.
 
         Returns:
@@ -428,11 +443,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("columns")
-        names = [entry.name for entry in self.reader.lists("columns")]
+        names = [entry.name for entry in await self.reader.lists("columns")]
         self.logger.debug("The board has %d open lists.", len(names))
         return names
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose list is not an open list.
 
         Args:
@@ -444,14 +459,14 @@ class TrelloAdapter(ProjectToolAdapter):
         if not self.reader.name:
             self._no_board("check_columns")
             return []
-        lists = {entry.name for entry in self.reader.lists("check_columns")}
+        lists = {entry.name for entry in await self.reader.lists("check_columns")}
         missing = [state for state in ColumnMapping.STATES if mapping.column_for(state) not in lists]
         for state in missing:
             self.logger.warning("The state %s has no list %s.", state.value, mapping.column_for(state))
         self.logger.debug("Checked the lists: %d missing.", len(missing))
         return missing
 
-    def create_item(
+    async def create_item(
         self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]
     ) -> Union[BoardItem, Degradation]:
         """Create one card, unless one whose title starts with the roadmap id exists.
@@ -469,26 +484,28 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("create_item")
-        context = self._context("create_item")
-        for card in self._plain_cards("create_item"):
+        context = await self._context("create_item")
+        for card in await self._plain_cards("create_item"):
             if self._id_of(self._text(card, "name")) == roadmap_id:
                 self.logger.info("The card %s exists already.", roadmap_id)
                 return self._item(card, context)
-        list_id = self._create_list("create_item")
+        list_id = await self._create_list("create_item")
         params = {
             "idList": list_id,
             "name": self._title_of(roadmap_id, title),
             "desc": self.reader.with_values(body, TrelloReader.KIND_KEY, [kind.value]),
         }
-        label_ids = self.reader.label_ids(labels + ([milestone] if milestone else []), "create_item")
+        label_ids = await self.reader.label_ids(labels + ([milestone] if milestone else []), "create_item")
         if label_ids:
             params["idLabels"] = ",".join(label_ids)
-        created = self.api.request("POST", "/cards", "create_item", params=params)
-        context = self._context("create_item")
+        created = await self.api.request("POST", "/cards", "create_item", params=params)
+        context = await self._context("create_item")
         self.logger.info("Created the card %s.", roadmap_id)
         return self._item(created, context)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update one card, keeping its block, its members and the labels a person added.
 
         Args:
@@ -502,13 +519,13 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("update_item")
-        card = self._card(tool_id, "update_item")
+        card = await self._card(tool_id, "update_item")
         roadmap_id = self._id_of(self._text(card, "name"))
         label_ids = self._texts(card, "idLabels")
-        for label_id in self.reader.label_ids(labels, "update_item"):
+        for label_id in await self.reader.label_ids(labels, "update_item"):
             if label_id not in label_ids:
                 label_ids.append(label_id)
-        self._put(
+        await self._put(
             tool_id,
             {
                 "name": self._title_of(roadmap_id, title),
@@ -518,9 +535,9 @@ class TrelloAdapter(ProjectToolAdapter):
             "update_item",
         )
         self.logger.info("Updated the card %s.", roadmap_id)
-        return self._read(tool_id, "update_item")
+        return await self._read(tool_id, "update_item")
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one card.
 
         Args:
@@ -531,11 +548,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("read_item")
-        item = self._read(tool_id, "read_item")
+        item = await self._read(tool_id, "read_item")
         self.logger.debug("Read the card %s.", item.roadmap_id)
         return item
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the cards of the board, filed issues and cards with no roadmap ID left out.
 
         Returns:
@@ -544,14 +561,14 @@ class TrelloAdapter(ProjectToolAdapter):
         if not self.reader.name:
             self._no_board("list_items")
             return []
-        context = self._context("list_items")
-        cards = self._plain_cards("list_items")
+        context = await self._context("list_items")
+        cards = await self._plain_cards("list_items")
         items = [self._item(card, context) for card in cards if self._id_of(self._text(card, "name"))]
         self.logger.debug("Left out %d cards that hold no roadmap ID.", len(cards) - len(items))
         self.logger.info("Listed %d cards.", len(items))
         return items
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Write a link in the card's description and attach it, as Trello has no such link.
 
         Args:
@@ -564,21 +581,23 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("link")
-        target = self._card(to_id, "link")
+        target = await self._card(to_id, "link")
         url = self._text(target, "url")
         target_name = self._text(target, "name")
         line = f"{self._id_of(target_name) or self._first_word(target_name)} {url}"
-        source = self._card(from_id, "link")
+        source = await self._card(from_id, "link")
         desc = self._text(source, "desc")
         key = TrelloReader.PARENT_KEY if kind == LinkKind.PARENT else TrelloReader.BLOCKED_BY_KEY
         known = self.reader.values_of(desc, key)
         values = [line] if kind == LinkKind.PARENT else known + ([] if line in known else [line])
         if values != known:
-            self._put(from_id, {"desc": self.reader.with_values(desc, key, values)}, "link")
-        attached = self.api.request("GET", f"/cards/{from_id}/attachments", "link", params={"fields": "url"})
+            await self._put(from_id, {"desc": self.reader.with_values(desc, key, values)}, "link")
+        attached = await self.api.request("GET", f"/cards/{from_id}/attachments", "link", params={"fields": "url"})
         urls = [self._text(entry, "url") for entry in attached] if isinstance(attached, list) else []
         if url not in urls:
-            self.api.request("POST", f"/cards/{from_id}/attachments", "link", params={"url": url, "name": kind.value})
+            await self.api.request(
+                "POST", f"/cards/{from_id}/attachments", "link", params={"url": url, "name": kind.value}
+            )
         self.logger.info("Linked the card %s to %s in its description.", from_id, to_id)
         label = "parent" if kind == LinkKind.PARENT else "blocked-by"
         return self._degrade(
@@ -587,7 +606,7 @@ class TrelloAdapter(ProjectToolAdapter):
             "The link is written in the card's description and attached to the card as a card link.",
         )
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one card to the list of a state.
 
         Args:
@@ -602,13 +621,13 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("move_item")
-        list_id = self._list_id(state, "move_item")
-        lists = self.reader.lists("move_item")
-        card = self._card(tool_id, "move_item")
+        list_id = await self._list_id(state, "move_item")
+        lists = await self.reader.lists("move_item")
+        card = await self._card(tool_id, "move_item")
         current = {entry.id: entry.name for entry in lists}.get(self._text(card, "idList"), "an unknown list")
         target = self.mapping.column_for(state) if self.mapping else ""
         try:
-            self.api.request(
+            await self.api.request(
                 "PUT",
                 f"/cards/{tool_id}",
                 "move_item",
@@ -624,9 +643,9 @@ class TrelloAdapter(ProjectToolAdapter):
                 "Check the rules of the board",
             ) from error
         self.logger.info("Moved the card %s to %s.", tool_id, target)
-        return self._read(tool_id, "move_item")
+        return await self._read(tool_id, "move_item")
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Mark one card complete, keeping it in its list with its members.
 
         Args:
@@ -637,11 +656,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("close_item")
-        self._put(tool_id, {"dueComplete": "true"}, "close_item")
+        await self._put(tool_id, {"dueComplete": "true"}, "close_item")
         self.logger.info("Closed the card %s.", tool_id)
-        return self._read(tool_id, "close_item")
+        return await self._read(tool_id, "close_item")
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Report that Trello has no milestones.
 
         Args:
@@ -659,7 +678,7 @@ class TrelloAdapter(ProjectToolAdapter):
             "The phase is a card of its own, and its tickets carry its label.",
         )
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Report that Trello has no milestones.
 
         Args:
@@ -677,7 +696,7 @@ class TrelloAdapter(ProjectToolAdapter):
             "The phase is a card of its own, and its tickets carry its label.",
         )
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels the board lacks, once.
 
         Args:
@@ -688,11 +707,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("ensure_labels")
-        self.reader.label_ids(labels, "ensure_labels")
+        await self.reader.label_ids(labels, "ensure_labels")
         self.logger.info("Ensured %d labels.", len(labels))
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign one card to an account, refusing a card another member holds.
 
         Args:
@@ -708,11 +727,11 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("assign")
-        card = self._card(tool_id, "assign")
+        card = await self._card(tool_id, "assign")
         owners = self._texts(card, "idMembers")
         others = [owner for owner in owners if owner != account.id]
         if others:
-            names = {member.id: member.display_name for member in self.reader.members("assign")}
+            names = {member.id: member.display_name for member in await self.reader.members("assign")}
             self.logger.error("The card is held by %s (%s)", names.get(others[0], others[0]), others[0])
             raise SEProjectToolClaimedError(
                 self.ID,
@@ -721,7 +740,7 @@ class TrelloAdapter(ProjectToolAdapter):
                 "Ask its holder to release it",
             )
         if account.id not in owners:
-            self.api.request(
+            await self.api.request(
                 "POST",
                 f"/cards/{tool_id}/idMembers",
                 "assign",
@@ -731,10 +750,10 @@ class TrelloAdapter(ProjectToolAdapter):
             self.logger.info("Assigned the card %s.", tool_id)
         else:
             self.logger.debug("The card %s is held by the account already.", tool_id)
-            return self._item(card, self._context("assign"))
-        return self._read(tool_id, "assign")
+            return self._item(card, await self._context("assign"))
+        return await self._read(tool_id, "assign")
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove every member of one card.
 
         Args:
@@ -745,12 +764,12 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("unassign")
-        for owner in self._texts(self._card(tool_id, "unassign"), "idMembers"):
-            self.api.request("DELETE", f"/cards/{tool_id}/idMembers/{owner}", "unassign")
+        for owner in self._texts(await self._card(tool_id, "unassign"), "idMembers"):
+            await self.api.request("DELETE", f"/cards/{tool_id}/idMembers/{owner}", "unassign")
         self.logger.info("Unassigned the card %s.", tool_id)
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the board member whose username is the handle.
 
         Args:
@@ -762,14 +781,14 @@ class TrelloAdapter(ProjectToolAdapter):
         if not self.reader.name:
             self._no_board("find_account")
             return None
-        for member in self.reader.members("find_account"):
+        for member in await self.reader.members("find_account"):
             if member.handle == handle:
                 self.logger.info("Found the account of %s.", handle)
                 return ToolAccount(id=member.id, display_name=member.display_name, handle=handle)
         self.logger.warning("No board member has the handle %s.", handle)
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one card, when it carries it.
 
         Args:
@@ -781,15 +800,15 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("remove_label")
-        label_id = {entry.name: entry.id for entry in self.reader.labels("remove_label")}.get(label)
-        if label_id and label_id in self._texts(self._card(tool_id, "remove_label"), "idLabels"):
-            self.api.request("DELETE", f"/cards/{tool_id}/idLabels/{label_id}", "remove_label")
+        label_id = {entry.name: entry.id for entry in await self.reader.labels("remove_label")}.get(label)
+        if label_id and label_id in self._texts(await self._card(tool_id, "remove_label"), "idLabels"):
+            await self.api.request("DELETE", f"/cards/{tool_id}/idLabels/{label_id}", "remove_label")
             self.logger.info("Removed the label %s from the card %s.", label, tool_id)
         else:
             self.logger.debug("The card %s carries no label %s.", tool_id, label)
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one issue as a card, where one fingerprint gives one card.
@@ -806,7 +825,7 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("file_issue")
-        for card in self._cards("file_issue"):
+        for card in await self._cards("file_issue"):
             if fingerprint in self.reader.values_of(self._text(card, "desc"), TrelloReader.FINGERPRINT_KEY):
                 self.logger.info("The issue is filed already.")
                 return FiledIssue(
@@ -815,17 +834,17 @@ class TrelloAdapter(ProjectToolAdapter):
                     fingerprint=fingerprint,
                     kind=kind,
                 )
-        list_id = self._create_list("file_issue")
+        list_id = await self._create_list("file_issue")
         desc = self.reader.with_values(body, TrelloReader.FINGERPRINT_KEY, [fingerprint])
         params = {
             "idList": list_id,
             "name": title,
             "desc": self.reader.with_values(desc, TrelloReader.ISSUE_KIND_KEY, [kind.value]),
         }
-        label_ids = self.reader.label_ids(labels, "file_issue")
+        label_ids = await self.reader.label_ids(labels, "file_issue")
         if label_ids:
             params["idLabels"] = ",".join(label_ids)
-        created = self.api.request("POST", "/cards", "file_issue", params=params)
+        created = await self.api.request("POST", "/cards", "file_issue", params=params)
         self.logger.info("Filed the issue as a card.")
         return FiledIssue(
             tool_id=self._text(created, "id"),
@@ -833,16 +852,3 @@ class TrelloAdapter(ProjectToolAdapter):
             fingerprint=fingerprint,
             kind=kind,
         )
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the board.
-
-        Returns:
-            Optional[str]: The address, ``None`` when no board has the name.
-        """
-        if not self.reader.name:
-            self._no_board("board_url")
-            return None
-        found = self.reader.find_board("board_url")
-        self.logger.debug("The board has %s address.", "an" if found and found.url else "no")
-        return found.url if found else None

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from asyncio import run
 from pathlib import Path
 from typing import List, Sequence
@@ -100,3 +101,9 @@ class TestTicketPlanningAssignee:
         assert prompts(tmp_path, "log", "ticket-writer") == []
         assert prompts(tmp_path, "log", "planner") == []
         assert not (folder / "TICKET.md").exists()
+
+    def test_no_assignee_call_is_sent_to_a_thread(self) -> None:
+        module = inspect.getmodule(TicketPlanning)
+
+        assert module is not None
+        assert "to_thread" not in inspect.getsource(module)

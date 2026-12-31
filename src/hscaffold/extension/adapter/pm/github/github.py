@@ -223,19 +223,6 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             self.logger.debug("Built the GitHub client for %s.", parsed.netloc)
         return self.client
 
-    def _graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
-        """Run the GraphQL document of an answer model.
-
-        Args:
-            operation (str): The adapter operation.
-            answer (Type[AnswerT]): The model of the answer.
-            variables (Dict[str, JsonValue]): The variables.
-
-        Returns:
-            AnswerT: The answer.
-        """
-        return self._api(operation).graphql(operation, answer, variables)
-
     def _title(self, operation: str) -> str:
         """Give the title of the project.
 
@@ -393,7 +380,20 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Cached the project %s with %d columns.", self.board.name, len(self.options))
         return self.board
 
-    def _repository(self, operation: str) -> RepositoryNode:
+    async def _graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
+        """Run the GraphQL document of an answer model.
+
+        Args:
+            operation (str): The adapter operation.
+            answer (Type[AnswerT]): The model of the answer.
+            variables (Dict[str, JsonValue]): The variables.
+
+        Returns:
+            AnswerT: The answer.
+        """
+        return await self._api(operation).graphql(operation, answer, variables)
+
+    async def _repository(self, operation: str) -> RepositoryNode:
         """Read the repository, with its labels, and cache its ids.
 
         Args:
@@ -403,13 +403,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             RepositoryNode: The repository.
         """
         owner, name = self._coordinates(operation)
-        repository = self._graphql(operation, RepositoryAnswer, {"owner": owner, "name": name}).repository
+        repository = (await self._graphql(operation, RepositoryAnswer, {"owner": owner, "name": name})).repository
         self.repository_id = repository.id
         self.owner_id = repository.owner.id
         self.logger.debug("Read the repository %s/%s.", owner, name)
         return repository
 
-    def _find_project(self, operation: str) -> Optional[ProjectBoard]:
+    async def _find_project(self, operation: str) -> Optional[ProjectBoard]:
         """Find the project by its exact title, without creating it.
 
         Args:
@@ -422,7 +422,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             return self.board
         title = self._title(operation)
         owner = self._coordinates(operation)[0]
-        listed = self._paged(
+        listed = await self._paged(
             operation,
             ProjectsAnswer,
             {"owner": owner, "title": title},
@@ -434,7 +434,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("No project is titled %s.", title)
         return None
 
-    def _project(self, operation: str) -> ProjectBoard:
+    async def _project(self, operation: str) -> ProjectBoard:
         """Find the project, or create it.
 
         Args:
@@ -443,21 +443,21 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             ProjectBoard: The project.
         """
-        found = self._find_project(operation)
+        found = await self._find_project(operation)
         if found is not None:
             return found
-        repository = self._repository(operation)
+        repository = await self._repository(operation)
         variables: Dict[str, JsonValue] = {
             "ownerId": self.owner_id,
             "repositoryId": repository.id,
             "title": self._title(operation),
         }
-        answer = self._graphql(operation, CreateProjectAnswer, variables)
+        answer = await self._graphql(operation, CreateProjectAnswer, variables)
         created = self._remember(answer.create_project_v2.project_v2)
         self.logger.info("Created the project %s.", created.name)
         return created
 
-    def _label_ids(self, operation: str, names: List[str]) -> List[str]:
+    async def _label_ids(self, operation: str, names: List[str]) -> List[str]:
         """Give the ids of labels, creating those the repository lacks.
 
         Args:
@@ -467,9 +467,9 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             List[str]: The label ids, in the order of the names.
         """
-        repository = self._repository(operation)
+        repository = await self._repository(operation)
         owner, repository_name = self._coordinates(operation)
-        every = self._paged(
+        every = await self._paged(
             operation,
             RepositoryAnswer,
             {"owner": owner, "name": repository_name},
@@ -483,11 +483,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                     "name": name,
                     "color": self.LABEL_COLOUR,
                 }
-                known[name.lower()] = self._graphql(operation, CreateLabelAnswer, variables).create_label.label.id
+                known[name.lower()] = (
+                    await self._graphql(operation, CreateLabelAnswer, variables)
+                ).create_label.label.id
                 self.logger.info("Created the label %s.", name)
         return [known[name.lower()] for name in dict.fromkeys(names)]
 
-    def _milestones(self, operation: str) -> List[MilestoneResource]:
+    async def _milestones(self, operation: str) -> List[MilestoneResource]:
         """List every page of the milestones of the repository.
 
         Args:
@@ -501,14 +503,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         page = 1
         while True:
             path = f"/repos/{owner}/{name}/milestones?state=all&per_page={self.MILESTONE_PAGE}&page={page}"
-            listed = self._api(operation).rest_list(operation, path, MilestoneResource)
+            listed = await self._api(operation).rest_list(operation, path, MilestoneResource)
             found.extend(listed)
             if len(listed) < self.MILESTONE_PAGE:
                 self.logger.debug("Listed %d milestones of %s/%s.", len(found), owner, name)
                 return found
             page += 1
 
-    def _milestone_id(self, operation: str, name: str) -> str:
+    async def _milestone_id(self, operation: str, name: str) -> str:
         """Give the node id of a milestone, creating it when it is missing.
 
         Args:
@@ -518,18 +520,18 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             str: The node id of the milestone.
         """
-        for entry in self._milestones(operation):
+        for entry in await self._milestones(operation):
             if entry.title == name:
                 self.logger.debug("The milestone %s exists.", name)
                 return entry.node_id
         owner, repository = self._coordinates(operation)
-        created = self._api(operation).rest(
+        created = await self._api(operation).rest(
             operation, "POST", f"/repos/{owner}/{repository}/milestones", MilestoneResource, {"title": name}
         )
         self.logger.info("Created the milestone %s.", name)
         return created.node_id
 
-    def _node(self, operation: str, tool_id: str) -> IssueNode:
+    async def _node(self, operation: str, tool_id: str) -> IssueNode:
         """Read one issue with its project items.
 
         Args:
@@ -542,7 +544,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When there is no such issue.
         """
-        node = self._graphql(operation, IssueAnswer, {"id": tool_id}).node
+        node = (await self._graphql(operation, IssueAnswer, {"id": tool_id})).node
         if node is None:
             self.logger.error("GitHub found no issue %s.", tool_id)
             raise self._error(
@@ -554,7 +556,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Read the issue %s.", tool_id)
         return node
 
-    def _state_of_node(self, operation: str, node: IssueNode) -> Optional[TicketState]:
+    async def _state_of_node(self, operation: str, node: IssueNode) -> Optional[TicketState]:
         """Find the state of an issue on the project, without creating the project.
 
         Args:
@@ -567,13 +569,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         if self.mapping is None:
             self.logger.debug("No mapping, so no state.")
             return None
-        board = self._find_project(operation)
+        board = await self._find_project(operation)
         if board is None:
             self.logger.debug("No project, so no state.")
             return None
         return self._state_of(self._status_of(self._placement(node, board.tool_id)))
 
-    def _paged(
+    async def _paged(
         self,
         operation: str,
         answer: Type[AnswerT],
@@ -596,7 +598,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         cursor: Optional[str] = None
         while True:
             paged: Dict[str, JsonValue] = {**variables, "after": cursor}
-            page = page_of(self._graphql(operation, answer, paged))
+            page = page_of(await self._graphql(operation, answer, paged))
             cursor = None
             if page is not None:
                 found.extend(page.nodes)
@@ -605,7 +607,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 self.logger.debug("Read %d nodes of %s.", len(found), answer.DOCUMENT)
                 return found
 
-    def _add_to_project(self, operation: str, board: ProjectBoard, issue_id: str) -> str:
+    async def _add_to_project(self, operation: str, board: ProjectBoard, issue_id: str) -> str:
         """Add an issue to the project.
 
         Args:
@@ -617,11 +619,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             str: The id of the project item.
         """
         variables: Dict[str, JsonValue] = {"projectId": board.tool_id, "contentId": issue_id}
-        answer = self._graphql(operation, AddProjectItemAnswer, variables)
+        answer = await self._graphql(operation, AddProjectItemAnswer, variables)
         self.logger.info("Added the issue %s to the project %s.", issue_id, board.name)
         return answer.add_project_v2_item_by_id.item.id
 
-    def _rewrite(self, operation: str, node: IssueNode, title: str, body: str, label_ids: List[str]) -> IssueNode:
+    async def _rewrite(self, operation: str, node: IssueNode, title: str, body: str, label_ids: List[str]) -> IssueNode:
         """Send the new title, body and labels of an issue.
 
         Args:
@@ -640,11 +642,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             "body": body,
             "labelIds": self._ids(label_ids),
         }
-        answer = self._graphql(operation, UpdateIssueAnswer, variables)
+        answer = await self._graphql(operation, UpdateIssueAnswer, variables)
         self.logger.info("Updated the issue %s.", node.id)
         return answer.update_issue.issue
 
-    def _append_line(self, operation: str, node: IssueNode, line: str) -> None:
+    async def _append_line(self, operation: str, node: IssueNode, line: str) -> None:
         """Write a line at the end of the body of an issue, once.
 
         Args:
@@ -656,9 +658,9 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             self.logger.debug("The body holds the line already.")
             return
         ids = [label.id for label in node.labels.nodes]
-        self._rewrite(operation, node, node.title, f"{node.body.rstrip()}\n\n{line}", ids)
+        await self._rewrite(operation, node, node.title, f"{node.body.rstrip()}\n\n{line}", ids)
 
-    def _link_parent(self, from_id: str, to_id: str) -> ItemLink:
+    async def _link_parent(self, from_id: str, to_id: str) -> ItemLink:
         """Make a sub-issue, or a task list line when GitHub refuses it.
 
         Args:
@@ -669,21 +671,21 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             ItemLink: The link, exact for a sub-issue.
         """
         operation = "link"
-        child = self._node(operation, from_id)
+        child = await self._node(operation, from_id)
         if child.parent is not None and child.parent.id == to_id:
             self.logger.debug("The sub-issue exists already.")
             return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link="sub-issue", exact=True)
         try:
-            self._graphql(operation, AddSubIssueAnswer, {"issueId": to_id, "subIssueId": from_id})
+            await self._graphql(operation, AddSubIssueAnswer, {"issueId": to_id, "subIssueId": from_id})
         except SEProjectToolRefusedError:
             self.logger.warning("GitHub refused the sub-issue, so the parent gets a task list line.")
             line = self.TASK_LINE.format(number=child.number, roadmap_id=self._first_word(child.title))
-            self._append_line(operation, self._node(operation, to_id), line)
+            await self._append_line(operation, await self._node(operation, to_id), line)
             return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link="task-list", exact=False)
         self.logger.info("Made %s a sub-issue of %s.", from_id, to_id)
         return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link="sub-issue", exact=True)
 
-    def _link_blocked(self, from_id: str, to_id: str) -> ItemLink:
+    async def _link_blocked(self, from_id: str, to_id: str) -> ItemLink:
         """Write a blocked-by line in the body of the blocked item.
 
         Args:
@@ -694,9 +696,9 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             ItemLink: The link, never exact.
         """
         operation = "link"
-        blocker = self._node(operation, to_id)
+        blocker = await self._node(operation, to_id)
         line = self.BLOCKED_LINE.format(number=blocker.number, roadmap_id=self._first_word(blocker.title))
-        self._append_line(operation, self._node(operation, from_id), line)
+        await self._append_line(operation, await self._node(operation, from_id), line)
         self.logger.info("Wrote the blocked-by line of %s in %s.", to_id, from_id)
         return ItemLink(
             kind=LinkKind.BLOCKED_BY, from_id=from_id, to_id=to_id, tool_link="blocked-by-mention", exact=False
@@ -706,7 +708,15 @@ class GitHubProjectAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the project that ``ensure_project`` holds, sending nothing.
+
+        Returns:
+            Optional[str]: The address of the project, ``None`` when no project has been read.
+        """
+        return self.board.url if self.board is not None else None
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Check the account and the scopes of the token.
 
         Returns:
@@ -714,7 +724,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 when GitHub gives no scopes for this token.
         """
         operation = "check_access"
-        viewer = self._graphql(operation, ViewerAnswer, {}).viewer
+        viewer = (await self._graphql(operation, ViewerAnswer, {})).viewer
         needed = sorted({scope for scopes in self.TOKEN_SCOPES.values() for scope in scopes})
         granted = self._api(operation).granted_scopes
         if granted is None:
@@ -727,27 +737,27 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.info("Checked the access of %s.", account.display_name)
         return AccessCheck(account=account, granted=granted, needed=needed)
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the project of the repository's owner, or create it.
 
         Returns:
             Union[ProjectBoard, Degradation]: The project.
         """
-        board = self._project("ensure_project")
+        board = await self._project("ensure_project")
         self.logger.debug("The project is %s.", board.name)
         return board
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the options of the Status field.
 
         Returns:
             Union[List[str], Degradation]: The column names.
         """
-        self._project("columns")
+        await self._project("columns")
         self.logger.debug("The Status field has %d columns.", len(self.options))
         return list(self.options)
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column the Status field lacks.
 
         Args:
@@ -756,12 +766,12 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose column is missing, in board order.
         """
-        self._project("check_columns")
+        await self._project("check_columns")
         missing = [state for state in ColumnMapping.STATES if mapping.column_for(state) not in self.options]
         self.logger.debug("%d columns are missing.", len(missing))
         return missing
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -784,33 +794,35 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
         operation = "create_item"
-        board = self._project(operation)
-        for item in self.list_items():
+        board = await self._project(operation)
+        for item in await self.list_items():
             if item.roadmap_id == roadmap_id:
                 self.logger.debug("The project holds %s already.", roadmap_id)
                 return item
         owner, name = self._coordinates(operation)
-        for issue in self._paged(
+        for issue in await self._paged(
             operation, RepositoryIssuesAnswer, {"owner": owner, "name": name}, lambda found: found.repository.issues
         ):
             if self._first_word(issue.title) == roadmap_id:
-                self._add_to_project(operation, board, issue.id)
+                await self._add_to_project(operation, board, issue.id)
                 self.logger.info("Added the issue of %s to the project.", roadmap_id)
                 return self._item_of(issue, None)
-        label_ids = self._label_ids(operation, labels)
+        label_ids = await self._label_ids(operation, labels)
         variables: Dict[str, JsonValue] = {
             "repositoryId": self.repository_id,
             "title": title if title.startswith(roadmap_id) else f"{roadmap_id} {title}",
             "body": f"{body}\n\n{self.KIND_MARKER.format(kind=kind.value)}",
             "labelIds": self._ids(label_ids),
-            "milestoneId": self._milestone_id(operation, milestone) if milestone else None,
+            "milestoneId": await self._milestone_id(operation, milestone) if milestone else None,
         }
-        issue = self._graphql(operation, CreateIssueAnswer, variables).create_issue.issue
-        self._add_to_project(operation, board, issue.id)
+        issue = (await self._graphql(operation, CreateIssueAnswer, variables)).create_issue.issue
+        await self._add_to_project(operation, board, issue.id)
         self.logger.info("Created the issue of %s.", roadmap_id)
         return self._item_of(issue, None)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update an issue, keeping its roadmap id, its kind, its added labels and its assignees.
 
         Args:
@@ -823,15 +835,15 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item.
         """
         operation = "update_item"
-        node = self._node(operation, tool_id)
+        node = await self._node(operation, tool_id)
         roadmap_id = self._first_word(node.title)
         kind = self._kind_of(node.body)
         held = {label.name.lower() for label in node.labels.nodes}
         label_ids = [label.id for label in node.labels.nodes]
         extra = [label for label in labels if label.lower() not in held]
         if extra:
-            label_ids.extend(self._label_ids(operation, extra))
-        issue = self._rewrite(
+            label_ids.extend(await self._label_ids(operation, extra))
+        issue = await self._rewrite(
             operation,
             node,
             title if title.startswith(roadmap_id) else f"{roadmap_id} {title}",
@@ -839,9 +851,9 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             label_ids,
         )
         self.logger.info("Updated the item %s.", roadmap_id)
-        return self._item_of(issue, self._state_of_node(operation, node))
+        return self._item_of(issue, await self._state_of_node(operation, node))
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one issue as a board item.
 
         Args:
@@ -850,19 +862,19 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        node = self._node("read_item", tool_id)
+        node = await self._node("read_item", tool_id)
         self.logger.debug("Read the item %s.", tool_id)
-        return self._item_of(node, self._state_of_node("read_item", node))
+        return self._item_of(node, await self._state_of_node("read_item", node))
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the issues of the project, page by page.
 
         Returns:
             List[BoardItem]: The items.
         """
         operation = "list_items"
-        board = self._project(operation)
-        entries = self._paged(
+        board = await self._project(operation)
+        entries = await self._paged(
             operation,
             ProjectItemsAnswer,
             {"projectId": board.tool_id},
@@ -876,7 +888,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Listed %d items.", len(items))
         return items
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two issues, by a sub-issue or by a line in a body.
 
         Args:
@@ -889,11 +901,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         match kind:
             case LinkKind.PARENT:
-                return self._link_parent(from_id, to_id)
+                return await self._link_parent(from_id, to_id)
             case LinkKind.BLOCKED_BY:
-                return self._link_blocked(from_id, to_id)
+                return await self._link_blocked(from_id, to_id)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Set the Status of an issue to the column of a state, in at most three requests.
 
         Args:
@@ -916,7 +928,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 "Map the columns in harness.yaml.",
             )
         column = self.mapping.column_for(state)
-        board = self._project(operation)
+        board = await self._project(operation)
         if column not in self.options:
             self.logger.error("The column %s is not an option of the Status field.", column)
             raise self._error(
@@ -925,20 +937,20 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 f"The state {state.value} maps to the column {column}, which the Status field lacks.",
                 "Add the column to the Status field, or change the mapping in harness.yaml.",
             )
-        node = self._node(operation, tool_id)
+        node = await self._node(operation, tool_id)
         placed = self._placement(node, board.tool_id)
-        item_id = placed.id if placed else self._add_to_project(operation, board, tool_id)
+        item_id = placed.id if placed else await self._add_to_project(operation, board, tool_id)
         variables: Dict[str, JsonValue] = {
             "projectId": board.tool_id,
             "itemId": item_id,
             "fieldId": self.status_field,
             "optionId": self.options[column],
         }
-        self._graphql(operation, SetStatusAnswer, variables)
+        await self._graphql(operation, SetStatusAnswer, variables)
         self.logger.info("Moved %s to the column %s.", tool_id, column)
         return self._item_of(node, state)
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close an issue, keeping its assignee.
 
         Args:
@@ -948,16 +960,16 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item.
         """
         operation = "close_item"
-        node = self._node(operation, tool_id)
-        state = self._state_of_node(operation, node)
+        node = await self._node(operation, tool_id)
+        state = await self._state_of_node(operation, node)
         if node.closed:
             self.logger.debug("The issue %s is closed already.", tool_id)
             return self._item_of(node, state)
-        closed = self._graphql(operation, CloseIssueAnswer, {"id": tool_id}).close_issue.issue
+        closed = (await self._graphql(operation, CloseIssueAnswer, {"id": tool_id})).close_issue.issue
         self.logger.info("Closed the issue %s.", tool_id)
         return self._item_of(closed, state)
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create a milestone unless it exists.
 
         Args:
@@ -966,11 +978,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``, as GitHub has milestones.
         """
-        self._milestone_id("ensure_milestone", name)
+        await self._milestone_id("ensure_milestone", name)
         self.logger.debug("The milestone %s is ensured.", name)
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Close a milestone unless it is closed already.
 
         Args:
@@ -981,17 +993,17 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         operation = "close_milestone"
         owner, repository = self._coordinates(operation)
-        for entry in self._milestones(operation):
+        for entry in await self._milestones(operation):
             if entry.title == name and entry.state != MilestoneState.CLOSED:
                 path = f"/repos/{owner}/{repository}/milestones/{entry.number}"
                 body: Dict[str, JsonValue] = {"state": MilestoneState.CLOSED.value}
-                self._api(operation).rest(operation, "PATCH", path, MilestoneResource, body)
+                await self._api(operation).rest(operation, "PATCH", path, MilestoneResource, body)
                 self.logger.info("Closed the milestone %s.", name)
                 return None
         self.logger.debug("The milestone %s is closed or missing.", name)
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels the repository lacks.
 
         Args:
@@ -1001,11 +1013,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as GitHub has labels.
         """
         if labels:
-            self._label_ids("ensure_labels", labels)
+            await self._label_ids("ensure_labels", labels)
         self.logger.debug("Ensured %d labels.", len(labels))
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign an issue to an account, unless another holds it.
 
         Args:
@@ -1019,18 +1031,18 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             SEProjectToolClaimedError: When another account holds the issue.
         """
         operation = "assign"
-        node = self._node(operation, tool_id)
-        state = self._state_of_node(operation, node)
+        node = await self._node(operation, tool_id)
+        state = await self._state_of_node(operation, node)
         holder = self._holder(node)
         if self.assignees.check(operation, tool_id, holder, account):
             self.logger.debug("%s holds the issue already.", account.id)
             return self._item_of(node, state)
         variables: Dict[str, JsonValue] = {"assignableId": tool_id, "assigneeIds": [account.id]}
-        answer = self._graphql(operation, AddAssigneesAnswer, variables)
+        answer = await self._graphql(operation, AddAssigneesAnswer, variables)
         self.logger.info("Assigned the issue %s to %s.", tool_id, account.id)
         return self._item_of(answer.add_assignees_to_assignable.assignable, state)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignees of an issue.
 
         Args:
@@ -1040,17 +1052,17 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as GitHub has assignees.
         """
         operation = "unassign"
-        holders = self._node(operation, tool_id).assignees.nodes
+        holders = (await self._node(operation, tool_id)).assignees.nodes
         if not holders:
             self.logger.debug("The issue %s has no assignee.", tool_id)
             return None
         ids = [holder.id for holder in holders]
         variables: Dict[str, JsonValue] = {"assignableId": tool_id, "assigneeIds": self._ids(ids)}
-        self._graphql(operation, RemoveAssigneesAnswer, variables)
+        await self._graphql(operation, RemoveAssigneesAnswer, variables)
         self.logger.info("Removed %d assignees of the issue %s.", len(ids), tool_id)
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the GitHub user of a login.
 
         Args:
@@ -1060,7 +1072,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when GitHub has no such user.
         """
         try:
-            user = self._graphql("find_account", UserAnswer, {"login": handle}).user
+            user = (await self._graphql("find_account", UserAnswer, {"login": handle})).user
         except SEProjectToolRefusedError:
             self.logger.warning("GitHub has no user %s.", handle)
             return None
@@ -1070,7 +1082,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Found the account %s.", account.id)
         return ToolAccount(id=account.id, display_name=account.display_name, handle=handle)
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove a label from an issue, when it has it.
 
         Args:
@@ -1081,16 +1093,16 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as GitHub has labels.
         """
         operation = "remove_label"
-        for held in self._node(operation, tool_id).labels.nodes:
+        for held in (await self._node(operation, tool_id)).labels.nodes:
             if held.name == label:
                 variables: Dict[str, JsonValue] = {"labelableId": tool_id, "labelIds": [held.id]}
-                self._graphql(operation, RemoveLabelsAnswer, variables)
+                await self._graphql(operation, RemoveLabelsAnswer, variables)
                 self.logger.info("Removed the label %s from %s.", label, tool_id)
                 return None
         self.logger.debug("The issue %s lacks the label %s.", tool_id, label)
         return None
 
-    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+    async def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
         """Write one comment on one issue.
 
         Args:
@@ -1105,14 +1117,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             SEProjectToolError: When a call fails, as the subclass of its cause.
         """
         operation = "comment"
-        number = self._node(operation, tool_id).number
+        number = (await self._node(operation, tool_id)).number
         owner, repository = self._coordinates(operation)
         path = f"/repos/{owner}/{repository}/issues/{number}/comments"
-        self._api(operation).rest(operation, "POST", path, CommentResource, {"body": body})
+        await self._api(operation).rest(operation, "POST", path, CommentResource, {"body": body})
         self.logger.info("Wrote a comment on the issue %s.", tool_id)
         return None
 
-    def comments(self, tool_id: str) -> Union[List[str], Degradation]:
+    async def comments(self, tool_id: str) -> Union[List[str], Degradation]:
         """Read every comment of one issue.
 
         Args:
@@ -1126,20 +1138,20 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             SEProjectToolError: When a call fails, as the subclass of its cause.
         """
         operation = "comments"
-        number = self._node(operation, tool_id).number
+        number = (await self._node(operation, tool_id)).number
         owner, repository = self._coordinates(operation)
         found: List[str] = []
         page = 1
         while True:
             path = f"/repos/{owner}/{repository}/issues/{number}/comments?per_page={self.COMMENTS_PAGE}&page={page}"
-            listed = self._api(operation).rest_list(operation, path, CommentResource)
+            listed = await self._api(operation).rest_list(operation, path, CommentResource)
             found.extend(entry.body for entry in listed)
             self.logger.debug("Read page %d of the comments of %s, with %d entries.", page, tool_id, len(listed))
             if len(listed) < self.COMMENTS_PAGE:
                 return found
             page += 1
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File an issue of the repository, once per fingerprint.
@@ -1157,7 +1169,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         operation = "file_issue"
         marker = self.FINGERPRINT_MARKER.format(fingerprint=fingerprint)
         owner, name = self._coordinates(operation)
-        for issue in self._paged(
+        for issue in await self._paged(
             operation, RepositoryIssuesAnswer, {"owner": owner, "name": name}, lambda found: found.repository.issues
         ):
             if marker in issue.body.splitlines():
@@ -1168,7 +1180,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                     fingerprint=fingerprint,
                     kind=kind,
                 )
-        label_ids = self._label_ids(operation, labels)
+        label_ids = await self._label_ids(operation, labels)
         variables: Dict[str, JsonValue] = {
             "repositoryId": self.repository_id,
             "title": title,
@@ -1176,7 +1188,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             "labelIds": self._ids(label_ids),
             "milestoneId": None,
         }
-        issue = self._graphql(operation, CreateIssueAnswer, variables).create_issue.issue
+        issue = (await self._graphql(operation, CreateIssueAnswer, variables)).create_issue.issue
         self.logger.info("Filed the issue %s.", issue.id)
         return FiledIssue(
             tool_id=issue.id,
@@ -1184,11 +1196,3 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             fingerprint=fingerprint,
             kind=kind,
         )
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the project.
-
-        Returns:
-            Optional[str]: The address of the project.
-        """
-        return self._project("board_url").url

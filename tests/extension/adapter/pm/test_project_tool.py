@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
+import inspect
 import logging
 from logging import getLogger
 
@@ -8,15 +10,18 @@ from logging import getLogger
 import pytest
 
 # First-party imports
+from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.pm.enums import ProjectManagementTool
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.pm.description.description import ToolDescription
-from hscaffold.model.extension.adapter.pm.enums import PmCapability
+from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, PmCapability
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
 from hscaffold.model.extension.registry.enums import RegistryKind
+from tests.contract.pm.fake.tool import FakePmToolAdapter
 from tests.extension.adapter.pm.stub_pm_tool import StubPmToolAdapter
 
 OPERATION_NAMES = [
@@ -43,6 +48,14 @@ OPERATION_NAMES = [
     "board_url",
 ]
 
+SYNCHRONOUS_NAMES = ["describe", "board_url", "_degrade", "_error"]
+
+COROUTINE_NAMES = [name for name in OPERATION_NAMES if name not in SYNCHRONOUS_NAMES] + [
+    "assignee",
+    "comment",
+    "comments",
+]
+
 
 class TestProjectToolAdapter:
     def test_the_operations_are_the_twenty_one_names_in_order(self) -> None:
@@ -52,11 +65,38 @@ class TestProjectToolAdapter:
         contract = ProjectToolAdapter.CONTRACT
 
         assert contract.kind == RegistryKind.PM_TOOL
-        assert contract.interface_versions == ["1"]
+        assert contract.interface_versions == ["2"]
         assert contract.operations == list(ProjectToolAdapter.OPERATIONS)
 
-    def test_the_interface_version_is_one(self) -> None:
-        assert ProjectToolAdapter.INTERFACE_VERSION == "1"
+    def test_the_interface_version_is_two(self) -> None:
+        assert ProjectToolAdapter.INTERFACE_VERSION == "2"
+
+    @pytest.mark.parametrize("operation", COROUTINE_NAMES)
+    def test_an_operation_that_calls_the_tool_is_a_coroutine(self, operation: str) -> None:
+        assert inspect.iscoroutinefunction(getattr(ProjectToolAdapter, operation))
+
+    @pytest.mark.parametrize("operation", SYNCHRONOUS_NAMES)
+    def test_an_operation_that_calls_no_tool_is_not_a_coroutine(self, operation: str) -> None:
+        assert not inspect.iscoroutinefunction(getattr(ProjectToolAdapter, operation))
+
+    def test_assignee_awaits_read_item_and_gives_its_assignee(self) -> None:
+        adapter = FakePmToolAdapter()
+        account = FakePmToolAdapter.ACCOUNTS[0]
+
+        async def claim_and_read() -> None:
+            created = await adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+            assert isinstance(created, BoardItem)
+            assert created.tool_id is not None
+            await adapter.assign(created.tool_id, account)
+            assert await adapter.assignee(created.tool_id) == account
+
+        asyncio.run(claim_and_read())
+
+    def test_assignee_gives_the_degradation_of_read_item(self) -> None:
+        result = asyncio.run(NoToolAdapter().assignee("42"))
+
+        assert isinstance(result, Degradation)
+        assert result.operation == "read_item"
 
     def test_the_abstract_base_cannot_be_instantiated(self) -> None:
         with pytest.raises(TypeError):
@@ -73,7 +113,7 @@ class TestProjectToolAdapter:
         description = StubPmToolAdapter().describe()
 
         assert description == ToolDescription(
-            tool_id="stub", interface_version="1", capabilities=[PmCapability.ASSIGNEES, PmCapability.LABELS]
+            tool_id="stub", interface_version="2", capabilities=[PmCapability.ASSIGNEES, PmCapability.LABELS]
         )
 
     def test_the_constructor_defaults_the_project_and_the_mapping_to_none(self) -> None:

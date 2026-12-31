@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Dict, Iterator, List, Optional
 
@@ -51,18 +52,18 @@ class TestGitLabAssignee:
         return GitLabIssueAdapter(project=project, mapping=mapping, client=client)
 
     def _create(self, adapter: GitLabIssueAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T4.11", "T4.11 GitLab", "Body.", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T4.11", "T4.11 GitLab", "Body.", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
 
     def _alice(self, adapter: GitLabIssueAdapter) -> ToolAccount:
-        account = adapter.find_account("alice")
+        account = asyncio.run(adapter.find_account("alice"))
         assert account is not None
         return account
 
     def _holder(self, adapter: GitLabIssueAdapter, tool_id: str) -> Optional[ToolAccount]:
-        holder = adapter.assignee(tool_id)
+        holder = asyncio.run(adapter.assignee(tool_id))
         assert holder is None or isinstance(holder, ToolAccount)
         return holder
 
@@ -98,7 +99,7 @@ class TestGitLabAssignee:
     ) -> None:
         tool_id = self._create(adapter)
 
-        item = adapter.assign(tool_id, self._alice(adapter))
+        item = asyncio.run(adapter.assign(tool_id, self._alice(adapter)))
 
         assert isinstance(item, BoardItem)
         assert "assignee_ids" in self._puts(stand_in, tool_id)[-1]
@@ -111,10 +112,10 @@ class TestGitLabAssignee:
     ) -> None:
         tool_id = self._create(adapter)
         account = self._alice(adapter)
-        adapter.assign(tool_id, account)
+        asyncio.run(adapter.assign(tool_id, account))
         puts = len(self._puts(stand_in, tool_id))
 
-        item = adapter.assign(tool_id, account)
+        item = asyncio.run(adapter.assign(tool_id, account))
 
         assert isinstance(item, BoardItem)
         assert len(self._puts(stand_in, tool_id)) == puts
@@ -126,11 +127,11 @@ class TestGitLabAssignee:
         self, adapter: GitLabIssueAdapter, stand_in: GitLabStandIn
     ) -> None:
         tool_id = self._create(adapter)
-        adapter.assign(tool_id, self._alice(adapter))
+        asyncio.run(adapter.assign(tool_id, self._alice(adapter)))
         puts = len(self._puts(stand_in, tool_id))
 
         with pytest.raises(SEProjectToolClaimedError) as raised:
-            adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
+            asyncio.run(adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A")))
 
         assert "Alice Martin" in str(raised.value)
         assert len(self._puts(stand_in, tool_id)) == puts
@@ -140,25 +141,25 @@ class TestGitLabAssignee:
 
     def test_unassigning_frees_the_issue(self, adapter: GitLabIssueAdapter) -> None:
         tool_id = self._create(adapter)
-        adapter.assign(tool_id, self._alice(adapter))
+        asyncio.run(adapter.assign(tool_id, self._alice(adapter)))
 
-        assert adapter.unassign(tool_id) is None
+        assert asyncio.run(adapter.unassign(tool_id)) is None
 
         assert self._holder(adapter, tool_id) is None
 
     @pytest.mark.parametrize("handle", ["nobody", "@nobody"], ids=["plain", "at"])
     def test_an_unknown_username_gives_no_account(self, adapter: GitLabIssueAdapter, handle: str) -> None:
-        assert adapter.find_account(handle) is None
+        assert asyncio.run(adapter.find_account(handle)) is None
 
     @pytest.mark.parametrize("operation", ["move", "close"])
     def test_moving_or_closing_an_item_leaves_its_assignee(self, adapter: GitLabIssueAdapter, operation: str) -> None:
         tool_id = self._create(adapter)
-        adapter.assign(tool_id, self._alice(adapter))
+        asyncio.run(adapter.assign(tool_id, self._alice(adapter)))
 
         if operation == "move":
-            adapter.move_item(tool_id, TicketState.RUNNING)
+            asyncio.run(adapter.move_item(tool_id, TicketState.RUNNING))
         else:
-            adapter.close_item(tool_id)
+            asyncio.run(adapter.close_item(tool_id))
 
         holder = self._holder(adapter, tool_id)
         assert holder is not None

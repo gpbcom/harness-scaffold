@@ -39,7 +39,7 @@ class TestStartTeamForced:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        assert team.forced(TICKET, REASONS) == [OTHER, THIRD]
+        assert asyncio.run(team.forced(TICKET, REASONS)) == [OTHER, THIRD]
         comment = a_forced_comment("Ben", REASONS)
         assert tool.item_comments == {"item-T1.02": [comment], "item-T1.03": [comment]}
 
@@ -48,7 +48,7 @@ class TestStartTeamForced:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        assert team.forced(TICKET, REASONS[1:]) == [OTHER]
+        assert asyncio.run(team.forced(TICKET, REASONS[1:])) == [OTHER]
         assert list(tool.item_comments) == ["item-T1.02"]
 
     def test_the_comment_names_the_person_starting_when_the_ticket_has_no_item(self, tmp_path: Path) -> None:
@@ -56,7 +56,7 @@ class TestStartTeamForced:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        team.forced(TICKET, REASONS[1:])
+        asyncio.run(team.forced(TICKET, REASONS[1:]))
 
         assert tool.item_comments["item-T1.02"] == [a_forced_comment(StartTeam.UNKNOWN_PERSON, REASONS[1:])]
 
@@ -71,7 +71,7 @@ class TestStartTeamForced:
         tool.reachable = failure != "unreachable"
 
         with caplog.at_level(logging.DEBUG, logger=LOGGER):
-            commented = team.forced(TICKET, REASONS)
+            commented = asyncio.run(team.forced(TICKET, REASONS))
 
         assert commented == []
         assert [record for record in caplog.records if record.name == LOGGER and record.levelno == logging.WARNING]
@@ -81,5 +81,5 @@ class TestStartTeamForced:
         team = a_team(tmp_path, tool, a_host(), a_team_config(ProjectManagementTool.NONE))
         asyncio.run(team.read(TICKET))
 
-        assert team.forced(TICKET, REASONS) == []
+        assert asyncio.run(team.forced(TICKET, REASONS)) == []
         assert tool.calls == []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, List, Optional
 
 # Third-party imports
@@ -69,7 +70,7 @@ class TestWaitingMove:
 
     def _unblock(self, tool: StandInTool, console: TerminalConsole, cache: Optional[BoardCache] = None) -> BoardCache:
         move = WaitingMove(tool, console, WritePace())
-        return move.unblock(cache or self._done(), self._register(), self._record("T1.01"))
+        return asyncio.run(move.unblock(cache or self._done(), self._register(), self._record("T1.01")))
 
     def _set(self, tool: StandInTool, tool_id: str, column: Optional[TicketState], closed: bool = False) -> None:
         tool.items[tool_id] = tool.items[tool_id].model_copy(update={"column": column, "closed": closed})

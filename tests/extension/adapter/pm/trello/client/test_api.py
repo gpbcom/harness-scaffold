@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+# Standard library imports
+import asyncio
 import logging
 import socket
 import traceback
 from typing import Dict, Optional, Type
 
+# Third-party imports
 import pytest
 
+# First-party imports
 from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
 from hscaffold.model.extension.adapter.pm.exception import (
@@ -32,17 +36,17 @@ class TestTrelloApi:
         return TrelloApi(store=store, base_url=stand_in.url, retry_wait_s=0.0)
 
     def test_a_get_returns_the_parsed_json(self, trello_api: TrelloApi) -> None:
-        answer = trello_api.request("GET", "/members/me", "whoami")
+        answer = asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         assert isinstance(answer, dict)
         assert answer.get("id") == "account-a"
 
     def test_the_authorization_header_is_exact(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
-        trello_api.request("GET", "/members/me", "whoami")
+        asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         expected = f'OAuth oauth_consumer_key="{TrelloStandIn.KEY}", oauth_token="{TrelloStandIn.TOKEN}"'
         assert trello_stand_in.authorizations == [expected]
 
     def test_no_key_or_token_is_in_a_query_string(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
-        trello_api.request("GET", "/members/me", "whoami", params={"fields": "id"})
+        asyncio.run(trello_api.request("GET", "/members/me", "whoami", params={"fields": "id"}))
         for _method, path in trello_stand_in.calls:
             assert TrelloStandIn.KEY not in path
             assert TrelloStandIn.TOKEN not in path
@@ -50,7 +54,7 @@ class TestTrelloApi:
             assert "token=" not in path
 
     def test_params_go_in_the_query_string(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
-        trello_api.request("GET", "/members/me", "whoami", params={"fields": "id,name"})
+        asyncio.run(trello_api.request("GET", "/members/me", "whoami", params={"fields": "id,name"}))
         method, path = trello_stand_in.calls[0]
         assert method == "GET"
         assert path.startswith("/1/members/me?")
@@ -60,7 +64,7 @@ class TestTrelloApi:
         self, trello_store: CredentialStore, trello_stand_in: TrelloStandIn
     ) -> None:
         api = TrelloApi(store=trello_store, base_url=trello_stand_in.url + "/", retry_wait_s=0.0)
-        api.request("GET", "/members/me", "whoami")
+        asyncio.run(api.request("GET", "/members/me", "whoami"))
         assert trello_stand_in.calls[0][1] == "/1/members/me"
 
     def test_the_credentials_are_read_once(self, trello_stand_in: TrelloStandIn) -> None:
@@ -72,16 +76,16 @@ class TestTrelloApi:
             base_url=trello_stand_in.url,
             retry_wait_s=0.0,
         )
-        api.request("GET", "/members/me", "whoami")
+        asyncio.run(api.request("GET", "/members/me", "whoami"))
         reads = len(keyring.calls)
-        api.request("GET", "/members/me", "whoami")
+        asyncio.run(api.request("GET", "/members/me", "whoami"))
         assert reads == 2
         assert len(keyring.calls) == reads
 
     def test_a_missing_token_is_unauthorized_and_makes_no_call(self, trello_stand_in: TrelloStandIn) -> None:
         api = self._api_without(trello_stand_in, "HSCAFFOLD_TRELLO_TOKEN")
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            api.request("GET", "/members/me", "whoami")
+            asyncio.run(api.request("GET", "/members/me", "whoami"))
         text = str(raised.value)
         assert "trello" in text
         assert "HSCAFFOLD_TRELLO_TOKEN" in text
@@ -92,7 +96,7 @@ class TestTrelloApi:
     def test_a_missing_key_is_unauthorized_and_makes_no_call(self, trello_stand_in: TrelloStandIn) -> None:
         api = self._api_without(trello_stand_in, "HSCAFFOLD_TRELLO_KEY_TOKEN")
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            api.request("GET", "/members/me", "whoami")
+            asyncio.run(api.request("GET", "/members/me", "whoami"))
         text = str(raised.value)
         assert "trello-key" in text
         assert "HSCAFFOLD_TRELLO_KEY_TOKEN" in text
@@ -103,20 +107,20 @@ class TestTrelloApi:
     def test_a_refused_credential_is_unauthorized(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
         trello_stand_in.refuse_credentials()
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            trello_api.request("GET", "/members/me", "whoami")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         text = str(raised.value)
         assert "trello-key" in text
         assert "hscaffold credentials set" in text
 
     def test_an_unknown_id_is_refused(self, trello_api: TrelloApi) -> None:
         with pytest.raises(SEProjectToolRefusedError):
-            trello_api.request("GET", "/boards/unknown", "find board")
+            asyncio.run(trello_api.request("GET", "/boards/unknown", "find board"))
 
     def test_two_rate_limits_are_retried_then_the_call_succeeds(
         self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn
     ) -> None:
         trello_stand_in.rate_limit(2)
-        answer = trello_api.request("GET", "/members/me", "whoami")
+        answer = asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         assert isinstance(answer, dict)
         assert len(trello_stand_in.calls) == 3
 
@@ -125,22 +129,24 @@ class TestTrelloApi:
     ) -> None:
         trello_stand_in.rate_limit(3)
         with pytest.raises(SEProjectToolRateLimitedError):
-            trello_api.request("GET", "/members/me", "whoami")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         assert len(trello_stand_in.calls) == 3
 
     def test_another_4xx_raises_the_refusal_class_given(self, trello_api: TrelloApi) -> None:
         with pytest.raises(SEProjectToolTransitionError):
-            trello_api.request(
-                "GET",
-                "/members/me",
-                "move card",
-                params={"key": "x"},
-                refusal=SEProjectToolTransitionError,
+            asyncio.run(
+                trello_api.request(
+                    "GET",
+                    "/members/me",
+                    "move card",
+                    params={"key": "x"},
+                    refusal=SEProjectToolTransitionError,
+                )
             )
 
     def test_another_4xx_is_refused_by_default(self, trello_api: TrelloApi) -> None:
         with pytest.raises(SEProjectToolRefusedError):
-            trello_api.request("GET", "/members/me", "whoami", params={"key": "x"})
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami", params={"key": "x"}))
 
     def test_a_closed_server_is_unreachable(self, trello_store: CredentialStore) -> None:
         with socket.socket() as probe:
@@ -148,7 +154,7 @@ class TestTrelloApi:
             port = probe.getsockname()[1]
         api = TrelloApi(store=trello_store, base_url=f"http://127.0.0.1:{port}/1", retry_wait_s=0.0)
         with pytest.raises(SEProjectToolUnreachableError) as raised:
-            api.request("GET", "/members/me", "whoami")
+            asyncio.run(api.request("GET", "/members/me", "whoami"))
         assert raised.value.operation == "whoami"
 
     @pytest.mark.parametrize(
@@ -178,21 +184,23 @@ class TestTrelloApi:
         else:
             params = {"key": "x"}
         with pytest.raises(expected) as raised:
-            trello_api.request("GET", path, "the operation", params=params, refusal=SEProjectToolTransitionError)
+            asyncio.run(
+                trello_api.request("GET", path, "the operation", params=params, refusal=SEProjectToolTransitionError)
+            )
         if setup == "unknown":
             assert isinstance(raised.value, SEProjectToolRefusedError)
         assert raised.value.adapter_id == "trello"
         assert raised.value.operation == "the operation"
 
     def test_permissions_give_read_and_write(self, trello_api: TrelloApi) -> None:
-        assert trello_api.permissions("check permissions") == ["read", "write"]
+        assert asyncio.run(trello_api.permissions("check permissions")) == ["read", "write"]
 
     def test_permissions_give_read_only_when_the_token_cannot_write(self, trello_store: CredentialStore) -> None:
         stand_in = TrelloStandIn(write=False)
         stand_in.listen()
         try:
             api = TrelloApi(store=trello_store, base_url=stand_in.url, retry_wait_s=0.0)
-            assert api.permissions("check permissions") == ["read"]
+            assert asyncio.run(api.permissions("check permissions")) == ["read"]
         finally:
             stand_in.close()
 
@@ -201,20 +209,20 @@ class TestTrelloApi:
     ) -> None:
         texts = []
         with caplog.at_level(logging.DEBUG, logger="hscaffold"):
-            trello_api.request("GET", "/members/me", "whoami")
-            trello_api.permissions("check permissions")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
+            asyncio.run(trello_api.permissions("check permissions"))
             trello_stand_in.rate_limit(1)
-            trello_api.request("GET", "/members/me", "whoami")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
             for call in (
-                lambda: trello_api.request("GET", "/boards/unknown", "find board"),
-                lambda: trello_api.request("GET", "/members/me", "whoami", params={"key": "x"}),
+                lambda: asyncio.run(trello_api.request("GET", "/boards/unknown", "find board")),
+                lambda: asyncio.run(trello_api.request("GET", "/members/me", "whoami", params={"key": "x"})),
             ):
                 with pytest.raises(SEProjectToolRefusedError) as raised:
                     call()
                 texts.append(str(raised.value))
             trello_stand_in.refuse_credentials()
             with pytest.raises(SEProjectToolUnauthorizedError) as unauthorized:
-                trello_api.request("GET", "/members/me", "whoami")
+                asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
             texts.append(str(unauthorized.value))
         texts.extend(record.getMessage() for record in caplog.records)
         assert caplog.records
@@ -229,10 +237,12 @@ class TestTrelloApi:
         self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn, method: str
     ) -> None:
         text = "é" * 10000
-        trello_api.request("POST", "/cards", "create", params={"idList": "list-1", "name": "T1.01", "desc": text})
+        asyncio.run(
+            trello_api.request("POST", "/cards", "create", params={"idList": "list-1", "name": "T1.01", "desc": text})
+        )
         card_id = "/cards/card-1"
         if method == "PUT":
-            trello_api.request("PUT", card_id, "update", params={"desc": text + "!"})
+            asyncio.run(trello_api.request("PUT", card_id, "update", params={"desc": text + "!"}))
         assert all(len(path) < TrelloStandIn.ADDRESS_CHARS_MAX for _method, path in trello_stand_in.calls)
         assert trello_stand_in.forms[-1]["desc"] == (text if method == "POST" else text + "!")
         assert trello_stand_in.card("card-1")["desc"] == (text if method == "POST" else text + "!")
@@ -240,7 +250,7 @@ class TestTrelloApi:
     def test_a_get_keeps_its_parameters_in_the_query_string(
         self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn
     ) -> None:
-        trello_api.request("GET", "/members/me", "whoami", params={"fields": "id"})
+        asyncio.run(trello_api.request("GET", "/members/me", "whoami", params={"fields": "id"}))
         assert trello_stand_in.bodies == [""]
 
     @pytest.mark.parametrize(
@@ -259,8 +269,8 @@ class TestTrelloApi:
         store = CredentialStore(environment=environment, backend=StandInKeyring(), masks=[])
         api = TrelloApi(store=store, base_url=trello_stand_in.url, retry_wait_s=0.0)
         for call in (
-            lambda: api.request("GET", "/members/me", "whoami"),
-            lambda: api.permissions("check permissions"),
+            lambda: asyncio.run(api.request("GET", "/members/me", "whoami")),
+            lambda: asyncio.run(api.permissions("check permissions")),
         ):
             with pytest.raises(SEProjectToolUnauthorizedError) as raised:
                 call()
@@ -274,18 +284,18 @@ class TestTrelloApi:
         store = CredentialStore(environment=environment, backend=StandInKeyring(), masks=[])
         api = TrelloApi(store=store, base_url=trello_stand_in.url, retry_wait_s=0.0)
         with pytest.raises(SEProjectToolUnauthorizedError):
-            api.permissions("check permissions")
+            asyncio.run(api.permissions("check permissions"))
         assert trello_stand_in.calls[0][1].startswith("/1/tokens/a%2Fb%20c?")
 
     def test_a_cut_answer_is_unreachable(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
         trello_stand_in.cut_answer()
         with pytest.raises(SEProjectToolUnreachableError) as raised:
-            trello_api.request("GET", "/members/me", "whoami")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         assert raised.value.operation == "whoami"
 
     def test_a_body_that_is_not_json_is_refused(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
         trello_stand_in.answer_not_json()
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            trello_api.request("GET", "/members/me", "whoami")
+            asyncio.run(trello_api.request("GET", "/members/me", "whoami"))
         assert "not JSON" in str(raised.value)
         assert "A proxy page" not in str(raised.value)

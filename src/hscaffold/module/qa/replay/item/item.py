@@ -46,7 +46,7 @@ class ReplayItem:
     # Internal Helpers Methods #
     ############################
 
-    def _read(self, reference: str) -> BoardItem:
+    async def _read(self, reference: str) -> BoardItem:
         """Read one item of the tool.
 
         Args:
@@ -59,7 +59,7 @@ class ReplayItem:
             SEReplayItemUnreadable: If the read fails or is degraded.
         """
         try:
-            answer = self.adapter.read_item(reference)
+            answer = await self.adapter.read_item(reference)
         except SEProjectToolError as error:
             self.logger.error("The item %s cannot be read: %s.", reference, type(error).__name__)
             raise SEReplayItemUnreadable(
@@ -78,7 +78,7 @@ class ReplayItem:
     # Publicly Exposed Methods #
     ############################
 
-    def fingerprint(self, reference: str) -> str:
+    async def fingerprint(self, reference: str) -> str:
         """Read the fingerprint of a filed item, from its label or else from its title.
 
         Args:
@@ -90,7 +90,7 @@ class ReplayItem:
         Raises:
             SEReplayItemUnreadable: If the item cannot be read or carries no fingerprint.
         """
-        item = self._read(reference)
+        item = await self._read(reference)
         for label in item.labels:
             rest = label[len(self.label_prefix) :]
             if label.startswith(self.label_prefix) and fullmatch(BugReport.FINGERPRINT_PATTERN, rest):

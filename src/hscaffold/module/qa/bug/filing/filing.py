@@ -96,21 +96,6 @@ class BugFiling:
     # Internal Helpers Methods #
     ############################
 
-    def _check_sink(self) -> None:
-        """Refuse a sink that is neither a tool sink nor a file sink, then check it.
-
-        Raises:
-            SEBugSinkRefused: If the sink is of another class.
-        """
-        if not isinstance(self.sink, (ToolBugSink, FileBugSink)):
-            self.logger.error("The sink %s is refused.", type(self.sink).__name__)
-            raise SEBugSinkRefused(
-                f"Cannot file through {type(self.sink).__name__}.",
-                "File through the project-management adapter or the file sink.",
-            )
-        self.sink.check()
-        self.logger.debug("The sink is checked.")
-
     def _label(self, finding: Dict[str, JsonValue], index: int) -> str:
         """Name a refused finding without quoting its text.
 
@@ -208,80 +193,6 @@ class BugFiling:
             replay=report.replay,
         )
 
-    def _known(self, report: BugReport, stored: BugReport, reachable: bool) -> Optional[FilingEntry]:
-        """Follow the ledger for a finding seen earlier, without filing anything.
-
-        Args:
-            report (BugReport): The report of this run.
-            stored (BugReport): The report of the ledger.
-            reachable (bool): Whether the sink may be asked for the state of the item.
-
-        Returns:
-            Optional[FilingEntry]: The entry, or ``None`` when the finding is still to be filed.
-
-        Raises:
-            SEBugToolUnreachable: If the tool failed every attempt to read the item.
-        """
-        state = stored.state
-        match state:
-            case BugState.WONT_FIX:
-                status = FilingStatus.WONT_FIX
-            case BugState.DUPLICATE:
-                status = FilingStatus.DUPLICATE
-            case BugState.CLOSED:
-                status = FilingStatus.REOPENED
-                state = BugState.REOPENED
-            case _ if reachable and stored.remote is not None and self.sink.closed(stored.remote):
-                status = FilingStatus.REOPENED
-                state = BugState.REOPENED
-            case BugState.NEW:
-                self.logger.debug("The finding %s is in the ledger and was never filed.", stored.fingerprint)
-                return None
-            case _:
-                status = FilingStatus.SEEN_AGAIN
-        merged = self._merged(stored, report.occurrences)
-        self._record(merged, state, merged.remote)
-        return self._entry(merged, status, merged.remote)
-
-    def _triage(self, reports: Sequence[BugReport]) -> Tuple[List[FilingEntry], List[BugReport], bool]:
-        """Separate the findings that are settled from those to file.
-
-        Args:
-            reports (Sequence[BugReport]): The reports of this run.
-
-        Returns:
-            Tuple[List[FilingEntry], List[BugReport], bool]: The entries of the settled ones, the new reports, and
-                whether the tool stopped answering.
-
-        Notes:
-            - Once the tool stops answering, it is not asked about any later finding: a known one is seen again.
-        """
-        entries: List[FilingEntry] = []
-        new: List[BugReport] = []
-        interrupted = False
-        for report in reports:
-            if report.kind in self.UNFILED_KINDS:
-                entries.append(self._entry(report, FilingStatus.NOT_FILED))
-                continue
-            stored = self.ledger.read(report.fingerprint)
-            if stored is None:
-                new.append(report)
-                continue
-            try:
-                entry = self._known(report, stored, not interrupted)
-            except SEBugToolUnreachable:
-                self.logger.warning("The filing is interrupted at %s.", report.fingerprint)
-                interrupted = True
-                entry = self._known(report, stored, False)
-            if entry is None:
-                new.append(
-                    self._merged(report.model_copy(update={"occurrences": stored.occurrences}), report.occurrences)
-                )
-            else:
-                entries.append(entry)
-        self.logger.debug("Settled %d findings, %d are new.", len(entries), len(new))
-        return entries, new, interrupted
-
     def _rank(self, report: BugReport) -> Tuple[int, int, str]:
         """Give the sort key of a new report, the most severe first.
 
@@ -326,7 +237,96 @@ class BugFiling:
         self.logger.debug("Read %d attachments of %s.", len(attachments), report.fingerprint)
         return attachments, left_out
 
-    def _send(self, report: BugReport) -> Optional[str]:
+    async def _check_sink(self) -> None:
+        """Refuse a sink that is neither a tool sink nor a file sink, then check it.
+
+        Raises:
+            SEBugSinkRefused: If the sink is of another class.
+        """
+        if not isinstance(self.sink, (ToolBugSink, FileBugSink)):
+            self.logger.error("The sink %s is refused.", type(self.sink).__name__)
+            raise SEBugSinkRefused(
+                f"Cannot file through {type(self.sink).__name__}.",
+                "File through the project-management adapter or the file sink.",
+            )
+        await self.sink.check()
+        self.logger.debug("The sink is checked.")
+
+    async def _known(self, report: BugReport, stored: BugReport, reachable: bool) -> Optional[FilingEntry]:
+        """Follow the ledger for a finding seen earlier, without filing anything.
+
+        Args:
+            report (BugReport): The report of this run.
+            stored (BugReport): The report of the ledger.
+            reachable (bool): Whether the sink may be asked for the state of the item.
+
+        Returns:
+            Optional[FilingEntry]: The entry, or ``None`` when the finding is still to be filed.
+
+        Raises:
+            SEBugToolUnreachable: If the tool failed every attempt to read the item.
+        """
+        state = stored.state
+        match state:
+            case BugState.WONT_FIX:
+                status = FilingStatus.WONT_FIX
+            case BugState.DUPLICATE:
+                status = FilingStatus.DUPLICATE
+            case BugState.CLOSED:
+                status = FilingStatus.REOPENED
+                state = BugState.REOPENED
+            case _ if reachable and stored.remote is not None and await self.sink.closed(stored.remote):
+                status = FilingStatus.REOPENED
+                state = BugState.REOPENED
+            case BugState.NEW:
+                self.logger.debug("The finding %s is in the ledger and was never filed.", stored.fingerprint)
+                return None
+            case _:
+                status = FilingStatus.SEEN_AGAIN
+        merged = self._merged(stored, report.occurrences)
+        self._record(merged, state, merged.remote)
+        return self._entry(merged, status, merged.remote)
+
+    async def _triage(self, reports: Sequence[BugReport]) -> Tuple[List[FilingEntry], List[BugReport], bool]:
+        """Separate the findings that are settled from those to file.
+
+        Args:
+            reports (Sequence[BugReport]): The reports of this run.
+
+        Returns:
+            Tuple[List[FilingEntry], List[BugReport], bool]: The entries of the settled ones, the new reports, and
+                whether the tool stopped answering.
+
+        Notes:
+            - Once the tool stops answering, it is not asked about any later finding: a known one is seen again.
+        """
+        entries: List[FilingEntry] = []
+        new: List[BugReport] = []
+        interrupted = False
+        for report in reports:
+            if report.kind in self.UNFILED_KINDS:
+                entries.append(self._entry(report, FilingStatus.NOT_FILED))
+                continue
+            stored = self.ledger.read(report.fingerprint)
+            if stored is None:
+                new.append(report)
+                continue
+            try:
+                entry = await self._known(report, stored, not interrupted)
+            except SEBugToolUnreachable:
+                self.logger.warning("The filing is interrupted at %s.", report.fingerprint)
+                interrupted = True
+                entry = await self._known(report, stored, False)
+            if entry is None:
+                new.append(
+                    self._merged(report.model_copy(update={"occurrences": stored.occurrences}), report.occurrences)
+                )
+            else:
+                entries.append(entry)
+        self.logger.debug("Settled %d findings, %d are new.", len(entries), len(new))
+        return entries, new, interrupted
+
+    async def _send(self, report: BugReport) -> Optional[str]:
         """Redact one new report and file it through the sink.
 
         Args:
@@ -339,9 +339,9 @@ class BugFiling:
         title = self.redaction.redact(self.body.title(report))
         text = self.redaction.redact(self.body.body(report, left_out))
         self.logger.debug("Sending %s to the sink.", report.fingerprint)
-        return self.sink.file(report, title, text, self.body.labels(report), attachments)
+        return await self.sink.file(report, title, text, self.body.labels(report), attachments)
 
-    def _file_new(self, reports: Sequence[BugReport], interrupted: bool) -> Tuple[List[FilingEntry], bool]:
+    async def _file_new(self, reports: Sequence[BugReport], interrupted: bool) -> Tuple[List[FilingEntry], bool]:
         """File the new reports in order, up to the cap, recording each one right after its item.
 
         Args:
@@ -359,7 +359,7 @@ class BugFiling:
                 status = FilingStatus.HELD
             elif not interrupted:
                 try:
-                    remote = self._send(report)
+                    remote = await self._send(report)
                 except SEBugToolUnreachable:
                     self.logger.warning("The filing is interrupted at %s.", report.fingerprint)
                     interrupted = True
@@ -373,7 +373,7 @@ class BugFiling:
     # Publicly Exposed Methods #
     ############################
 
-    def file(self, findings: Sequence[Dict[str, JsonValue]]) -> FilingSummary:
+    async def file(self, findings: Sequence[Dict[str, JsonValue]]) -> FilingSummary:
         """File the findings of one run.
 
         Args:
@@ -386,10 +386,10 @@ class BugFiling:
             SEBugSinkRefused: If the sink is neither a tool sink nor a file sink.
             SEBugToolUnauthorized: If the tool refuses the credential.
         """
-        self._check_sink()
+        await self._check_sink()
         reports, unclassified = self._validate(findings)
-        settled, new, interrupted = self._triage(reports)
-        filed, interrupted = self._file_new(new, interrupted)
+        settled, new, interrupted = await self._triage(reports)
+        filed, interrupted = await self._file_new(new, interrupted)
         entries = sorted(settled + filed, key=lambda entry: entry.fingerprint)
         summary = FilingSummary(
             sink=self.sink.KIND,

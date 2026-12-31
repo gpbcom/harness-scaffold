@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -75,7 +76,7 @@ class CreateCommand(LifecycleCommand):
             dry_run (bool): Whether to print how many items would be created and write nothing.
         """
         self.logger.debug("Create the board, dry run %s.", dry_run)
-        code = BoardCreation(self._roots().project, dry_run).create()
+        code = asyncio.run(BoardCreation(self._roots().project, dry_run).create())
         self._leave(ctx, code)
 
     def refresh(
@@ -90,5 +91,5 @@ class CreateCommand(LifecycleCommand):
             dry_run (bool): Whether to print how many items would be created or updated and write nothing.
         """
         self.logger.debug("Refresh the board, dry run %s.", dry_run)
-        code = BoardCreation(self._roots().project, dry_run).create()
+        code = asyncio.run(BoardCreation(self._roots().project, dry_run).create())
         self._leave(ctx, code)

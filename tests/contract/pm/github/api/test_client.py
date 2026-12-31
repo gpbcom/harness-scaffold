@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import socket
 from typing import Dict, List, Optional
@@ -28,7 +29,7 @@ class TestGitHubApiClient:
     def test_a_graphql_call_sends_the_bearer_token_and_the_document_and_returns_the_answer(
         self, github_client: GitHubApiClient, recorded_api: RecordedGitHubApi, token: str
     ) -> None:
-        answer = github_client.graphql("check_access", ViewerAnswer, {})
+        answer = asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert answer.viewer.login == "octocat"
         assert recorded_api.operations == ["Viewer"]
@@ -46,7 +47,7 @@ class TestGitHubApiClient:
         try:
             client = GitHubApiClient(api.graphql_url, api.rest_url, store=credential_store)
             assert client.granted_scopes is None
-            client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(client.graphql("check_access", ViewerAnswer, {}))
             assert client.granted_scopes == expected
         finally:
             api.stop()
@@ -64,7 +65,7 @@ class TestGitHubApiClient:
     ) -> None:
         recorded_api.fail_next(403, '{"message": "Slow down."}', {"Retry-After": "0", "X-RateLimit-Remaining": "0"})
 
-        github_client.graphql("check_access", ViewerAnswer, {})
+        asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert github_client.requests_sent == 2
 
@@ -76,7 +77,7 @@ class TestGitHubApiClient:
         store = CredentialStore(environment={}, backend=keyring, masks=[])
         client = GitHubApiClient(recorded_api.graphql_url, recorded_api.rest_url, store=store)
 
-        client.graphql("check_access", ViewerAnswer, {})
+        asyncio.run(client.graphql("check_access", ViewerAnswer, {}))
 
         assert recorded_api.authorizations == [f"bearer {token}"]
 
@@ -85,7 +86,7 @@ class TestGitHubApiClient:
         client = GitHubApiClient(recorded_api.graphql_url, recorded_api.rest_url, store=store)
 
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(client.graphql("check_access", ViewerAnswer, {}))
 
         assert raised.value.adapter_id == "github-projects"
         assert raised.value.operation == "check_access"
@@ -100,7 +101,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(401, '{"message": "Bad credentials"}')
 
         with pytest.raises(SEProjectToolUnauthorizedError):
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
     @pytest.mark.parametrize("status", [403, 429])
     def test_a_rate_limited_answer_is_retried_and_then_succeeds(
@@ -110,7 +111,7 @@ class TestGitHubApiClient:
             status, '{"message": "Rate limited."}', {"Retry-After": "0", "X-RateLimit-Remaining": "0"}
         )
 
-        answer = github_client.graphql("check_access", ViewerAnswer, {})
+        answer = asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert answer.viewer.login == "octocat"
         assert recorded_api.operations == ["Viewer"]
@@ -125,7 +126,7 @@ class TestGitHubApiClient:
             )
 
         with pytest.raises(SEProjectToolRateLimitedError):
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert github_client.requests_sent == GitHubApiClient.RETRIES_MAX + 1
 
@@ -135,7 +136,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(502, "Bad gateway")
 
         with pytest.raises(SEProjectToolUnreachableError):
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
     def test_a_closed_port_is_an_unreachable_error(self, credential_store: CredentialStore) -> None:
         with socket.socket() as probe:
@@ -146,7 +147,7 @@ class TestGitHubApiClient:
         )
 
         with pytest.raises(SEProjectToolUnreachableError):
-            client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(client.graphql("check_access", ViewerAnswer, {}))
 
     def test_a_not_found_graphql_error_is_a_refused_error(
         self, github_client: GitHubApiClient, recorded_api: RecordedGitHubApi
@@ -154,7 +155,7 @@ class TestGitHubApiClient:
         recorded_api.refuse("Issue", "NOT_FOUND", "Could not resolve to a node.")
 
         with pytest.raises(SEProjectToolRefusedError):
-            github_client.graphql("read_item", IssueAnswer, {"id": "missing"})
+            asyncio.run(github_client.graphql("read_item", IssueAnswer, {"id": "missing"}))
 
     def test_an_insufficient_scopes_graphql_error_is_an_unauthorized_error_naming_the_scope(
         self, github_client: GitHubApiClient, recorded_api: RecordedGitHubApi
@@ -164,7 +165,7 @@ class TestGitHubApiClient:
         )
 
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert "github" in str(raised.value)
         assert "read:project" in str(raised.value)
@@ -175,7 +176,7 @@ class TestGitHubApiClient:
         recorded_api.refuse("Viewer", "UNPROCESSABLE", "The viewer is a teapot.")
 
         with pytest.raises(SEProjectToolRefusedError, match=r"The viewer is a teapot\."):
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
     def test_another_client_error_is_a_refused_error_quoting_the_message(
         self, github_client: GitHubApiClient, recorded_api: RecordedGitHubApi
@@ -183,12 +184,12 @@ class TestGitHubApiClient:
         recorded_api.fail_next(422, '{"message": "Validation Failed"}')
 
         with pytest.raises(SEProjectToolRefusedError, match="Validation Failed"):
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
     def test_the_document_sent_is_the_answer_models(
         self, github_client: GitHubApiClient, recorded_api: RecordedGitHubApi
     ) -> None:
-        github_client.graphql("check_access", ViewerAnswer, {})
+        asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert recorded_api.operations == [ViewerAnswer.DOCUMENT]
 
@@ -198,7 +199,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(200, '{"data": {"viewer": {"id": "v", "login": "octocat", "name": "N", "email": "x"}}}')
 
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert "Viewer" in str(raised.value)
         assert isinstance(raised.value.__cause__, ValidationError)
@@ -211,7 +212,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(200, '{"data": {"viewer": {"id": "", "login": "octocat", "name": null}}}')
 
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(github_client.graphql("check_access", ViewerAnswer, {}))
 
         assert isinstance(raised.value.__cause__, SEInvalidModelException)
         assert "octocat" not in str(raised.value)
@@ -224,14 +225,16 @@ class TestGitHubApiClient:
         path = "/repos/octo-org/roadmap/milestones"
         if method == "GET":
             recorded_api.seed_milestones(["M1"])
-            milestones = github_client.rest_list("ensure_milestone", path, MilestoneResource)
+            milestones = asyncio.run(github_client.rest_list("ensure_milestone", path, MilestoneResource))
         elif method == "POST":
-            milestones = [github_client.rest("ensure_milestone", method, path, MilestoneResource, {"title": "M1"})]
+            milestones = [
+                asyncio.run(github_client.rest("ensure_milestone", method, path, MilestoneResource, {"title": "M1"}))
+            ]
         else:
-            github_client.rest("ensure_milestone", "POST", path, MilestoneResource, {"title": "M1"})
+            asyncio.run(github_client.rest("ensure_milestone", "POST", path, MilestoneResource, {"title": "M1"}))
             path = f"{path}/1"
             body: Dict[str, JsonValue] = {"state": "closed"}
-            milestones = [github_client.rest("ensure_milestone", method, path, MilestoneResource, body)]
+            milestones = [asyncio.run(github_client.rest("ensure_milestone", method, path, MilestoneResource, body))]
 
         assert recorded_api.operations[-1] == f"{method} {path}"
         assert len(milestones) == 1
@@ -246,7 +249,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(200, "[1]")
 
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_client.rest("ensure_milestone", "POST", path, MilestoneResource, {"title": "M1"})
+            asyncio.run(github_client.rest("ensure_milestone", "POST", path, MilestoneResource, {"title": "M1"}))
 
         assert GitHubApiClient.NOT_OBJECT_CAUSE.format(method="POST", path=path) in str(raised.value)
 
@@ -257,7 +260,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(200, '{"message": "x"}')
 
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_client.rest_list("ensure_milestone", path, MilestoneResource)
+            asyncio.run(github_client.rest_list("ensure_milestone", path, MilestoneResource))
 
         assert GitHubApiClient.NOT_LIST_CAUSE.format(path=path) in str(raised.value)
 
@@ -268,7 +271,7 @@ class TestGitHubApiClient:
         recorded_api.fail_next(200, '[{"number": 0, "title": "M", "state": "open", "node_id": "m"}]')
 
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_client.rest_list("ensure_milestone", path, MilestoneResource)
+            asyncio.run(github_client.rest_list("ensure_milestone", path, MilestoneResource))
 
         assert GitHubApiClient.BAD_ANSWER_CAUSE.split("{")[0] in str(raised.value)
         assert f"GET {path}" in str(raised.value)
@@ -306,7 +309,7 @@ class TestGitHubApiClient:
 
         message = ""
         try:
-            client.graphql("check_access", ViewerAnswer, {})
+            asyncio.run(client.graphql("check_access", ViewerAnswer, {}))
         except (
             SEProjectToolUnauthorizedError,
             SEProjectToolRateLimitedError,

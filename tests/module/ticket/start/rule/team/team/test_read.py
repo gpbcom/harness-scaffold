@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 from pathlib import Path
 
@@ -218,3 +219,9 @@ class TestStartTeamRead:
         assert len(reasons) == 2
         assert "@" not in said
         assert "secret-token-value" not in said
+
+    def test_no_project_tool_call_is_sent_to_a_thread(self) -> None:
+        module = inspect.getmodule(StartTeam)
+
+        assert module is not None
+        assert "to_thread" not in inspect.getsource(module)

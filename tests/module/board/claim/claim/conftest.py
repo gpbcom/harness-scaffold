@@ -23,7 +23,7 @@ def project(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def stand_in_tool() -> StandInTool:
-    """Replace the in-memory tool with one whose calls run an event loop, as a real adapter's do."""
+    """Replace the in-memory tool with one whose calls suspend, as a real adapter's do."""
     return NetworkTool()
 
 

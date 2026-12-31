@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import inspect
 from typing import Callable
 
 # First-party imports
@@ -97,3 +98,9 @@ class TestDegraded:
         assert code is ExitCode.USAGE
         assert "No phase P9 in the roadmap." in project.output()
         assert project.counts() == {}
+
+    def test_the_view_reads_the_project_tool_without_a_worker_thread(self) -> None:
+        module = inspect.getmodule(BoardView)
+
+        assert module is not None
+        assert "to_thread" not in inspect.getsource(module)

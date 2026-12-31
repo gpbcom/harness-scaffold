@@ -73,7 +73,7 @@ and each adapter a README under them.
 | `AdapterCallGuard` | [`guard.py`](http/guard.py) | The `AsyncCallGuard` of `_send_async`: it maps an `SEHttpError` to the adapter's error and retries under the policy of the client |
 
 **`HttpClient`** has no public method. A subclass sets `ADAPTER_ID`, `SERVICE` and `CREDENTIAL` (a `CredentialName`), the
-four error classes `RATE_LIMITED`, `REFUSED`, `UNAUTHORIZED` and `UNREACHABLE`, and calls `_send`.
+four error classes `RATE_LIMITED`, `REFUSED`, `UNAUTHORIZED` and `UNREACHABLE`, and calls `_send_async`, which it awaits.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
@@ -100,8 +100,8 @@ What the base class does, in the order a request runs:
    `asyncio.sleep` and sends again. The base asks to wait only on status 429, for the `Retry-After` header or
    `RETRY_WAIT_S`. A subclass overrides `_wait_s` for its own signs of a rate limit. After the last attempt, `_attempt`
    raises the error `_exhausted` gives, a `RATE_LIMITED` with no `wait_s`.
-   `_send` is the synchronous entry: it runs `_send_async` with `asyncio.run`, so a coroutine calls it through
-   `asyncio.to_thread`.
+   There is no synchronous `_send` (D59): every request runs its `HttpExchange` through `_send_async`, which a caller awaits
+   with no thread.
 5. **`_loaded` and `_decoded`** parse the body: an error body that is not JSON is `None`, and a success body that is not
    JSON raises `REFUSED`.
 
@@ -109,8 +109,8 @@ Every failure is built by `_unsupported`, which logs at `ERROR` and returns the 
 the address of a request are never logged or put in an error**, since an address may hold a token.
 
 **`GitHostClient`** is awaited by the Git host adapters: its `request`, `upload` and `user` are coroutines, and the adapter
-awaits each call. The synchronous `_send` stays the entry of the AI and project tools. It adds the REST conventions of
-the Git hosts. Its constructor takes `address` (named in errors) and
+awaits each call. The AI and project tools have no synchronous `_send` either: their request methods are coroutines that
+await `_send_async`. It adds the REST conventions of the Git hosts. Its constructor takes `address` (named in errors) and
 `api_address`. It sends `Accept: application/json`, `Authorization: Bearer <token>` and `User-Agent: hscaffold`.
 
 | Method | Does |
@@ -125,7 +125,7 @@ not under the API address, so the token is never sent to another host.
 
 **`ProjectToolClient`** sets the four error classes to the `SEProjectToolError` family and nothing else. Each tool's client
 (`JiraClient`, `LinearGraphqlClient`, `NotionClient`, `ShortcutRestClient`, `TrelloApi` and `GitHubApiClient`) writes its own
-request method on `_send`.
+request method, a coroutine that awaits `_send_async`.
 
 ### `lookup/`
 
@@ -178,8 +178,8 @@ flowchart TD
     cap --> browser[(headless Chromium)]
     git --> gc[GitHostClient]
     pm --> pc[ProjectToolClient]
-    gc --> hc[HttpClient]
-    pc --> hc
+    gc -- awaits _send_async --> hc[HttpClient]
+    pc -- awaits _send_async --> hc
     hc --> store[CredentialStore in core/credential]
     hc --> net[(HTTPS)]
     git -. push .-> gitbin[(git)]

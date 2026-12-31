@@ -60,7 +60,7 @@ class CustomerIssueFiling:
     # Internal Helpers Methods #
     ############################
 
-    def _board(self, address: str) -> Optional[str]:
+    async def _board(self, address: str) -> Optional[str]:
         """Put the issue in the first column, giving the problem when it cannot.
 
         Args:
@@ -73,7 +73,7 @@ class CustomerIssueFiling:
             self.logger.debug("No project tool, the issue is not put on the board.")
             return None
         try:
-            moved = self.tool.move_item(address, TicketState.BACKLOG)
+            moved = await self.tool.move_item(address, TicketState.BACKLOG)
         except SEProjectToolError as error:
             self.logger.warning("Issue %s is not on the board: %s", address, error.cause)
             return error.cause or type(error).__name__
@@ -134,7 +134,7 @@ class CustomerIssueFiling:
                 f"The Git host cannot create issues: {created.reason}",
                 created.instead,
             )
-        problem = self._board(created.address)
+        problem = await self._board(created.address)
         self.logger.info("Filed issue %d at %s with labels %s.", created.number, created.address, names)
         return FiledCustomerIssue(
             issue=created,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Callable, Dict, List
 
 from pydantic import JsonValue
@@ -30,7 +31,7 @@ class TestCap:
     ) -> None:
         tool = StandInTool()
         bugs = self._bugs(make_finding)
-        summary = filing(ToolBugSink(tool, delay_s=0.0), new_items_max=2).file(bugs)
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0), new_items_max=2).file(bugs))
         by_status = {status: {e.fingerprint for e in summary.entries if e.status == status} for status in FilingStatus}
         assert by_status[FilingStatus.FILED] == {str(bugs[1]["fingerprint"]), str(bugs[3]["fingerprint"])}
         assert len(by_status[FilingStatus.HELD]) == 3
@@ -45,7 +46,7 @@ class TestCap:
         ledger: BugLedger,
     ) -> None:
         bugs = self._bugs(make_finding)
-        filing(ToolBugSink(StandInTool(), delay_s=0.0), new_items_max=2).file(bugs)
+        asyncio.run(filing(ToolBugSink(StandInTool(), delay_s=0.0), new_items_max=2).file(bugs))
         for index in (0, 2, 4):
             report = ledger.read(str(bugs[index]["fingerprint"]))
             assert report is not None
@@ -60,8 +61,8 @@ class TestCap:
     ) -> None:
         tool = StandInTool()
         bugs = self._bugs(make_finding)
-        filing(ToolBugSink(tool, delay_s=0.0), new_items_max=2).file(bugs)
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file(bugs)
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0), new_items_max=2).file(bugs))
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(bugs))
         assert summary.filed_count == 3
         assert summary.cap_reached is False
         assert len(tool.filed) == 5
@@ -76,6 +77,6 @@ class TestCap:
     ) -> None:
         tool = StandInTool()
         bugs = self._bugs(make_finding)
-        filing(ToolBugSink(tool, delay_s=0.0)).file(bugs)
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(bugs))
         order = [str(bugs[index]["fingerprint"]) for index in (1, 3, 0)]
         assert [item[3] for item in tool.filed][:3] == order

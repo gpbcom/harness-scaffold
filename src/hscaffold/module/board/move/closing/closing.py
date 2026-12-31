@@ -54,33 +54,6 @@ class BoardClosing:
         self.logger.warning("%s cannot be closed.", item)
         self.console.line(LineKind.WARNING, self.LINE.format(item=item, cause=cause))
 
-    def _close_item(self, cache: BoardCache, record: BoardRecord) -> BoardCache:
-        """Close one item, unless the cache holds it as closed.
-
-        Args:
-            cache (BoardCache): The cache.
-            record (BoardRecord): The record of the item.
-
-        Returns:
-            BoardCache: The cache where the item is closed, or the cache unchanged when it cannot be.
-        """
-        if cache.is_closed(record.roadmap_id):
-            self.logger.debug("%s is already closed.", record.roadmap_id)
-            return cache
-        if record.tool_id is None:
-            self.logger.debug("%s has no item on the board, so it is not closed.", record.roadmap_id)
-            return cache
-        try:
-            result = self.adapter.close_item(record.tool_id)
-        except SEProjectToolError as error:
-            self._refuse(record.roadmap_id, error.cause)
-            return cache
-        if isinstance(result, Degradation):
-            self._refuse(record.roadmap_id, result.reason)
-            return cache
-        self.logger.info("Closed %s.", record.roadmap_id)
-        return cache.closed_item(record.roadmap_id)
-
     def _complete_parent(
         self, cache: BoardCache, register: BoardRegister, record: BoardRecord
     ) -> Optional[BoardRecord]:
@@ -103,7 +76,34 @@ class BoardClosing:
             return None
         return parent
 
-    def _close_milestone(self, milestone: str) -> None:
+    async def _close_item(self, cache: BoardCache, record: BoardRecord) -> BoardCache:
+        """Close one item, unless the cache holds it as closed.
+
+        Args:
+            cache (BoardCache): The cache.
+            record (BoardRecord): The record of the item.
+
+        Returns:
+            BoardCache: The cache where the item is closed, or the cache unchanged when it cannot be.
+        """
+        if cache.is_closed(record.roadmap_id):
+            self.logger.debug("%s is already closed.", record.roadmap_id)
+            return cache
+        if record.tool_id is None:
+            self.logger.debug("%s has no item on the board, so it is not closed.", record.roadmap_id)
+            return cache
+        try:
+            result = await self.adapter.close_item(record.tool_id)
+        except SEProjectToolError as error:
+            self._refuse(record.roadmap_id, error.cause)
+            return cache
+        if isinstance(result, Degradation):
+            self._refuse(record.roadmap_id, result.reason)
+            return cache
+        self.logger.info("Closed %s.", record.roadmap_id)
+        return cache.closed_item(record.roadmap_id)
+
+    async def _close_milestone(self, milestone: str) -> None:
         """Close the milestone of a closed phase, when the tool has milestones.
 
         Args:
@@ -113,7 +113,7 @@ class BoardClosing:
             self.logger.debug("The tool has no milestones.")
             return
         try:
-            result = self.adapter.close_milestone(milestone)
+            result = await self.adapter.close_milestone(milestone)
         except SEProjectToolError as error:
             self._refuse(milestone, error.cause)
             return
@@ -126,7 +126,7 @@ class BoardClosing:
     # Publicly Exposed Methods #
     ############################
 
-    def close(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
+    async def close(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
         """Close a ticket's item, then the epic, the phase and the milestone left with nothing open.
 
         Args:
@@ -137,14 +137,14 @@ class BoardClosing:
         Returns:
             BoardCache: The new cache.
         """
-        cache = self._close_item(cache, record)
+        cache = await self._close_item(cache, record)
         if not cache.is_closed(record.roadmap_id):
             self.logger.debug("%s stays open, so no parent is closed.", record.roadmap_id)
             return cache
         epic = self._complete_parent(cache, register, record)
         if epic is None:
             return cache
-        cache = self._close_item(cache, epic)
+        cache = await self._close_item(cache, epic)
         if not cache.is_closed(epic.roadmap_id):
             self.logger.debug("%s stays open, so its phase is not closed.", epic.roadmap_id)
             return cache
@@ -152,7 +152,7 @@ class BoardClosing:
         if phase is None or cache.is_closed(phase.roadmap_id):
             self.logger.debug("No phase is left to close.")
             return cache
-        cache = self._close_item(cache, phase)
+        cache = await self._close_item(cache, phase)
         if cache.is_closed(phase.roadmap_id) and phase.milestone:
-            self._close_milestone(phase.milestone)
+            await self._close_milestone(phase.milestone)
         return cache

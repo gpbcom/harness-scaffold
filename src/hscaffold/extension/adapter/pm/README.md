@@ -82,14 +82,21 @@ project-management tools of the first release) and [D44](../../../../../docs/spe
 ## ⚙️ How it works
 
 ```mermaid
-flowchart LR
-    Command[Engine command] --> Lookup[AdapterLookup]
-    Lookup --> Registry[Registry of hscaffold.pm_tools]
-    Registry --> Adapter[ProjectToolAdapter subclass]
-    Adapter --> Result{Result}
-    Result --> Model[BoardItem, ProjectBoard, ...]
-    Result --> Degradation[Degradation]
-    Adapter --> Error[SEProjectToolError family]
+sequenceDiagram
+    participant Caller as Engine command
+    participant Adapter as ProjectToolAdapter subclass
+    participant Client as ProjectToolClient subclass
+    participant Exchange as HttpExchange
+    Caller->>Adapter: describe() and board_url(), synchronous
+    Adapter-->>Caller: ToolDescription or address
+    Caller->>Adapter: await an operation, such as create_item()
+    Adapter->>Client: await the request method of the tool
+    Client->>Client: await _send_async(), guarded by AdapterCallGuard
+    Client->>Exchange: await one HttpExchange per attempt
+    Exchange-->>Client: status, headers and body
+    Note over Client,Exchange: a rate limit waits with asyncio.sleep, then sends again
+    Client-->>Adapter: parsed answer
+    Adapter-->>Caller: model or Degradation, or SEProjectToolError raised
 ```
 
 The steps, in the order they run:
@@ -97,12 +104,12 @@ The steps, in the order they run:
 1. **Look up.** [`AdapterLookup.project_tool`](../lookup/lookup.py) reads ``project-management.tool`` from the configuration and
    asks the registry for the class of that name. The caller names no tool: a new adapter is found without a change to
    the command.
-2. **Check the contract.** The registry refuses a class whose ``INTERFACE_VERSION`` the engine does not speak, or that
+2. **Check the contract.** The registry refuses a class whose ``INTERFACE_VERSION`` is not ``2``, the only version the engine speaks (D65), or that
    lacks one of the 21 operations listed in ``ProjectToolAdapter.CONTRACT`` (see the [registry](../../registry/README.md)).
 3. **Build.** The class is built with the project-management configuration and the column mapping of the ticket states.
 4. **Describe.** [`ProjectToolAdapter.describe`](tool.py) returns a ``ToolDescription``: the adapter's ID, its
    interface version and its capabilities sorted by value (``PmCapability``).
-5. **Operate.** Each of the 21 operations returns its model or a ``Degradation``, and raises an ``SEProjectToolError``
+5. **Operate.** The caller awaits each of the 19 operations that call the tool, while ``describe`` and ``board_url`` stay synchronous (version 2 of I-T04-01). Each returns its model or a ``Degradation``, and raises an ``SEProjectToolError``
    when the tool fails:
    - ``check_access``, ``ensure_project``, ``columns``, ``check_columns``, ``board_url`` read the board;
    - ``create_item``, ``update_item``, ``read_item``, ``list_items``, ``move_item``, ``close_item`` and ``link`` work on
@@ -128,12 +135,12 @@ The steps, in the order they run:
 
 ### The 21 operations of the interface
 
-`ProjectToolAdapter` implements `describe` itself and leaves the other 20 abstract. A model name below is in
+`ProjectToolAdapter` implements `describe` itself and leaves the other 20 abstract. In version 2 the 19 that call the tool are coroutines, which the caller awaits, and ``describe`` and ``board_url`` stay synchronous. A model name below is in
 [`model/extension/adapter/pm/`](../../../model/extension/adapter/pm/README.md).
 
 | Operation | Takes | Gives | What the engine asks of it |
 | --- | --- | --- | --- |
-| `describe` | nothing | `ToolDescription` | The adapter ID, interface version `1` and its capabilities, sorted by value |
+| `describe` | nothing | `ToolDescription` | The adapter ID, interface version `2` and its capabilities, sorted by value |
 | `check_access` | nothing | `AccessCheck` or `Degradation` | The account behind the credential, the permissions it holds and those the adapter needs |
 | `ensure_project` | nothing | `ProjectBoard` or `Degradation` | Find the board, or create it where the tool lets the adapter |
 | `columns` | nothing | `List[str]` or `Degradation` | The board's columns, in order |
@@ -157,7 +164,7 @@ The steps, in the order they run:
 
 The base class also gives its adapters two protected helpers, `_degrade` and `_error`, described in steps 6 and 7 above.
 
-`assignee` is not one of the 21 operations, so it is not in the table above. It is a concrete read that every adapter
+`assignee` is not one of the 21 operations, so it is not in the table above. It is a concrete coroutine that every adapter
 gets from `read_item`: it returns the `ToolAccount` that holds the item, `None` when the item is free, or the
 `Degradation` of the read. Each adapter that has assignees reads the holder in its own `assignee/` folder, through the
 shared `ItemAssignee` base of [`assignee.py`](assignee.py). That base holds the one check every adapter repeats: a free
@@ -167,7 +174,7 @@ names them, while `update_item`, `move_item`, `close_item` and `link` never clea
 
 ### The comments of an item
 
-`comment` and `comments` are two optional operations, outside the 21. They are concrete in
+`comment` and `comments` are two optional coroutines, outside the 21. They are concrete in
 [`tool.py`](tool.py): the base class degrades both, under the operation names `comment` and `comments`, so an adapter
 without comments still works. An adapter that has them overrides the two methods. The start rule uses them to publish
 the areas and plan files of a ticket on its item, and to read the other people's records

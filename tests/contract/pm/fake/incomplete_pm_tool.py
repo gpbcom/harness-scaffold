@@ -10,7 +10,7 @@ class IncompletePmTool:
 
     def without(self, operation: str) -> type:
         """Return a plain class named after the missing operation, with every other operation of the fake."""
-        body = {"ID": f"without-{operation}", "INTERFACE_VERSION": "1"}
+        body = {"ID": f"without-{operation}", "INTERFACE_VERSION": "2"}
         for name in ProjectToolAdapter.OPERATIONS:
             if name != operation:
                 body[name] = getattr(FakePmToolAdapter, name)

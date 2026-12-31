@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, List
 
@@ -28,13 +29,15 @@ STATE_IDS = {
 
 class TestShortcutMove:
     def _create(self, adapter: ShortcutAdapter) -> str:
-        item = adapter.create_item(
-            kind=BoardItemKind.TICKET,
-            roadmap_id="T4.15",
-            title="Move a card",
-            body="The body.",
-            labels=[],
-            milestone=None,
+        item = asyncio.run(
+            adapter.create_item(
+                kind=BoardItemKind.TICKET,
+                roadmap_id="T4.15",
+                title="Move a card",
+                body="The body.",
+                labels=[],
+                milestone=None,
+            )
         )
         assert isinstance(item, BoardItem)
         tool_id = item.tool_id
@@ -42,7 +45,7 @@ class TestShortcutMove:
         return str(tool_id)
 
     def _story(self, client: ShortcutRestClient, tool_id: str) -> Dict[str, JsonValue]:
-        story = client.request("read-story", "GET", f"/stories/{tool_id}")
+        story = asyncio.run(client.request("read-story", "GET", f"/stories/{tool_id}"))
         assert isinstance(story, dict)
         return story
 
@@ -64,22 +67,29 @@ class TestShortcutMove:
         self, shortcut_adapter: ShortcutAdapter, shortcut_client: ShortcutRestClient, state: TicketState
     ) -> None:
         tool_id = self._create(shortcut_adapter)
-        item = shortcut_adapter.move_item(tool_id, state)
+        item = asyncio.run(shortcut_adapter.move_item(tool_id, state))
         assert self._story(shortcut_client, tool_id)["workflow_state_id"] == STATE_IDS[state]
-        read = shortcut_adapter.read_item(tool_id)
+        read = asyncio.run(shortcut_adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         assert isinstance(read, BoardItem)
         assert item.column == state
         assert read.column == state
 
     def test_columns_lists_the_six_states_in_position_order(self, shortcut_adapter: ShortcutAdapter) -> None:
-        assert shortcut_adapter.columns() == ["Backlog", "Ready", "Planned", "Running", "In review", "Done"]
+        assert asyncio.run(shortcut_adapter.columns()) == [
+            "Backlog",
+            "Ready",
+            "Planned",
+            "Running",
+            "In review",
+            "Done",
+        ]
 
     def test_a_mapping_naming_a_missing_state_is_reported_by_check_columns(
         self, shortcut_adapter: ShortcutAdapter, caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level(logging.DEBUG):
-            missing = shortcut_adapter.check_columns(self._blocked_mapping())
+            missing = asyncio.run(shortcut_adapter.check_columns(self._blocked_mapping()))
         assert missing == [TicketState.READY]
         warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
         assert any("ready" in message and "Blocked" in message for message in warnings)
@@ -93,7 +103,7 @@ class TestShortcutMove:
         adapter = ShortcutAdapter(project=shortcut_project, mapping=self._blocked_mapping(), client=shortcut_client)
         tool_id = self._create(adapter)
         with pytest.raises(SEProjectToolColumnError) as raised:
-            adapter.move_item(tool_id, TicketState.READY)
+            asyncio.run(adapter.move_item(tool_id, TicketState.READY))
         assert "ready" in str(raised.value)
         assert "Blocked" in str(raised.value)
         assert raised.value.operation == "move_item"
@@ -108,7 +118,7 @@ class TestShortcutMove:
         tool_id = self._create(shortcut_adapter)
         shortcut_stand_in.forbid("Backlog", "Done")
         with pytest.raises(SEProjectToolTransitionError) as raised:
-            shortcut_adapter.move_item(tool_id, TicketState.DONE)
+            asyncio.run(shortcut_adapter.move_item(tool_id, TicketState.DONE))
         assert raised.value.adapter_id == "shortcut"
         assert raised.value.operation == "move_item"
         text = str(raised.value)
@@ -125,8 +135,8 @@ class TestShortcutMove:
         tool_id = self._create(shortcut_adapter)
         shortcut_stand_in.forbid("Backlog", "Done")
         with pytest.raises(SEProjectToolTransitionError):
-            shortcut_adapter.move_item(tool_id, TicketState.DONE)
-        shortcut_adapter.move_item(tool_id, TicketState.READY)
+            asyncio.run(shortcut_adapter.move_item(tool_id, TicketState.DONE))
+        asyncio.run(shortcut_adapter.move_item(tool_id, TicketState.READY))
         assert self._story(shortcut_client, tool_id)["workflow_state_id"] == STATE_IDS[TicketState.READY]
 
     def test_an_adapter_with_no_mapping_cannot_move_an_item(
@@ -134,18 +144,18 @@ class TestShortcutMove:
     ) -> None:
         adapter = ShortcutAdapter(project=shortcut_project, client=shortcut_client)
         with pytest.raises(SEProjectToolColumnError):
-            adapter.move_item("1000", TicketState.READY)
+            asyncio.run(adapter.move_item("1000", TicketState.READY))
 
     def test_closing_an_item_sets_the_done_state_and_keeps_the_owner(
         self, shortcut_adapter: ShortcutAdapter, shortcut_client: ShortcutRestClient
     ) -> None:
         tool_id = self._create(shortcut_adapter)
-        shortcut_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
-        item = shortcut_adapter.close_item(tool_id)
+        asyncio.run(shortcut_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A")))
+        item = asyncio.run(shortcut_adapter.close_item(tool_id))
         story = self._story(shortcut_client, tool_id)
         assert story["workflow_state_id"] == STATE_IDS[TicketState.DONE]
         assert story["owner_ids"] == ["account-a"]
-        read = shortcut_adapter.read_item(tool_id)
+        read = asyncio.run(shortcut_adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         assert isinstance(read, BoardItem)
         assert item.closed is True
@@ -166,7 +176,7 @@ class TestShortcutMove:
         )
         adapter = ShortcutAdapter(project=shortcut_project, mapping=mapping, client=shortcut_client)
         tool_id = self._create(adapter)
-        adapter.close_item(tool_id)
+        asyncio.run(adapter.close_item(tool_id))
         assert self._story(shortcut_client, tool_id)["workflow_state_id"] == STATE_IDS[TicketState.DONE]
 
     def test_no_put_of_a_move_sends_owner_ids(
@@ -174,7 +184,7 @@ class TestShortcutMove:
     ) -> None:
         tool_id = self._create(shortcut_adapter)
         for state in ColumnMapping.STATES:
-            shortcut_adapter.move_item(tool_id, state)
+            asyncio.run(shortcut_adapter.move_item(tool_id, state))
         puts = self._puts(shortcut_stand_in)
         assert len(puts) == len(ColumnMapping.STATES)
         for put in puts:

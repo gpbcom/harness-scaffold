@@ -76,10 +76,12 @@ The adapter lets a company see its roadmap where its developers already work, an
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter (`check_access` to `file_issue`, `comment` and `comments`) are coroutines. They await the client's `graphql`, `rest` and `rest_list` methods, which await `_send_async`, and the helper `_graphql`. `describe` and `board_url` stay synchronous, and so does the parsing of an answer, such as the client's `document`, `names` and the status mapping, which send nothing.
+
 ```mermaid
 flowchart LR
     engine[Harness engine] --> adapter[GitHubProjectAdapter]
-    adapter --> client[GitHubApiClient]
+    adapter -- awaits --> client[GitHubApiClient]
     client --> documents[(query/*.graphql)]
     client --> store[CredentialStore]
     store --> keyring[(OS keyring or HSCAFFOLD_GITHUB_TOKEN)]

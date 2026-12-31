@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 from asyncio import run
 from pathlib import Path
 from typing import Dict, List, Tuple
@@ -111,3 +112,9 @@ class TestTicketGroupPlanningAssignee:
         for ticket_id in ALL:
             page = self._plan_file(root, ticket_id).with_name("TICKET.md")
             assert "**Assignee:** @ana" in page.read_text(encoding="utf-8")
+
+    def test_no_assignee_call_is_sent_to_a_thread(self) -> None:
+        module = inspect.getmodule(TicketGroupPlanning)
+
+        assert module is not None
+        assert "to_thread" not in inspect.getsource(module)

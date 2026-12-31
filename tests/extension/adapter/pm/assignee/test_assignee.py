@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Dict
 
 # Third-party imports
@@ -54,27 +55,35 @@ class TestItemAssignee:
     def test_the_adapter_gives_the_assignee_of_the_item(self, monkeypatch: pytest.MonkeyPatch) -> None:
         adapter = StubPmToolAdapter()
         item = BoardItem(roadmap_id="T0.01", kind=BoardItemKind.TICKET, title="Held", tool_id="42", assignee=OTHER)
-        monkeypatch.setattr(adapter, "read_item", lambda tool_id: item)
 
-        assert adapter.assignee("42") == OTHER
+        async def read(tool_id: str) -> BoardItem:
+            return item
+
+        monkeypatch.setattr(adapter, "read_item", read)
+
+        assert asyncio.run(adapter.assignee("42")) == OTHER
 
     def test_the_adapter_gives_none_for_an_item_without_assignee(self) -> None:
-        assert StubPmToolAdapter().assignee("42") is None
+        assert asyncio.run(StubPmToolAdapter().assignee("42")) is None
 
     def test_the_adapter_gives_the_degradation_of_the_read(self, monkeypatch: pytest.MonkeyPatch) -> None:
         adapter = StubPmToolAdapter()
         degradation = Degradation(adapter="stub", operation="read_item", reason="no read", instead="look it up")
-        monkeypatch.setattr(adapter, "read_item", lambda tool_id: degradation)
 
-        assert adapter.assignee("42") == degradation
+        async def read(tool_id: str) -> Degradation:
+            return degradation
+
+        monkeypatch.setattr(adapter, "read_item", read)
+
+        assert asyncio.run(adapter.assignee("42")) == degradation
 
     def test_the_adapter_raises_what_the_read_raises(self, monkeypatch: pytest.MonkeyPatch) -> None:
         adapter = StubPmToolAdapter()
 
-        def refuse(tool_id: str) -> BoardItem:
+        async def refuse(tool_id: str) -> BoardItem:
             raise SEProjectToolRefusedError("stub", "read_item", "Not found.", "Check the id.")
 
         monkeypatch.setattr(adapter, "read_item", refuse)
 
         with pytest.raises(SEProjectToolRefusedError):
-            adapter.assignee("42")
+            asyncio.run(adapter.assignee("42"))

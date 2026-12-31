@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -22,7 +23,7 @@ class TestUnreachable:
     ) -> None:
         tool.unreachable = True
 
-        outcome = BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING))
 
         lines = capsys.readouterr().out.splitlines()
         assert outcome == BoardMoveOutcome.PENDING
@@ -35,10 +36,10 @@ class TestUnreachable:
     ) -> None:
         move = BoardMove(root, console=console, adapter=tool)
         tool.unreachable = True
-        move.move("T1.01", TicketState.PLANNED)
+        asyncio.run(move.move("T1.01", TicketState.PLANNED))
         tool.unreachable = False
 
-        outcome = move.move("T1.02", TicketState.PLANNED)
+        outcome = asyncio.run(move.move("T1.02", TicketState.PLANNED))
 
         ticket_calls = [call for call in tool.calls if call.startswith(("move #4 ", "move #5 "))]
         assert outcome == BoardMoveOutcome.MOVED
@@ -56,7 +57,7 @@ class TestUnreachable:
     ) -> None:
         tool.unauthorized = True
 
-        outcome = BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING))
 
         lines = capsys.readouterr().out.splitlines()
         assert outcome == BoardMoveOutcome.PENDING

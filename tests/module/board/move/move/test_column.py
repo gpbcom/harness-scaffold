@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -29,7 +30,7 @@ class TestColumn:
         root = make_root(tmp_path / "mapped", adapter_id, columns={"running": "Doing"})
         tool.missing = [TicketState.RUNNING]
 
-        outcome = BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.RUNNING))
 
         lines = capsys.readouterr().out.splitlines()
         assert outcome == BoardMoveOutcome.COLUMN_MISSING

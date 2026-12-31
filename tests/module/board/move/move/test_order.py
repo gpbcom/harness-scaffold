@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # First-party imports
@@ -17,7 +18,7 @@ class TestOrder:
         move = BoardMove(root, console=console, adapter=tool)
         steps = [TicketStep.PLAN_WRITTEN, TicketStep.RUN_STARTED, TicketStep.PULL_REQUEST_OPEN, TicketStep.MERGED]
 
-        outcomes = [move.step("T1.01", step) for step in steps]
+        outcomes = [asyncio.run(move.step("T1.01", step)) for step in steps]
 
         assert outcomes == [BoardMoveOutcome.MOVED] * 4
         assert [call for call in tool.calls if call.startswith("move #4 ")] == [
@@ -34,7 +35,7 @@ class TestOrder:
         claimed = tool.items["#4"].assignee
 
         for step in [TicketStep.PLAN_WRITTEN, TicketStep.RUN_STARTED, TicketStep.PULL_REQUEST_OPEN, TicketStep.MERGED]:
-            move.step("T1.01", step)
+            asyncio.run(move.step("T1.01", step))
             assert tool.items["#4"].assignee == claimed
 
         assert claimed is not None
@@ -46,8 +47,8 @@ class TestOrder:
         move = BoardMove(root, console=console, adapter=tool)
 
         for step in [TicketStep.PLAN_WRITTEN, TicketStep.RUN_STARTED, TicketStep.PULL_REQUEST_OPEN, TicketStep.MERGED]:
-            move.step("T1.01", step)
+            asyncio.run(move.step("T1.01", step))
             calls = list(tool.calls)
 
-            assert move.step("T1.01", step) == BoardMoveOutcome.UNCHANGED
+            assert asyncio.run(move.step("T1.01", step)) == BoardMoveOutcome.UNCHANGED
             assert tool.calls == calls

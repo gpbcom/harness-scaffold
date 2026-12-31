@@ -10,11 +10,17 @@ from pydantic import JsonValue
 from hscaffold.extension.adapter.pm.none.none import NoToolAdapter
 from hscaffold.model.module.qa.enums import ReleaseStatus
 from hscaffold.module.qa.report.exception import SEReportVerdictUnreadable
+from hscaffold.module.qa.report.run import run as run_module
 from hscaffold.module.qa.report.run.run import QaReportRun
 from tests.module.qa.bug.stand_in_tool import StandInTool
 
 
 class TestQaReportRun:
+    def test_the_report_run_hands_nothing_to_a_thread(self) -> None:
+        source = Path(run_module.__file__).read_text(encoding="utf-8")
+
+        assert "to_thread" not in source
+
     def test_the_text_holds_every_section_of_the_report(
         self, folder: Path, ledger_folder: Path, findings: List[Dict[str, JsonValue]]
     ) -> None:

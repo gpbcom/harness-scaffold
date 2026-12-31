@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Dict, Union
 
@@ -18,21 +19,21 @@ from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 
 class TestGitLabLink:
     def _create(self, adapter: GitLabIssueAdapter) -> Dict[str, str]:
-        adapter.ensure_project()
+        asyncio.run(adapter.ensure_project())
         ids: Dict[str, str] = {}
         for kind, roadmap_id in (
             (BoardItemKind.EPIC, "E4.2"),
             (BoardItemKind.TICKET, "T4.11"),
             (BoardItemKind.TICKET, "T4.10"),
         ):
-            item = adapter.create_item(kind, roadmap_id, f"Item {roadmap_id}", "Body.", [], None)
+            item = asyncio.run(adapter.create_item(kind, roadmap_id, f"Item {roadmap_id}", "Body.", [], None))
             assert isinstance(item, BoardItem)
             assert item.tool_id
             ids[roadmap_id] = str(item.tool_id)
         return ids
 
     def _read(self, adapter: GitLabIssueAdapter, tool_id: str) -> BoardItem:
-        item = adapter.read_item(tool_id)
+        item = asyncio.run(adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         return item
 
@@ -42,7 +43,7 @@ class TestGitLabLink:
 
     def test_a_parent_is_a_gitlab_epic_and_reads_back_as_the_parent(self, gitlab_adapter: GitLabIssueAdapter) -> None:
         ids = self._create(gitlab_adapter)
-        link = self._link(gitlab_adapter.link(LinkKind.PARENT, ids["T4.11"], ids["E4.2"]))
+        link = self._link(asyncio.run(gitlab_adapter.link(LinkKind.PARENT, ids["T4.11"], ids["E4.2"])))
         assert link.exact is True
         assert link.from_id == ids["T4.11"]
         assert link.to_id == ids["E4.2"]
@@ -59,7 +60,7 @@ class TestGitLabLink:
         getattr(gitlab_stand_in, limit)()
         ids = self._create(gitlab_adapter)
         with caplog.at_level(logging.DEBUG):
-            link = self._link(gitlab_adapter.link(LinkKind.PARENT, ids["T4.11"], ids["E4.2"]))
+            link = self._link(asyncio.run(gitlab_adapter.link(LinkKind.PARENT, ids["T4.11"], ids["E4.2"])))
         assert link.tool_link == "relates_to"
         assert link.exact is False
         assert [record for record in caplog.records if record.levelno == logging.WARNING]
@@ -67,7 +68,7 @@ class TestGitLabLink:
 
     def test_a_blocked_by_link_is_exact_and_reads_back_in_blocked_by(self, gitlab_adapter: GitLabIssueAdapter) -> None:
         ids = self._create(gitlab_adapter)
-        link = self._link(gitlab_adapter.link(LinkKind.BLOCKED_BY, ids["T4.11"], ids["T4.10"]))
+        link = self._link(asyncio.run(gitlab_adapter.link(LinkKind.BLOCKED_BY, ids["T4.11"], ids["T4.10"])))
         assert link.tool_link == "is_blocked_by"
         assert link.exact is True
         assert self._read(gitlab_adapter, ids["T4.11"]).blocked_by == ["T4.10"]
@@ -81,7 +82,7 @@ class TestGitLabLink:
         gitlab_stand_in.without_blocking()
         ids = self._create(gitlab_adapter)
         with caplog.at_level(logging.DEBUG):
-            link = self._link(gitlab_adapter.link(LinkKind.BLOCKED_BY, ids["T4.11"], ids["T4.10"]))
+            link = self._link(asyncio.run(gitlab_adapter.link(LinkKind.BLOCKED_BY, ids["T4.11"], ids["T4.10"])))
         assert link.tool_link == "relates_to"
         assert link.exact is False
         assert [record for record in caplog.records if record.levelno == logging.WARNING]
@@ -92,7 +93,7 @@ class TestGitLabLink:
     ) -> None:
         ids = self._create(gitlab_adapter)
         sent = len(gitlab_stand_in.requests)
-        link = self._link(gitlab_adapter.link(kind, ids["T4.11"], ids["T4.11"]))
+        link = self._link(asyncio.run(gitlab_adapter.link(kind, ids["T4.11"], ids["T4.11"])))
         assert link.tool_link == "none"
         assert link.exact is False
         assert len(gitlab_stand_in.requests) == sent

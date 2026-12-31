@@ -28,4 +28,4 @@ class TestNotionContract:
         ],
     )
     def test_the_adapter_passes_each_check_of_the_contract(self, check: str, notion_adapter: NotionAdapter) -> None:
-        getattr(self.contract, check)(notion_adapter)
+        assert getattr(self.contract, check)(notion_adapter) is None

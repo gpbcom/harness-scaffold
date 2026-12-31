@@ -43,12 +43,16 @@ class ProjectToolAdapter(ABC):
         logger (Logger): Logger of the adapter.
 
     Notes:
+        - This is interface version 2, the only one the engine supports (D65).
+        - Every operation that calls the tool is a coroutine, so that the network input and output of an adapter
+          never blocks the event loop (REQ-T01-10). ``describe`` and ``board_url`` call no tool and stay
+          synchronous.
         - An adapter imports the engine's models and interfaces, never another adapter.
         - **An operation the tool cannot do returns a ``Degradation``**, and a failure raises an
           ``SEProjectToolError``.
     """
 
-    INTERFACE_VERSION: ClassVar[str] = "1"
+    INTERFACE_VERSION: ClassVar[str] = "2"
     OPERATIONS: ClassVar[Tuple[str, ...]] = (
         "describe",
         "check_access",
@@ -74,7 +78,7 @@ class ProjectToolAdapter(ABC):
     )
     CONTRACT: ClassVar[RegistryContract] = RegistryContract(
         kind=RegistryKind.PM_TOOL,
-        interface_versions=["1"],
+        interface_versions=["2"],
         operations=list(OPERATIONS),
     )
     ID: ClassVar[str]
@@ -148,7 +152,15 @@ class ProjectToolAdapter(ABC):
         return ToolDescription(tool_id=self.ID, interface_version=self.INTERFACE_VERSION, capabilities=capabilities)
 
     @abstractmethod
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the board.
+
+        Returns:
+            Optional[str]: The address, ``None`` when there is none.
+        """
+
+    @abstractmethod
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Check what the account in use may do.
 
         Returns:
@@ -159,7 +171,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the project board, or create it.
 
         Returns:
@@ -170,7 +182,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the columns of the board.
 
         Returns:
@@ -182,7 +194,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is missing.
 
         Args:
@@ -193,7 +205,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -221,7 +233,9 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update one item, keeping the labels and the assignee a person added.
 
         Args:
@@ -238,7 +252,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one item.
 
         Args:
@@ -251,7 +265,7 @@ class ProjectToolAdapter(ABC):
             SEProjectToolRefusedError: When the item is not found.
         """
 
-    def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]:
+    async def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]:
         """Read the account that holds one item.
 
         Args:
@@ -264,14 +278,14 @@ class ProjectToolAdapter(ABC):
         Raises:
             SEProjectToolError: What ``read_item`` raises.
         """
-        item = self.read_item(tool_id)
+        item = await self.read_item(tool_id)
         if isinstance(item, Degradation):
             self.logger.debug("%s has no readable assignee for %s.", self.ID, tool_id)
             return item
         self.logger.debug("Read the assignee of %s from %s.", tool_id, self.ID)
         return item.assignee
 
-    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+    async def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
         """Write one comment on one item.
 
         Args:
@@ -290,7 +304,7 @@ class ProjectToolAdapter(ABC):
             "comment", "The adapter cannot write a comment on an item", "Write the comment on the item by hand"
         )
 
-    def comments(self, tool_id: str) -> Union[List[str], Degradation]:
+    async def comments(self, tool_id: str) -> Union[List[str], Degradation]:
         """Read the comments of one item.
 
         Args:
@@ -309,7 +323,7 @@ class ProjectToolAdapter(ABC):
         )
 
     @abstractmethod
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the items of the board.
 
         Returns:
@@ -320,7 +334,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two items, with the closest equivalent when the tool has no such link.
 
         Args:
@@ -333,7 +347,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one item to the column of a state, using only the mapping and keeping the assignee.
 
         Args:
@@ -350,7 +364,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close one item, keeping the assignee.
 
         Args:
@@ -364,7 +378,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create a milestone unless it exists.
 
         Args:
@@ -375,7 +389,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Close a milestone.
 
         Args:
@@ -386,7 +400,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels that do not exist.
 
         Args:
@@ -400,7 +414,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign one item to an account.
 
         Args:
@@ -415,7 +429,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee of one item.
 
         Args:
@@ -429,7 +443,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the account of a handle.
 
         Args:
@@ -440,7 +454,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one item.
 
         Args:
@@ -455,7 +469,7 @@ class ProjectToolAdapter(ABC):
         """
 
     @abstractmethod
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one issue, where one fingerprint gives one issue.
@@ -473,12 +487,4 @@ class ProjectToolAdapter(ABC):
         Raises:
             SEProjectToolRefusedError: When the tool refuses the issue.
             SEProjectToolRateLimitedError: When the tool limits the rate.
-        """
-
-    @abstractmethod
-    def board_url(self) -> Optional[str]:
-        """Give the address of the board.
-
-        Returns:
-            Optional[str]: The address, ``None`` when there is none.
         """

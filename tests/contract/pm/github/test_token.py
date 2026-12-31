@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import List
 
@@ -40,7 +41,7 @@ class TestGitHubProjectToken:
     def test_the_token_of_the_environment_is_sent_as_a_bearer_token(
         self, recorded_api: RecordedGitHubApi, github_adapter: GitHubProjectAdapter, token: str
     ) -> None:
-        github_adapter.ensure_project()
+        asyncio.run(github_adapter.ensure_project())
         assert recorded_api.authorizations
         assert set(recorded_api.authorizations) == {"bearer " + token}
 
@@ -55,7 +56,7 @@ class TestGitHubProjectToken:
         keyring.entries[("hscaffold", "github")] = token
         store = CredentialStore(environment={}, backend=keyring, masks=[])
         adapter = self._adapter(recorded_api, store, project_config, column_mapping)
-        adapter.ensure_project()
+        asyncio.run(adapter.ensure_project())
         assert set(recorded_api.authorizations) == {"bearer " + token}
 
     @pytest.mark.parametrize("operation", ["ensure_project", "create_item", "move_item"])
@@ -68,9 +69,11 @@ class TestGitHubProjectToken:
     ) -> None:
         adapter = self._adapter(recorded_api, self._empty_store(), project_config, column_mapping)
         calls = {
-            "ensure_project": lambda: adapter.ensure_project(),
-            "create_item": lambda: adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 A", "Body", [], None),
-            "move_item": lambda: adapter.move_item("I_missing", TicketState.READY),
+            "ensure_project": lambda: asyncio.run(adapter.ensure_project()),
+            "create_item": lambda: asyncio.run(
+                adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 A", "Body", [], None)
+            ),
+            "move_item": lambda: asyncio.run(adapter.move_item("I_missing", TicketState.READY)),
         }
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
             calls[operation]()
@@ -89,15 +92,17 @@ class TestGitHubProjectToken:
     ) -> None:
         caplog.set_level(logging.DEBUG)
         texts: List[str] = []
-        board = github_adapter.ensure_project()
-        item = github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 A", "Body", [], None)
+        board = asyncio.run(github_adapter.ensure_project())
+        item = asyncio.run(github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 A", "Body", [], None))
         assert not isinstance(item, Degradation)
         assert item.tool_id is not None
-        moved = github_adapter.move_item(item.tool_id, TicketState.READY)
-        assigned = github_adapter.assign(item.tool_id, ToolAccount(id="account-a", display_name="Account A"))
-        read = github_adapter.read_item(item.tool_id)
-        listed = github_adapter.list_items()
-        filed = github_adapter.file_issue("A bug", "Details", [], "fingerprint-1", FiledIssueKind.BUG)
+        moved = asyncio.run(github_adapter.move_item(item.tool_id, TicketState.READY))
+        assigned = asyncio.run(
+            github_adapter.assign(item.tool_id, ToolAccount(id="account-a", display_name="Account A"))
+        )
+        read = asyncio.run(github_adapter.read_item(item.tool_id))
+        listed = asyncio.run(github_adapter.list_items())
+        filed = asyncio.run(github_adapter.file_issue("A bug", "Details", [], "fingerprint-1", FiledIssueKind.BUG))
         for value in (board, item, moved, assigned, read, filed, *listed):
             assert not isinstance(value, list)
             texts.append(value.model_dump_json())
@@ -114,11 +119,11 @@ class TestGitHubProjectToken:
     ) -> None:
         recorded_api.fail_next(401, '{"message": "Bad credentials"}')
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            github_adapter.ensure_project()
+            asyncio.run(github_adapter.ensure_project())
         assert token not in str(raised.value)
 
     def test_check_access_reports_the_account_and_the_scopes(self, github_adapter: GitHubProjectAdapter) -> None:
-        result = github_adapter.check_access()
+        result = asyncio.run(github_adapter.check_access())
         assert result == AccessCheck(
             account=ToolAccount(id="viewer-1", display_name="The Octocat"),
             granted=["project", "repo"],
@@ -143,7 +148,7 @@ class TestGitHubProjectToken:
             config = ProjectManagementConfig(
                 tool=ProjectManagementTool.GITHUB_PROJECTS, site=api.site, project="Roadmap"
             )
-            result = self._adapter(api, store, config, column_mapping).check_access()
+            result = asyncio.run(self._adapter(api, store, config, column_mapping).check_access())
         finally:
             api.stop()
         assert isinstance(result, AccessCheck)
@@ -157,7 +162,7 @@ class TestGitHubProjectToken:
             config = ProjectManagementConfig(
                 tool=ProjectManagementTool.GITHUB_PROJECTS, site=api.site, project="Roadmap"
             )
-            result = self._adapter(api, store, config, column_mapping).check_access()
+            result = asyncio.run(self._adapter(api, store, config, column_mapping).check_access())
         finally:
             api.stop()
         assert isinstance(result, Degradation)
@@ -178,5 +183,5 @@ class TestGitHubProjectToken:
     def test_a_project_without_a_site_is_refused_when_used_not_when_built(self) -> None:
         adapter = GitHubProjectAdapter(project=ProjectManagementConfig(tool=ProjectManagementTool.GITHUB_PROJECTS))
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            adapter.ensure_project()
+            asyncio.run(adapter.ensure_project())
         assert "project-management.site" in str(raised.value)

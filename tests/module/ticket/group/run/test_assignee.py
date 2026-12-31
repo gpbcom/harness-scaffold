@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import ast
 import asyncio
+import inspect
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -126,3 +128,17 @@ class TestTicketGroupRunAssignee:
         run = self._run(root, refs, adapter, StandInAssignee(root), rule)
         asyncio.run(run.initialize())
         assert run.rule is rule
+
+    def test_no_assignee_or_forced_start_call_is_sent_to_a_thread(self) -> None:
+        module = inspect.getmodule(TicketGroupRun)
+
+        assert module is not None
+        tree = ast.parse(inspect.getsource(module))
+        threaded = [
+            ast.unparse(node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call) and ast.unparse(node.func).endswith("to_thread")
+        ]
+        claiming = ("assignee", "_claim", "ensure", "require", "force")
+        assert [call for call in threaded if any(name in call for name in claiming)] == []
+        assert inspect.iscoroutinefunction(TicketGroupRun._claim)

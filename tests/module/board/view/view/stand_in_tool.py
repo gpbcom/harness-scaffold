@@ -22,6 +22,6 @@ class ListingTool(StandInTool):
             BoardItem(roadmap_id=ticket, kind=BoardItemKind.TICKET, title=ticket, tool_id=number, column=column)
         )
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         self.calls.append("list_items")
-        return super().list_items()
+        return await super().list_items()

@@ -53,9 +53,9 @@ class TestTicketAssigneeGroup:
         read_item = tool.read_item
         read_answer = terminal.read
 
-        def recorded_read_item(tool_id: str) -> Union[BoardItem, Degradation]:
+        async def recorded_read_item(tool_id: str) -> Union[BoardItem, Degradation]:
             events.append(tool_id)
-            return read_item(tool_id)
+            return await read_item(tool_id)
 
         def recorded_question(question: str) -> Optional[str]:
             events.append("question")

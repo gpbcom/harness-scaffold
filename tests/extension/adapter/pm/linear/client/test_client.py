@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import re
 import socket
@@ -53,7 +54,7 @@ class TestLinearGraphqlClient:
         return LinearGraphqlClient(endpoint=url, store=store, retry_wait_s=0.0, timeout_s=5.0)
 
     def viewer(self, client: LinearGraphqlClient) -> LinearViewerAnswer:
-        return client.execute(OPERATION, "Viewer", LinearGraphqlClient.VIEWER, {}, LinearViewerAnswer)
+        return asyncio.run(client.execute(OPERATION, "Viewer", LinearGraphqlClient.VIEWER, {}, LinearViewerAnswer))
 
     def test_execute_returns_the_answer_model_of_a_viewer_call(self, stand_in: LinearStandIn) -> None:
         answer = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
@@ -62,8 +63,10 @@ class TestLinearGraphqlClient:
         assert answer.viewer.display_name == "viewer"
 
     def test_the_request_carries_the_operation_name_the_query_and_the_variables(self, stand_in: LinearStandIn) -> None:
-        self.client_for(stand_in.url, LinearStandIn.TOKEN).execute(
-            OPERATION, "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}, LinearTeamAnswer
+        asyncio.run(
+            self.client_for(stand_in.url, LinearStandIn.TOKEN).execute(
+                OPERATION, "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}, LinearTeamAnswer
+            )
         )
         assert stand_in.requests == [
             {"operationName": "Team", "query": LinearGraphqlClient.TEAM, "variables": {"key": "ENG"}}
@@ -124,7 +127,9 @@ class TestLinearGraphqlClient:
     def test_another_graphql_error_is_refused_and_quotes_its_message(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            asyncio.run(
+                client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            )
         assert "Entity not found: Issue" in str(raised.value)
 
     @pytest.mark.parametrize(
@@ -152,14 +157,16 @@ class TestLinearGraphqlClient:
     def test_a_refused_error_names_the_adapter_and_the_operation(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            asyncio.run(
+                client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            )
         assert raised.value.adapter_id == "linear"
         assert raised.value.operation == OPERATION
 
     def test_an_answer_its_model_refuses_is_refused_without_quoting_it(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Viewer", "query Viewer { viewer { id } }", {}, LinearViewerAnswer)
+            asyncio.run(client.execute(OPERATION, "Viewer", "query Viewer { viewer { id } }", {}, LinearViewerAnswer))
         assert raised.value.adapter_id == "linear"
         assert raised.value.operation == OPERATION
         text = str(raised.value)
@@ -187,7 +194,7 @@ class TestLinearGraphqlClient:
         model: Type[LinearAnswer],
     ) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
-        assert isinstance(client.execute(OPERATION, name, document, variables, model), model)
+        assert isinstance(asyncio.run(client.execute(OPERATION, name, document, variables, model)), model)
 
     def test_the_token_appears_in_no_result_error_or_log_line(
         self, stand_in: LinearStandIn, caplog: pytest.LogCaptureFixture
@@ -198,7 +205,9 @@ class TestLinearGraphqlClient:
         stand_in.fail_next(429, None, 1)
         texts.append(repr(self.viewer(client)))
         with pytest.raises(SEProjectToolRefusedError) as refused:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            asyncio.run(
+                client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
+            )
         texts.append(str(refused.value))
         stand_in.fail_next(401, None)
         with pytest.raises(SEProjectToolUnauthorizedError) as unauthorized:

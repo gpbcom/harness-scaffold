@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable
 
 # Third-party imports
@@ -28,7 +29,7 @@ class TestTrelloAdapterLinks:
         target = new_card(roadmap_id="E4.2", kind=BoardItemKind.EPIC)
         assert source.tool_id is not None
         assert target.tool_id is not None
-        degradation = trello_adapter.link(kind, source.tool_id, target.tool_id)
+        degradation = asyncio.run(trello_adapter.link(kind, source.tool_id, target.tool_id))
         assert isinstance(degradation, Degradation)
         assert degradation.adapter == "trello"
         assert degradation.operation == "link"
@@ -50,7 +51,7 @@ class TestTrelloAdapterLinks:
         assert source.tool_id is not None
         assert target.tool_id is not None
         assert target.url is not None
-        trello_adapter.link(kind, source.tool_id, target.tool_id)
+        asyncio.run(trello_adapter.link(kind, source.tool_id, target.tool_id))
         text = str(trello_stand_in.card(source.tool_id)["desc"])
         assert TrelloReader(TrelloApi(), "").values_of(text, self.KEYS[kind]) == [f"E4.2 {target.url}"]
         assert trello_stand_in.attachments(source.tool_id) == [target.url]
@@ -67,8 +68,8 @@ class TestTrelloAdapterLinks:
         target = new_card(roadmap_id="E4.2", kind=BoardItemKind.EPIC)
         assert source.tool_id is not None
         assert target.tool_id is not None
-        trello_adapter.link(kind, source.tool_id, target.tool_id)
-        trello_adapter.link(kind, source.tool_id, target.tool_id)
+        asyncio.run(trello_adapter.link(kind, source.tool_id, target.tool_id))
+        asyncio.run(trello_adapter.link(kind, source.tool_id, target.tool_id))
         text = str(trello_stand_in.card(source.tool_id)["desc"])
         assert len(TrelloReader(TrelloApi(), "").values_of(text, self.KEYS[kind])) == 1
         assert len(trello_stand_in.attachments(source.tool_id)) == 1
@@ -82,9 +83,9 @@ class TestTrelloAdapterLinks:
         assert source.tool_id is not None
         assert epic.tool_id is not None
         assert blocker.tool_id is not None
-        trello_adapter.link(LinkKind.PARENT, source.tool_id, epic.tool_id)
-        trello_adapter.link(LinkKind.BLOCKED_BY, source.tool_id, blocker.tool_id)
-        read = trello_adapter.read_item(source.tool_id)
+        asyncio.run(trello_adapter.link(LinkKind.PARENT, source.tool_id, epic.tool_id))
+        asyncio.run(trello_adapter.link(LinkKind.BLOCKED_BY, source.tool_id, blocker.tool_id))
+        read = asyncio.run(trello_adapter.read_item(source.tool_id))
         assert isinstance(read, BoardItem)
         assert read.parent == "E4.2"
         assert read.blocked_by == ["T4.12"]
@@ -98,9 +99,9 @@ class TestTrelloAdapterLinks:
         assert source.tool_id is not None
         assert first.tool_id is not None
         assert second.tool_id is not None
-        trello_adapter.link(LinkKind.PARENT, source.tool_id, first.tool_id)
-        trello_adapter.link(LinkKind.PARENT, source.tool_id, second.tool_id)
-        read = trello_adapter.read_item(source.tool_id)
+        asyncio.run(trello_adapter.link(LinkKind.PARENT, source.tool_id, first.tool_id))
+        asyncio.run(trello_adapter.link(LinkKind.PARENT, source.tool_id, second.tool_id))
+        read = asyncio.run(trello_adapter.read_item(source.tool_id))
         assert isinstance(read, BoardItem)
         assert read.parent == "E4.2"
 
@@ -112,7 +113,7 @@ class TestTrelloAdapterLinks:
         target = new_card(roadmap_id="E4.2", title="E4.2: Adapters", kind=BoardItemKind.EPIC)
         assert source.tool_id is not None
         assert target.tool_id is not None
-        trello_adapter.link(kind, source.tool_id, target.tool_id)
-        read = trello_adapter.read_item(source.tool_id)
+        asyncio.run(trello_adapter.link(kind, source.tool_id, target.tool_id))
+        read = asyncio.run(trello_adapter.read_item(source.tool_id))
         assert isinstance(read, BoardItem)
         assert (read.parent if kind == LinkKind.PARENT else read.blocked_by) in ("E4.2", ["E4.2"])

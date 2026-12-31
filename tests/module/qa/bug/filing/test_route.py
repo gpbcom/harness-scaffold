@@ -31,7 +31,7 @@ class TestRoute:
     def test_the_file_sink_is_named_in_the_summary(
         self, filing: Callable[..., BugFiling], make_finding: Callable[..., Dict[str, JsonValue]], tmp_path: Path
     ) -> None:
-        summary = filing(FileBugSink(tmp_path / "sink")).file(self._findings(make_finding))
+        summary = asyncio.run(filing(FileBugSink(tmp_path / "sink")).file(self._findings(make_finding)))
         assert summary.sink == SinkKind.FILE
         assert summary.tool == "file sink"
 
@@ -39,7 +39,7 @@ class TestRoute:
         self, filing: Callable[..., BugFiling], make_finding: Callable[..., Dict[str, JsonValue]]
     ) -> None:
         sink = ToolBugSink(StandInTool(), delay_s=0.0)
-        summary = filing(sink).file(self._findings(make_finding))
+        summary = asyncio.run(filing(sink).file(self._findings(make_finding)))
         assert summary.sink == SinkKind.TOOL
         assert summary.tool == sink.describe()
 
@@ -52,7 +52,7 @@ class TestRoute:
         ledger_folder: Path,
     ) -> None:
         with pytest.raises(SEBugSinkRefused):
-            filing(foreign_sink).file(self._findings(make_finding))
+            asyncio.run(filing(foreign_sink).file(self._findings(make_finding)))
         assert foreign_calls == []
         assert not ledger_folder.exists() or not list(ledger_folder.rglob("*.json"))
 
@@ -64,7 +64,7 @@ class TestRoute:
     ) -> None:
         tool = StandInTool(unauthorized=True)
         with pytest.raises(SEBugToolUnauthorized):
-            filing(ToolBugSink(tool, delay_s=0.0)).file(self._findings(make_finding))
+            asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(self._findings(make_finding)))
         assert tool.filed == []
         assert not ledger_folder.exists() or not list(ledger_folder.rglob("*.json"))
 
@@ -76,7 +76,7 @@ class TestRoute:
     ) -> None:
         tool = StandInTool(unreachable=ToolBugSink.RETRIES + 1)
         findings = self._findings(make_finding)
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file(findings)
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(findings))
         assert summary.interrupted is True
         assert {entry.status for entry in summary.entries} == {FilingStatus.UNFILED}
         assert len(tool.filed) == ToolBugSink.RETRIES
@@ -100,7 +100,7 @@ class TestRoute:
         fresh = make_finding("closed order duplicates a line")
         tool = StandInTool(read_unreachable=ToolBugSink.RETRIES)
 
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([*known, fresh])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([*known, fresh]))
 
         assert summary.interrupted is True
         assert tool.reads == ["PROJ-1"] * ToolBugSink.RETRIES
@@ -136,7 +136,9 @@ class TestRoute:
     def test_a_degraded_tool_leaves_the_items_unfiled(
         self, filing: Callable[..., BugFiling], make_finding: Callable[..., Dict[str, JsonValue]]
     ) -> None:
-        summary = filing(ToolBugSink(StandInTool(degraded=True), delay_s=0.0)).file(self._findings(make_finding))
+        summary = asyncio.run(
+            filing(ToolBugSink(StandInTool(degraded=True), delay_s=0.0)).file(self._findings(make_finding))
+        )
         assert {entry.status for entry in summary.entries} == {FilingStatus.UNFILED}
         assert summary.filed_count == 0
 
@@ -146,6 +148,8 @@ class TestRoute:
         make_finding: Callable[..., Dict[str, JsonValue]],
         ledger_folder: Path,
     ) -> None:
-        summary = filing(ToolBugSink(StandInTool(), delay_s=0.0), dry_run=True).file(self._findings(make_finding))
+        summary = asyncio.run(
+            filing(ToolBugSink(StandInTool(), delay_s=0.0), dry_run=True).file(self._findings(make_finding))
+        )
         assert summary.dry_run is True
         assert not ledger_folder.exists() or not list(ledger_folder.rglob("*.json"))

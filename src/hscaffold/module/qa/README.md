@@ -45,6 +45,7 @@
 - [🧩 The scenario compiler](#-the-scenario-compiler)
 - [🧪 The test-environment contract](#-the-test-environment-contract)
 - [🚦 The commit run](#-the-commit-run)
+- [⏳ The await chain](#️-the-await-chain)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [📖 Related documentation](#-related-documentation)
@@ -613,7 +614,7 @@ flowchart TD
 
 1. **The verdict is read.** [`QaReportRun`](report/run/run.py) reads `verdicts.json` through the verdict contract. A file
    that is missing, unreadable or refused stops the report with `SEReportVerdictUnreadable`.
-2. **The sink is chosen.** The [`ToolBugSink`](bug/sink/tool/tool.py) files through the project-management adapter, whose synchronous methods a coroutine calls through `asyncio.to_thread`, its HTTP client sending through `HttpExchange` with the retries of `AdapterCallGuard`. The
+2. **The sink is chosen.** The [`ToolBugSink`](bug/sink/tool/tool.py) files through the project-management adapter, whose methods are coroutines the sink awaits directly, with no thread. Its retries are described in [the await chain](#️-the-await-chain). The
    [`FileBugSink`](bug/sink/file/file.py) writes Markdown and JSON files in the `sink` folder of the run instead, when
    the run is a dry run or no tool is configured (REQ-T04-06). The sink is checked before anything is filed.
 3. **The findings are read.** Each raw finding becomes a [`BugReport`](../../model/module/qa/bug/bug.py), and every
@@ -790,6 +791,41 @@ The verdict rule, from [BR-F6-09](../../../../docs/specs/02-functional/f06-board
 
 A run that did not complete gives no verdict file to read, so it never passes. The models refuse an inconsistent
 verdict, and the rule decides only the reason of a run that has a verdict.
+
+## ⏳ The await chain
+
+The bug sinks, the report run and the replay all await the project tool, with no thread of their own. The
+[`ToolBugSink`](bug/sink/tool/tool.py) methods `check`, `closed` and `file` are coroutines (`async def`). The project tool
+is reached through [`ProjectToolAdapter`](../extension/adapter/pm/tool.py), whose methods are coroutines too. The chain is:
+
+```mermaid
+flowchart TD
+    report["QaReportRun, awaits the filing"] --> file["ToolBugSink.file, a coroutine"]
+    file --> guard["AsyncCallGuard, 3 attempts"]
+    guard --> adapter["ProjectToolAdapter.file_issue, awaited"]
+    guard -. waits with asyncio.sleep .-> guard
+    replay["QaReplay, awaits the fingerprint"] --> item["ReplayItem.fingerprint, a coroutine"]
+    item --> read["ProjectToolAdapter.read_item, awaited"]
+```
+
+The retries of the tool sink are the policy of `_policy`, read by [`AsyncCallGuard`](../../core/call/guard/coroutine/guard.py):
+
+1. **Three attempts in all** (`RETRIES`), on an unreachable or rate limited tool only.
+2. **The waits.** The second attempt follows a wait of `delay_s` (2 seconds by default), and the third a wait of
+   `delay_s` times 2. A wait the tool asks for replaces the delay, but never runs past twice `delay_s`.
+3. **The wait is `asyncio.sleep`.** The guard awaits it, so the other coroutines run meanwhile. The sink holds no loop of
+   its own, and each retry is logged at `WARNING`.
+4. **A refused credential is never retried.** [`AsyncCallGuard`](../../core/call/guard/coroutine/guard.py) raises
+   `SEBugToolUnauthorized` at once.
+
+The report run ([`QaReportRun`](report/run/run.py)) awaits the bug filing once, and the replay awaits the project tool
+to read a reported item, in [`ReplayItem`](replay/item/item.py). Neither starts a thread. The rule of this chain is
+[REQ-T01-09](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md)
+(the retries go through the decorators of `core`, the waits through `asyncio.sleep`), and
+[REQ-T01-10](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)
+(classes that do network input and output are runnables). The retry policy follows
+[D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): the tool is
+retried as the harness has always retried it.
 
 ## 🕸️ Code graph
 

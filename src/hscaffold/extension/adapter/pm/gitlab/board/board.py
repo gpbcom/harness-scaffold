@@ -31,7 +31,7 @@ class GitLabIssueBoard:
     Notes:
         - Only the board named ``BOARD_NAME`` is read or changed: a board a person made is left alone.
         - A list, a label or a board is created once, and nothing is ever deleted.
-        - ``columns``, ``url`` and a search for the board create nothing.
+        - ``address``, ``columns``, ``url`` and a search for the board create nothing.
         - **A project that GitLab does not have is refused and never created.**
     """
 
@@ -53,53 +53,6 @@ class GitLabIssueBoard:
     # Internal Helpers Methods #
     ############################
 
-    def _search(self, operation: str) -> Optional[GitLabBoard]:
-        """Read the boards again and keep the one named ``BOARD_NAME``.
-
-        Args:
-            operation (str): The operation that asks.
-
-        Returns:
-            Optional[GitLabBoard]: The board, ``None`` when the project has none of that name.
-        """
-        path = self.client.project_path(operation, "/boards")
-        for board in self.client.get_all(operation, path, GitLabBoard):
-            if board.name == self.BOARD_NAME:
-                self.found = board
-                self.logger.debug("Found the GitLab board %s.", self.BOARD_NAME)
-                return self.found
-        self.logger.debug("The project has no GitLab board named %s.", self.BOARD_NAME)
-        return self.found
-
-    def _board(self, operation: str) -> Optional[GitLabBoard]:
-        """Return the board, reading it again while it is not found.
-
-        Args:
-            operation (str): The operation that asks.
-
-        Returns:
-            Optional[GitLabBoard]: The board, ``None`` when there is none.
-        """
-        if self.found is not None:
-            self.logger.debug("Kept the GitLab board %s.", self.BOARD_NAME)
-            return self.found
-        return self._search(operation)
-
-    def _list_labels(self, operation: str) -> List[str]:
-        """Return the labels of the lists of the board, by position.
-
-        Args:
-            operation (str): The operation that asks.
-
-        Returns:
-            List[str]: The label names.
-        """
-        board = self._board(operation)
-        lists = sorted(board.lists, key=attrgetter("position")) if board is not None else []
-        names = [entry.label.name for entry in lists if entry.label is not None]
-        self.logger.debug("The board has %d lists.", len(names))
-        return names
-
     def _wanted(self, mapping: ColumnMapping) -> List[str]:
         """Return the columns that need a label and a list, once each, in state order.
 
@@ -119,11 +72,87 @@ class GitLabIssueBoard:
         self.logger.debug("The mapping needs %d lists.", len(wanted))
         return wanted
 
+    def _address(self, web_url: str, board: Optional[GitLabBoard]) -> str:
+        """Join the address of the project and its board.
+
+        Args:
+            web_url (str): The web address of the project.
+            board (Optional[GitLabBoard]): The board, ``None`` when there is none.
+
+        Returns:
+            str: ``<web_url>/-/boards/<id>``, or ``<web_url>/-/boards`` with no board.
+        """
+        if board is None:
+            self.logger.debug("No board, so the address is the boards page.")
+            return f"{web_url.rstrip('/')}/-/boards"
+        self.logger.debug("The address names the board %d.", board.id)
+        return f"{web_url.rstrip('/')}/-/boards/{board.id}"
+
+    async def _search(self, operation: str) -> Optional[GitLabBoard]:
+        """Read the boards again and keep the one named ``BOARD_NAME``.
+
+        Args:
+            operation (str): The operation that asks.
+
+        Returns:
+            Optional[GitLabBoard]: The board, ``None`` when the project has none of that name.
+        """
+        path = self.client.project_path(operation, "/boards")
+        for board in await self.client.get_all(operation, path, GitLabBoard):
+            if board.name == self.BOARD_NAME:
+                self.found = board
+                self.logger.debug("Found the GitLab board %s.", self.BOARD_NAME)
+                return self.found
+        self.logger.debug("The project has no GitLab board named %s.", self.BOARD_NAME)
+        return self.found
+
+    async def _board(self, operation: str) -> Optional[GitLabBoard]:
+        """Return the board, reading it again while it is not found.
+
+        Args:
+            operation (str): The operation that asks.
+
+        Returns:
+            Optional[GitLabBoard]: The board, ``None`` when there is none.
+        """
+        if self.found is not None:
+            self.logger.debug("Kept the GitLab board %s.", self.BOARD_NAME)
+            return self.found
+        return await self._search(operation)
+
+    async def _list_labels(self, operation: str) -> List[str]:
+        """Return the labels of the lists of the board, by position.
+
+        Args:
+            operation (str): The operation that asks.
+
+        Returns:
+            List[str]: The label names.
+        """
+        board = await self._board(operation)
+        lists = sorted(board.lists, key=attrgetter("position")) if board is not None else []
+        names = [entry.label.name for entry in lists if entry.label is not None]
+        self.logger.debug("The board has %d lists.", len(names))
+        return names
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def columns(self, operation: str) -> List[str]:
+    def address(self) -> Optional[str]:
+        """Give the address of the board from what has been read, with no call.
+
+        Returns:
+            Optional[str]: The address, ``None`` while the project has not been read.
+        """
+        details = self.client.project_details
+        if details is None:
+            self.logger.debug("The project is not read yet, so the board has no address.")
+            return None
+        self.logger.debug("Built the address of the GitLab board from what was read.")
+        return self._address(details.web_url, self.found)
+
+    async def columns(self, operation: str) -> List[str]:
         """Return the columns of the board, creating nothing.
 
         Args:
@@ -132,11 +161,11 @@ class GitLabIssueBoard:
         Returns:
             List[str]: ``Open``, the labels of the lists by position, then ``Closed``.
         """
-        names = self._list_labels(operation)
+        names = await self._list_labels(operation)
         self.logger.debug("Read %d columns of the GitLab board.", len(names) + 2)
         return [GitLabIssueReader.OPEN_COLUMN, *names, GitLabIssueReader.CLOSED_COLUMN]
 
-    def url(self, operation: str) -> str:
+    async def url(self, operation: str) -> str:
         """Return the address of the board, creating nothing.
 
         Args:
@@ -145,14 +174,12 @@ class GitLabIssueBoard:
         Returns:
             str: ``<project web_url>/-/boards/<id>``, or ``<project web_url>/-/boards`` with no board.
         """
-        web_url = self.client.details(operation).web_url
-        board = self._board(operation)
+        details = await self.client.details(operation)
+        board = await self._board(operation)
         self.logger.debug("Built the address of the GitLab board for %s.", operation)
-        if board is None:
-            return f"{web_url.rstrip('/')}/-/boards"
-        return f"{web_url.rstrip('/')}/-/boards/{board.id}"
+        return self._address(details.web_url, board)
 
-    def ensure_labels(self, operation: str, labels: List[str]) -> List[ToolLabel]:
+    async def ensure_labels(self, operation: str, labels: List[str]) -> List[ToolLabel]:
         """Create each missing label once and return every label asked for.
 
         Args:
@@ -166,18 +193,18 @@ class GitLabIssueBoard:
             SEProjectToolRefusedError: If GitLab answers a created label in an unexpected shape.
         """
         path = self.client.project_path(operation, "/labels")
-        known = {label.name: label for label in self.client.get_all(operation, path, GitLabLabel)}
+        known = {label.name: label for label in await self.client.get_all(operation, path, GitLabLabel)}
         ensured: List[ToolLabel] = []
         for name in dict.fromkeys(labels):
             label = known.get(name)
             if label is None:
                 body: Dict[str, JsonValue] = {"name": name, "color": self.LABEL_COLOUR}
-                label = self.client.request(operation, "POST", path, GitLabLabel, body=body)
+                label = await self.client.request(operation, "POST", path, GitLabLabel, body=body)
                 self.logger.info("Created the GitLab label %s.", name)
             ensured.append(ToolLabel(id=str(label.id), name=label.name))
         return ensured
 
-    def ensure(self, operation: str, mapping: Optional[ColumnMapping] = None) -> ProjectBoard:
+    async def ensure(self, operation: str, mapping: Optional[ColumnMapping] = None) -> ProjectBoard:
         """Find or create the board and, with a mapping, its missing labels and lists.
 
         Args:
@@ -190,25 +217,25 @@ class GitLabIssueBoard:
         Raises:
             SEProjectToolRefusedError: If GitLab answers in an unexpected shape.
         """
-        self.client.details(operation)
-        board = self._board(operation)
+        await self.client.details(operation)
+        board = await self._board(operation)
         if board is None:
             path = self.client.project_path(operation, "/boards")
-            board = self.client.request(operation, "POST", path, GitLabBoard, body={"name": self.BOARD_NAME})
+            board = await self.client.request(operation, "POST", path, GitLabBoard, body={"name": self.BOARD_NAME})
             self.found = board
             self.logger.info("Created the GitLab board %s.", self.BOARD_NAME)
         identifier = board.id
         if mapping is not None:
-            self._search(operation)
-            present = self._list_labels(operation)
+            await self._search(operation)
+            present = await self._list_labels(operation)
             wanted = self._wanted(mapping)
-            ensured = dict(zip(wanted, self.ensure_labels(operation, wanted), strict=True))
+            ensured = dict(zip(wanted, await self.ensure_labels(operation, wanted), strict=True))
             missing = [column for column in wanted if column not in present]
             path = self.client.project_path(operation, f"/boards/{identifier}/lists")
             for column in missing:
-                self.client.send(operation, "POST", path, body={"label_id": int(ensured[column].id)})
+                await self.client.send(operation, "POST", path, body={"label_id": int(ensured[column].id)})
                 self.logger.info("Added the GitLab list %s.", column)
             if missing:
                 self.found = None
-                self._search(operation)
-        return ProjectBoard(tool_id=str(identifier), name=self.BOARD_NAME, url=self.url(operation))
+                await self._search(operation)
+        return ProjectBoard(tool_id=str(identifier), name=self.BOARD_NAME, url=await self.url(operation))

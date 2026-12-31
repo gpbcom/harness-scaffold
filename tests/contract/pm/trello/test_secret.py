@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List
 
@@ -45,39 +46,41 @@ class TestTrelloSecrets:
         assert self._leaks(self._records(caplog)) == []
 
     def test_neither_the_key_nor_the_token_appears_in_a_returned_model(self, trello_adapter: TrelloAdapter) -> None:
-        item = trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", ["a-label"], None)
+        item = asyncio.run(
+            trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", ["a-label"], None)
+        )
         assert isinstance(item, BoardItem)
-        other = trello_adapter.create_item(BoardItemKind.TICKET, "T9.02", "Another", "A body", [], None)
+        other = asyncio.run(trello_adapter.create_item(BoardItemKind.TICKET, "T9.02", "Another", "A body", [], None))
         assert isinstance(other, BoardItem)
         assert item.tool_id is not None
         assert other.tool_id is not None
         answers = [
             trello_adapter.describe(),
-            trello_adapter.check_access(),
-            trello_adapter.ensure_project(),
+            asyncio.run(trello_adapter.check_access()),
+            asyncio.run(trello_adapter.ensure_project()),
             item,
-            trello_adapter.read_item(item.tool_id),
-            trello_adapter.move_item(item.tool_id, TicketState.READY),
-            trello_adapter.link(LinkKind.PARENT, item.tool_id, other.tool_id),
-            trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_A),
-            trello_adapter.close_item(item.tool_id),
-            trello_adapter.file_issue("A bug", "Body", [], "abc", FiledIssueKind.BUG),
-            trello_adapter.find_account("accounta"),
+            asyncio.run(trello_adapter.read_item(item.tool_id)),
+            asyncio.run(trello_adapter.move_item(item.tool_id, TicketState.READY)),
+            asyncio.run(trello_adapter.link(LinkKind.PARENT, item.tool_id, other.tool_id)),
+            asyncio.run(trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_A)),
+            asyncio.run(trello_adapter.close_item(item.tool_id)),
+            asyncio.run(trello_adapter.file_issue("A bug", "Body", [], "abc", FiledIssueKind.BUG)),
+            asyncio.run(trello_adapter.find_account("accounta")),
         ]
-        answers.extend(trello_adapter.list_items())
+        answers.extend(asyncio.run(trello_adapter.list_items()))
 
         texts = [answer.model_dump_json() for answer in answers if answer is not None]
 
         assert self._leaks(texts) == []
 
     def test_neither_the_key_nor_the_token_appears_in_a_claim_error(self, trello_adapter: TrelloAdapter) -> None:
-        item = trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+        item = asyncio.run(trello_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
-        trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_A)
+        asyncio.run(trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_A))
 
         with pytest.raises(SEProjectToolClaimedError) as caught:
-            trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_B)
+            asyncio.run(trello_adapter.assign(item.tool_id, PmAdapterContract.ACCOUNT_B))
 
         assert self._leaks([str(caught.value)]) == []
 
@@ -90,7 +93,7 @@ class TestTrelloSecrets:
             caplog.at_level(logging.DEBUG, logger="hscaffold"),
             pytest.raises(SEProjectToolUnauthorizedError) as caught,
         ):
-            trello_adapter.check_access()
+            asyncio.run(trello_adapter.check_access())
 
         assert isinstance(caught.value, SEProjectToolError)
         assert self._leaks([str(caught.value), *self._records(caplog)]) == []

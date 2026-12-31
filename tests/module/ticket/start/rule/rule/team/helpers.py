@@ -119,7 +119,7 @@ def publish_paths_of_ana(clones: TwoClones, paths: Sequence[str]) -> None:
     """Publish the given paths, as written, on the item of Ana's ticket."""
     team = StartTeam(clones.ana, a_team_config(), host=clones.host, tool=clones.tool)
     assert asyncio.run(team.read(OTHER)) == []
-    assert team.publish(OTHER, paths) is None
+    assert asyncio.run(team.publish(OTHER, paths)) is None
 
 
 def merge_on_remote(clone: Path, ticket: str) -> None:

@@ -61,7 +61,7 @@ class TestRepair:
     ) -> None:
         tool.items["#4"] = tool.items["#4"].model_copy(update={"column": TicketState.IN_REVIEW, "closed": False})
         tool.unreachable = True
-        BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
         tool.unreachable = False
 
         outcome = asyncio.run(BoardSync(root, console=console, adapter=tool).sync())
@@ -77,7 +77,7 @@ class TestRepair:
         tool.items["#5"] = tool.items["#5"].model_copy(update={"column": TicketState.RUNNING})
         BoardCacheFile(root).write(BoardCache().moved("T1.02", TicketState.RUNNING))
         tool.unreachable = True
-        BoardMove(root, console=console, adapter=tool).move("T1.02", TicketState.IN_REVIEW)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.02", TicketState.IN_REVIEW))
         tool.unreachable = False
         assert [move.roadmap_id for move in BoardCacheFile(root).read().pending] == ["T1.02"]
 

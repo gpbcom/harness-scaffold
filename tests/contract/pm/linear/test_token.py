@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import List
 
@@ -36,7 +37,9 @@ class TestLinearToken:
         )
 
     def _create(self, adapter: LinearAdapter, roadmap_id: str = "T0.01") -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, roadmap_id, f"{roadmap_id} A ticket", "Body", [], None)
+        item = asyncio.run(
+            adapter.create_item(BoardItemKind.TICKET, roadmap_id, f"{roadmap_id} A ticket", "Body", [], None)
+        )
         assert item.tool_id is not None
         return item.tool_id
 
@@ -62,7 +65,7 @@ class TestLinearToken:
             environment={"HSCAFFOLD_LINEAR_TOKEN": LinearStandIn.TOKEN}, backend=StandInKeyring(), masks=[]
         )
 
-        check = self._adapter(linear_stand_in, column_mapping, store).check_access()
+        check = asyncio.run(self._adapter(linear_stand_in, column_mapping, store).check_access())
 
         assert check is not None
         assert any(LinearStandIn.TOKEN in authorization for authorization in linear_stand_in.authorizations)
@@ -74,7 +77,7 @@ class TestLinearToken:
         keyring.entries[("hscaffold", "linear")] = LinearStandIn.TOKEN
         store = CredentialStore(environment={}, backend=keyring, masks=[])
 
-        check = self._adapter(linear_stand_in, column_mapping, store).check_access()
+        check = asyncio.run(self._adapter(linear_stand_in, column_mapping, store).check_access())
 
         assert check is not None
         assert any(LinearStandIn.TOKEN in authorization for authorization in linear_stand_in.authorizations)
@@ -86,7 +89,7 @@ class TestLinearToken:
         adapter = self._adapter(linear_stand_in, column_mapping, store)
 
         with pytest.raises(SEProjectToolUnauthorizedError):
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
 
         assert not linear_stand_in.authorizations
 
@@ -96,7 +99,7 @@ class TestLinearToken:
         linear_stand_in.fail_next(401, "AUTHENTICATION_ERROR")
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            linear_adapter.check_access()
+            asyncio.run(linear_adapter.check_access())
 
         assert LinearStandIn.TOKEN not in str(caught.value)
 
@@ -115,7 +118,7 @@ class TestLinearToken:
         linear_stand_in.fail_next(429, None, 10)
 
         with pytest.raises(SEProjectToolRateLimitedError) as caught:
-            linear_adapter.check_access()
+            asyncio.run(linear_adapter.check_access())
 
         assert LinearStandIn.TOKEN not in str(caught.value)
 
@@ -125,7 +128,7 @@ class TestLinearToken:
         linear_stand_in.close()
 
         with pytest.raises(SEProjectToolUnreachableError) as caught:
-            linear_adapter.check_access()
+            asyncio.run(linear_adapter.check_access())
 
         assert "check_access" in str(caught.value)
         assert LinearStandIn.TOKEN not in str(caught.value)
@@ -136,7 +139,7 @@ class TestLinearToken:
         linear_stand_in.fail_next(400, LinearStandIn.TOKEN)
 
         with pytest.raises(SEProjectToolRefusedError) as caught:
-            linear_adapter.check_access()
+            asyncio.run(linear_adapter.check_access())
 
         assert LinearStandIn.TOKEN not in str(caught.value)
 
@@ -154,27 +157,27 @@ class TestLinearToken:
         account = ToolAccount(id="account-a", display_name="Account A")
 
         for answer in (
-            linear_adapter.check_access(),
-            linear_adapter.ensure_project(),
-            linear_adapter.link(LinkKind.PARENT, second, first),
-            linear_adapter.link(LinkKind.BLOCKED_BY, second, first),
-            linear_adapter.move_item(first, TicketState.READY),
-            linear_adapter.assign(first, account),
-            linear_adapter.read_item(first),
-            linear_adapter.file_issue("A bug", "Body", [], "fingerprint-1", FiledIssueKind.BUG),
+            asyncio.run(linear_adapter.check_access()),
+            asyncio.run(linear_adapter.ensure_project()),
+            asyncio.run(linear_adapter.link(LinkKind.PARENT, second, first)),
+            asyncio.run(linear_adapter.link(LinkKind.BLOCKED_BY, second, first)),
+            asyncio.run(linear_adapter.move_item(first, TicketState.READY)),
+            asyncio.run(linear_adapter.assign(first, account)),
+            asyncio.run(linear_adapter.read_item(first)),
+            asyncio.run(linear_adapter.file_issue("A bug", "Body", [], "fingerprint-1", FiledIssueKind.BUG)),
         ):
             answers.append(str(answer))
             answers.append(answer.model_dump_json())
-        for item in linear_adapter.list_items():
+        for item in asyncio.run(linear_adapter.list_items()):
             answers.append(str(item))
             answers.append(item.model_dump_json())
         linear_stand_in.fail_next(401, "AUTHENTICATION_ERROR")
         with pytest.raises(SEProjectToolUnauthorizedError) as unauthorised:
-            linear_adapter.read_item(first)
+            asyncio.run(linear_adapter.read_item(first))
         errors.append(str(unauthorised.value))
         linear_stand_in.fail_next(429, None, 10)
         with pytest.raises(SEProjectToolRateLimitedError) as limited:
-            linear_adapter.read_item(first)
+            asyncio.run(linear_adapter.read_item(first))
         errors.append(str(limited.value))
         lines = [record.getMessage() for record in caplog.records]
         lines.extend(str(record.exc_info) for record in caplog.records if record.exc_info)

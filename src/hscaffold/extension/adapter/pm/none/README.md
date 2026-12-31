@@ -52,9 +52,11 @@ and the interface of [I-T04-01](../../../../../../docs/specs/03-technical/t04-pr
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). Every operation is a coroutine that the caller awaits, and each still degrades as before: it logs once per run and returns its `Degradation`, an empty list or `None`. It calls no tool and no client. `describe` and `board_url` stay synchronous, and so does the no-op notice, `_no_op`, which send nothing.
+
 ```mermaid
 flowchart LR
-    Command[Engine command] --> Adapter[NoToolAdapter]
+    Command[Engine command] -- awaits --> Adapter[NoToolAdapter]
     Adapter --> Notice{Notice logged?}
     Notice -- no --> Info[INFO: no tool is set]
     Notice -- yes --> Debug[DEBUG: operation does nothing]
@@ -82,7 +84,7 @@ logs the notice once and the operation at `DEBUG`.
 
 | Operation | What a tool would do | Endpoint, query or command | Returns here | Raises or refuses |
 | --- | --- | --- | --- | --- |
-| `describe` | Names the adapter | none | `ToolDescription`: `none`, interface `1`, no capability | nothing |
+| `describe` | Names the adapter | none | `ToolDescription`: `none`, interface `2`, no capability | nothing |
 | `check_access` | Checks the credential | none | `Degradation` | never |
 | `ensure_project` | Finds or creates the board | none | `Degradation` | never |
 | `columns` | Lists the board columns | none | `Degradation` | never |

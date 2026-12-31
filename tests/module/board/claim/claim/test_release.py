@@ -24,7 +24,7 @@ class TestRelease:
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         assert asyncio.run(claim_as("ana").release("T9.98")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") is None
+        assert asyncio.run(tool.assignee("item-98")) is None
         assert ClaimFile(project).read().of("T9.98") is None
 
     def test_a_non_holder_without_take_over_is_refused(
@@ -33,7 +33,7 @@ class TestRelease:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         with pytest.raises(SEClaimNotHolder):
             asyncio.run(claim_as("ben").release("T9.98"))
-        assert tool.assignee("item-98") == tool.find_account("ana-pm")
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ana-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     def test_a_lead_with_take_over_releases(
@@ -41,21 +41,21 @@ class TestRelease:
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         assert asyncio.run(claim_as("lea").release("T9.98")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") is None
+        assert asyncio.run(tool.assignee("item-98")) is None
         assert ClaimFile(project).read().of("T9.98") is None
 
     def test_an_item_with_no_assignee_exits_zero(self, tool: StandInTool, claim_as: Callable[..., TicketClaim]) -> None:
         assert asyncio.run(claim_as("ana").release("T9.98")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") is None
+        assert asyncio.run(tool.assignee("item-98")) is None
 
     def test_the_holder_read_with_an_opaque_id_releases(
         self, tool: StandInTool, claim_as: Callable[..., TicketClaim]
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")
         assert asyncio.run(claim_as("ana").release("T9.98")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") is None
+        assert asyncio.run(tool.assignee("item-98")) is None
 
-    def test_a_release_completes_with_a_tool_that_runs_its_own_event_loop(
+    def test_a_release_completes_with_a_tool_whose_calls_suspend(
         self, tool: NetworkTool, claim_as: Callable[..., TicketClaim]
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")

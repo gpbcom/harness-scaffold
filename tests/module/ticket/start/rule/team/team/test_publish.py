@@ -33,16 +33,16 @@ class TestStartTeamPublish:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        assert team.publish(TICKET, PATHS) is None
+        assert asyncio.run(team.publish(TICKET, PATHS)) is None
         assert tool.item_comments == {"item-T1.01": [a_record(TICKET, PATHS)]}
 
     def test_publishing_the_same_paths_twice_comments_once(self, tmp_path: Path) -> None:
         tool = a_board({}, [an_item(TICKET, BEN)])
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
-        team.publish(TICKET, PATHS)
+        asyncio.run(team.publish(TICKET, PATHS))
 
-        assert team.publish(TICKET, list(reversed(PATHS))) is None
+        assert asyncio.run(team.publish(TICKET, list(reversed(PATHS)))) is None
         assert len(tool.item_comments["item-T1.01"]) == 1
 
     def test_publishing_other_paths_comments_again(self, tmp_path: Path) -> None:
@@ -50,7 +50,7 @@ class TestStartTeamPublish:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        assert team.publish(TICKET, PATHS) is None
+        assert asyncio.run(team.publish(TICKET, PATHS)) is None
         assert tool.item_comments["item-T1.01"][-1] == a_record(TICKET, PATHS)
 
     def test_a_record_that_cannot_be_read_is_written_again(self, tmp_path: Path) -> None:
@@ -59,7 +59,7 @@ class TestStartTeamPublish:
         asyncio.run(team.read(TICKET))
         tool.degraded = {"comments"}
 
-        assert team.publish(TICKET, PATHS) is None
+        assert asyncio.run(team.publish(TICKET, PATHS)) is None
         assert len(tool.item_comments["item-T1.01"]) == 2
 
     @pytest.mark.parametrize("items", [[], [an_item(TICKET, BEN, tool_id=None)]], ids=["no-item", "no-tool-id"])
@@ -68,7 +68,7 @@ class TestStartTeamPublish:
         team = a_team(tmp_path, tool, a_host())
         asyncio.run(team.read(TICKET))
 
-        assert team.publish(TICKET, PATHS) == UNPUBLISHED
+        assert asyncio.run(team.publish(TICKET, PATHS)) == UNPUBLISHED
         assert tool.item_comments == {}
 
     @pytest.mark.parametrize("failure", ["degraded", "unreachable"])
@@ -82,7 +82,7 @@ class TestStartTeamPublish:
         tool.reachable = failure != "unreachable"
 
         with caplog.at_level(logging.DEBUG, logger=LOGGER):
-            reason = team.publish(TICKET, PATHS)
+            reason = asyncio.run(team.publish(TICKET, PATHS))
 
         assert reason == UNPUBLISHED
         assert [record for record in caplog.records if record.name == LOGGER and record.levelno == logging.WARNING]
@@ -93,6 +93,6 @@ class TestStartTeamPublish:
         team = a_team(tmp_path, tool, a_host(), a_team_config(ProjectManagementTool.NONE))
         asyncio.run(team.read(TICKET))
 
-        assert team.publish(TICKET, PATHS) is None
+        assert asyncio.run(team.publish(TICKET, PATHS)) is None
         assert tool.calls == []
         assert tool.item_comments == {}

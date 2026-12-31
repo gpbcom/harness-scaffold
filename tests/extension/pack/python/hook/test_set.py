@@ -42,7 +42,7 @@ class TestPythonHookSet:
         assert formatter.pattern == r"\.py$"
         assert formatter.command == ["uv", "run", "ruff", "format", "{file}"]
         assert formatter.command.count("{file}") == 1
-        assert formatter.needs == ["pyproject.toml"]
+        assert formatter.needs == []
 
     @pytest.mark.parametrize(
         ("path", "matches"),

@@ -327,10 +327,12 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         arguments = [executable, "-p", "--model", model, "--output-format", self.OUTPUT_FORMAT]
         arguments.extend(self._reasoning_arguments(request))
         arguments.extend(self._turn_arguments(request))
+        if request.settings_file:
+            arguments.extend(["--settings", request.settings_file])
         names = self._tool_names(request)
         if names:
             arguments.extend(["--allowedTools", ",".join(names)])
-        self.logger.debug("Claude Code command built with %d tool names.", len(names))
+        self.logger.debug("Claude Code command built with %d arguments.", len(arguments))
         return self._headless(arguments, request, request.prompt)
 
     ############################

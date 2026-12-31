@@ -23,6 +23,10 @@ class SEAgentRequestInvalidReasoning(SEInvalidAgentRequestException):
     """Exception raised when an invalid ``reasoning`` is provided."""
 
 
+class SEAgentRequestInvalidSettingsFile(SEInvalidAgentRequestException):
+    """Exception raised when an invalid ``settings_file`` is provided."""
+
+
 class SEAgentRequestInvalidTaskId(SEInvalidAgentRequestException):
     """Exception raised when an invalid ``task_id`` is provided."""
 

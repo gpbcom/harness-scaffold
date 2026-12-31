@@ -143,6 +143,47 @@ class TestClaudeCodeAdapterHeadless:
         assert arguments[1:] == ["-p", "--model", "haiku", "--output-format", "json", "--max-turns", "5"]
         assert "--effort" not in arguments
 
+    def test_a_settings_file_is_passed_after_the_turns_and_before_the_tools(
+        self, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        request = AgentRequest(
+            task_id="K06",
+            tier=AgentTier.LIGHT,
+            prompt="Go.",
+            worktree=str(tmp_path),
+            timeout_s=60,
+            tools=[AgentTool.READ],
+            max_turns=5,
+            settings_file=".claude/ci/settings.json",
+        )
+
+        arguments = adapter.headless_command(request).arguments
+
+        assert arguments[1:] == [
+            "-p",
+            "--model",
+            "haiku",
+            "--output-format",
+            "json",
+            "--max-turns",
+            "5",
+            "--settings",
+            ".claude/ci/settings.json",
+            "--allowedTools",
+            "Read",
+        ]
+
+    def test_a_request_without_a_settings_file_never_loads_the_ci_settings(
+        self, stand_in_executable: str, tmp_path: Path
+    ) -> None:
+        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+
+        arguments = adapter.headless_command(a_request(tmp_path, AgentTier.MID, list(AgentTool))).arguments
+
+        assert "--settings" not in arguments
+        assert ".claude/ci/settings.json" not in arguments
+
     def test_the_editing_agent_gets_every_tool(self, stand_in_executable: str, tmp_path: Path) -> None:
         adapter = ClaudeCodeAdapter(executable=stand_in_executable)
         request = a_request(tmp_path, AgentTier.MID, list(AgentTool))

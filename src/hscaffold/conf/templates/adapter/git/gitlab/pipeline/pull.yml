@@ -1,0 +1,25 @@
+pull-request:
+  stage: checks
+  image: "python:3.13-slim"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  variables:
+    GIT_STRATEGY: "none"
+    MAIN: |-
+      {{ main-branch }}
+  script:
+    - |
+      head="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      case "$head" in
+        feature/*|bugfix/*)
+          if [ "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" = "$MAIN" ]; then
+            echo "Only release/ and hotfix/ branches go to $MAIN."
+            exit 1
+          fi
+          ticket=$(printf '%s\n' "${head#*/}" | sed -nE 's/^(T[0-9]+\.[0-9]+).*/\1/p')
+          if [ -n "$ticket" ] && ! printf '%s\n' "$CI_MERGE_REQUEST_TITLE" | grep -qwF -- "$ticket"; then
+            echo "The title must hold the ticket ID $ticket of the branch."
+            exit 1
+          fi
+          ;;
+      esac

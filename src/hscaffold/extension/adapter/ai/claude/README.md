@@ -175,7 +175,7 @@ The adapter works in four steps, in [`claude.py`](claude.py) and the base class
    with the values of `harness.yaml`, and writes them through [`Generation`](../../../../engine/managed/generation/generation.py),
    which creates a missing scope folder and its parents, so that a first global install writes `~/.claude`.
 4. **Run and read a headless command.** `_headless_command` builds `claude -p --model <model> --output-format json`,
-   adds `--allowedTools` with the tool names of the request, and sends the prompt on the standard input, in the
+   adds `--settings` with the settings file of the request when it names one (the CI settings in CI), adds `--allowedTools` with the tool names of the request, and sends the prompt on the standard input, in the
    worktree of the request. `read_output` hands the output to
    [`ClaudeCodeOutputReader`](output/output.py), an `AgentOutputReader` that reads the JSON object: the `result` text, the `structured_output` when it is
    there, and the tokens of each model from `modelUsage`. An error reported by the tool, or an output that is not JSON,
@@ -335,8 +335,16 @@ Public methods of `ClaudeCodeAdapter` beyond those of [`AiToolAdapter`](../READM
 | `file_in_force(kind, name, project_root, home_root)` | The project file when it exists, else the global file of the kinds the global scope holds, else `None` ([BR-F3-04](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)) |
 
 The headless command is `claude -p --model <model> --output-format json`, then `--effort <value>` when the request sets
-a reasoning level, `--max-turns <n>` when it sets a turn limit, and `--allowedTools <names>` (comma separated) when it
-names tools. The prompt goes on the standard input, and the command runs in the request's worktree.
+a reasoning level, `--max-turns <n>` when it sets a turn limit, `--settings <file>` when it names a settings file, and
+`--allowedTools <names>` (comma separated) when it names tools. The prompt goes on the standard input, and the command
+runs in the request's worktree.
+
+The `--settings <file>` option is added when the request names a settings file (`settings_file`), and the adapter passes
+that file as it is given. The CI settings file is `.claude/ci/settings.json` (`CI_SETTINGS_PATH`), which holds the
+`guard-role` hook and the CI deny list. No code yet builds a request with it: the engine starts no agent in CI, and the
+ticket that starts agents in CI will set `settings_file` to that path. A local session never loads that file, because
+Claude Code reads only `.claude/settings.json` and the personal settings of the person
+([REQ-T13-05](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
 
 The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-merge`, `git-rebase`, `git-stash`,
 `git-reset`, `git-push`, `write-plan-approval`, `write-push-approval`, `remove-approval-label`, `start-release` and

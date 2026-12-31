@@ -1,0 +1,36 @@
+      - step:
+          name: Pull request check
+          image: "python:3.13-slim"
+          script:
+            - |
+              export MAIN="$(cat <<'VALUE'
+              {{ main-branch }}
+              VALUE
+              )"
+              python3 - <<'EOF'
+              import json
+              import os
+              import re
+              import sys
+              import urllib.request
+
+              number = os.environ.get("BITBUCKET_PR_ID")
+              head = os.environ.get("BITBUCKET_BRANCH", "")
+              if not number or not head.startswith(("feature/", "bugfix/")):
+                  sys.exit(0)
+              main = os.environ["MAIN"]
+              if os.environ["BITBUCKET_PR_DESTINATION_BRANCH"] == main:
+                  sys.exit(f"Only release/ and hotfix/ branches go to {main}.")
+              found = re.match(r"T[0-9]+\.[0-9]+", head.split("/", 1)[1])
+              if found:
+                  repository = f"{os.environ['BITBUCKET_WORKSPACE']}/{os.environ['BITBUCKET_REPO_SLUG']}"
+                  url = f"https://api.bitbucket.org/2.0/repositories/{repository}/pullrequests/{number}"
+                  token = os.environ.get("AUTOMERGE_TOKEN")
+                  if not token:
+                      sys.exit("Set the variable AUTOMERGE_TOKEN so that the title can be read.")
+                  headers = dict([("Authorization", f"Bearer {token}")])
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
+                      title = json.load(response)["title"]
+                  if not re.search(rf"(?<!\w){re.escape(found.group())}(?!\w)", title):
+                      sys.exit(f"The title must hold the ticket ID {found.group()} of the branch.")
+              EOF

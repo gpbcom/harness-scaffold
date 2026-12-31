@@ -13,6 +13,7 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
     SEAgentRequestInvalidReasoning,
+    SEAgentRequestInvalidSettingsFile,
     SEAgentRequestInvalidTaskId,
     SEAgentRequestInvalidTier,
     SEAgentRequestInvalidTimeout,
@@ -37,6 +38,8 @@ class AgentRequest(BaseModel):
         timeout_s (int): The time the run may take, in seconds.
         reasoning (Optional[ReasoningLevel]): The level of reasoning asked for, or None for the tool's default.
         max_turns (Optional[int]): The most turns the run may take, or None for no limit.
+        settings_file (Optional[str]): The settings file the tool is started with, the CI one in CI, or None for the
+            tool's own.
 
     Notes:
         - Only the subset of I-T06-01 that I-T05-01 pins is built now.
@@ -62,6 +65,10 @@ class AgentRequest(BaseModel):
         default=None, description="The level of reasoning asked for, or None for the tool's default."
     )
     max_turns: Optional[int] = Field(default=None, description="The most turns the run may take, or None for no limit.")
+    settings_file: Optional[str] = Field(
+        default=None,
+        description="The settings file the tool is started with, the CI one in CI, or None for the tool's own.",
+    )
 
     @field_validator("task_id", mode="before")
     def validate_task_id(cls, value: JsonValue) -> str:
@@ -269,3 +276,25 @@ class AgentRequest(BaseModel):
                 f"Must be an integer of at least {cls.TURNS_MIN}.",
             )
         return value
+
+    @field_validator("settings_file", mode="before")
+    def validate_settings_file(cls, value: JsonValue) -> Optional[str]:
+        """Check that the settings file is a non-empty string or None.
+
+        Args:
+            value (JsonValue): The raw settings file.
+
+        Returns:
+            Optional[str]: The stripped settings file, or None.
+
+        Raises:
+            SEAgentRequestInvalidSettingsFile: If the value is neither None nor a non-empty string.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise SEAgentRequestInvalidSettingsFile(
+                f"Invalid settings_file: {value!r}.",
+                "Must be a non-empty string.",
+            )
+        return value.strip()

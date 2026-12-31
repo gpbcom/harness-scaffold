@@ -93,7 +93,7 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
 - **Light checks come back to the worker, heavy ones to the verifier.** Ruff's lint and format checks run when a worker
   stops, and at most twice for each task. Mypy and the test collection are heavy and are left to the verifier's done
   check, so a worker is not held up by a slow run (UC-F7-04, [Hooks](#-hooks)).
-- **A missing tool never fails a task.** When `ruff` or the project's `pyproject.toml` is missing, the hook reports it
+- **A missing tool never fails a task.** When `ruff` is missing, or a check's `pyproject.toml`, the hook reports it
   and exits successfully, and the done check decides (BR-F7-03).
 - **Python's options join the questions only when Python is chosen.** The pack's interview fragment adds its options
   to the questions of the requirements interview, and a project that does not use Python never sees them (see
@@ -518,7 +518,7 @@ once for every AI coding tool, and run through `hscaffold hook <name>` (REQ-T13-
 
 | Kind | Name | Pattern on the path | Command | Files it needs | Cost class |
 | --- | --- | --- | --- | --- | --- |
-| Formatter | `ruff format` | `\.py$` | `uv run ruff format {file}` | `pyproject.toml` | Not applicable |
+| Formatter | `ruff format` | `\.py$` | `uv run ruff format {file}` | None | Not applicable |
 | Check | `ruff check` | `\.py$` | `uv run ruff check {files}` | `pyproject.toml` | Light |
 | Check | `ruff format check` | `\.py$` | `uv run ruff format --check {files}` | `pyproject.toml` | Light |
 | Check | `mypy` | `\.py$` | `uv run mypy {files}` | `pyproject.toml` | Heavy |
@@ -528,15 +528,17 @@ How the hooks run:
 
 1. **The formatter runs on the edited file only.** The `format-edited` hook (the tool's `PostToolUse` event) takes the
    first formatter, across the hook sets of all installed packs, whose pattern is found in the path. For `.py` that is
-   `ruff format`. It checks that `pyproject.toml` exists in the working folder, and runs the command on that one file,
-   for at most 120 seconds. A failure or a timeout leaves the file as it was (UC-F7-04, main flow 2 to 3).
+   `ruff format`. It needs no file, so a folder that is not a uv project is formatted too, with ruff's defaults and the
+   `ruff` found on the path. It runs the command on that one file, for at most 120 seconds. A failure or a timeout
+   leaves the file as it was (UC-F7-04, main flow 2 to 3). The Git `pre-commit` hook runs the same formatter on each
+   staged file.
 2. **The checks run when a worker stops.** The `check-touched` hook (the `SubagentStop` event) acts only in a linked Git
    worktree. It lists the worker's changed files, matches each check's pattern against them, and runs `ruff check`
    and `ruff format --check` on the matching files, at the top of the worktree, for at most 300 seconds each.
    Failures go back to the worker, at most `rules.hooks.max-fix-rounds` times (default 2), then the verifier decides.
 3. **The heavy checks are left to the verifier.** `mypy` and `pytest collect` are heavy, so the hook never runs them. It
    adds the note `<name> left to the verifier: no heavy-work slot for hooks.` (UC-F7-04, alternative 6b).
-4. **A missing `needs` file is a note.** When `pyproject.toml` is missing, the hook adds the note
+4. **A missing `needs` file is a note.** When a check's `pyproject.toml` is missing, the hook adds the note
    `<name> skipped: pyproject.toml is missing.` and runs nothing for that check, heavy or not, since this test comes
    first (BR-F7-03).
 5. **A missing `uv` is a note, and any other failure is reported.** When `uv` cannot be started, the hook adds the note

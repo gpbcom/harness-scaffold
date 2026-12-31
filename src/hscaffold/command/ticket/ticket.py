@@ -10,6 +10,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.module.rule.hook.git.flow.flow import GitHookFlow
 from hscaffold.module.ticket.finish.fixup.factory.factory import TicketFixupFactory
 from hscaffold.module.ticket.group.approval.approval import TicketGroupApproval
 from hscaffold.module.ticket.group.planning.planning import TicketGroupPlanning
@@ -43,6 +44,7 @@ class TicketCommand(LifecycleCommand):
         NO_PILOTS_HELP (str): Help of the ``--no-pilots`` option of ``ticket run``.
         REVIEW_HELP (str): Help of ``ticket review``.
         STATUS_HELP (str): Help of ``ticket status``.
+        SETUP_HELP (str): Help of ``ticket setup``.
         START_HELP (str): Help of the ``--start`` option of ``ticket review``.
         END_HELP (str): Help of the ``--end`` option of ``ticket review``.
         WATCH_HELP (str): Help of the ``--watch`` option of ``ticket status``.
@@ -78,6 +80,7 @@ class TicketCommand(LifecycleCommand):
     NO_PILOTS_HELP: ClassVar[str] = "Start the largest set of tickets at once, with no pilot ticket first."
     REVIEW_HELP: ClassVar[str] = "Time the person's code review of a ticket, with --start then --end."
     STATUS_HELP: ClassVar[str] = "Print the progress report of the runs once, or watch them until they end."
+    SETUP_HELP: ClassVar[str] = "Turn on the Git hooks of this clone."
     START_HELP: ClassVar[str] = "Start the review timer."
     END_HELP: ClassVar[str] = "Stop the review timer and write the review time in PROGRESS.md."
     WATCH_HELP: ClassVar[str] = (
@@ -109,7 +112,7 @@ class TicketCommand(LifecycleCommand):
         return self.plan_ticket
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``ticket`` group, with its eight sub-commands, to a Typer application.
+        """Add the ``ticket`` group, with its nine sub-commands, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -123,6 +126,7 @@ class TicketCommand(LifecycleCommand):
         group.command(name="diff", help=self.DIFF_HELP)(self.diff_ticket)
         group.command(name="review", help=self.REVIEW_HELP)(self.review_ticket)
         group.command(name="status", help=self.STATUS_HELP)(self.status_tickets)
+        group.command(name="setup", help=self.SETUP_HELP)(self.setup_clone)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 
@@ -273,3 +277,12 @@ class TicketCommand(LifecycleCommand):
         self.logger.debug("Ticket status, watch %s, stopped %s.", watch, stopped)
         code = asyncio.run(TicketStatus(self._roots().project).status(refs, watch, stopped, run, reason))
         self._leave(ctx, code)
+
+    def setup_clone(self, ctx: typer.Context) -> None:
+        """Turn on the Git hooks of the clone.
+
+        Args:
+            ctx (typer.Context): Context of the invocation.
+        """
+        self.logger.debug("Ticket setup.")
+        self._leave(ctx, GitHookFlow().setup())

@@ -6934,7 +6934,6 @@ pack:
         - name: ruff format
           pattern: '\.py$'
           command: [uv, run, ruff, format, "{file}"]
-          needs: [pyproject.toml]
       checks:
         - name: ruff check
           pattern: '\.py$'

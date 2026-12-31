@@ -1,0 +1,106 @@
+{
+ "ticket": "T9.62",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/hscaffold.py src/hscaffold/command/rule/git/__init__.py src/hscaffold/command/rule/git/git.py src/hscaffold/command/ticket/ticket.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/model/extension/adapter/ai/run/request/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/request/exception/agent_request_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py src/hscaffold/model/module/rule/hook/owner/__init__.py src/hscaffold/model/module/rule/hook/owner/exception/__init__.py src/hscaffold/model/module/rule/hook/owner/exception/failure_owners_exceptions.py src/hscaffold/model/module/rule/hook/owner/owner.py src/hscaffold/module/rule/hook/check/check.py src/hscaffold/module/rule/hook/check/failure/__init__.py src/hscaffold/module/rule/hook/check/failure/failure.py src/hscaffold/module/rule/hook/check/failure/owner/__init__.py src/hscaffold/module/rule/hook/check/failure/owner/owner.py src/hscaffold/module/rule/hook/git/__init__.py src/hscaffold/module/rule/hook/git/commit/__init__.py src/hscaffold/module/rule/hook/git/commit/commit.py src/hscaffold/module/rule/hook/git/flow/__init__.py src/hscaffold/module/rule/hook/git/flow/flow.py src/hscaffold/module/rule/hook/git/git.py src/hscaffold/module/rule/hook/git/push/__init__.py src/hscaffold/module/rule/hook/git/push/push.py src/hscaffold/module/rule/hook/git/setup/__init__.py src/hscaffold/module/rule/hook/git/setup/setup.py src/hscaffold/module/rule/hook/guard/role/role.py src/hscaffold/module/setup/generation/pipeline/agent/__init__.py src/hscaffold/module/setup/generation/pipeline/agent/agent.py src/hscaffold/module/setup/generation/pipeline/automerge/__init__.py src/hscaffold/module/setup/generation/pipeline/automerge/automerge.py src/hscaffold/module/setup/generation/pipeline/render.py tests/command/rule/git/test_git.py tests/command/ticket/ticket/test_setup.py tests/e2e/parity/git/test_flow.py tests/e2e/parity/git/test_publish.py tests/e2e/parity/start/test_group.py tests/e2e/parity/team/test_role.py tests/extension/adapter/ai/claude/claude/test_headless.py tests/extension/adapter/git/pipeline/project/image/test_tag.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/pack/python/hook/test_set.py tests/model/extension/adapter/ai/run/request/test_request.py tests/model/module/rule/hook/owner/exception/test_failure_owners_exceptions.py tests/model/module/rule/hook/owner/test_owner.py tests/module/rule/hook/check/failure/owner/test_owner.py tests/module/rule/hook/check/failure/test_failure.py tests/module/rule/hook/check/other/test_other.py tests/module/rule/hook/git/commit/test_commit.py tests/module/rule/hook/git/flow/test_flow.py tests/module/rule/hook/git/push/test_push.py tests/module/rule/hook/git/setup/test_setup.py tests/module/rule/hook/git/test_git.py tests/module/rule/hook/guard/role/test_role.py tests/module/setup/generation/pipeline/agent/test_agent.py tests/module/setup/generation/pipeline/automerge/test_automerge.py tests/module/setup/generation/pipeline/test_release.py docs/manual/f05-tickets.md docs/manual/f07-rules-and-enforcement.md docs/technical/parity.md docs/tickets/T9.62/EXPLAIN.md docs/tickets/T9.62/IMPLEMENTATION.md docs/tickets/T9.62/PLAN.md docs/tickets/T9.62/PROGRESS.md docs/tickets/T9.62/REVIEW.md docs/tickets/T9.62/TICKET.md docs/tickets/T9.62/tests-evidences/planner-facts.md src/hscaffold/command/README.md src/hscaffold/conf/README.md src/hscaffold/extension/adapter/ai/claude/README.md src/hscaffold/extension/pack/python/README.md src/hscaffold/model/module/rule/README.md src/hscaffold/module/rule/README.md src/hscaffold/module/setup/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T10:59:22+01:00",
+   "ended": "2026-12-31T10:59:22+01:00",
+   "duration_s": 0.0
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/rule/git/__init__.py src/hscaffold/command/rule/git/git.py src/hscaffold/command/ticket/ticket.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/model/extension/adapter/ai/run/request/exception/__init__.py src/hscaffold/model/extension/adapter/ai/run/request/exception/agent_request_exceptions.py src/hscaffold/model/extension/adapter/ai/run/request/request.py src/hscaffold/model/module/rule/hook/owner/__init__.py src/hscaffold/model/module/rule/hook/owner/exception/__init__.py src/hscaffold/model/module/rule/hook/owner/exception/failure_owners_exceptions.py src/hscaffold/model/module/rule/hook/owner/owner.py src/hscaffold/module/rule/hook/check/check.py src/hscaffold/module/rule/hook/check/failure/__init__.py src/hscaffold/module/rule/hook/check/failure/failure.py src/hscaffold/module/rule/hook/check/failure/owner/__init__.py src/hscaffold/module/rule/hook/check/failure/owner/owner.py src/hscaffold/module/rule/hook/git/__init__.py src/hscaffold/module/rule/hook/git/commit/__init__.py src/hscaffold/module/rule/hook/git/commit/commit.py src/hscaffold/module/rule/hook/git/flow/__init__.py src/hscaffold/module/rule/hook/git/flow/flow.py src/hscaffold/module/rule/hook/git/git.py src/hscaffold/module/rule/hook/git/push/__init__.py src/hscaffold/module/rule/hook/git/push/push.py src/hscaffold/module/rule/hook/git/setup/__init__.py src/hscaffold/module/rule/hook/git/setup/setup.py src/hscaffold/module/rule/hook/guard/role/role.py src/hscaffold/module/setup/generation/pipeline/agent/__init__.py src/hscaffold/module/setup/generation/pipeline/agent/agent.py src/hscaffold/module/setup/generation/pipeline/automerge/__init__.py src/hscaffold/module/setup/generation/pipeline/automerge/automerge.py src/hscaffold/module/setup/generation/pipeline/render.py tests/command/rule/git/test_git.py tests/command/ticket/ticket/test_setup.py tests/e2e/parity/git/test_flow.py tests/e2e/parity/git/test_publish.py tests/e2e/parity/start/test_group.py tests/e2e/parity/team/test_role.py tests/extension/adapter/ai/claude/claude/test_headless.py tests/extension/adapter/git/pipeline/project/image/test_tag.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/pack/python/hook/test_set.py tests/model/extension/adapter/ai/run/request/test_request.py tests/model/module/rule/hook/owner/exception/test_failure_owners_exceptions.py tests/model/module/rule/hook/owner/test_owner.py tests/module/rule/hook/check/failure/owner/test_owner.py tests/module/rule/hook/check/failure/test_failure.py tests/module/rule/hook/check/other/test_other.py tests/module/rule/hook/git/commit/test_commit.py tests/module/rule/hook/git/flow/test_flow.py tests/module/rule/hook/git/push/test_push.py tests/module/rule/hook/git/setup/test_setup.py tests/module/rule/hook/git/test_git.py tests/module/rule/hook/guard/role/test_role.py tests/module/setup/generation/pipeline/agent/test_agent.py tests/module/setup/generation/pipeline/automerge/test_automerge.py tests/module/setup/generation/pipeline/test_release.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T10:59:22+01:00",
+   "ended": "2026-12-31T10:59:22+01:00",
+   "duration_s": 0.0
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T10:59:22+01:00",
+   "ended": "2026-12-31T10:59:25+01:00",
+   "duration_s": 2.9
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1671073-T9.62-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T10:59:25+01:00",
+   "ended": "2026-12-31T11:28:53+01:00",
+   "duration_s": 1768.3
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.62",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T11:29:21+01:00",
+   "ended": "2026-12-31T11:29:22+01:00",
+   "duration_s": 0.7
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.62",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.62/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T11:29:22+01:00",
+   "ended": "2026-12-31T11:29:22+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

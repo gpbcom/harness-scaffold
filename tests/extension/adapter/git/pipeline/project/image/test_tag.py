@@ -25,6 +25,7 @@ IMAGES: List[JsonValue] = [
     {"name": "ghcr.io/acme/web"},
 ]
 SIGN_COMMAND = "cosign sign --yes $IMAGE"
+PULL_REQUEST_JOBS = ("pull-request", "automerge", "Pull request check", "Automerge")
 
 
 def config_of(host: str, pipeline: Dict[str, JsonValue]) -> HarnessConfig:
@@ -123,5 +124,6 @@ class TestImageTag:
         jobs, text = image_job(host, {"images": IMAGES})
 
         assert text is not None
-        assert len(jobs) > 1
-        assert jobs[-1][1] == text
+        built = [job for name, job in jobs if name not in PULL_REQUEST_JOBS]
+        assert len(built) > 1
+        assert built[-1] == text

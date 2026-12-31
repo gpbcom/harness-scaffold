@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Callable, Dict, Tuple
@@ -15,6 +16,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.module.board.publication.exception import SEPublicationBranchRefused
 from hscaffold.module.board.publication.publication import BranchPublication
+from hscaffold.module.rule.hook.git.flow.flow import GitHookFlow
 
 
 class TestGitFlowParity:
@@ -23,6 +25,12 @@ class TestGitFlowParity:
     ) -> ExitCode:
         code, _ = run_hook("guard-git", {"cwd": str(root), "tool_name": "Bash", "tool_input": {"command": command}})
         return code
+
+    def _turn_the_hooks_on(self, project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        if shutil.which("hscaffold") is None:
+            pytest.skip("hscaffold is not on the PATH of this machine.")
+        monkeypatch.delenv("HSCAFFOLD_GITFLOW_BYPASS", raising=False)
+        assert GitHookFlow(project).setup() == ExitCode.SUCCESS
 
     @pytest.mark.parametrize("branch", ["develop", "main"])
     def test_an_agent_cannot_push_to_a_long_lived_branch(
@@ -82,27 +90,51 @@ class TestGitFlowParity:
 
         assert git(remote, "for-each-ref", "--format=%(refname) %(objectname)") == before
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks git hooks that refuse a commit on the development or main branch.",
-    )
-    def test_a_commit_on_the_development_branch_is_refused(self, project: Path, git: Callable[..., str]) -> None:
+    def test_a_commit_on_the_development_branch_is_refused(
+        self, project: Path, git: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Proves the parity row of ``.claude/scripts/github/gitflow.py``."""
+        self._turn_the_hooks_on(project, monkeypatch)
         (project / "direct.txt").write_text("direct\n", encoding="utf-8")
         git(project, "add", "direct.txt")
 
-        done = subprocess.run(["git", "commit", "-q", "-m", "Direct work"], cwd=project, capture_output=True)
+        done = subprocess.run(
+            ["git", "commit", "-q", "-m", "Direct work"],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
 
         assert done.returncode != 0
+        assert "BR-F6-01" in done.stdout + done.stderr
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a commit hook that formats the staged files.",
-    )
-    def test_the_staged_python_files_are_formatted_at_commit(self, project: Path, git: Callable[..., str]) -> None:
+    def test_a_person_s_push_to_a_long_lived_branch_is_refused_by_the_pre_push_hook(
+        self,
+        project: Path,
+        remote: Path,
+        git: Callable[..., str],
+        commit: Callable[[Path, str, str], None],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Proves the parity row of ``.claude/scripts/github/gitflow.py``."""
+        commit(project, "direct.txt", "Direct work")
+        self._turn_the_hooks_on(project, monkeypatch)
+        before = git(remote, "for-each-ref", "--format=%(refname) %(objectname)")
+
+        done = subprocess.run(
+            ["git", "push", "origin", "develop"], cwd=project, capture_output=True, text=True, encoding="utf-8"
+        )
+
+        assert done.returncode != 0
+        assert "BR-F6-01" in done.stdout + done.stderr
+        assert git(remote, "for-each-ref", "--format=%(refname) %(objectname)") == before
+
+    def test_the_staged_python_files_are_formatted_at_commit(
+        self, project: Path, git: Callable[..., str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """Proves the parity row of ``.claude/scripts/github/tidy_staged.py``."""
+        self._turn_the_hooks_on(project, monkeypatch)
         git(project, "switch", "-q", "-c", "feature/untidy")
         (project / "untidy.py").write_text("value=  {  'a':1 }\n", encoding="utf-8")
         git(project, "add", "untidy.py")

@@ -101,11 +101,9 @@ class TestPublishParity:
         assert host.calls == []
         assert git(remote, "for-each-ref", "--format=%(refname) %(objectname)") == before
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="The engine lacks a workflow that merges a labelled pull request once its checks pass.",
-    )
     def test_the_labelled_pull_request_is_merged_by_the_pipeline(self, pipeline: str) -> None:
         """Proves the parity row of ``TKT-28``."""
         assert "gh pr merge" in pipeline
+        assert "--match-head-commit" in pipeline
+        assert "--delete-branch" in pipeline
+        assert "automerge" in pipeline

@@ -119,7 +119,7 @@ class TestPipelineRelease:
         assert isinstance(jobs, dict)
         release = jobs["release"]
         assert isinstance(release, dict)
-        others = sorted(name for name in jobs if name != "release")
+        others = sorted(name for name in jobs if name not in ("release", "pull-request", "automerge"))
         assert len(others) == 2
         needs = release["needs"]
         assert isinstance(needs, list)

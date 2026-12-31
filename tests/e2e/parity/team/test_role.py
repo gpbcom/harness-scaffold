@@ -30,9 +30,6 @@ class TestRoleParity:
         """Proves the parity rows of ``TKT-31`` and ``.claude/hooks/guard_role.py``."""
         assert role_call("backend-engineer", "Bash", command).verdict == HookVerdict.REFUSE
 
-    @pytest.mark.xfail(
-        strict=True, reason="The engine lacks a refusal of removing the needs-maintainer-approval label."
-    )
     @pytest.mark.parametrize("target", ["pr", "issue"])
     def test_no_role_removes_the_maintainer_approval_label(
         self, role_call: Callable[..., HookDecision], target: str

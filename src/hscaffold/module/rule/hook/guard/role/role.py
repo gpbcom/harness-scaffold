@@ -30,6 +30,8 @@ class GuardRoleHook(GuardHook):
         VALUED_OPTIONS (ClassVar[Tuple[str, ...]]): The global options of the denied programs that take a value.
         RULE_ROLES (ClassVar[str]): The rule of the role lists.
         RULE_DENIED (ClassVar[str]): The rule of the commands reserved to a person.
+        PROTECTED_LABELS (ClassVar[Tuple[str, ...]]): The labels only a person removes.
+        LABEL_TARGETS (ClassVar[Tuple[Tuple[str, str], ...]]): The commands whose ``edit`` removes a label.
         environment (Mapping[str, str]): The environment the role is read from.
         reader (ShellCommandReader): Reads a command as its simple commands.
         config_file (HarnessConfigFile): Reads ``harness.yaml``.
@@ -76,6 +78,8 @@ class GuardRoleHook(GuardHook):
     )
     RULE_ROLES: ClassVar[str] = "REQ-T13-05"
     RULE_DENIED: ClassVar[str] = "REQ-T08-04"
+    PROTECTED_LABELS: ClassVar[Tuple[str, ...]] = ("needs-maintainer-approval",)
+    LABEL_TARGETS: ClassVar[Tuple[Tuple[str, str], ...]] = (("gh", "pr"), ("gh", "issue"))
 
     def __init__(self, environment: Optional[Mapping[str, str]] = None, logger: Optional[Logger] = None) -> None:
         """Create the guard.
@@ -135,6 +139,21 @@ class GuardRoleHook(GuardHook):
         self.logger.debug("Read %d positional words.", len(positionals))
         return positionals
 
+    def _after_settings(self, words: List[str]) -> List[str]:
+        """Drop the variable settings that start a simple command.
+
+        Args:
+            words (List[str]): The words of the simple command.
+
+        Returns:
+            List[str]: The words from the program on.
+        """
+        start = 0
+        while start < len(words) and self.reader.SETTING.match(words[start]):
+            start += 1
+        self.logger.debug("Skipped %d settings.", start)
+        return words[start:]
+
     def _denied(self, commands: List[List[str]]) -> Optional[Tuple[str, ...]]:
         """Find the first simple command reserved to a person.
 
@@ -145,14 +164,38 @@ class GuardRoleHook(GuardHook):
             Optional[Tuple[str, ...]]: The words of the denied command it starts with, or ``None``.
         """
         for words in commands:
-            start = 0
-            while start < len(words) and self.reader.SETTING.match(words[start]):
-                start += 1
-            positionals = self._positionals(words[start:])
+            positionals = self._positionals(self._after_settings(words))
             for denied in self.DENIED_COMMANDS:
                 if tuple(positionals[: len(denied)]) == denied:
                     self.logger.debug("A simple command is reserved to a person.")
                     return denied
+        return None
+
+    def _label_removal(self, commands: List[List[str]]) -> Optional[str]:
+        """Find the first protected label that a simple command removes.
+
+        Args:
+            commands (List[List[str]]): The words of each simple command.
+
+        Returns:
+            Optional[str]: The protected label a ``gh pr edit`` or ``gh issue edit`` removes, or ``None``.
+        """
+        option = "--remove-label"
+        for words in commands:
+            rest = self._after_settings(words)
+            positionals = self._positionals(rest)
+            if tuple(positionals[:2]) not in self.LABEL_TARGETS or positionals[2:3] != ["edit"]:
+                continue
+            for index, word in enumerate(rest):
+                name, separator, value = word.partition("=")
+                if name != option:
+                    continue
+                if not separator:
+                    value = "".join(rest[index + 1 : index + 2])
+                for label in value.split(","):
+                    if label.strip().lower() in self.PROTECTED_LABELS:
+                        self.logger.debug("A simple command removes a protected label.")
+                        return label.strip().lower()
         return None
 
     def _prefixes(self, entries: List[str], tool: str) -> Optional[List[List[str]]]:
@@ -237,6 +280,14 @@ class GuardRoleHook(GuardHook):
                     f"The role {role} cannot run {words} with the tool {tool}.",
                     self.RULE_DENIED,
                     "A person runs it.",
+                )
+            label = self._label_removal(commands)
+            if label:
+                self.logger.info("The role %s may not remove the label %s.", role, label)
+                return self._refusal(
+                    f"The role {role} cannot remove the label {label} with the tool {tool}.",
+                    self.RULE_DENIED,
+                    "A person removes it.",
                 )
         prefixes = self._prefixes(entries, tool)
         if prefixes is None:

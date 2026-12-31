@@ -983,11 +983,14 @@ src/hscaffold/command/
 │   ├── qa.py          # QaCommand: the qa group, which registers personas, doctor and replay
 │   ├── replay.py      # QaReplayCommand: the replay command, with --item, --target, --build and --local, calling QaReplay
 │   └── README.md      # The qa group, with its exit codes and the mermaid diagram of its commands
-├── rule/              # The rule group, its rule pack group and the hook command
+├── rule/              # The rule group, its rule pack group, the hook and Git hook commands
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
 │   ├── lesson.py      # RuleLessonCommand: the lesson group, with add, update and list --open, calling LessonLog
 │   ├── pack.py        # RulePackCommand: the rule pack group, with add, off, update and remove
+│   ├── git/           # The git-hook command
+│   │   ├── __init__.py    # Makes the folder a package
+│   │   └── git.py         # GitHookCommand: the git-hook command, with NAME, calling GitHookFlow.answer
 │   ├── rule.py        # RuleCommand: the rule group, with new, enforce, check, budget and add
 │   └── status.py      # StatusLineCommand: the status-line command, calling StatusLine for the branch, the tickets and the board
 ├── setup/             # The init and interview commands
@@ -1013,7 +1016,7 @@ src/hscaffold/command/
 │   └── telemetry.py   # TelemetryCommand: the telemetry group, with on and off
 └── ticket/            # The ticket group
     ├── __init__.py    # Makes the folder a package
-    └── ticket.py      # TicketCommand: the ticket group, with open, plan, run, fixup, diff, review and status, calling the ticket modules
+    └── ticket.py      # TicketCommand: the ticket group, with open, plan, run, fixup, diff, review, status and setup, calling the ticket modules
 ```
 
 ## 🚀 Usage
@@ -1126,6 +1129,22 @@ The command holds no logic: `HookCommand` reads its options and calls `HookFlow.
 ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)).
 Because the hook is the `hscaffold` binary and no shell script, it runs the same on Windows, macOS and Linux
 ([NFR-PLAT-01](../../../docs/specs/05-non-functional/platforms.md)).
+
+`git-hook <name>` answers a Git hook of the project, `pre-commit` or `pre-push`, and any other name is refused. Git
+calls it through the shim that `hscaffold ticket setup` writes in `.githooks/`, and each shim runs `hscaffold git-hook`,
+so the hooks run the same on every platform. The arguments Git gives the hook are accepted and not read. The command holds
+no logic: `GitHookCommand` calls `GitHookFlow.answer` of
+[`module/rule/hook/git/flow/flow.py`](../module/rule/hook/git/flow/flow.py), and the exit code is the one of that flow
+([BR-F6-01](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md):
+`pre-commit` refuses a commit on a long-lived branch and otherwise formats the staged files, and `pre-push` refuses a push
+that changes or deletes a long-lived branch, since the main and development branches of `harness.yaml` (`main` and
+`develop` by default) change only through pull requests).
+
+`ticket setup` turns on the Git hooks of the clone. `TicketCommand.setup_clone` calls `GitHookFlow.setup`, which writes the
+two shims of [`rule/hook/`](../conf/templates/rule/hook/), `pre-commit` and `pre-push`, in the `.githooks/` folder, sets them
+executable, and points `core.hooksPath` at that folder. It prints the written paths and exits `0`. It needs no question,
+and running it again writes the same files
+([REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
 
 `rule add DRAFT [--yes]` saves a drafted rule, read from the YAML file `DRAFT`. It proves the draft on its examples in a
 temporary folder, then prints the preview of the files it would write and asks `Save the rule?`. Nothing is written

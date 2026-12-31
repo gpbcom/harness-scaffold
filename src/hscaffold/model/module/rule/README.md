@@ -59,6 +59,11 @@
 > specified by [UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md).
 > T7.05 adds `RulePackSnapshot`, a file of a pack as it was before a change, and `TicketStateCount`, the count of one
 > state of the board, so that no public method of the rules returns a dictionary.
+>
+> `FailureOwners`, in `hook/owner/`, says who holds each file that a failed hand-back check names: the files of the
+> worker's own task (`own`), the files of the other tasks (`other_files`) and the open tickets (`open_tickets`). Its
+> validators turn an absent list into an empty one and refuse a blank path, so that the classifier of the check
+> (`module/rule/hook/check/failure/`) reads a valid value only. It is specified by [UC-F7-04](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md).
 
 ## 📑 Table of contents
 
@@ -99,6 +104,7 @@ one folder per entity (D580) rule asks:
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
 | [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile` | The byte budget of what every session loads: the files measured, their sizes, their limits and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
+| [`hook/owner/`](hook/owner/) | `FailureOwners` | Who holds each file that a failed hand-back check names: the worker's own files, the others' files and their tickets |
 | [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns, with the eight hooks of `HookName`, `guard-confirm` and `notify` among them ([BR-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) |
 | [`rendering/`](rendering/) | `RuleRendering` | The rules rendered for one AI coding tool: its file, the text of that file, the rules left out and its limit |
 

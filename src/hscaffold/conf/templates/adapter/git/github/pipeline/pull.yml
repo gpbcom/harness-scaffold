@@ -1,0 +1,26 @@
+  pull-request:
+    name: Pull request check
+    if: "github.event_name == 'pull_request'"
+    runs-on: ubuntu-latest
+    env:
+      HEAD: ${{ github.head_ref }}
+      BASE: ${{ github.base_ref }}
+      TITLE: ${{ github.event.pull_request.title }}
+      MAIN: |-
+        {{ main-branch }}
+    steps:
+      - name: Check the branch and the title
+        run: |
+          case "$HEAD" in
+            feature/*|bugfix/*) ;;
+            *) exit 0 ;;
+          esac
+          if [ "$BASE" = "$MAIN" ]; then
+            echo "::error::Only release/ and hotfix/ branches go to $MAIN."
+            exit 1
+          fi
+          ticket=$(printf '%s\n' "${HEAD#*/}" | sed -nE 's/^(T[0-9]+\.[0-9]+).*/\1/p')
+          if [ -n "$ticket" ] && ! printf '%s\n' "$TITLE" | grep -qwF -- "$ticket"; then
+            echo "::error::The title must hold the ticket ID $ticket of the branch."
+            exit 1
+          fi

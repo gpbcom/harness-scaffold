@@ -22,6 +22,9 @@ from hscaffold.model.extension.pack.hook.set.set import HookSet
 from hscaffold.model.module.rule.hook.decision.decision import HookDecision
 from hscaffold.model.module.rule.hook.enums import HookName, HookVerdict
 from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.model.module.rule.hook.owner.owner import FailureOwners
+from hscaffold.module.rule.hook.check.failure.failure import FailureClassifier
+from hscaffold.module.rule.hook.check.failure.owner.owner import FailureOwnersReader
 from hscaffold.module.rule.hook.hook import Hook
 from hscaffold.module.rule.hook.set.set import HookSetFile
 from hscaffold.module.ticket.done.check.slot.slot import HeavySlot
@@ -35,6 +38,7 @@ class CheckTouchedHook(Hook):
         TIMEOUT_S (ClassVar[int]): The time one check may take, in seconds.
         TAIL_LINES (ClassVar[int]): The number of output lines a failure keeps.
         FIX_MESSAGE (ClassVar[str]): The last message sent back to the worker.
+        OTHERS_NOTE (ClassVar[str]): The note of a failed check that names only files of others.
         ROUND_FILE_NAME (ClassVar[str]): The name of the file that counts the fix rounds, in the worker's git dir.
         HARNESS_FILE_NAME (ClassVar[str]): The name of the file that sets the hand-back wait, at the worktree's top.
         SLOT_FOLDER (ClassVar[Path]): The folder of the heavy slots, below the common Git directory.
@@ -42,6 +46,7 @@ class CheckTouchedHook(Hook):
         git (GitProcess): The Git runner, which finds the worker's worktree and its changed files.
         slot (Optional[HeavySlot]): The heavy slot, the repository's one when ``None``.
         hand_back_wait_s (Optional[int]): The seconds to wait for a slot, those of ``harness.yaml`` when ``None``.
+        owners (Optional[FailureOwners]): Who holds the files, read for the worktree at each failure when ``None``.
         logger (Logger): The logger of the hook.
 
     Notes:
@@ -49,6 +54,8 @@ class CheckTouchedHook(Hook):
         - A heavy check runs inside a heavy slot, waited for at most ``orchestrator.hand-back-wait-s``.
         - **With no slot in time, no command runs:** the heavy check is left to the done check with a note.
         - One wait serves every heavy check of a decision, and the slot is released once the checks end.
+        - A failed check that names only files of others is a note: it advances no round (UC-F7-04).
+        - When nobody can say who holds the files, every failure blocks.
         - After ``fix_rounds`` rounds the worker is let go, and the verifier decides.
         - The round count is a decimal number in UTF-8, and an unreadable file counts as zero.
         - **Neither a command's output nor a changed path is logged.**
@@ -58,6 +65,7 @@ class CheckTouchedHook(Hook):
     TIMEOUT_S: ClassVar[int] = 300
     TAIL_LINES: ClassVar[int] = 20
     FIX_MESSAGE: ClassVar[str] = "Fix these failures within the files of your task, or report the task as blocked."
+    OTHERS_NOTE: ClassVar[str] = "{name} failed only on files of others, left to the done check: {note}"
     ROUND_FILE_NAME: ClassVar[str] = "hscaffold-check-touched-rounds"
     HARNESS_FILE_NAME: ClassVar[str] = "harness.yaml"
     SLOT_FOLDER: ClassVar[Path] = Path("hscaffold") / "slot"
@@ -68,6 +76,7 @@ class CheckTouchedHook(Hook):
         git: Optional[GitProcess] = None,
         slot: Optional[HeavySlot] = None,
         hand_back_wait_s: Optional[int] = None,
+        owners: Optional[FailureOwners] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the hook.
@@ -77,6 +86,7 @@ class CheckTouchedHook(Hook):
             git (Optional[GitProcess]): The Git runner, a new one when ``None``.
             slot (Optional[HeavySlot]): The heavy slot, the repository's one when ``None``.
             hand_back_wait_s (Optional[int]): The seconds to wait for a slot, those of ``harness.yaml`` when ``None``.
+            owners (Optional[FailureOwners]): Who holds the files, read for the worktree when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
@@ -84,6 +94,7 @@ class CheckTouchedHook(Hook):
         self.git = git if git else GitProcess()
         self.slot = slot
         self.hand_back_wait_s = hand_back_wait_s
+        self.owners = owners
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -161,6 +172,26 @@ class CheckTouchedHook(Hook):
             self.logger.debug("No orchestrator section, the default hand-back wait applies.")
             return OrchestratorConfig.DEFAULT_HAND_BACK_WAIT_S
         return config.orchestrator.effective_hand_back_wait_s
+
+    def _judge(self, check: HookCheck, output: str, top: Path) -> Tuple[Optional[str], Optional[str]]:
+        """Judge a failed check on its full output: the worker's to fix, or left to the done check.
+
+        Args:
+            check (HookCheck): The failed check.
+            output (str): The whole output of the check.
+            top (Path): The top of the worktree.
+
+        Returns:
+            Tuple[Optional[str], Optional[str]]: The note when only others hold the named files, else the failure
+                message, the other one ``None``.
+        """
+        owners = self.owners if self.owners is not None else FailureOwnersReader().read(top)
+        note = None if owners is None else FailureClassifier().others_only(output, owners)
+        if note is not None:
+            self.logger.info("The failure of %s is left to the done check.", check.name)
+            return self.OTHERS_NOTE.format(name=check.name, note=note), None
+        self.logger.debug("The failure of %s goes back to the worker.", check.name)
+        return None, f"{check.name} failed:\n{self._tail(output)}"
 
     def _decision(self, notes: List[str], failures: List[Tuple[str, str]], git_dir: Path, limit: int) -> HookDecision:
         """Turn the notes and failures into the decision.
@@ -246,7 +277,7 @@ class CheckTouchedHook(Hook):
             self.logger.debug("The check %s passed.", check.name)
             return None, None
         self.logger.warning("The check %s failed with exit code %d.", check.name, result.exit_code)
-        return None, f"{check.name} failed:\n{self._tail(result.output)}"
+        return self._judge(check, result.output, top)
 
     async def _run_all(
         self, sets: List[HookSet], changed: List[str], top: Path, slot: HeavySlot

@@ -80,10 +80,10 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-25` | `hscaffold.module.board.branch.listing.listing.BranchListing` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_every_branch_gets_one_verdict_against_the_development_branch` | carried |  |  |
 | rule | `TKT-26` | `hscaffold.module.board.release.release.ReleaseFlow` | `tests/e2e/parity/git/test_release.py` | `TestReleaseParity.test_the_suites_give_the_changelog_the_notes_and_the_test_report` | carried |  |  |
 | rule | `TKT-27` | `hscaffold.engine.orchestrator.worktree.worktree.WorktreeFolder` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_a_run_that_stops_keeps_only_the_work_not_integrated_until_it_is` | carried |  |  |
-| rule | `TKT-28` | a workflow that merges a labelled pull request once its checks pass | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_the_labelled_pull_request_is_merged_by_the_pipeline` | failing |  |  |
+| rule | `TKT-28` | `hscaffold.module.setup.generation.pipeline.automerge.automerge.AutomergeJobRender` | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_the_labelled_pull_request_is_merged_by_the_pipeline` | carried |  |  |
 | rule | `TKT-29` | a check of the shape of each folder's README | `tests/e2e/parity/doc/test_readme.py` | `TestReadmeParity.test_a_readme_without_the_shape_of_the_root_one_is_reported` | failing |  |  |
 | rule | `TKT-30` | `hscaffold.module.ticket.start.rule.phase.phase.StartPhaseGate` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_a_done_phase_without_its_report_holds_the_next_phase` | carried |  |  |
-| rule | `TKT-31` | a refusal of removing the needs-maintainer-approval label | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | failing |  |  |
+| rule | `TKT-31` | `hscaffold.module.rule.hook.guard.role.role.GuardRoleHook` | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | carried |  |  |
 | rule | `TKT-32` | a branch of each worker of its own | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_each_worker_works_on_its_own_team_branch` | failing |  |  |
 | rule | `TKT-33` | `hscaffold.extension.pack.python.python.PythonPack` | `tests/e2e/parity/hook/test_convention.py` | `TestConventionParity.test_the_code_rules_written_into_a_project_refuse_the_file_that_breaks_one` | carried |  |  |
 | rule | `TKT-34` | `hscaffold.engine.skill.check.CommandSkillCheck` | `tests/e2e/parity/hook/test_skill.py` | `TestSkillParity.test_every_command_the_person_runs_is_a_skill_that_runs_it` | carried |  |  |
@@ -96,7 +96,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | command | `tickets-branches` | `hscaffold.module.board.branch.listing.listing.BranchListing` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_every_branch_gets_one_verdict_against_the_development_branch` | carried |  |  |
 | command | `tickets-prune` | `hscaffold.module.board.branch.prune.prune.BranchPrune` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_finished_branches_are_deleted_after_a_backup_that_restores_them` | carried |  |  |
 | command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | carried |  |  |
-| command | `tickets-setup` | a command that sets up git hooks | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_git_hooks_of_a_clone_are_turned_on` | failing |  |  |
+| command | `tickets-setup` | `hscaffold.module.rule.hook.git.flow.flow.GitHookFlow` | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_git_hooks_of_a_clone_are_turned_on` | carried |  |  |
 | command | `ticket-tree-diff` | `hscaffold.module.ticket.push.diff.diff.TicketDiff` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_the_person_can_ask_for_the_changes_of_one_ticket` | carried |  |  |
 | command | `progress-review` | a command that times the person's code review | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_code_review_of_the_person_can_be_timed` | carried |  |  |
 | command | `progress-stop` | a command that records a run stopped by hand | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_a_run_stopped_by_hand_can_be_recorded` | carried |  |  |
@@ -107,16 +107,16 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/hooks/format_edited.py` | `hscaffold.module.rule.hook.format.format.FormatEditedHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_an_edited_file_alone_is_formatted` | carried |  |  |
 | script | `.claude/hooks/guard_git.py` | `hscaffold.module.rule.hook.guard.git.git.GuardGitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_an_agent_cannot_push_to_a_long_lived_branch` | carried |  |  |
 | script | `.claude/hooks/guard_ownership.py` | `hscaffold.module.rule.hook.guard.ownership.ownership.GuardOwnershipHook` | `tests/e2e/parity/hook/test_hook.py` | `TestHookParity.test_a_write_to_the_file_of_another_task_of_the_wave_is_refused` | carried |  |  |
-| script | `.claude/hooks/guard_role.py` | a refusal of removing the needs-maintainer-approval label | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | failing |  |  |
+| script | `.claude/hooks/guard_role.py` | `hscaffold.module.rule.hook.guard.role.role.GuardRoleHook` | `tests/e2e/parity/team/test_role.py` | `TestRoleParity.test_no_role_removes_the_maintainer_approval_label` | carried |  |  |
 | script | `.claude/hooks/session/sync_branches.py` | a synchronisation command that the sync-branches hook starts | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_a_session_start_synchronises_the_branches` | carried |  |  |
 | script | `.claude/hooks/throttle.py` | a credit check in front of the agents it starts | `tests/e2e/parity/progress/test_throttle.py` | `TestThrottleParity.test_an_agent_is_not_started_while_the_provider_is_held` | carried |  |  |
 | script | `.claude/scripts/contracts/work_contract.py` | a starting commit in an approved plan | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_an_approved_contract_records_its_starting_commit` | failing |  |  |
 | script | `.claude/scripts/docs/icons.py` | `hscaffold.module.rule.icon.icon.PageIconCheck` | `tests/e2e/parity/doc/test_icon.py` | `TestIconParity.test_a_heading_without_its_icon_is_reported` | carried |  |  |
 | script | `.claude/scripts/docs/readmes.py` | a check of the shape of each folder's README | `tests/e2e/parity/doc/test_readme.py` | `TestReadmeParity.test_a_readme_without_the_shape_of_the_root_one_is_reported` | failing |  |  |
 | script | `.claude/scripts/github/board.py` | `hscaffold.module.board.sync.sync.BoardSync` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_sync_puts_every_card_in_the_column_the_repository_gives` | carried |  |  |
-| script | `.claude/scripts/github/gitflow.py` | git hooks that refuse a commit on the development or main branch | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_a_commit_on_the_development_branch_is_refused` | failing |  |  |
+| script | `.claude/scripts/github/gitflow.py` | `hscaffold.module.rule.hook.git.flow.flow.GitHookFlow` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_a_commit_on_the_development_branch_is_refused` | carried |  |  |
 | script | `.claude/scripts/github/publish.py` | `hscaffold.module.board.publication.publication.BranchPublication` | `tests/e2e/parity/git/test_publish.py` | `TestPublishParity.test_a_protected_shared_or_unknown_branch_is_refused_before_any_push` | carried |  |  |
-| script | `.claude/scripts/github/tidy_staged.py` | a commit hook that formats the staged files | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_the_staged_python_files_are_formatted_at_commit` | failing |  |  |
+| script | `.claude/scripts/github/tidy_staged.py` | `hscaffold.module.rule.hook.git.commit.commit.GitCommitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_the_staged_python_files_are_formatted_at_commit` | carried |  |  |
 | script | `.claude/scripts/layout/rewrite_ticket_documents.py` | a layout rewrite of ticket documents | `tests/e2e/parity/hook/test_convention.py` | `TestConventionParity.test_the_engine_has_a_command_that_rewrites_the_documents_of_moved_paths` | failing |  |  |
 | script | `.claude/scripts/repair/repair.py` | a request for a new plan for a finding no task owns | `tests/e2e/parity/team/test_repair.py` | `TestRepairParity.test_a_finding_no_task_owns_stops_the_repair` | failing |  |  |
 | script | `.claude/scripts/reports/efficiency.py` | `hscaffold.module.rule.efficiency.fact.fact.PhaseFactsReader` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_facts_of_a_phase_are_read_from_its_tickets` | carried |  |  |
@@ -171,17 +171,11 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 
 - `TKT-7`: The engine lacks a reasoning level for each agent kind.
 - `TKT-10`: The engine lacks the overall time of a ticket and between its runs.
-- `TKT-28`: The engine lacks a workflow that merges a labelled pull request once its checks pass.
 - `TKT-29`: The engine lacks a check of the shape of each folder's README.
-- `TKT-31`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `TKT-32`: The engine lacks a branch of each worker of its own.
 - `tickets-list`: The engine lacks a list of the open tickets.
-- `tickets-setup`: The engine lacks a command that sets up git hooks.
-- `.claude/hooks/guard_role.py`: The engine lacks a refusal of removing the needs-maintainer-approval label.
 - `.claude/scripts/contracts/work_contract.py`: The engine lacks a starting commit in an approved plan.
 - `.claude/scripts/docs/readmes.py`: The engine lacks a check of the shape of each folder's README.
-- `.claude/scripts/github/gitflow.py`: The engine lacks git hooks that refuse a commit on the development or main branch.
-- `.claude/scripts/github/tidy_staged.py`: The engine lacks a commit hook that formats the staged files.
 - `.claude/scripts/layout/rewrite_ticket_documents.py`: The engine lacks a layout rewrite of ticket documents.
 - `.claude/scripts/repair/repair.py`: The engine lacks a request for a new plan for a finding no task owns.
 - `.claude/scripts/team/worker_checks.py`: The engine lacks a record of each check a worker runs.

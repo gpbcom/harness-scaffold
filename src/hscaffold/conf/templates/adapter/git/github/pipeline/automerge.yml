@@ -1,0 +1,51 @@
+  automerge:
+    name: Automerge
+    needs: {{ needs }}
+    if: "!cancelled() && !failure() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft"
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "automerge-${{ github.event.pull_request.number }}"
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      MAIN: |-
+        {{ main-branch }}
+      DEVELOPMENT: |-
+        {{ development-branch }}
+      LABEL: |-
+        {{ automerge-label }}
+      PERSON_LABEL: |-
+        {{ person-label }}
+    steps:
+      - name: Merge the pull request that asks for it
+        run: |
+          set -e
+          ready=$(gh pr view "$NUMBER" --repo "$GH_REPO" --json state,isDraft,headRefOid,labels --jq 'select(.state == "OPEN" and (.isDraft | not) and .headRefOid == env.HEAD_SHA and any(.labels[]; .name == env.LABEL)) | "yes"')
+          if [ "$ready" != "yes" ]; then
+            echo "Pull request $NUMBER is closed, a draft, moved since this run, or not labelled $LABEL."
+            exit 0
+          fi
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          if printf '%s\n' "$files" | grep -q '^\.github/workflows/'; then
+            labels=$(gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name')
+            if ! printf '%s\n' "$labels" | grep -qxF -- "$PERSON_LABEL"; then
+              gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$PERSON_LABEL" --silent
+              gh api -X POST "repos/$GH_REPO/issues/$NUMBER/comments" --silent -f body="This pull request changes .github/workflows/, which the token of the pipeline cannot touch. A person merges it."
+            fi
+            echo "Pull request $NUMBER is left to a person."
+            exit 0
+          fi
+          delete=--delete-branch
+          case "$HEAD" in
+            "$MAIN"|"$DEVELOPMENT"|release/*) delete= ;;
+          esac
+          gh pr merge "$NUMBER" --repo "$GH_REPO" --squash --match-head-commit "$HEAD_SHA" $delete \
+            || [ "$(gh pr view "$NUMBER" --repo "$GH_REPO" --json state --jq .state)" = "MERGED" ]

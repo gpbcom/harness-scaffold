@@ -10,6 +10,131 @@ pipelines:
             - "uv run ruff check"
             - "uv run mypy"
             - "uv run pytest"
+      - step:
+          name: Pull request check
+          image: "python:3.13-slim"
+          script:
+            - |
+              export MAIN="$(cat <<'VALUE'
+              main
+              VALUE
+              )"
+              python3 - <<'EOF'
+              import json
+              import os
+              import re
+              import sys
+              import urllib.request
+
+              number = os.environ.get("BITBUCKET_PR_ID")
+              head = os.environ.get("BITBUCKET_BRANCH", "")
+              if not number or not head.startswith(("feature/", "bugfix/")):
+                  sys.exit(0)
+              main = os.environ["MAIN"]
+              if os.environ["BITBUCKET_PR_DESTINATION_BRANCH"] == main:
+                  sys.exit(f"Only release/ and hotfix/ branches go to {main}.")
+              found = re.match(r"T[0-9]+\.[0-9]+", head.split("/", 1)[1])
+              if found:
+                  repository = f"{os.environ['BITBUCKET_WORKSPACE']}/{os.environ['BITBUCKET_REPO_SLUG']}"
+                  url = f"https://api.bitbucket.org/2.0/repositories/{repository}/pullrequests/{number}"
+                  token = os.environ.get("AUTOMERGE_TOKEN")
+                  if not token:
+                      sys.exit("Set the variable AUTOMERGE_TOKEN so that the title can be read.")
+                  headers = dict([("Authorization", f"Bearer {token}")])
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as response:
+                      title = json.load(response)["title"]
+                  if not re.search(rf"(?<!\w){re.escape(found.group())}(?!\w)", title):
+                      sys.exit(f"The title must hold the ticket ID {found.group()} of the branch.")
+              EOF
+      # A step starts once every step before it has passed: ["pull-request"]
+      - step:
+          name: Automerge
+          image: "python:3.13-slim"
+          script:
+            - |
+              export MAIN="$(cat <<'VALUE'
+              main
+              VALUE
+              )"
+              export DEVELOPMENT="$(cat <<'VALUE'
+              develop
+              VALUE
+              )"
+              export LABEL="$(cat <<'VALUE'
+              automerge
+              VALUE
+              )"
+              export PERSON_LABEL="$(cat <<'VALUE'
+              needs-person
+              VALUE
+              )"
+              python3 - <<'EOF'
+              import json
+              import os
+              import sys
+              import urllib.request
+
+              number = os.environ.get("BITBUCKET_PR_ID")
+              if not number:
+                  sys.exit(0)
+              repository = f"{os.environ['BITBUCKET_WORKSPACE']}/{os.environ['BITBUCKET_REPO_SLUG']}"
+              api = f"https://api.bitbucket.org/2.0/repositories/{repository}/pullrequests/{number}"
+              token = os.environ.get("AUTOMERGE_TOKEN")
+              if not token:
+                  print("The variable AUTOMERGE_TOKEN is not set, so a person merges.")
+                  sys.exit(0)
+              label = os.environ["LABEL"]
+              person = os.environ["PERSON_LABEL"]
+
+
+              def call(url, payload=None):
+                  headers = dict([("Authorization", f"Bearer {token}")])
+                  data = None
+                  if payload is not None:
+                      headers["Content-Type"] = "application/json"
+                      data = json.dumps(payload).encode("utf-8")
+                  request = urllib.request.Request(url, data=data, headers=headers)
+                  with urllib.request.urlopen(request, timeout=60) as response:
+                      return json.load(response)
+
+
+              def listed(url):
+                  while url:
+                      page = call(url)
+                      yield from page["values"]
+                      url = page.get("next")
+
+
+              def changes_the_pipeline():
+                  for item in listed(f"{api}/diffstat"):
+                      paths = [(item.get(side) or dict()).get("path") for side in ("old", "new")]
+                      if "bitbucket-pipelines.yml" in paths:
+                          return True
+                  return False
+
+
+              def merge():
+                  state = call(api)
+                  moved = not os.environ["BITBUCKET_COMMIT"].startswith(state["source"]["commit"]["hash"])
+                  asked = f"[{label}]" in state["title"]
+                  if state["state"] != "OPEN" or state.get("draft") or moved or not asked:
+                      print(f"Pull request {number} is closed, a draft, moved since this run, or not marked [{label}].")
+                      return
+                  if changes_the_pipeline():
+                      if not any(person in item["content"]["raw"] for item in listed(f"{api}/comments")):
+                          text = f"{person}: this pull request changes bitbucket-pipelines.yml, which the token of "
+                          text += "the pipeline cannot touch. A person merges it."
+                          call(f"{api}/comments", dict(content=dict(raw=text)))
+                      print(f"Pull request {number} is left to a person.")
+                      return
+                  head = state["source"]["branch"]["name"]
+                  kept = head in (os.environ["MAIN"], os.environ["DEVELOPMENT"]) or head.startswith("release/")
+                  call(f"{api}/merge", dict(close_source_branch=not kept))
+                  print(f"Pull request {number} is merged.")
+
+
+              merge()
+              EOF
   branches:
     "{main,develop}": *checks
   custom:

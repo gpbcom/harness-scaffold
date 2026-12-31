@@ -33,6 +33,11 @@
 > and T2.11, and its flow is described below. T2.12 adds the check and coverage report, the resume, the review and
 > confirmation, the revisit of a topic, and the carrying of the technical answers into `harness.yaml`. `Interview.dispatch`
 > runs these modes, and `hscaffold interview` reaches them through `--report`, `--resume`, `--review` and `--topic`.
+>
+> The automerge job of the pipeline is rendered by [`AutomergeJobRender`](generation/pipeline/automerge/automerge.py),
+> which fills the pull request check and the automerge job of each Git host (UC-F6-04). [`CiSettingsReport`](generation/pipeline/agent/agent.py)
+> reports each configured AI tool that has no settings file for CI (REQ-T13-05). [`PipelineRender`](generation/pipeline/render.py)
+> calls the first one for the CI step; no setup step calls the report yet, which comes with the ticket that uses it.
 
 ## 📑 Table of contents
 
@@ -761,6 +766,31 @@ flowchart LR
     part -- no --> warn[WARNING, no job]
     warn --> lack[rebase_lack: Degradation]
 ```
+
+### The automerge job of the pipeline
+
+The pipeline of a Git host has two parts that merge a pull request once its checks pass, and [`AutomergeJobRender`](generation/pipeline/automerge/automerge.py)
+fills them from the host's own templates. A host differs only by its templates, as for the other jobs, so the code has no
+branch on the host's name. GitHub, GitLab and Bitbucket each hold a `pull.yml` and an `automerge.yml`, and a host that has
+neither gets no job.
+
+```mermaid
+flowchart LR
+    render[PipelineRender] --> automerge[AutomergeJobRender.jobs]
+    automerge --> pull[pull.yml: pull-request check]
+    automerge --> merge[automerge.yml: automerge job]
+    merge -- needs --> pull
+    config[harness.yaml git.automerge-label] --> merge
+```
+
+1. **Fill the pull request check.** `pull.yml` is the `pull-request` job, whose id the automerge job waits for.
+2. **Fill the automerge job.** `automerge.yml` waits for the jobs it is given as `needs`, and carries the label of
+   `git.automerge-label` (`automerge` when the key is absent).
+3. **Skip a host with neither part.** [`AutomergeJobRender.jobs()`](generation/pipeline/automerge/automerge.py) returns an empty
+   list, so the CI file holds no automerge job, and no error is raised.
+
+The report of the CI settings, [`CiSettingsReport`](generation/pipeline/agent/agent.py), lists the configured AI tools that
+have no settings file for CI, through its `lacks` method ([REQ-T13-05](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
 
 ### Errors and exit codes
 

@@ -15,6 +15,7 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
     SEAgentRequestInvalidReasoning,
+    SEAgentRequestInvalidSettingsFile,
     SEAgentRequestInvalidTaskId,
     SEAgentRequestInvalidTier,
     SEAgentRequestInvalidTimeout,
@@ -41,6 +42,7 @@ class TestAgentRequest:
         assert request.agent_kind is None
         assert request.reasoning is None
         assert request.max_turns is None
+        assert request.settings_file is None
 
     def test_full_valid_construction(self) -> None:
         request = AgentRequest(
@@ -53,6 +55,7 @@ class TestAgentRequest:
             reasoning=ReasoningLevel.HIGH,
             max_turns=30,
             agent_kind=AgentKind.IMPLEMENTER,
+            settings_file=" .claude/ci/settings.json ",
         )
 
         assert request.task_id == "K01"
@@ -64,15 +67,24 @@ class TestAgentRequest:
         assert request.reasoning is ReasoningLevel.HIGH
         assert request.max_turns == 30
         assert request.agent_kind is AgentKind.IMPLEMENTER
+        assert request.settings_file == ".claude/ci/settings.json"
 
     def test_none_becomes_the_default(self) -> None:
-        data = {**valid(), "tools": None, "reasoning": None, "max_turns": None, "agent_kind": None}
+        data = {
+            **valid(),
+            "tools": None,
+            "reasoning": None,
+            "max_turns": None,
+            "agent_kind": None,
+            "settings_file": None,
+        }
         request = AgentRequest.model_validate(data)
 
         assert request.tools == []
         assert request.reasoning is None
         assert request.max_turns is None
         assert request.agent_kind is None
+        assert request.settings_file is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -105,6 +117,12 @@ class TestAgentRequest:
             ("max_turns", True, SEAgentRequestInvalidMaxTurns),
             ("max_turns", 2.5, SEAgentRequestInvalidMaxTurns),
             ("max_turns", "10", SEAgentRequestInvalidMaxTurns),
+            ("settings_file", "", SEAgentRequestInvalidSettingsFile),
+            ("settings_file", "   ", SEAgentRequestInvalidSettingsFile),
+            ("settings_file", 5, SEAgentRequestInvalidSettingsFile),
+            ("settings_file", True, SEAgentRequestInvalidSettingsFile),
+            ("settings_file", False, SEAgentRequestInvalidSettingsFile),
+            ("settings_file", ["ci.json"], SEAgentRequestInvalidSettingsFile),
             ("agent_kind", True, SEAgentRequestInvalidAgentKind),
             ("agent_kind", False, SEAgentRequestInvalidAgentKind),
             ("agent_kind", "wizard", SEAgentRequestInvalidAgentKind),
@@ -134,6 +152,7 @@ class TestAgentRequest:
             SEAgentRequestInvalidMaxTurns,
             SEAgentRequestInvalidPrompt,
             SEAgentRequestInvalidReasoning,
+            SEAgentRequestInvalidSettingsFile,
             SEAgentRequestInvalidTaskId,
             SEAgentRequestInvalidTier,
             SEAgentRequestInvalidTimeout,
@@ -204,8 +223,16 @@ class TestAgentRequest:
 
     def test_round_trip(self) -> None:
         request = AgentRequest.model_validate(
-            {**valid(), "tools": ["read", "write"], "reasoning": "low", "max_turns": 5, "agent_kind": "reviewer"}
+            {
+                **valid(),
+                "tools": ["read", "write"],
+                "reasoning": "low",
+                "max_turns": 5,
+                "agent_kind": "reviewer",
+                "settings_file": ".claude/ci/settings.json",
+            }
         )
 
+        assert request.settings_file == ".claude/ci/settings.json"
         assert AgentRequest.model_validate(request.model_dump()) == request
         assert AgentRequest.model_validate_json(request.model_dump_json()) == request

@@ -31,6 +31,14 @@ class TestRole:
         "    shell:\n"
         "      - Bash\n"
     )
+    LABEL_ROLE = "triager"
+    LABEL_ROLES_YAML = "orchestrator:\n  ci-roles:\n    triager:\n      - Bash(gh pr)\n      - Bash(gh issue)\n"
+    LABEL_REMOVALS = (
+        "gh pr edit 12 --remove-label needs-maintainer-approval",
+        "gh issue edit 12 --remove-label=needs-maintainer-approval",
+        "gh pr edit 12 --remove-label bug,needs-maintainer-approval",
+        "gh -R o/r pr edit 12 --remove-label needs-maintainer-approval",
+    )
 
     def a_project(self, tmp_path: Path, text: Optional[str] = None) -> Path:
         (tmp_path / "harness.yaml").write_text(self.ROLES_YAML if text is None else text, encoding="utf-8")
@@ -252,3 +260,35 @@ class TestRole:
         decision = self.decide(self.a_project(tmp_path), role="reader", tool_name="Write")
 
         assert decision.verdict == HookVerdict.REFUSE
+
+    @pytest.mark.parametrize("command", LABEL_REMOVALS)
+    def test_removing_the_maintainer_approval_label_is_refused(self, tmp_path: Path, command: str) -> None:
+        folder = self.a_project(tmp_path, self.LABEL_ROLES_YAML)
+
+        decision = self.decide(folder, role=self.LABEL_ROLE, command=command)
+
+        assert decision.verdict == HookVerdict.REFUSE
+        assert decision.messages[0] == (
+            "The role triager cannot remove the label needs-maintainer-approval with the tool Bash."
+        )
+        assert "REQ-T08-04" in decision.messages[1]
+        assert decision.messages[2] == "Allowed: A person removes it."
+
+    @pytest.mark.parametrize(
+        "command",
+        ["gh pr edit 12 --remove-label bug", "gh pr edit 12 --add-label needs-maintainer-approval"],
+    )
+    def test_another_label_change_is_allowed(self, tmp_path: Path, command: str) -> None:
+        folder = self.a_project(tmp_path, self.LABEL_ROLES_YAML)
+
+        decision = self.decide(folder, role=self.LABEL_ROLE, command=command)
+
+        assert decision.verdict == HookVerdict.ALLOW
+
+    @pytest.mark.parametrize("command", LABEL_REMOVALS)
+    def test_local_mode_allows_removing_the_maintainer_approval_label(self, tmp_path: Path, command: str) -> None:
+        folder = self.a_project(tmp_path, self.LABEL_ROLES_YAML)
+
+        decision = self.decide(folder, role=self.LABEL_ROLE, command=command, mode=HookMode.LOCAL)
+
+        assert decision.verdict == HookVerdict.ALLOW

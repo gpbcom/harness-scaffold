@@ -38,6 +38,13 @@
 > (`add`, `update` and `list --open`), and `rule check` reports its faults. The icons check of a page (`icon/`) judges
 > the headings of the lessons page against the one icon list, through `LessonCheck`: no command runs it on any other
 > generated page yet.
+>
+> The hand-back check now sends a worker back only for the failures it owns: `FailureClassifier` (`hook/check/failure/`)
+> reads the files a failed check names, and `FailureOwnersReader` (`hook/check/failure/owner/`) reads who holds each one,
+> from the plans of the open tickets, so that a failure in another task's file is left to the done check
+> (UC-F7-04). The Git hooks (`hook/git/`: `GitCommitHook`, `GitPushHook`, `GitHookSetup` and `GitHookFlow`, with
+> their base `GitHook`) refuse a direct change of a long-lived branch, and `hscaffold` writes them as shims. The guard
+> of a role (`guard/role/`) refuses the removal of the `needs-maintainer-approval` label.
 
 ## 📑 Table of contents
 
@@ -157,6 +164,17 @@ command group.
   written. The previous report stays as it was.
 - **A phase is ended only once every ticket is done.** The collection of the facts of a phase refuses to end a phase
   that still has a ticket which is not done, and a phase with no ticket in the roadmap is refused too.
+- **A hand-back check sends back only the worker's own failures.** A failed check names the files it failed on. When every
+  one of them is held by another open task, the failure is a note for the done check and not a new round for the worker,
+  and when no file is named, or the holders cannot be read, the failure blocks
+  ([UC-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md), criterion 8).
+- **A long-lived branch changes only through a pull request.** The Git hooks refuse a commit on the main or the development
+  branch of `harness.yaml`, and a push that changes or deletes one. A person may set `HSCAFFOLD_GITFLOW_BYPASS` to let
+  a commit or a push of theirs pass the Git hooks, which read the setting; the agent hook refuses an agent's command
+  that sets it, since the setting is a person's to set ([BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md),
+  [NFR-PLAT-06](../../../../docs/specs/05-non-functional/platforms.md)).
+- **The maintainer's label is not removed by an agent.** The role guard refuses an agent's `gh pr edit` or
+  `gh issue edit` that removes `needs-maintainer-approval` ([REQ-T13-05](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
 
 ## ⚙️ How it works
 
@@ -207,6 +225,18 @@ flowchart LR
     lessoncheck --> lessonproof
     lessoncheck --> icon[PageIconCheck]
     icon --> lessonpage
+    hookcheck[CheckTouchedHook] --> classifier[FailureClassifier]
+    classifier --> owners[FailureOwnersReader]
+    owners --> plans[(docs/tickets plans)]
+    classifier --> owned{Named files held by the worker?}
+    owned -- yes --> round[Next round, sent back]
+    owned -- no --> note[Note for the done check]
+    gitflow[GitHookSetup] --> shims[(.githooks shims)]
+    shims --> gitcommit[GitCommitHook]
+    shims --> gitpush[GitPushHook]
+    gitcommit --> flow[GitHookFlow]
+    gitpush --> flow
+    flow --> gitbase[GitHook.long_lived]
 ```
 
 1. **The configuration.** [`RulesFlow`](flow.py) loads `harness.yaml` and refuses the run when the file is
@@ -941,6 +971,25 @@ sequenceDiagram
   does not block it. The engine gives the hook 15 s.
 - **No settings, no send.** A folder without `harness.yaml`, or a file that cannot be used, sends nothing and logs why.
 
+The hand-back check of a worker, [`CheckTouchedHook`](hook/check/check.py), runs its checks, then judges each failure
+it gets:
+
+1. **Read the named files.** [`FailureClassifier`](hook/check/failure/failure.py) takes the paths a failed check names,
+   from a mypy `error:` line, a ruff `<path>:<line>:<column>` line, a failed pytest summary line or the paths quoted in a
+   convention test's assertion.
+2. **Read the holders.** [`FailureOwnersReader`](hook/check/failure/owner/owner.py) reads the plan of each open ticket
+   under `docs/tickets/`, and gives a [`FailureOwners`](../../model/module/rule/hook/owner/owner.py) with the files the
+   worker owns and the files of the others.
+3. **Judge.** When every named file is held by another task, the failure is a note, and it advances no round. Otherwise
+   it is the worker's, and it counts as a round. A failure that names no file, or whose holders cannot be read, blocks.
+
+The Git hooks are installed by [`GitHookSetup`](hook/git/setup/setup.py), which writes a `pre-commit` and a `pre-push`
+shim into `.githooks/` and points Git at that folder. Each shim runs `hscaffold`, and [`GitHookFlow`](hook/git/flow/flow.py)
+answers it. [`GitCommitHook`](hook/git/commit/commit.py) refuses a commit on a long-lived branch, and otherwise formats
+the staged files and stages them again. [`GitPushHook`](hook/git/push/push.py) refuses a push whose references change or
+delete a long-lived branch. Both read the long-lived branches through [`GitHook`](hook/git/git.py), which takes them from
+`harness.yaml` and falls back to `main` and `develop`.
+
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)
@@ -992,7 +1041,14 @@ rule/
 ├── exception/            # The SERuleError family, its errors and its exit codes, and the SEHook*Error family
 ├── hook/                 # The seven hooks of the AI coding tools (format, check, four guards, sync), and their flow
 │   ├── check/            # CheckTouchedHook: checks the touched parts before hand-back
+│   │   └── failure/      # FailureClassifier: sends back only the failures the worker owns
+│   │       └── owner/    # FailureOwnersReader: who holds each file a failed check names
 │   ├── format/           # FormatEditedHook: formats each edited file
+│   ├── git/              # GitHook: refuses a direct change of a long-lived branch, with its commit, push, setup and flow
+│   │   ├── commit/       # GitCommitHook: refuses a commit on a long-lived branch, else formats the staged files
+│   │   ├── flow/         # GitHookFlow: answers a Git hook and installs the shims
+│   │   ├── push/         # GitPushHook: refuses a push that changes or deletes a long-lived branch
+│   │   └── setup/        # GitHookSetup: writes the pre-commit and pre-push shims into .githooks/
 │   └── guard/            # GuardHook, and the guards git, ownership, role, confirm and the branch sync
 ├── status/               # StatusLine: the line of the branch, the running tickets and the board
 ├── index/                # RuleIndexFile: the index read and appended, and rule new

@@ -90,7 +90,6 @@ class TestGroupParity:
         assert code == ExitCode.SUCCESS
         assert "T1.01" in output
 
-    @pytest.mark.xfail(strict=True, raises=AssertionError, reason="The engine lacks a command that sets up git hooks.")
     def test_the_git_hooks_of_a_clone_are_turned_on(
         self, roadmap_project: RoadmapFactory, command_line: CommandRunner
     ) -> None:

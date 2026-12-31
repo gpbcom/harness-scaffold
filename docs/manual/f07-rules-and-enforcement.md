@@ -352,6 +352,33 @@ Options:
   --help             Show this message and exit.
 ```
 
+## Run the Git hooks
+
+`hscaffold git-hook NAME` answers a Git hook of the project, `pre-commit` or `pre-push`. The Git hooks that
+[`hscaffold ticket setup`](f05-tickets.md#set-up-the-git-hooks) turns on call it, and Git passes the name of the hook and
+its arguments: the command accepts the arguments without reading them. The hooks belong to the one catalogue of hooks
+that runs through `hscaffold` ([REQ-T13-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
+The long-lived branches of the board change only through pull requests
+([BR-F6-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+
+Git runs the command, so its help is shown alone.
+
+```console
+$ hscaffold git-hook --help
+Usage: hscaffold git-hook [OPTIONS] {name} [arguments]...
+
+  Answer a Git hook of the project, pre-commit or pre-push.
+
+Arguments:
+  name <str>                Name Git gives the hook, pre-commit or pre-push.
+                            [required]
+  arguments... <list[str]>  Arguments Git gives the hook, accepted and not
+                            read.
+
+Options:
+  --help  Show this message and exit.
+```
+
 ## Print the status line
 
 `hscaffold status-line` prints one line with the branch of the project, the tickets running and the counts of the board.

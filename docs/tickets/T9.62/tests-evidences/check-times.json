@@ -1,0 +1,35 @@
+{
+ "ticket": "T9.62",
+ "runs": [
+  {
+   "at": "2026-12-31T11:29:22+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 2.9
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1768.3
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.7
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  }
+ ]
+}

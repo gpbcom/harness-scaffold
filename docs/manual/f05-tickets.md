@@ -6,7 +6,7 @@ graph, has a person approve the plan, and runs the approved plan wave by wave, l
 person to review. The capability is specified in
 [F5 Tickets](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/README.md).
 
-The group has eight commands, `open`, `plan`, `approve`, `run`, `fixup`, `diff`, `review` and `status`. Planning and running a ticket need the
+The group has nine commands, `open`, `plan`, `approve`, `run`, `fixup`, `diff`, `review`, `status` and `setup`. Planning and running a ticket need the
 roadmap of the project, an approved plan and an AI coding tool, and the sample project has none of them, so the
 transcripts of `plan`, `approve` and `run` show what each command prints for `--help`. Type each command in the root of the project, the folder
 that holds `harness.yaml`.
@@ -217,7 +217,7 @@ Options:
 
 The commands take several references at once, so one epic or phase can be planned, approved and run in one go. The
 group's use case is [UC-F5-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md).
-The group lists its eight commands, as its help shows.
+The group lists its nine commands, as its help shows.
 
 ```console
 $ hscaffold ticket --help
@@ -237,6 +237,23 @@ Commands:
   diff     Print the diff of the files of a ticket, to review before...
   review   Time the person's code review of a ticket, with --start then...
   status   Print the progress report of the runs once, or watch them...
+  setup    Turn on the Git hooks of this clone.
+```
+
+## Set up the Git hooks
+
+`hscaffold ticket setup` turns on the Git hooks of the clone it runs in. The hooks it installs call
+[`hscaffold git-hook`](f07-rules-and-enforcement.md#run-the-git-hooks), the entry that answers each Git hook of the project.
+The command takes no argument and no option of its own, so its help is shown alone.
+
+```console
+$ hscaffold ticket setup --help
+Usage: hscaffold ticket setup [OPTIONS]
+
+  Turn on the Git hooks of this clone.
+
+Options:
+  --help  Show this message and exit.
 ```
 
 ## Time a code review

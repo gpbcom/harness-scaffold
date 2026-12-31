@@ -9,6 +9,9 @@ from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Dict, List, Optional, Pattern, Tuple
 
+# Third-party imports
+import yaml
+
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.file.text.text import TextFile
@@ -22,6 +25,7 @@ from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.automerge.automerge import AutomergeJobRender
 from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
 from hscaffold.module.setup.generation.pipeline.release.release import ReleaseJobRender
 
@@ -302,6 +306,47 @@ class PipelineRender:
         self.logger.debug("Found %d job ids.", len(ids))
         return ids
 
+    def _awaited_ids(self, jobs: List[str]) -> List[str]:
+        """Read the id of every job the automerge job can wait for.
+
+        Args:
+            jobs (List[str]): The filled jobs.
+
+        Returns:
+            List[str]: The key of each job, in order, but those under ``rules``.
+
+        Notes:
+            - A part may hold several jobs, or open with a comment, so each is read as YAML. A part that is a list
+              of steps holds no key.
+            - A job under ``rules`` may be absent from a pipeline, and a job cannot need an absent one.
+        """
+        ids: List[str] = []
+        for job in jobs:
+            document = yaml.safe_load(job)
+            if isinstance(document, dict):
+                ids.extend(str(key) for key, body in document.items() if "rules" not in body)
+        self.logger.debug("The automerge job can wait for %d jobs.", len(ids))
+        return ids
+
+    def _pull_jobs(self, config: HarnessConfig, parts: Path, jobs: List[str]) -> List[str]:
+        """Fill the pull request check of the host and its automerge job, which waits for the check too.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+            jobs (List[str]): The filled jobs that run before them.
+
+        Returns:
+            List[str]: The filled jobs, empty when the host has neither part.
+        """
+        automerge = AutomergeJobRender()
+        needs = self._awaited_ids(jobs)
+        if (parts / automerge.PULL_PART).is_file():
+            needs.append(automerge.PULL_JOB)
+        filled = automerge.jobs(config, parts, needs)
+        self.logger.debug("Filled %d pull request jobs.", len(filled))
+        return filled
+
     def _release(self, config: HarnessConfig, parts: Path, job_ids: List[str]) -> str:
         """Fill the release job of the host.
 
@@ -409,6 +454,7 @@ class PipelineRender:
                 return []
             jobs.extend(self._project_jobs(config, parts))
             release = self._release(config, parts, self._job_ids(jobs))
+            jobs.extend(self._pull_jobs(config, parts, jobs))
             rebase = self._rebase(config, parts)
             if rebase:
                 jobs.append(rebase)

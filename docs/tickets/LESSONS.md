@@ -209,6 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
+| [L-210](#l-210) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3200,3 +3201,17 @@ happened, so that each problem is closed once and never met twice
   of .claude/settings.json.
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-210"></a>L-210: Nothing recorded where a verifier's time goes nor what the tickets wait for
+
+- **Status:** 🟢 Closed
+- **Seen:** docs/tickets/HARNESS-EFFICIENCY-P5.md to -P9.md (LV-P5-09, LV-P9-13)
+- **What happened:** Speed levers could not be sized: verdict.json held each check's status only, a hand-back hook that
+  gave up on a heavy-work slot only said so on stderr, the throttle removed each waiting file when the agent started,
+  and why the start rule held an approved ticket was printed and lost.
+- **Cause:** Each queue printed its wait and kept nothing that the efficiency collector reads.
+- **Fix:** verdict.json and tests-evidences/check-times.json hold each check's times and slot waits, a hook's give-up
+  and each distinct start refusal are events of the ticket, the throttle keeps waits.jsonl, and efficiency.py collect
+  reports them in its Queues section, which check requires from P10.
+- **Test:** `tests/harness/efficiency/measures/test_efficiency_queues.py`
+- **Rule:** [TKT-30](../../.claude/rules/tickets.md#tkt-30)

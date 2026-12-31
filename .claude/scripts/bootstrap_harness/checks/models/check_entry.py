@@ -22,6 +22,9 @@ class CheckEntry:
         reason (str): Why it was skipped or timed out, or ``""``.
         failures (Tuple[Dict[str, Union[str, bool]], ...]): Its failures, each with ``check``, ``file``, ``detail``
             and ``environment``.
+        started (str): When its command started, in local time with its offset, or ``""`` for a check with no command.
+        ended (str): When its command ended, or ``""``.
+        duration_s (Optional[float]): How long its command ran, in seconds, or ``None``.
     """
 
     name: str
@@ -31,6 +34,9 @@ class CheckEntry:
     output: str
     reason: str = ""
     failures: Tuple[Dict[str, Union[str, bool]], ...] = ()
+    started: str = ""
+    ended: str = ""
+    duration_s: Optional[float] = None
 
     @property
     def passed(self) -> bool:
@@ -45,9 +51,9 @@ class CheckEntry:
         """Write the entry as a JSON object.
 
         Returns:
-            JsonTypes.Object: The entry, with its status as its value string.
+            JsonTypes.Object: The entry, with its status as its value string, and its times when its command ran.
         """
-        return {
+        written: JsonTypes.Object = {
             "name": self.name,
             "command": self.command,
             "exit_code": self.exit_code,
@@ -56,3 +62,6 @@ class CheckEntry:
             "reason": self.reason,
             "failures": [dict(failure) for failure in self.failures],
         }
+        if self.duration_s is not None:
+            written.update(started=self.started, ended=self.ended, duration_s=self.duration_s)
+        return written

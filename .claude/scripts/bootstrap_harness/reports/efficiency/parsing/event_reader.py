@@ -39,6 +39,8 @@ class EventReader:
         ("waits_harness", re.compile(r"^Waits for the harness fix")),
         ("waits_ticket", re.compile(r"^Waits for T\d")),
         ("work_left", re.compile(r"^Work left uncommitted")),
+        ("start_holds", re.compile(r"^Start held: ")),
+        ("hook_give_ups", re.compile(r"^Hook gave up on a heavy-work slot")),
     )
     PERSON_BY: ClassVar[Pattern[str]] = re.compile(r"person|👤|coordinator")
     SEEN_AS_APPROVAL: ClassVar[Tuple[str, ...]] = (
@@ -113,6 +115,9 @@ class EventReader:
         review_times: List[int] = []
         reviewing: Optional[datetime] = None
         written: Optional[datetime] = None
+        approved_at = ""
+        holds: List[str] = []
+        give_up_s: List[int] = []
         waiting: Optional[datetime] = None
         for row in rows:
             kind = next((name for name, pattern in self.EVENT_KINDS if pattern.search(row["event"])), "")
@@ -121,6 +126,13 @@ class EventReader:
             when = self.progress.moment(row["time"])
             if kind == "plan_written" and written is None:
                 written = when
+            if kind == "plan_approved" and not approved_at:
+                approved_at = row["time"]
+            if kind == "start_holds":
+                holds.append(row["event"].partition(": ")[2])
+            if kind == "hook_give_ups":
+                found = re.search(r"after (\d+) s", row["event"])
+                give_up_s.append(int(found.group(1)) if found else 0)
             if kind == "plan_approved" and plan_wait is None:
                 plan_wait = self.progress.minutes_between(written, when)
             if kind == "code_review_waits":
@@ -158,6 +170,9 @@ class EventReader:
             "person_actions": person,  # type: ignore
             "harness_waits": harness_waits,  # type: ignore
             "plan_wait_min": plan_wait,
+            "approved_at": approved_at,
+            "holds": holds,  # type: ignore
+            "hook_give_up_s": give_up_s,  # type: ignore
             "code_review_wait_min": review_waits,  # type: ignore
             "code_review_min": review_times,  # type: ignore
         }

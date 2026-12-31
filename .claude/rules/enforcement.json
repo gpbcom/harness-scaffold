@@ -829,6 +829,16 @@
     "kind": "test",
     "path": "tests/harness/progress/records/test_progress_timings_file.py",
     "what": "progress.py timings --write --file writes the timings into the file given, never the main checkout's"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/slot/test_slot_give_up.py",
+    "what": "fails when a hook that gives up on a heavy-work slot is recorded nowhere"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/refusal/test_start_refusals.py",
+    "what": "fails when a refusal of the start rule of an approved ticket is not one event per distinct reason"
    }
   ],
   "TKT-11": [
@@ -1321,6 +1331,11 @@
     "kind": "test",
     "path": "tests/harness/tickets/start_rule/test_start_rule_precise_areas.py",
     "what": "a ticket's area written as paths is locked as written, no wider (D48): a file at the repository root locks that file only, a folder overlaps the paths below it, a word or a root folder outside the layout still locks every area (L-196)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/refusal/test_start_refusals.py",
+    "what": "fails when a refusal of the start rule of an approved ticket is not one event per distinct reason"
    }
   ],
   "TKT-17": [
@@ -2244,6 +2259,31 @@
     "kind": "test",
     "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_calibrate.py",
     "what": "calibrate sets the agent hours of each size from a finished phase: the median with enough tickets, else the phase's ratio (LV-P0-14)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/verdicts/test_verdict_times.py",
+    "what": "fails when a command check of verdict.json lacks its times or a run's slot wait and durations are not kept"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/slot/test_slot_give_up.py",
+    "what": "fails when a hook that gives up on a heavy-work slot is recorded nowhere"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/waits/test_throttle_waits.py",
+    "what": "fails when the wait of an agent held by the API throttle is not kept"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/refusal/test_start_refusals.py",
+    "what": "fails when a refusal of the start rule of an approved ticket is not one event per distinct reason"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/efficiency/measures/test_efficiency_queues.py",
+    "what": "fails when collect does not report the waits, or a report from P10 lacks its Queues heading"
    }
   ],
   "TKT-31": [
@@ -2479,6 +2519,11 @@
     "kind": "hook",
     "path": ".claude/hooks/throttle.py",
     "what": "the SubagentStart, SubagentStop and StopFailure hooks: hold an agent until it may start, release its slot, hold every session after a rate-limit answer"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/throttle/waits/test_throttle_waits.py",
+    "what": "fails when the wait of an agent held by the API throttle is not kept"
    }
   ],
   "TKT-36": [

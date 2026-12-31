@@ -212,6 +212,7 @@ happened, so that each problem is closed once and never met twice
 | [L-210](#l-210) | 2026-12-31 | The push run ran the whole suite again because develop had moved | 🟢 Closed |
 | [L-211](#l-211) | 2026-12-31 | Pull requests waited 29 minutes for one serial test job | 🟢 Closed |
 | [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
+| [L-213](#l-213) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3246,3 +3247,17 @@ happened, so that each problem is closed once and never met twice
   reports them in its Queues section, which check requires from P10.
 - **Test:** `tests/harness/efficiency/measures/test_efficiency_queues.py`
 - **Rule:** [TKT-30](../../.claude/rules/tickets.md#tkt-30)
+
+### <a id="l-213"></a>L-213: Runs stop on files a plan gave no task, and on briefs that wait for merged tickets
+
+- **Status:** 🟢 Closed
+- **Seen:** The 40 most recent ticket runs (HARNESS-EFFICIENCY-P0, P2, P5, P6, P9: LV-P0-02, LV-P2-01, LV-P5-04,
+  LV-P6-05, LV-P6-06, LV-P9-06, LV-P9-07)
+- **What happened:** 45 stops, 21 of them 'not done after one retry' and 17 on a file no task owned, most often a caller
+  of a name the ticket changed; a doc-writer refused twice over a brief saying a merged ticket held a file.
+- **Cause:** No plan step listed the importers of the names a ticket changes, a file adopt gave was retried once only
+  and could leave the plan failing check_plan.py, and nothing re-read a brief's waits after the other ticket merged.
+- **Fix:** Planner facts list importers; check_plan.py refuses an unowned importer in the areas (changes) and a brief
+  waiting for a done ticket, also before each wave; a file inside the areas is given once more and brings its README.
+- **Test:** `tests/harness/check_plan/importer/test_check_plan_importers.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

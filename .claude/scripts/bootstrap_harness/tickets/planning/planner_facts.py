@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 from bootstrap_harness.checks.check_tools import CheckTools
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.reports.gantt.areas.area_resolver import AreaResolver
+from bootstrap_harness.tickets.planning.area_importers import AreaImporters
 from bootstrap_harness.tickets.planning.prerequisite_interfaces import PrerequisiteInterfaces
 from bootstrap_harness.tickets.start.start_rule import StartRule
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
@@ -27,6 +28,7 @@ class PlannerFacts:
         checks (CheckTools): The parts of the verifier's checks, which count the Python files of each folder.
         git (TicketGit): Runs git.
         interfaces (PrerequisiteInterfaces): Writes the interfaces of the prerequisites.
+        importers (AreaImporters): Writes the importers of the names of the areas.
         derived (DerivedFiles): Finds the container folders, whose READMEs several tickets tend to change.
         logger (Logger): Logger instance.
 
@@ -35,7 +37,8 @@ class PlannerFacts:
           tickets committed on ``feature/tickets`` but not merged: a plan that changes one of them waits for that
           ticket (file lock, TKT-16). Then the shared files, each with the ticket that holds it now; the folders that
           already hold, on ``HEAD`` plus every open ticket's files, four or more of the five Python files ``AGENT.md``
-          allows; and the public interface of each prerequisite of the ticket graph (LV-P0-06, TKT-3).
+          allows; the public interface of each prerequisite of the ticket graph (LV-P0-06, TKT-3); and the files that
+          import each public name of the ticket's areas, which need an owner when the plan changes that name.
         - **The facts are read deterministically, from git and the files: no model judges them.** Each section says
           when it is truncated, so that a cap is never silent.
     """
@@ -72,6 +75,7 @@ class PlannerFacts:
         self.git = git if git else TicketGit()
         self.interfaces = interfaces if interfaces else PrerequisiteInterfaces(tickets, self.git)
         self.derived = DerivedFiles()
+        self.importers = AreaImporters()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -272,7 +276,9 @@ class PlannerFacts:
         holders = self._held_by(main, ticket)
         finished = self._finished(main)
         graph = self.tickets.graph_file
-        folders = self._folder_section(main, graph.area_of(graph.graph(main), ticket))
+        areas = graph.area_of(graph.graph(main), ticket)
+        folders = self._folder_section(main, areas)
+        importers = self.importers.importers_section(main, areas)
         interfaces = self.interfaces.interfaces_section(main, ticket)
         shared = self._shared_section(main, holders)
         head = self.git.command(main, "rev-parse", "--short", "HEAD", check=False)[1]
@@ -286,6 +292,7 @@ class PlannerFacts:
             *shared,
             *folders,
             *interfaces,
+            *importers,
         ]
         counts = {
             "open tickets": len(holders),

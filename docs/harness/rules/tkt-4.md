@@ -19,6 +19,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `.claude/hooks/layer-checks.json`); a method a test calls is read by the reviewer, since telling it from a
   helper's without running the code would refuse sound tests.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
+- **Every importer of a changed name has an owner** (L-213, TKT-3): a caller no task owns is met mid-run as a file
+  nobody may change, and costs a stop.
 - **A test-writer writes tests only** (L-187): `ticket_tree.py adopt` never gives it a file that is no test (a file
   outside every `tests`, `test`, `e2e` or `__tests__` folder, not named as a test). A fix task made of a test-writer and
   a coding task gives such a file to the coding task; otherwise it is refused with `tests_only` true and a reason that
@@ -38,7 +40,8 @@ found only by the implementer that ran them: 25 rounds sent 49 files back to the
 test-writer (LV-P0-03 of [the P0 report](../../tickets/HARNESS-EFFICIENCY-P0.md)). On 2026-12-24 the fix of T9.13's
 test-writer K01 improvised a dataclass interface the plan did not state, and the run was stopped for a plan change.
 
-**Check:** the workflow moves any task that shares a file with another of its wave to the next wave, and logs it; the
+**Check:** `tests/harness/check_plan/importer/test_check_plan_importers.py` fails when a plan leaves an importer of a
+changed name, inside the ticket's areas, to no task; the workflow moves any task that shares a file with another of its wave to the next wave, and logs it; the
 tests of `tests/harness/check_touched/runs/test_check_touched_tests_first.py` (code not written yet is expected, a
 test of its own fault sends the test-writer back) and `tests/harness/wiring/test_agent_definitions.py` (the
 test-writer runs the three loads) pass;

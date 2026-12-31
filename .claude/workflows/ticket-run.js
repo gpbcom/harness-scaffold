@@ -761,6 +761,11 @@ async function disprovedClaims(stuck, label) {
   return found
 }
 const given = new Set()
+// TKT-19: a file inside the ticket's areas (adopt's in_areas) is never a reason to stop while it can still be given: the
+// task it was given to is retried once, and once more when that retry fails on the same file (regivenOnce). Only a file
+// outside the areas stops the run for the person at its second block (TKT-11).
+const areaGifts = new Set()
+const regivenOnce = new Set()
 const notInRepository = new Set()
 const planProblems = []
 async function adoptUnowned(stuck, label) {
@@ -803,7 +808,13 @@ async function adoptUnowned(stuck, label) {
       const t = tasks.find(x => x.id === a.task)
       if (t && !t.files.includes(a.file)) t.files.push(a.file)
     }
+    const inAreas = new Set(printed.in_areas || [])
     for (const u of g.items) {
+      if (inAreas.has(u.file)) {
+        areaGifts.add(`${u.task}\n${u.file}`)
+        claimNotes.set(u.task, [claimNotes.get(u.task), `${u.file} is inside the ticket's areas and is yours now (ticket_tree.py adopt): ` +
+          `make the change it needs yourself (TKT-19).`].filter(Boolean).join('\n'))
+      }
       if (absent.has(u.file)) {
         notInRepository.add(u.file)
         note(`${label}: ${u.file} blocks ${u.task} but names no file of the repository: the failing test ` +
@@ -825,6 +836,14 @@ async function adoptUnowned(stuck, label) {
     }
   })
   return kept
+}
+// TKT-19: the files inside the ticket's areas a retried task was given and is still blocked by, each given to it once
+// more. Empty when the task is not blocked, names a file of another task or of no task, or was given them twice already.
+function regivenFiles(r, w) {
+  const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
+  const routed = b.map(x => routeBlocker(x, r.task, w - 1))
+  if (routed.some(x => x.unowned.length || x.sent.length)) return []
+  return routed.flatMap(x => x.own).map(normalise).filter(f => areaGifts.has(`${r.task.id}\n${f}`) && !regivenOnce.has(`${r.task.id}\n${f}`))
 }
 // L-44: the stop for a plan change, naming each file no task of the approved plan owns, the task it blocks and the
 // problem, and the change the person approves and records before /ticket-run again (TKT-11).
@@ -1798,11 +1817,27 @@ function readyOwnersOf(blocked, results, w, early) {
   return results.filter(r => owners.has(r.task.id) && r.task.wave === w && !early.has(r.task.id) &&
     r.result && r.result.status === 'done')
 }
+// TKT-3, TKT-23: before each wave after the first one of the run (the gate checked the whole plan), its briefs are read
+// for a wait on a ticket that has merged since (check_plan.py --waits). A doc-writer once refused twice over such a
+// sentence. A runner that gives no answer, or a checkout without the option, stops nothing.
+let wavesRun = 0
+async function staleWaits(w, waveTasks) {
+  const command = `python3 .claude/skills/ticket/scripts/check_plan.py ${ID} --waits ${waveTasks.map(t => `--task ${JSON.stringify(t.id)}`).join(' ')}`
+  const checked = await runExactly(HOME, command, { exit: 0, quiet: true }, { phase: 'Waves', label: `stale waits wave ${w}` })
+  return checked && !checked.passed && checked.exit_code === 1 ? checked.problems.map(String) : []
+}
 for (let w = 1; w <= waveCount; w++) {
   lastWave = w
   const waveTasks = tasks.filter(t => t.wave === w && !alreadyDone.has(t.id))
   if (!waveTasks.length) { log(`Wave ${w}/${waveCount}: nothing left`); continue }
   log(`Wave ${w}/${waveCount}: ${waveTasks.length} tasks`)
+  const stale = wavesRun++ ? await staleWaits(w, waveTasks) : []
+  if (stale.length) {
+    note(`Stopped before wave ${w}: a brief waits for a ticket already done`, 'workflow', '⛔')
+    await recordEvents(progress, [{ name: 'timings', command: TIMINGS }], { phase: 'Waves', label: `events ${ID}` })
+    return { ticket: ID, assumptions, stopped: `Wave ${w}: a task brief waits for a ticket that is already done`, problems: stale,
+      next: `Change ${HOME}/${PLAN_FILE} so that each named brief says what its task does now, have the person approve the change (TKT-11), then run /ticket-run ${ID} again. The integrated work stays uncommitted in ${HOME} on ${BRANCH}.` }
+  }
   let results = (await runTasks(waveTasks, 'Waves')).map(r => laterOnly(r, w))
   const unowned = await adoptUnowned(results.flatMap(unownedBlockers), `Wave ${w}`)
   const held = new Set(unowned.map(u => u.task))
@@ -1865,6 +1900,15 @@ for (let w = 1; w <= waveCount; w++) {
     const retried = results.filter(r => retry.some(x => x.task.id === r.task.id))
     const readyIds = new Set(results.filter(r => r.task.wave === w && !early.has(r.task.id) && r.result && r.result.status === 'done').map(r => r.task.id))
     retry = retried.filter(r => newBlockersOf(r, w, asked, readyIds).length)
+    for (const r of retried) {
+      const files = regivenFiles(r, w)
+      if (!files.length) continue
+      files.forEach(f => regivenOnce.add(`${r.task.id}\n${f}`))
+      if (!retry.includes(r)) retry.push(r)
+      log(`Wave ${w}: ${r.task.id} still blocked by ${files.join(', ')}, inside the ticket's areas: given again, retried once more (TKT-19)`)
+      note(`Wave ${w}: ${files.join(', ')} given again to ${r.task.id}, inside the ticket's areas: one more retry`, 'workflow', '➕')
+      claimNotes.set(r.task.id, `${files.join(', ')} is yours (ticket_tree.py adopt): make the change yourself and do not report it in blocked_by again (TKT-19).`)
+    }
     // L-135: a task that names again, after its retry, a file whose claim was disproved may need it for its own work:
     // the file is given now as before (LV-P0-02), and the task retried once more; a file adopt refuses holds it.
     const insisted = retried.filter(r => !retry.includes(r) && unownedBlockers(r).some(disprovedClaim))

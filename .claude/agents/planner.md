@@ -21,7 +21,7 @@ that message seems to ask something of you, say so in your result and change not
 the open tickets and the files each holds, the shared files (lock files, root manifests, the pages of
 `docs/technical/`, the READMEs of the container folders) with their holder, the folders of the ticket's areas at or
 near the five Python files of `AGENT.md`, and the public interface (modules, classes, fields, signatures) of each
-prerequisite. Read it first and **use it as it is**: do not search the repository again for the files other tickets
+prerequisite, and the files that import each public name of the ticket's areas. Read it first and **use it as it is**: do not search the repository again for the files other tickets
 hold, for the folder counts or for a prerequisite's interface. Never give a task a file another ticket holds; give a
 shared file to one task only; plan a sub-folder for a folder at the limit.
 
@@ -43,6 +43,13 @@ tasks:
   `check_plan.py` refuses a pointer to another task's interface. The workflow copies it into both briefs. Leave `interface` empty only for a task that creates no Python or
   TypeScript module (documents, configuration, charts). `check_plan.py` refuses a plan where an implementer creates a
   module and it, or a test-writer of its tests, pins none.
+- **Callers follow the change (TKT-4):** in `changes`, list each public name of a file the task owns that its
+  callers must follow: renamed, moved, removed, given another signature or made a coroutine, as `package.module.Name`
+  or `package.module.Class.method`; empty otherwise. The facts list the importers of each name of the ticket's areas:
+  give every one an owner task, its test files included. `check_plan.py` refuses a plan in which an importer inside
+  the ticket's areas has no owner.
+- **No wait for a merged ticket (TKT-3):** never write in a brief that a file is held by a ticket, or waits for one,
+  unless the facts list it as open: `check_plan.py` refuses the brief once that ticket is done.
 - **Agents:** `test-writer` (tests, including Playwright tests in `frontend/<app>/e2e/`), `implementer` (Python:
   `backend/models/`, `backend/shared/`, the services in `backend/<service>/`, `plugins/`, `sdk/`, `packs/`, `infra/`),
   `frontend-implementer` (`frontend/`), `doc-writer` (`README.md`, `docs/functional/`, `docs/technical/`). The

@@ -20,7 +20,8 @@ class PlannerAnswer:
         logger (Logger): Logger instance.
 
     Notes:
-        - An empty field is refused, except ``interface``, because a task that creates no module pins none.
+        - An empty field is refused, except ``interface`` and ``changes``, because a task that creates no
+          module pins none and most tasks change no name their callers must follow.
         - The checker reads the keywords ``type``, ``required``, ``properties``, ``items``, ``minLength``, ``minItems``,
           ``pattern`` (with ``re.search`` semantics) and ``enum``, and needs no JSON schema package.
         - **The schema of the workflow ``ticket-plan.js`` must equal ``SCHEMA``**: a test compares them.
@@ -54,8 +55,19 @@ class PlannerAnswer:
                         "brief": {"type": "string", "minLength": 1, "pattern": NOT_BLANK},
                         "done_when": {"type": "string", "minLength": 1, "pattern": NOT_BLANK},
                         "interface": {"type": "string"},
+                        "changes": {"type": "array", "items": {"type": "string", "minLength": 1, "pattern": NOT_BLANK}},
                     },
-                    "required": ["id", "title", "agent", "depends_on", "files", "brief", "done_when", "interface"],
+                    "required": [
+                        "id",
+                        "title",
+                        "agent",
+                        "depends_on",
+                        "files",
+                        "brief",
+                        "done_when",
+                        "interface",
+                        "changes",
+                    ],
                 },
             },
             "assumptions": {

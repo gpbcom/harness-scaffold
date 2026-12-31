@@ -24,7 +24,10 @@ The main session may also follow these steps itself.
    It also reads the person's code review time (the `Code review started` and `ended` events of
    the `progress-review` skill, TKT-18), the context of each step's first call (`📦` of the timings: the fixed context every
    step loads), the coordinator's work of `HARNESS-WORK-P<n>.md`, and which pull requests were left to a person
-   (`needs-person`, TKT-15). Keep its output: it is the only source of the report's numbers. Run
+   (`needs-person`, TKT-15), and, in its Queues section, what the tickets waited for: the time of each check and the
+   slot waits (`tests-evidences/check-times.json`), the hooks that gave up on a slot, the API throttle's waits and what
+   the start rule held each approved ticket for. Run it on the machine that ran the tickets: the throttle's record is
+   there. Keep its output: it is the only source of the report's numbers. Run
    `python3 .claude/scripts/reports/lessons.py list` too: the lessons of `docs/tickets/LESSONS.md` dated in the
    phase's window are its harness gaps, and every lesson still 🔴 open or 🟡 worked around is a lever to rank (TKT-22). Token figures written
    before 2026-11-28 counted each reply two or three times (one transcript row per content block, each with the

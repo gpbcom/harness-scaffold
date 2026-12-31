@@ -22,6 +22,7 @@ from bootstrap_harness.tickets.group.group_report import GroupReport
 from bootstrap_harness.tickets.group.models.exceptions import SETicketGroupError
 from bootstrap_harness.tickets.group.plan_approvals import PlanApprovals
 from bootstrap_harness.tickets.group.ticket_groups import TicketGroups
+from bootstrap_harness.tickets.start.refusal.start_refusals import StartRefusals
 from bootstrap_harness.tickets.start.start_rule import StartRule
 from bootstrap_harness.tickets.start.ticket_plans import TicketPlans
 
@@ -45,6 +46,7 @@ class TicketsCommand(HarnessCommand):
         syncer (BranchSync): The sync of the local branches with ``origin/develop`` (TKT-25).
         merges (MergeFollower): Starts the sync of the board after a merge (TKT-17).
         claims (ClaimRule): The verified assignee of a ticket, read and written on the tracker (TKT-36).
+        refusals (StartRefusals): Records why the start rule held an approved ticket (TKT-30).
         logger (Logger): Logger instance.
 
     Notes:
@@ -83,6 +85,8 @@ class TicketsCommand(HarnessCommand):
           that item has happened. It exits 1 when it prints anything, unless ``--force``. A ticket already done or
           finished prints why and exits 1. ``done --ticket <ID>`` prints why a ticket needs no more work and exits 0, or
           exits 1 when it still has work.
+          Each reason that holds an approved ticket, from ``check`` or from ``next``, is written once as a
+          ``Start held:`` event of the ticket (``StartRefusals``, TKT-30); ``--force`` records nothing.
         - ``list`` prints the open tickets, the files each owns and its areas.
         - **Groups** (TKT-20). ``<refs>`` are issue numbers (``#12``: a ticket, or an epic or a phase with every ticket
           under it, through the sub-issues of ``.claude/github.json``), ticket IDs (``T0.10``), epic IDs (``E0.4``) or
@@ -164,6 +168,7 @@ class TicketsCommand(HarnessCommand):
         self.syncer = BranchSync(self.branches)
         self.merges = MergeFollower(self.rule.done)
         self.claims = ClaimRule()
+        self.refusals = StartRefusals()
 
     ############################
     # Internal Helpers Methods #
@@ -208,6 +213,18 @@ class TicketsCommand(HarnessCommand):
             print(note, file=sys.stderr)
         self.notes.clear()
 
+    def _record_holds(self, main: Path, ticket: str, problems: List[str]) -> None:
+        """Record why the start rule holds a ticket, in the checkout that holds its documents.
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+            problems (List[str]): Why it may not start.
+        """
+        home = self.rule.ledger.open_tickets(main).get(ticket, main)
+        self.refusals.record(main, home, ticket, problems)
+        self.logger.debug("%s is held for %d reasons.", ticket, len(problems))
+
     def _check(self, main: Path, ticket: str, force: bool, from_gate: bool) -> int:
         """Apply the start rule to one ticket and print its problems.
 
@@ -229,6 +246,7 @@ class TicketsCommand(HarnessCommand):
         found = self.rule.problems(main, ticket)
         for problem in live + found:
             print(problem)
+        self._record_holds(main, ticket, live if force else live + found)
         return 1 if live or (found and not force) else 0
 
     def _claim(self, main: Path, ticket: str, confirmed: bool) -> int:
@@ -275,7 +293,11 @@ class TicketsCommand(HarnessCommand):
             as_json (bool): Whether to print them as JSON.
         """
         self.logger.debug("Next: main %s, %d refs.", main, len(refs))
-        startable = [row.ticket for row in self.groups.rows(main, self.groups.resolve(main, refs)) if row.can_start]
+        rows = self.groups.rows(main, self.groups.resolve(main, refs))
+        for row in rows:
+            if row.problems:
+                self._record_holds(main, row.ticket, row.problems)
+        startable = [row.ticket for row in rows if row.can_start]
         self._flush_notes()
         print(json.dumps(startable)) if as_json else print("\n".join(startable))
 

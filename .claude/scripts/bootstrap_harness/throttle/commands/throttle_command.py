@@ -11,6 +11,7 @@ from typing import ClassVar, List, Optional
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
+from bootstrap_harness.hooks.touched.worker_changes import WorkerChanges
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.throttle.agent_slots import AgentSlots
 from bootstrap_harness.throttle.api_throttle import ApiThrottle
@@ -121,6 +122,19 @@ class ThrottleCommand(HarnessCommand):
         agent_id = str(payload.get("agent_id") or "")
         return f"{payload.get('agent_type') or 'agent'} {agent_id}" if agent_id else ""
 
+    def _ticket(self, root: Path) -> str:
+        """Return the ticket of the worker worktree an agent starts in.
+
+        Args:
+            root (Path): The folder of the hook's payload.
+
+        Returns:
+            str: The ticket ID, or an empty string outside a ticket's worker worktree.
+        """
+        changes = WorkerChanges()
+        info = changes.worktree_info(root) if root.is_dir() else None
+        return changes.worker_ticket(info.git_dir) if info is not None else ""
+
     def _start(self) -> int:
         """Wait until the agent of the payload may start.
 
@@ -130,7 +144,8 @@ class ThrottleCommand(HarnessCommand):
         payload = self._payload()
         agent = self._agent(payload) or f"agent of process {os.getppid()}"
         slots = AgentSlots()
-        ApiThrottle(slots=slots).wait_to_start(self._root(payload), agent, slots.session_pid())
+        root = self._root(payload)
+        ApiThrottle(slots=slots).wait_to_start(root, agent, slots.session_pid(), self._ticket(root))
         return 0
 
     def _stop(self) -> int:

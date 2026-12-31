@@ -14,6 +14,8 @@ class PhaseReportChecker:
         PLACEHOLDERS (Tuple[re.Pattern[str], ...]): What a finished report never holds.
         LEVER_ROW (re.Pattern[str]): A row of the levers table, ``LV-P<n>-<nn>``.
         PRIORITIES (Tuple[str, ...]): The priority icons of a lever.
+        QUEUES (str): The heading of what the tickets waited for, under the time.
+        QUEUES_FIRST_PHASE (int): The first phase whose report must hold it: the earlier ones ran unmeasured.
         logger (Logger): Logger instance.
     """
 
@@ -37,6 +39,9 @@ class PhaseReportChecker:
         r"^\|\s*\*{0,2}(LV-P(\d+)-(\d{2}))\*{0,2}\s*\|(.*)$", re.MULTILINE
     )
     PRIORITIES: ClassVar[Tuple[str, ...]] = ("🔴", "🟡", "🟢")
+
+    QUEUES: ClassVar[str] = "### 🚦 Queues"
+    QUEUES_FIRST_PHASE: ClassVar[int] = 10
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the checker.
@@ -76,6 +81,8 @@ class PhaseReportChecker:
                 found.append(f"the section '{section}' is out of order.")
             else:
                 position = where
+        if number >= self.QUEUES_FIRST_PHASE and self.QUEUES not in (line.strip() for line in lines):
+            found.append(f"the heading '{self.QUEUES}' is missing: the report says what the tickets waited for.")
         levers = list(self.LEVER_ROW.finditer(text))
         if not levers:
             found.append(f"the levers table has no lever (a row whose first cell is LV-P{number}-01).")

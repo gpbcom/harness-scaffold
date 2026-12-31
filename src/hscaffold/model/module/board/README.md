@@ -111,7 +111,9 @@ rule asks:
 | [`watch/table/`](watch/table/table.py) | `WatchTable` | The watched pull requests after one reading, with the closed and set-aside files, the held lines and whether the host answered |
 | [`watch/classification/`](watch/classification/classification.py) | `CommentClassification` | The typed answer of the classifier for one comment: whether it is simple and why |
 | [`watch/catalog/`](watch/catalog/catalog.py) | `BoardWatchCatalog` | The data of the watch: the marker of its own answers, the protected paths and names, the reserved words and the sentence of each reason |
-| [`watch/`](watch/enums.py) | `CommentOutcome`, `CommentVerdict`, `MergeStatus`, `RoundGate` | The enums of a watch, in [`watch/enums.py`](watch/enums.py) |
+| [`watch/answer/`](watch/answer/answer.py) | `GateAnswer` | The person's answer at one gate of a fix round: the pull request number and the decision, `approved`, `declined` or `waiting` |
+| [`watch/diff/`](watch/diff/diff.py) | `FixDiff` | The size of the diff of a fix round, checked against bound 5 of BR-F6-08: the paths changed and the lines changed |
+| [`watch/`](watch/enums.py) | `CommentOutcome`, `CommentVerdict`, `GateDecision`, `MergeStatus`, `RoundGate` | The enums of a watch, in [`watch/enums.py`](watch/enums.py) |
 | [`watch/catalog/`](watch/catalog/enums.py) | `WatchReason` | Why a comment or a pull request is treated as it is, in [`watch/catalog/enums.py`](watch/catalog/enums.py) |
 | [`watch/classification/`](watch/classification/enums.py) | `ClassifierReason`, `ClassifierVerdict` | The classifier's verdict and reason, in [`watch/classification/enums.py`](watch/classification/enums.py) |
 
@@ -795,6 +797,36 @@ The models refuse what the vendors would not accept: a task name that is not keb
 an always-allowed command that is the whole `hscaffold` command or ends with a wildcard. Each error names its field,
 as the other board models do.
 
+### The gate answers and the fix diff
+A fix round stops at three gates of the person's (UC-F6-09): the plan, the code review and the push. The babysitting
+round asks the person at each gate, in one answer for all the pull requests or one by one, and each answer is a
+`GateAnswer`: the number of the pull request and a `GateDecision`. `FixDiff` is the size of the diff a round builds,
+measured before the QA fleet runs, so that bound 5 of [BR-F6-08](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)
+can drop a fix past the line bound.
+    direction LR
+    class GateAnswer {
+        +int number
+        +GateDecision decision
+    class GateDecision {
+        <<enumeration>>
+        approved
+        declined
+        waiting
+    class FixDiff {
+        +List~str~ files
+        +int lines
+        +int file_count
+    class FixRound {
+        +RoundGate gate
+    GateAnswer ..> GateDecision : decides with
+    FixRound ..> GateAnswer : answered at its gate
+    FixDiff ..> FixRound : measures the fix of
+- **Decisions are three.** `GateDecision` is `approved`, `declined` or `waiting`: `waiting` is what the person has not
+  decided yet, and no decision is ever given by an agent.
+- **Numbers start at one.** `GateAnswer` refuses a pull request number below `NUMBER_MIN`, a boolean, and any other
+  decision than the three members.
+- **Paths are normalised.** `FixDiff` keeps the paths with forward slashes, stripped and each once, in their order, and
+  counts the lines added plus removed; a negative count is refused.
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -909,6 +941,9 @@ board/
 │   │   └── ticket.py  # The ticket model
 │   └── enums.py       # BoardDataSource, PullRequestCell
 ├── watch/             # The pull request watch: its models, one entity per folder
+│   ├── answer/        # GateAnswer: the person's answer at one gate of a fix round
+│   │   ├── exception/ # The SEGateAnswer errors
+│   │   └── answer.py  # The answer model
 │   ├── catalog/       # BoardWatchCatalog: the data of the watch, with its enums
 │   │   ├── exception/ # The SEBoardWatchCatalog errors
 │   │   ├── catalog.py # The catalogue model
@@ -920,6 +955,9 @@ board/
 │   ├── comment/       # WatchedComment: one comment of a watched pull request, without its body
 │   │   ├── exception/ # The SEWatchedComment errors
 │   │   └── comment.py # The comment model
+│   ├── diff/          # FixDiff: the size of the diff of a fix round
+│   │   ├── exception/ # The SEFixDiff errors
+│   │   └── diff.py    # The diff model
 │   ├── exception/     # The SEPullRequestWatch errors
 │   ├── round/         # FixRound: one round of fixes and its gate
 │   │   ├── exception/ # The SEFixRound errors
@@ -927,7 +965,7 @@ board/
 │   ├── table/         # WatchTable: the watched pull requests after one reading
 │   │   ├── exception/ # The SEWatchTable errors
 │   │   └── table.py   # The table model
-│   ├── enums.py       # CommentOutcome, CommentVerdict, MergeStatus, RoundGate
+│   ├── enums.py       # CommentOutcome, CommentVerdict, GateDecision, MergeStatus, RoundGate
 │   └── watch.py       # PullRequestWatch: what the engine read of one open pull request
 ├── README.md          # This page
 └── __init__.py        # The package

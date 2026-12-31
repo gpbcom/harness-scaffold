@@ -45,6 +45,21 @@ class CommentVerdict(StrEnum):
 
 
 @unique
+class GateDecision(StrEnum):
+    """What the person decided at a gate of a pull request's fix round.
+
+    Attributes:
+        APPROVED: The person approved it.
+        DECLINED: The person declined it.
+        WAITING: The person has not decided yet.
+    """
+
+    APPROVED = "approved"
+    DECLINED = "declined"
+    WAITING = "waiting"
+
+
+@unique
 class MergeStatus(StrEnum):
     """Whether a watched pull request will merge, or what holds it.
 

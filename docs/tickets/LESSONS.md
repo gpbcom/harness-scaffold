@@ -210,6 +210,7 @@ happened, so that each problem is closed once and never met twice
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
 | [L-210](#l-210) | 2026-12-31 | The push run ran the whole suite again because develop had moved | 🟢 Closed |
+| [L-211](#l-211) | 2026-12-31 | Pull requests waited 29 minutes for one serial test job | 🟢 Closed |
 | [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 | [L-214](#l-214) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
 
@@ -3218,6 +3219,20 @@ happened, so that each problem is closed once and never met twice
   and tests/convention; CI runs the whole suite on the merge before automerge merges it.
 - **Test:** `tests/harness/checks/pre_push/test_checks_push_run.py`
 - **Rule:** [TKT-18](../../.claude/rules/tickets.md#tkt-18)
+
+### <a id="l-211"></a>L-211: Pull requests waited 29 minutes for one serial test job
+
+- **Status:** 🟢 Closed
+- **Seen:** The 40 ticket pull requests automerged since 2026-12-28, 2026-12-31
+- **What happened:** They took 29 minutes from open to merge at the median; the engine's test step of ci.yml took 25 to
+  28 minutes of it, and the tickets and open pull requests a merge frees waited with them.
+- **Cause:** The checks job of ci.yml ran the whole engine suite in one job per system, and the suite grows with every
+  ticket (L-205 raised its limit to 45 minutes, which shortened nothing).
+- **Fix:** ci.yml runs the engine's tests in three shards side by side on each system and Python, balanced on the times
+  of a run (about 9 minutes each instead of 26), each leg a check of its own name; test_ci_shards.py fails when a test
+  of tests/, harness/ and ci/ apart, is in no shard or in two, or two shards share a name.
+- **Test:** `tests/ci/workflows/test_ci_shards.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
 
 ### <a id="l-212"></a>L-212: Nothing recorded where a verifier's time goes nor what the tickets wait for
 

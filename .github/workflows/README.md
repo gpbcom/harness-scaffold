@@ -237,9 +237,20 @@ the three systems. A push to `develop` or any other event outside the table leav
 
 ### 2. `ci.yml`, job `checks`
 
-Needs `scope`, runs when `code` is `true`, matrix from `scope`, `fail-fast: false`, 45 minutes, above its slowest
-passing runs (L-169, L-205). Steps, in order, any of which fails the job: `uv sync --locked`; `uv run ruff check .`;
-`uv run ruff format --check .`; `uv run mypy src tests --exclude "^tests/(harness|ci)/"`; `pipx install poetry`; `uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci`.
+Needs `scope`, runs when `code` is `true`, `fail-fast: false`, 45 minutes, above its slowest passing runs (L-169,
+L-205). Its matrix crosses the systems and Pythons of `scope` with three shards of the tests, which run side by side:
+one leg for each pair, named after both, since `automerge.yml` judges a check by its name and waits for every one.
+`tests/ci/workflows/test_ci_shards.py` fails when a test of `tests/`, those of `harness/` and `ci/` apart, is in no
+shard or in two, so a new test folder is added to one shard.
+
+| Shard | Folders of `tests/` |
+| --- | --- |
+| `module` | `module`, `packaging`, `contract`, `convention`, `layout`, `telemetry` |
+| `model` | `model`, `extension` |
+| `engine` | `engine`, `core`, `e2e`, `command` |
+
+Steps, in order, any of which fails the job: `uv sync --locked`; `uv run ruff check .`;
+`uv run ruff format --check .`; `uv run mypy src tests --exclude "^tests/(harness|ci)/"`; `pipx install poetry`; `uv run playwright install --with-deps chromium`; `uv run pytest -n 2 <the shard's folders>`.
 `astral-sh/setup-uv@v6` sets the Python and the cache.
 
 ### 3. `ci.yml`, job `harness`

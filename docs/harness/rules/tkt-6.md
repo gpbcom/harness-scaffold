@@ -209,7 +209,9 @@ few files: L-163 had said that the next growth needed the suite split, not a lar
 `docs/tickets/HARNESS-EFFICIENCY-P3.md` to `-P9.md` (LV-P3-01 to LV-P9-01). The rounds after the first now run only
 what their changes reach (L-214).
 
-**Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
+**Check:** `tests/ci/workflows/test_ci_shards.py` (CI's test job, split in shards, still runs every test of the
+engine once),
+`tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the
 checks run the stack exactly when CI does), `tests/ci/workflows/test_ci_workflow.py` and
 `tests/ci/workflows/checks/test_images_workflow.py` (the `e2e` switch, always on where images are published) and

@@ -556,6 +556,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/selection/test_selected_rounds.py",
     "what": "the first Verify round of a build run is full, the later rounds and the verify after a review fix are selected, and a selected round on a wide module, or of unknown selection, gets one more full run before the code review, whose failure holds the push (L-214)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/workflows/test_ci_shards.py",
+    "what": "CI's test job, split in shards, runs every test of the engine once: a test folder in no shard or in two fails"
    }
   ],
   "TKT-7": [
@@ -1114,6 +1119,11 @@
     "kind": "test",
     "path": "tests/ci/close_done/test_close_done.py",
     "what": "linked and named issues closed, nothing for an unmerged pull request, an epic or a phase kept open while a child is, the last ticket closing its epic, phase and milestone, a repair, a second run that changes nothing"
+   },
+   {
+    "kind": "test",
+    "path": "tests/ci/workflows/test_ci_shards.py",
+    "what": "the engine's tests run in shards side by side, every test in one shard only, each shard a check of its own name, so automerge waits for every shard and a merge waits only for the slowest (L-211)"
    }
   ],
   "TKT-16": [

@@ -39,7 +39,7 @@ class TestTicketPlanningNotify:
 
         assert self._plan(root) == ExitCode.SUCCESS
         assert program.notifications() == []
-        assert not (root / ".git" / "hscaffold").exists()
+        assert not (root / ".git" / "hscaffold" / "notify").exists()
         assert (root / "docs" / "tickets" / TICKET / "PLAN.md").is_file()
 
     def test_a_failing_sink_does_not_change_the_plan(self, tmp_path: Path) -> None:

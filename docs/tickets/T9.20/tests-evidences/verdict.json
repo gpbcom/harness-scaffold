@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.20",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/extension/adapter/ai/antigravity/antigravity.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/extension/adapter/ai/codex/codex.py src/hscaffold/extension/adapter/ai/common/md.py src/hscaffold/extension/adapter/ai/cursor/cursor.py src/hscaffold/extension/adapter/ai/gemini/gemini.py src/hscaffold/extension/adapter/ai/opencode/opencode.py src/hscaffold/extension/adapter/ai/output.py src/hscaffold/model/extension/adapter/ai/enums.py tests/contract/ai/catalog/conftest.py tests/contract/ai/common/test_lack.py tests/contract/ai/contract.py tests/contract/ai/fake/blind_ai_tool.py tests/contract/ai/fake/claim_ai_tool.py tests/contract/ai/fake/tool.py tests/contract/ai/opencode/test_lacks.py tests/contract/ai/test_contract.py tests/contract/ai/test_failures.py tests/extension/adapter/ai/antigravity/test_lacks.py tests/extension/adapter/ai/claude/claude/desktop/test_desktop.py tests/extension/adapter/ai/claude/claude/test_tool.py tests/extension/adapter/ai/codex/test_lacks.py tests/extension/adapter/ai/cursor/test_headless.py tests/extension/adapter/ai/cursor/test_lacks.py tests/extension/adapter/ai/gemini/test_lacks.py tests/extension/adapter/ai/gemini/test_scopes.py tests/extension/adapter/ai/output/limited_reader.py tests/extension/adapter/ai/output/test_limit.py tests/model/extension/adapter/ai/test_enums.py tests/module/lifecycle/doctor/layer/test_layer.py tests/module/lifecycle/doctor/rate/test_lack.py docs/technical/guides/adapter.md docs/technical/interfaces/ai-tool.md docs/tickets/T9.20/EXPLAIN.md docs/tickets/T9.20/IMPLEMENTATION.md docs/tickets/T9.20/PLAN.md docs/tickets/T9.20/PROGRESS.md docs/tickets/T9.20/REVIEW.md docs/tickets/T9.20/TICKET.md docs/tickets/T9.20/tests-evidences/planner-facts.md src/hscaffold/extension/adapter/ai/README.md src/hscaffold/extension/adapter/ai/antigravity/README.md src/hscaffold/extension/adapter/ai/claude/README.md src/hscaffold/extension/adapter/ai/codex/README.md src/hscaffold/extension/adapter/ai/common/README.md src/hscaffold/extension/adapter/ai/cursor/README.md src/hscaffold/extension/adapter/ai/gemini/README.md src/hscaffold/extension/adapter/ai/opencode/README.md tests/contract/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/adapter/ai/antigravity/antigravity.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/extension/adapter/ai/codex/codex.py src/hscaffold/extension/adapter/ai/common/md.py src/hscaffold/extension/adapter/ai/cursor/cursor.py src/hscaffold/extension/adapter/ai/gemini/gemini.py src/hscaffold/extension/adapter/ai/opencode/opencode.py src/hscaffold/extension/adapter/ai/output.py src/hscaffold/model/extension/adapter/ai/enums.py tests/contract/ai/catalog/conftest.py tests/contract/ai/common/test_lack.py tests/contract/ai/contract.py tests/contract/ai/fake/blind_ai_tool.py tests/contract/ai/fake/claim_ai_tool.py tests/contract/ai/fake/tool.py tests/contract/ai/opencode/test_lacks.py tests/contract/ai/test_contract.py tests/contract/ai/test_failures.py tests/extension/adapter/ai/antigravity/test_lacks.py tests/extension/adapter/ai/claude/claude/desktop/test_desktop.py tests/extension/adapter/ai/claude/claude/test_tool.py tests/extension/adapter/ai/codex/test_lacks.py tests/extension/adapter/ai/cursor/test_headless.py tests/extension/adapter/ai/cursor/test_lacks.py tests/extension/adapter/ai/gemini/test_lacks.py tests/extension/adapter/ai/gemini/test_scopes.py tests/extension/adapter/ai/output/limited_reader.py tests/extension/adapter/ai/output/test_limit.py tests/model/extension/adapter/ai/test_enums.py tests/module/lifecycle/doctor/layer/test_layer.py tests/module/lifecycle/doctor/rate/test_lack.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-4103005-l13r5q0c-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.20/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

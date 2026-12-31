@@ -53,7 +53,7 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         CATALOG_PROVIDER (ClassVar[Optional[str]]): ``cursor``, whose catalogue maps every tier to the one model.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
-            of each lack.
+            of each lack: the structured output, the tiers, the tool limits and the rate-limit answer.
         output_reader (CursorOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -157,6 +157,12 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             "The permissions of .grok/config.toml and the guard hooks of .cursor/hooks.json and .grok/hooks/ "
             "refuse the forbidden actions, and the checks at hand-back catch the rest.",
             "Cursor has no tool list per agent or per run.",
+        ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "Cursor does not tell a rate-limit answer. A rate-limited run ends as a failed run, "
+            "and no hold is reported from the tool.",
         ),
     )
 

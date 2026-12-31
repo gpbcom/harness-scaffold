@@ -2,9 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import re
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Generic, List, Optional, TypeVar
+from typing import ClassVar, Dict, Generic, List, Optional, Tuple, TypeVar
 
 # Third-party imports
 from pydantic import JsonValue
@@ -25,12 +26,17 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
         ADAPTER_ID (ClassVar[str]): The identifier of the adapter, set by each reader.
         DISPLAY_NAME (ClassVar[str]): The name of the tool in the logs, set by each reader.
         ACTION (ClassVar[str]): What to do when the output is unreadable.
+        RATE_LIMIT_PATTERNS (ClassVar[Tuple[str, ...]]): The regular expressions of the tool's recorded rate-limit
+            answer, empty for a tool with no recorded answer.
         logger (Logger): The logger of the reader.
 
     Notes:
-        - ``read`` is the same for every tool: the exit code is checked, the standard output is parsed into the
-          tool's payload (``PayloadT``), then the text, the structured result, the tokens, the tool calls and the hook
-          refusals are taken from it.
+        - A rate-limit answer is checked first, whatever the exit code and whether or not the output parses.
+        - The patterns of ``RATE_LIMIT_PATTERNS`` come only from a tool's recorded rate-limit answer.
+        - The standard output and the error output are searched for them, but never logged or quoted.
+        - ``read`` is otherwise the same for every tool: the exit code is checked, the standard output is parsed into
+          the tool's payload (``PayloadT``), then the text, the structured result, the tokens, the tool calls and the
+          hook refusals are taken from it.
         - The tool calls and the refusals are not known (None) by default. A reader overrides ``_tool_calls`` or
           ``_refusals`` only for a tool known to report them.
         - **The standard output and the error output are never logged or quoted**, as they may hold secrets.
@@ -39,6 +45,7 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
     ADAPTER_ID: ClassVar[str]
     DISPLAY_NAME: ClassVar[str]
     ACTION: ClassVar[str] = "Run the agent again."
+    RATE_LIMIT_PATTERNS: ClassVar[Tuple[str, ...]] = ()
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the reader.
@@ -180,24 +187,49 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
         """
         return None
 
+    def _rate_limited(self, stdout: str, stderr: str, exit_code: int) -> bool:
+        """Tell whether the run ended on the recorded rate-limit answer of the tool.
+
+        Args:
+            stdout (str): What the tool printed, searched but never logged or quoted.
+            stderr (str): The error output of the tool, searched but never logged or quoted.
+            exit_code (int): The exit code of the tool, not read here but there for a reader that overrides the method.
+
+        Returns:
+            bool: True when a pattern of ``RATE_LIMIT_PATTERNS`` is found in either output.
+        """
+        return any(re.search(pattern, output) for pattern in self.RATE_LIMIT_PATTERNS for output in (stdout, stderr))
+
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def tells_rate_limit(self) -> bool:
+        """Tell whether the reader knows the rate-limit answer of the tool.
+
+        Returns:
+            bool: True when ``RATE_LIMIT_PATTERNS`` is not empty.
+        """
+        return bool(self.RATE_LIMIT_PATTERNS)
 
     def read(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
         """Read the output of one headless run.
 
         Args:
             stdout (str): What the tool printed.
-            stderr (str): The error output of the tool, never parsed or quoted.
+            stderr (str): The error output of the tool, searched for a rate-limit answer, never parsed or quoted.
             exit_code (int): The exit code of the tool.
 
         Returns:
-            AgentOutput: The text, the structured result, the tokens, the tool calls and the hook refusals.
+            AgentOutput: The text, the structured result, the tokens, the tool calls and the hook refusals, or only the
+                rate-limit mark for a rate-limit answer.
 
         Raises:
             SEAdapterOutputUnreadable: When the output is not a usable result.
         """
+        if self._rate_limited(stdout, stderr, exit_code):
+            self.logger.warning("%s answered with a rate limit.", self.DISPLAY_NAME)
+            return AgentOutput(rate_limited=True)
         self._check_exit_code(exit_code, stderr)
         payload = self._parse(stdout)
         text = self._text(payload)

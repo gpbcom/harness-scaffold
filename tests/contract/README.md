@@ -126,6 +126,12 @@ checked for every adapter or pack, the fakes included.
   scope (BR-F3-05).
 - **No capability is lost in silence.** Every capability is either implemented or listed in `lacks()`, with a
   replacement and a message, and never both (REQ-T05-07).
+- **A rate-limit answer is told or its lack is listed.** An AI coding tool either marks a rate-limit answer its output
+  reader can tell, declaring `rate-limit-answer`, or lists the lack of it in `lacks()`. `check_rate_limit` of
+  [`contract.py`](ai/contract.py) fails any adapter that does neither, or that claims the answer without a reader for
+  it, naming the adapter and the capability. The fake `blind-fake` ([`blind_ai_tool.py`](ai/fake/blind_ai_tool.py))
+  neither tells nor lists it, and `claim-fake` ([`claim_ai_tool.py`](ai/fake/claim_ai_tool.py)) declares it without
+  telling it; both must fail, as [`test_failures.py`](ai/test_failures.py) checks (REQ-T05-07, REQ-T06-22).
 - **A headless run is always complete.** Each tier, and the read-only and the editing agent, gets a headless command with
   arguments, an environment, a working folder and stdin text. A tool with no headless mode says so by raising
   `SEAdapterHeadlessUnavailable`.

@@ -49,7 +49,7 @@ the interface of AI coding tool adapters, [I-T05-01](../../../../../../docs/spec
 - **Any tool can be used, with the harness's instructions.** A team that uses a tool without an adapter still gets the
   project's `AGENTS.md`, with its rules, and the skills of the harness, so that its agents follow the same process
   ([REQ-T05-11](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md)).
-- **A lack is said, with what replaces it.** The layer lists the ten capabilities it does not give, such as agents,
+- **A lack is said, with what replaces it.** The layer lists the capabilities it does not give, such as agents,
   hooks and headless runs, and for each one says what the project does instead
   ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 - **Every command is a skill.** The six skills (`hscaffold`, `board`, `interview`, `release`, `ticket-plan` and
@@ -144,6 +144,7 @@ What AGENTS.md and Agent Skills lacks is reported by `lacks()` with what replace
 | Tool limits | The common layer cannot limit the tools of an agent | `AGENTS.md` lists what an agent never does |
 | Structured output | The common layer has no structured output | No run is started, so no answer is read |
 | Reasoning levels | The common layer sets no reasoning level | The tool's own default reasoning is used |
+| Rate-limit answer | The common layer tells no rate-limit answer | No run is started, so no rate-limit answer is met |
 | Turn limit | The common layer has no turn limit | No run is started, so there are no turns to limit |
 
 ### Why there is a path to a full adapter

@@ -55,6 +55,14 @@ class TestAntigravityAdapterLacks:
                 message="The agy -p command takes no documented tool list for one run.",
             ),
             Lack(
+                capability=AdapterCapability.RATE_LIMIT_ANSWER,
+                replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                message=(
+                    "Antigravity CLI does not tell a rate-limit answer. "
+                    "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+                ),
+            ),
+            Lack(
                 capability=AdapterCapability.REASONING_LEVELS,
                 replacement="The tier's model alone, with the provider's default reasoning.",
                 message="Antigravity CLI has no setting for a reasoning level, so the level is ignored.",
@@ -107,6 +115,22 @@ class TestAntigravityAdapterLacks:
         assert "no project permissions file" in lack.message
         assert ".agents/hooks.json" in lack.replacement
         assert "JSON answer" in lack.replacement
+
+    def test_the_missing_rate_limit_answer_is_listed_as_a_lack_and_nothing_is_marked(self) -> None:
+        adapter = AntigravityAdapter()
+        found = [lack for lack in adapter.lacks() if lack.capability == AdapterCapability.RATE_LIMIT_ANSWER]
+
+        assert found == [
+            Lack(
+                capability=AdapterCapability.RATE_LIMIT_ANSWER,
+                replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                message=(
+                    "Antigravity CLI does not tell a rate-limit answer. "
+                    "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+                ),
+            )
+        ]
+        assert adapter.output_reader.tells_rate_limit() is False
 
     def test_the_ci_lack_is_headless_only(self) -> None:
         assert AntigravityAdapter().ci_lacks() == [

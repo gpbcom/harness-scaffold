@@ -29,6 +29,7 @@ CAPABILITIES = [
     ("NOTIFY", "notify"),
     ("SCHEDULED_RUN", "scheduled-run"),
     ("CONVERSATION", "conversation"),
+    ("RATE_LIMIT_ANSWER", "rate-limit-answer"),
 ]
 KINDS = [
     ("INSTRUCTIONS", "instructions"),
@@ -57,6 +58,9 @@ class TestEnums:
     def test_the_enums_hold_exactly_the_pinned_members(self) -> None:
         assert len(AdapterCapability) == len(CAPABILITIES)
         assert len(FileKind) == len(KINDS)
+
+    def test_rate_limit_answer_is_the_last_adapter_capability(self) -> None:
+        assert list(AdapterCapability)[-1] is AdapterCapability.RATE_LIMIT_ANSWER
 
     @pytest.mark.parametrize("enum", [AdapterCapability, FileKind])
     def test_no_value_holds_an_underscore(self, enum: Type[Enum]) -> None:

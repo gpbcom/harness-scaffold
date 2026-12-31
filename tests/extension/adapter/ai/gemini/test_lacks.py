@@ -16,13 +16,14 @@ from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLeve
 
 
 class TestGeminiAdapterLacks:
-    def test_gemini_lacks_structured_output_reasoning_levels_and_the_turn_limit_in_order(self) -> None:
+    def test_gemini_lacks_structured_output_the_rate_limit_answer_reasoning_and_turns_in_order(self) -> None:
         lacks = GeminiAdapter().lacks()
 
         found = [lack.capability for lack in lacks]
         assert found.count(AdapterCapability.SKILL_INVOCATION) == 1
         assert [capability for capability in found if capability != AdapterCapability.SKILL_INVOCATION] == [
             AdapterCapability.STRUCTURED_OUTPUT,
+            AdapterCapability.RATE_LIMIT_ANSWER,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
             *[capability for capability, _, _ in AiToolAdapter.DESKTOP_LACKS],
@@ -31,12 +32,28 @@ class TestGeminiAdapterLacks:
 
     def test_the_derived_lacks_have_the_texts_of_the_interface(self) -> None:
         lacks = GeminiAdapter().lacks()
-        _, reasoning, turns = [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION][:3]
+        _, _, reasoning, turns = [lack for lack in lacks if lack.capability != AdapterCapability.SKILL_INVOCATION][:4]
 
         assert reasoning.replacement == "The tier's model alone, with the provider's default reasoning."
         assert reasoning.message == "Gemini CLI has no setting for a reasoning level, so the level is ignored."
         assert turns.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
         assert turns.message == "Gemini CLI has no turn limit, so the engine's time limit stands in for it."
+
+    def test_the_missing_rate_limit_answer_is_listed_as_a_lack_and_nothing_is_marked(self) -> None:
+        adapter = GeminiAdapter()
+        found = [lack for lack in adapter.lacks() if lack.capability == AdapterCapability.RATE_LIMIT_ANSWER]
+
+        assert found == [
+            Lack(
+                capability=AdapterCapability.RATE_LIMIT_ANSWER,
+                replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                message=(
+                    "Gemini CLI does not tell a rate-limit answer. "
+                    "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+                ),
+            )
+        ]
+        assert adapter.output_reader.tells_rate_limit() is False
 
     def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
         adapter = GeminiAdapter()
@@ -84,12 +101,13 @@ class TestGeminiAdapterLacks:
     def test_no_capability_gap_is_left_unreported(self) -> None:
         assert GeminiAdapter().capability_gaps() == []
 
-    def test_the_capabilities_leave_out_four_of_the_tool_and_the_five_of_the_desktop(self) -> None:
+    def test_the_capabilities_leave_out_five_of_the_tool_and_the_five_of_the_desktop(self) -> None:
         expected = frozenset(AdapterCapability) - {
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
             AdapterCapability.SKILL_INVOCATION,
+            AdapterCapability.RATE_LIMIT_ANSWER,
         }
         desktop = {"plugin-bundle", "mcp-client", "notify", "scheduled-run", "conversation"}
         expected = frozenset(capability for capability in expected if capability.value not in desktop)

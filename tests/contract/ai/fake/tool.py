@@ -2,10 +2,12 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+from logging import Logger
 from pathlib import Path
-from typing import ClassVar, Dict, FrozenSet, List, Optional
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.extension.adapter.ai.common.output.output import AgentsMdOutputReader
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -29,15 +31,44 @@ class FakeAiToolAdapter(AiToolAdapter):
         ID (str): ``fake``.
         DISPLAY_NAME (str): ``Fake``.
         EXECUTABLE (str): ``fake-ai-tool``.
-        CAPABILITIES (FrozenSet[AdapterCapability]): Every capability but hooks.
+        CAPABILITIES (FrozenSet[AdapterCapability]): Every capability but hooks and rate-limit-answer.
+        LACKS (Tuple[Tuple[AdapterCapability, str, str], ...]): The lacks of hooks and of rate-limit-answer.
+        output_reader (AgentsMdOutputReader): A reader that tells no rate-limit answer, since ``read_output`` is
+            the fake's own.
+
+    Notes:
+        - The rate-limit rows are picked out of ``AdapterCapability`` by value.
     """
 
     ID: ClassVar[str] = "fake"
     DISPLAY_NAME: ClassVar[str] = "Fake"
     EXECUTABLE: ClassVar[str] = "fake-ai-tool"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(
-        capability for capability in AdapterCapability if capability != AdapterCapability.HOOKS
+        capability
+        for capability in AdapterCapability
+        if capability not in (AdapterCapability.HOOKS, "rate-limit-answer")
     )
+    LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.HOOKS,
+            "The engine runs the format and check commands at the end of each agent's run.",
+            "The fake tool has no hooks.",
+        ),
+        *(
+            (
+                capability,
+                "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                "Fake does not tell a rate-limit answer. A rate-limited run ends as a failed run, "
+                "and no hold is reported from the tool.",
+            )
+            for capability in AdapterCapability
+            if capability == "rate-limit-answer"
+        ),
+    )
+
+    def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
+        super().__init__(executable, logger)
+        self.output_reader = AgentsMdOutputReader()
 
     def _target_path(self, kind: FileKind, name: str, scope: ScopeSpec) -> str:
         return f".fake/{kind.value}/{name}"
@@ -80,13 +111,7 @@ class FakeAiToolAdapter(AiToolAdapter):
         return [path for path in (root / "FAKE.md", root / ".fake") if path.exists()]
 
     def lacks(self) -> List[Lack]:
-        return [
-            Lack(
-                capability=AdapterCapability.HOOKS,
-                replacement="The engine runs the format and check commands at the end of each agent's run.",
-                message="The fake tool has no hooks.",
-            )
-        ]
+        return self._lacks_of(self.LACKS)
 
     def desktop_profile(self) -> DesktopProfile:
         return DesktopProfile(

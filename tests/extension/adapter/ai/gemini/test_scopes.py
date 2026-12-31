@@ -49,6 +49,7 @@ class TestGeminiAdapterScopes:
                     AdapterCapability.REASONING_LEVELS,
                     AdapterCapability.TURN_LIMIT,
                     AdapterCapability.SKILL_INVOCATION,
+                    AdapterCapability.RATE_LIMIT_ANSWER,
                     AdapterCapability.PLUGIN_BUNDLE,
                     AdapterCapability.MCP_CLIENT,
                     AdapterCapability.NOTIFY,

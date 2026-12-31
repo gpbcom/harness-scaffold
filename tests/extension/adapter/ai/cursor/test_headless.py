@@ -133,13 +133,16 @@ class TestCursorAdapterHeadless:
 
         assert agent_request.prompt not in caplog.text
 
-    def test_cursor_lacks_output_schemas_tiers_tool_limits_levels_turns_skill_invocation_and_desktop(self) -> None:
+    def test_cursor_lacks_output_schemas_tiers_tool_limits_rate_limit_levels_turns_skill_invocation_and_desktop(
+        self,
+    ) -> None:
         lacking = {lack.capability for lack in CursorAdapter().lacks()}
 
         assert lacking == {
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TIERS,
             AdapterCapability.TOOL_LIMITS,
+            AdapterCapability.RATE_LIMIT_ANSWER,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
             AdapterCapability.SKILL_INVOCATION,

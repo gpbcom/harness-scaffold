@@ -38,6 +38,9 @@ class TestAiAdapterContract:
     def test_no_capability_is_silently_missing(self, adapter_class: Type[AiToolAdapter]) -> None:
         self.contract.check_capabilities(adapter_class())
 
+    def test_a_rate_limit_answer_is_told_or_its_lack_listed(self, adapter_class: Type[AiToolAdapter]) -> None:
+        self.contract.check_rate_limit(adapter_class())
+
     def test_the_headless_command_is_complete_for_every_tier_and_agent(
         self,
         adapter_class: Type[AiToolAdapter],

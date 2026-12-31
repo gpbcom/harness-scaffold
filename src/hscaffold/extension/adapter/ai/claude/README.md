@@ -320,7 +320,7 @@ flowchart LR
 
 | Class | File | Role |
 | --- | --- | --- |
-| `ClaudeCodeAdapter` | [`claude.py`](claude.py) | The adapter. Subclasses `AiToolAdapter[ClaudeCodeOutputReader]`, has every capability (`LACKS` is empty), and takes the executable (`claude` by default) and a logger |
+| `ClaudeCodeAdapter` | [`claude.py`](claude.py) | The adapter. Subclasses `AiToolAdapter[ClaudeCodeOutputReader]`, has every capability but the rate-limit answer (its `LACKS` row), and takes the executable (`claude` by default) and a logger |
 | `ClaudeCodeOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON object of `claude -p --output-format json`: the `result` text, the `structured_output` object when there is one (else the text when it is a JSON object), and the tokens of each model from `modelUsage` (`inputTokens` plus `outputTokens`, `None` when any entry is malformed). A non-zero exit code is only a warning, since the object has its own `is_error`: `true` raises `SEAdapterOutputUnreadable`, as does a missing `result` |
 | `ClaudeCodeRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `.claude/rules/index.md`, with no size limit and no front matter: a new file is the block alone |
 
@@ -352,8 +352,9 @@ light tier on `haiku`. The catalogue also gives each reasoning level its effort 
 - **The reasoning level** of a request is passed as `--effort <value>`, the value of the catalogue for that level, such
   as `--effort high`. It is added only when the request sets a level.
 - **The turn limit** of a request is passed as `--max-turns <n>`. It is added only when the request sets one.
-- **The lacks.** Claude Code has every capability of the interface ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)), so the adapter
-  reports no lack.
+- **The lacks.** Claude Code has every capability of the interface ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) but the rate-limit
+  answer. It records no rate-limit answer, so a rate-limited run ends as a failed run, and no hold is reported from the
+  tool. `lacks()` reports that lack with that replacement.
 
 The effort values are the catalogue's, as the owner confirms them.
 

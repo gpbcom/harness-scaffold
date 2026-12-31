@@ -47,12 +47,29 @@ class TestCursorAdapterLacks:
             AdapterCapability.STRUCTURED_OUTPUT,
             AdapterCapability.TIERS,
             AdapterCapability.TOOL_LIMITS,
+            AdapterCapability.RATE_LIMIT_ANSWER,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
             *[capability for capability, _, _ in AiToolAdapter.DESKTOP_LACKS],
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
         assert all("Cursor" in lack.message for lack in lacks)
+
+    def test_the_missing_rate_limit_answer_is_listed_as_a_lack_and_nothing_is_marked(self) -> None:
+        adapter = CursorAdapter()
+        found = [lack for lack in adapter.lacks() if lack.capability == AdapterCapability.RATE_LIMIT_ANSWER]
+
+        assert found == [
+            Lack(
+                capability=AdapterCapability.RATE_LIMIT_ANSWER,
+                replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                message=(
+                    "Cursor does not tell a rate-limit answer. "
+                    "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+                ),
+            )
+        ]
+        assert adapter.output_reader.tells_rate_limit() is False
 
     def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
         adapter = CursorAdapter()

@@ -108,7 +108,7 @@ flowchart LR
 4. **Read the output.** `read_output()` hands the run to [`output/output.py`](output/output.py), a [`JsonEnvelopeReader`](../envelope.py) like the reader of the other Gemini-family tool. An exit
    code other than zero, an empty output, an output that is not a JSON object, an error in the envelope or no text
    response raises `SEAdapterOutputUnreadable` with the advice to run the agent again.
-5. **Name the lacks.** `lacks()` lists six lacks, each with its replacement: the four rows of `LACKS`, then the two
+5. **Name the lacks.** `lacks()` lists seven lacks, each with its replacement: the five rows of `LACKS`, then the two
    that the base class adds (the reasoning levels and the turn limit):
 
    | Lack | Replacement |
@@ -117,6 +117,7 @@ flowchart LR
    | Permissions | The guards are hooks in `.agents/hooks.json` that refuse through their JSON answer, and the guard hook does not exist yet (see the warning above). |
    | Structured output | The orchestrator reads the JSON envelope and parses the answer text as the result. |
    | Tool limits | Each agent lists its tools, and the hand-back checks catch a change an agent was not allowed to make. |
+   | Rate-limit answer | A rate-limited run ends as a failed run, and no hold is reported from the tool. |
    | Reasoning levels | The tier's model alone, with the provider's default reasoning. |
    | Turn limit | The engine's time limit, the `timeout_s` of the request, stands in for the turns. |
 
@@ -171,7 +172,7 @@ root is `~/.gemini/config`, and a path with no `.agents/` prefix is written stra
 
 | Class | File | Role |
 | --- | --- | --- |
-| `AntigravityAdapter` | [`antigravity.py`](antigravity.py) | The adapter. Subclasses `AiToolAdapter[AntigravityOutputReader]`. Capabilities: instructions, agents, skills, hooks, headless mode and tiers. It has no catalogue, so `TIER_MODELS` holds the models. It sets the four `LACKS` and the one `CI_LACKS`, and reads its version with a limit of 10 seconds. It declares `USER_SETTINGS_PATH` (`~/.gemini/antigravity-cli/settings.json`) only to say it is never a target |
+| `AntigravityAdapter` | [`antigravity.py`](antigravity.py) | The adapter. Subclasses `AiToolAdapter[AntigravityOutputReader]`. Capabilities: instructions, agents, skills, hooks, headless mode and tiers. It has no catalogue, so `TIER_MODELS` holds the models. It sets the five `LACKS` and the one `CI_LACKS`, and reads its version with a limit of 10 seconds. It declares `USER_SETTINGS_PATH` (`~/.gemini/antigravity-cli/settings.json`) only to say it is never a target |
 | `AntigravityOutputReader` | [`output/output.py`](output/output.py) | A `JsonEnvelopeReader` that only names its tool |
 | `AntigravityRuleCheck` | [`rule/check.py`](rule/check.py) | `unread_rules(root)` lists, sorted and as POSIX paths, the `*.md` files below `<root>/.agents/rules` whose front matter would be dropped, and logs each as a warning. A file with no front matter, or an empty one, is fine. A file that cannot be read is listed too |
 

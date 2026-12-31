@@ -41,7 +41,7 @@ The public operations an adapter provides or overrides. The two abstract private
 | `capability_gaps` | Lists the capabilities the interface names that the adapter neither implements nor lists as lacking. |
 | `model_for_tier` | Returns the model the tool runs an agent tier on. |
 | `headless_command` | Builds the command that runs one agent request without a person. |
-| `read_output` | Reads the output of a headless run into an agent output. |
+| `read_output` | Reads the output of a headless run into an agent output, and marks its rate-limit field when the output is a rate-limit answer of the tool (see [Lacks](#lacks)). |
 | `forbidden_actions` | Lists the actions the tool must never take. |
 | `check_available` | Checks, without raising, that the tool's executable is installed and answers its version. |
 
@@ -156,6 +156,31 @@ What a tool lacks is degraded and reported, never silently dropped
 The class declares each lack in `LACKS` as a capability, what replaces it and a message, and `CI_LACKS` for the lacks
 of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
 capability that the adapter neither implements nor lists as a lack fails the contract suite.
+
+### Rate-limit answers
+
+A run that ends on a rate-limit answer of its tool must be told apart from any other failed run, so that the
+orchestrator's credit check holds the new agents of that provider. The adapter reads no delay from the answer, and
+the report to the credit check carries none, so the back-off of `CreditPolicy` applies
+([REQ-T06-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md),
+[REQ-T06-22](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md)).
+An adapter does this in `read_output()`, before it checks the exit code:
+
+- `RATE_LIMIT_PATTERNS` is the adapter's list of the texts that its tool prints for a rate-limit answer. A pattern is
+  recorded only from an answer seen on a real account, so the list is empty until one has been recorded.
+- `tells_rate_limit()` says whether the adapter can tell a rate-limit answer at all, that is whether its
+  `RATE_LIMIT_PATTERNS` holds at least one pattern.
+- When the output matches a pattern of `RATE_LIMIT_PATTERNS`, `read_output()` sets the `rate_limited` field of the agent
+  output to `True`. This check runs before the exit code is read, so a rate-limit answer is marked even when the exit code
+  is not zero.
+- An adapter whose `tells_rate_limit()` is false lists the lack `RATE_LIMIT_ANSWER` in `LACKS`. Its replacement is that
+  the run ends as a failed run, and no hold is reported from the tool.
+- The back-off of `CreditPolicy`, which doubles the hold from 30 seconds up to 10 minutes, applies only to a marked
+  answer that gives no delay. An unmarked failed run makes no hold and gets no back-off.
+
+No tool has a recorded rate-limit answer yet, so every adapter lists the `RATE_LIMIT_ANSWER` lack today. The contract
+suite's `check_rate_limit` fails an adapter that neither tells a rate-limit answer nor lists the lack, the same way
+`capability_gaps()` reports an unlisted capability ([REQ-T05-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
 ## Desktop capabilities
 

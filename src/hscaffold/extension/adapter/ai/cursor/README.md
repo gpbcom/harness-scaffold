@@ -286,11 +286,12 @@ for the turns.
 | Structured output: Cursor cannot hold its answer to a JSON schema while its command line is not settled ([Q9](../../../../../../docs/specs/07-questions/q9-cursor-headless-runs.md)). | The orchestrator reads the answer text and parses it as the result when it is one JSON object. |
 | Tiers: Cursor has no model per tier in the harness while its model names are not settled ([BR-F5-10](../../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)). | Every tier runs on the model chosen in Cursor itself (`default`). |
 | Tool limits: Cursor has no tool list per agent or per run. | The permissions of `.grok/config.toml` and the guard hooks refuse the forbidden actions, and the checks at hand-back catch the rest. |
+| Rate-limit answer: Cursor does not tell a rate-limit answer. | A rate-limited run ends as a failed run, and no hold is reported from the tool. |
 | Reasoning levels: Cursor has no reasoning option on its command line. | The level is ignored, and Cursor uses the model's own default. |
 | Turn limit: Cursor has no turn-limit option on its command line. | The engine's time limit, the `timeout_s` of the request, stands in for the turns. |
 
-The first three lacks are declared in `LACKS`. The reasoning and turn-limit lacks are added by the base class, because
-`CAPABILITIES` leaves those two out. `lacks()` returns all five, so the engine reports them to the person.
+The first four lacks are declared in `LACKS`. The reasoning and turn-limit lacks are added by the base class, because
+`CAPABILITIES` leaves those two out. `lacks()` returns all six, so the engine reports them to the person.
 
 Cursor's agents keep the format of its own `render_agent()`, which writes neither the tier's model nor the tool names.
 

@@ -171,7 +171,7 @@ class TestCiWorkflow:
             {name: workflow[name]["strategy"] for name in ("checks", "freeze", "typescript-pack")},
         )
         assert matrices["typescript-pack"]["matrix"] == {"os": "${{ fromJSON(needs.scope.outputs.systems) }}"}
-        assert matrices["checks"]["matrix"] == {"include": "${{ fromJSON(needs.scope.outputs.checks) }}"}
+        assert matrices["checks"]["matrix"]["check"] == "${{ fromJSON(needs.scope.outputs.checks) }}"
         assert matrices["freeze"]["matrix"] == {"os": "${{ fromJSON(needs.scope.outputs.systems) }}"}
 
     def test_the_binaries_are_uploaded_only_when_the_scope_says_so_and_kept_a_week(self) -> None:

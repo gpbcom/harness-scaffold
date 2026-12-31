@@ -49,5 +49,8 @@ the work in progress. A private repository of a free account has no branch prote
 (among them `test_a_merge_that_fails_for_a_moment_is_made_again`), `tests/ci/close_done/` (the issues,
 epics, phases and milestones a merge finished are closed) and `tests/ci/workflows/test_ci_workflow.py` (among them
 `test_the_test_job_leaves_room_above_its_slowest_runs`: the `checks` job of `ci.yml` has 45 minutes at least, so a
-passing run is never cut and never holds the merge, L-169, L-205) pass;
+passing run is never cut and never holds the merge, L-169, L-205) and `tests/ci/workflows/test_ci_shards.py` (the
+`checks` job runs the engine's tests in shards side by side, so a merge waits for the slowest shard only; it fails
+when a test of `tests/`, `harness/` and `ci/` apart, is in no shard or in two, or two shards share a check name, which
+`automerge.yml` would judge as one) pass;
 `git log --merges develop` shows a merge of a pull request per ticket.

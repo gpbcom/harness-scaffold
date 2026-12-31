@@ -103,20 +103,31 @@ jobs:
           echo "Scope of $EVENT on $HEAD_REF: engine $code, harness $harness, every system $full, upload $upload."
 
   checks:
-    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    # The engine's tests run in shards side by side, on each system and Python the scope gives. Each leg's name holds
+    # its shard: automerge.yml judges a check by its name, so two legs of one name would hide a failed one (TKT-15).
+    name: ${{ matrix.check.os }} · Python ${{ matrix.check.python }} · ${{ matrix.shard.name }}
     needs: scope
     if: needs.scope.outputs.code == 'true'
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.check.os }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.scope.outputs.checks) }}
+        check: ${{ fromJSON(needs.scope.outputs.checks) }}
+        # Every test folder of tests/ but harness and ci is in one shard only (tests/ci/workflows/test_ci_shards.py).
+        # The shards were balanced on the times of a run of the whole suite, about 9 minutes each.
+        shard:
+          - name: module
+            paths: tests/module tests/packaging tests/contract tests/convention tests/layout tests/telemetry
+          - name: model
+            paths: tests/model tests/extension
+          - name: engine
+            paths: tests/engine tests/core tests/e2e tests/command
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
         with:
-          python-version: ${{ matrix.python }}
+          python-version: ${{ matrix.check.python }}
           enable-cache: true
       - name: Install
         run: uv sync --locked
@@ -131,7 +142,7 @@ jobs:
       - name: Browser
         run: uv run playwright install --with-deps chromium
       - name: Tests
-        run: uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci
+        run: uv run pytest -n 2 ${{ matrix.shard.paths }}
 
   harness:
     name: Bootstrap harness · ubuntu-latest · Python 3.13

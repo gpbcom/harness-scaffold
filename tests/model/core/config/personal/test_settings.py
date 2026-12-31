@@ -12,7 +12,11 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigCredential,
     SEHarnessConfigUnknownKey,
 )
-from hscaffold.model.core.config.personal.exception import SEPersonalSettingsInvalidTeam
+from hscaffold.model.core.config.personal.exception import (
+    SEPersonalSettingsInvalidMethod,
+    SEPersonalSettingsInvalidTeam,
+)
+from hscaffold.model.core.config.personal.method.method import PersonalMethod
 from hscaffold.model.core.config.personal.settings import PersonalSettings
 from hscaffold.model.core.config.personal.team.exception import SEPersonalTeamInvalidMe
 from hscaffold.model.core.config.personal.team.team import PersonalTeam
@@ -61,5 +65,40 @@ class TestPersonalSettings:
 
     def test_round_trip(self) -> None:
         settings = PersonalSettings(team=PersonalTeam(me="ana"))
+        dumped: Dict[str, JsonValue] = dict(settings.model_dump())
+        assert PersonalSettings.model_validate(dumped) == settings
+
+    def test_the_method_defaults_to_an_empty_method(self) -> None:
+        assert PersonalSettings().method == PersonalMethod()
+
+    def test_a_method_mapping_is_accepted(self) -> None:
+        settings = PersonalSettings.model_validate({"method": {"workflow": "my-pack", "overrides-dir": "~/method"}})
+        assert settings.method.workflow == "my-pack"
+        assert settings.method.overrides_dir == "~/method"
+
+    def test_a_method_model_is_accepted(self) -> None:
+        method = PersonalMethod(workflow="my-pack")
+        assert PersonalSettings(method=method).method == method
+
+    def test_a_none_method_becomes_the_default(self) -> None:
+        assert PersonalSettings.model_validate({"method": None}).method == PersonalMethod()
+
+    @pytest.mark.parametrize("value", ["my-pack", 7, True, ["my-pack"]])
+    def test_a_method_that_is_not_a_mapping_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEPersonalSettingsInvalidMethod):
+            PersonalSettings.model_validate({"method": value})
+
+    def test_an_unknown_key_inside_method_is_refused(self) -> None:
+        with pytest.raises(SEHarnessConfigUnknownKey) as error:
+            PersonalSettings.model_validate({"method": {"colour": "red"}})
+        assert "method.colour" in error.value.cause
+
+    @pytest.mark.parametrize("key", ["workflow", "overrides-dir", "rules", "harness", "methods"])
+    def test_every_other_top_level_key_is_refused(self, key: str) -> None:
+        with pytest.raises(SEHarnessConfigUnknownKey):
+            PersonalSettings.model_validate({key: None})
+
+    def test_a_method_survives_a_round_trip(self) -> None:
+        settings = PersonalSettings.model_validate({"method": {"overrides-dir": "~/method", "rules": ["~/r.yaml"]}})
         dumped: Dict[str, JsonValue] = dict(settings.model_dump())
         assert PersonalSettings.model_validate(dumped) == settings

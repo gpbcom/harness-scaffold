@@ -15,6 +15,7 @@ from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.orchestrator.notify.enums import NotifyEvent
+from hscaffold.model.core.config.personal.variant.variant import PersonalVariant
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
@@ -37,6 +38,7 @@ from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
 from hscaffold.module.ticket.plan.question.review.review import PlanQuestionReview
+from hscaffold.module.ticket.plan.variant.variant import PersonalVariantResolver
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 
 
@@ -53,18 +55,22 @@ class TicketPlanning(TicketFlow):
         KEPT_PACK_LINE (ClassVar[str]): The warning of a plan that keeps its pack when another one is named.
         adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
         assignee (TicketAssignee): Claims the ticket for the verified person before it is planned (BR-F5-11).
+        variants (PersonalVariantResolver): Gives the personal variant of the person's own ticket (REQ-T01-14).
         logger (Logger): The logger of the flow.
 
     Notes:
         - The order is: the ID, the configuration, the roadmap row, the page of the ticket, its claim, its check, the
-          plan already there, its workflow pack, the facts, the planner, the answer, the plan, its progress, then its
-          view and its questions.
+          plan already there, the personal variant, its workflow pack, the facts, the planner, the answer, the plan,
+          its progress, then its view and its questions.
+        - The personal variant applies to the person's own claimed ticket only: its brief additions reach the planner,
+          its pack is used when none is named, and ``PLAN.md`` lists every part, or that there is none (BR-F3-11).
+        - **A refused variant writes nothing and costs no call of the planner.**
         - **A refused pack writes nothing and costs no call of the planner**, and a plan already there keeps its pack
           (BR-F5-12).
         - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
         - The questions come after the view: they never refuse the plan and never change the exit code.
         - A plan just written is then sent as ``plan-to-approve`` through the sinks of ``orchestrator.notify``.
-        - **No ticket text or answer is logged**, only the ID, paths and counts.
+        - **No ticket text, brief text or answer is logged**, only the ID, paths and counts.
     """
 
     PROMPT_FILE: ClassVar[str] = "planner.md"
@@ -81,6 +87,7 @@ class TicketPlanning(TicketFlow):
         console: Optional[TerminalConsole] = None,
         adapter: Optional[AiToolAdapter] = None,
         assignee: Optional[TicketAssignee] = None,
+        variants: Optional[PersonalVariantResolver] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -90,11 +97,13 @@ class TicketPlanning(TicketFlow):
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             adapter (Optional[AiToolAdapter]): The adapter of the agent, the first configured tool when ``None``.
             assignee (Optional[TicketAssignee]): The claim of the ticket, one of ``root`` when ``None``.
+            variants (Optional[PersonalVariantResolver]): The personal variants, those of ``root`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.adapter = adapter
         self.assignee = assignee if assignee else TicketAssignee(root, self.console)
+        self.variants = variants if variants else PersonalVariantResolver(root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -178,9 +187,14 @@ class TicketPlanning(TicketFlow):
             row (RoadmapTicketRow): The roadmap row.
             folder (Path): The ticket's folder.
             plan (TicketPlanFile): The plan file.
+
+        Notes:
+            - An answer writes the plan again, and that write keeps the recorded personal variant (REQ-T01-14).
         """
         self._show(row, folder, plan)
-        if PlanQuestionReview(self.root, folder, self.console).review(row.title):
+        review = PlanQuestionReview(self.root, folder, self.console)
+        review.plan = TicketPlanFile(folder, keeps_variant=True)
+        if review.review(row.title):
             self.logger.debug("The plan of %s was written again, showing it again.", row.id)
             self._show(row, folder, plan)
 
@@ -208,7 +222,7 @@ class TicketPlanning(TicketFlow):
         )
 
     async def _plan(
-        self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path
+        self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path, variant: Optional[PersonalVariant]
     ) -> Tuple[List[PlanTask], List[str], List[str]]:
         """Ask the planner, sending back an answer that is refused once.
 
@@ -216,6 +230,7 @@ class TicketPlanning(TicketFlow):
             config (HarnessConfig): The configuration.
             row (RoadmapTicketRow): The roadmap row.
             facts (Path): The facts file.
+            variant (Optional[PersonalVariant]): The personal variant that applies, ``None`` for none.
 
         Returns:
             Tuple[List[PlanTask], List[str], List[str]]: The tasks, one sentence per move and the assumptions.
@@ -227,6 +242,9 @@ class TicketPlanning(TicketFlow):
             - The errors of the AI tool itself are not caught here.
         """
         agent = TicketAgent(self.root, self.adapter)
+        if variant:
+            self.logger.debug("Adding %d personal briefs for %s.", len(variant.briefs), row.id)
+            agent.requests.apply_briefs({brief.kind: brief.text for brief in variant.briefs})
         template = AppConfigFile().templates(TicketOpening.TEMPLATE_OWNER) / self.PROMPT_FILE
         problem = self.NO_PROBLEM
         refusal: Optional[Exception] = None
@@ -274,6 +292,12 @@ class TicketPlanning(TicketFlow):
             SETicketCheckFailed: When ``TICKET.md`` fails its check.
             SETicketPlanApproved: When the plan is approved, which is never replaced.
             SETicketPlanInvalid: When the last answer of the planner is refused.
+            SEClaimFileInvalid: When the claims file cannot be read or does not validate.
+            SEPersonalSettingsUnreadable: When the personal settings cannot be read.
+            SEPersonalSettingsInvalid: When the personal settings are refused.
+            SEPersonalVariantInsideRepository: When a file of the personal variant is inside the repository.
+            SEPersonalVariantRefused: When a part of the variant would change what a variant may not change.
+            SEPersonalVariantUnreadable: When a file of the personal variant cannot be read.
             SETicketPackRefused: When the pack that is named, set or confirmed cannot be used.
         """
         identifier = self.ticket_id(ticket_id)
@@ -299,10 +323,15 @@ class TicketPlanning(TicketFlow):
             self._present(row, folder, plan)
             self._warn_kept_pack(identifier, plan, workflow)
             return ExitCode.SUCCESS
-        pack = TicketPackSelection(self.root, self.console).select(identifier, config.orchestrator, workflow, ask)
+        variant = self.variants.for_ticket(identifier, config)
+        if workflow is None and variant and variant.pack:
+            self.logger.debug("Using the personal workflow pack of %s.", identifier)
+            pack = variant.pack
+        else:
+            pack = TicketPackSelection(self.root, self.console).select(identifier, config.orchestrator, workflow, ask)
         facts = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).write(row)
-        tasks, moves, assumptions = await self._plan(config, row, facts)
-        plan.write(row.title, tasks, pack if pack.name != WorkflowPackChoice.DEFAULT else None)
+        tasks, moves, assumptions = await self._plan(config, row, facts, variant)
+        plan.write(row.title, tasks, pack if pack.name != WorkflowPackChoice.DEFAULT else None, variant)
         progress = TicketProgressFile(folder)
         progress.create()
         progress.add_assumptions(assumptions)

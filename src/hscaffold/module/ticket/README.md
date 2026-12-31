@@ -565,6 +565,81 @@ sequenceDiagram
 - **No team.** A project whose `harness.yaml` has no `team` section is unchanged from F5: the guard checks nothing and
   records nothing.
 
+### The personal variant of a plan and its run
+
+A person may shape the method of their own tickets, with a personal variant (REQ-T01-14, UC-F5-12): their own
+workflow pack, briefs added to the agents' briefs, and rule files of their own. The variant is only a personal level:
+it never weakens a control of the project (BR-F3-11, BR-F5-12). The package
+[`plan/variant/`](plan/variant/variant.py) holds it, in five parts: `eligibility/` decides whether a variant applies,
+`guard/` refuses what a variant may not hold, `section/` writes and reads the `**Personal variant:**` section of
+`PLAN.md`, `variant.py` (`PersonalVariantResolver`) reads the variant of a person, and `exception/` holds its errors.
+
+```mermaid
+flowchart TD
+    A["ticket-plan: the plan is written"] --> B{"Personal variant applies?"}
+    B -- "no" --> C["PLAN.md: **Personal variant:** no personal variant"]
+    B -- "yes" --> D["PLAN.md: one line per part, with the digest of the variant"]
+    C --> E["Approval by the person"]
+    D --> E
+    E --> F["ticket-run: PlanApprovalGate"]
+    F --> G{"Variant applies now and its digest matches the plan?"}
+    G -- "yes" --> H["The run goes on"]
+    G -- "no" --> I["Void the approval, write the current variant, ask for a new approval"]
+```
+
+**When a variant applies.** [`PersonalVariantEligibility`](plan/variant/eligibility/eligibility.py) says so for one
+ticket, and the first check that fails gives the reason. A variant applies only when all of these hold:
+
+- neither the `CI` nor the `HSCAFFOLD_SCHEDULED` environment variable is set to a value that is on: a run in CI or a
+  scheduled run never gets a variant;
+- the ticket is claimed, its claim is not released, and it was claimed from a verified account (the host credential);
+- the person at the machine, recorded in the personal settings, is the person who holds the claim: a ticket of another
+  person never gets the variant of the person at the machine.
+
+When in doubt, no variant applies. Only the ticket ID is logged, never a path of the home folder or an account.
+
+**The method folder.** The person's settings name the overrides folder (`method.overrides-dir`, a leading `~` is the
+home folder) and the rest of the variant. The folder holds:
+
+| Path below the folder | Holds |
+| --- | --- |
+| `agents/<kind>.md` | A brief added to the brief of one agent kind, after the brief of the project. The text is an addition, never a replacement |
+| `packs/<name>.yaml` | A personal workflow pack, read before the installed pack of the same name |
+| any other file | Refused and named by `SEPersonalVariantRefused`: only `agents/<kind>.md` and `packs/<name>.yaml` are read |
+
+The rule files are named by `method.rules`, one path each, and `method.workflow` names the workflow pack the person
+chose. A file outside the repository is read, a file inside it is refused. The resolver writes nothing.
+
+**The refusals.** The guard refuses a variant that would change what it may not change. Each refusal names the
+setting or file to fix:
+
+- a file of the folder that is not a brief addition, or is empty: `SEPersonalVariantRefused`;
+- a personal rule that takes the ID of a rule page or of a rule of a rule pack of the project: `SEPersonalVariantRefused`;
+- a workflow pack that is missing, or that removes a control of the person (BR-F5-12): `SEPersonalVariantRefused`;
+- a setting that names a folder which is not one, a file that cannot be read or is not UTF-8, or a missing rule file:
+  `SEPersonalVariantUnreadable`;
+- a file inside the repository: `SEPersonalVariantInsideRepository`.
+
+All of them derive from `SEPersonalVariantError`, in [`exception/`](plan/variant/exception/personal_variant_errors.py).
+
+**The `**Personal variant:**` section of `PLAN.md`.** [`PlanVariantSection`](plan/variant/section/section.py) writes the
+section when the plan is written. Its head line carries the number of parts and the SHA-256 digest of the variant, which
+is computed from its parts whatever their order. Each part has its own line: the kind (`workflow`, `override` or
+`rule`), its name, its version when it has one, and its hash when the file is the person's own. A variant that applies to
+no part is written as `**Personal variant:** no personal variant`. The digest is the one the gate compares, so a changed variant is seen.
+
+**How the gate checks it.** At each run, [`PlanApprovalGate`](plan/approval/gate.py) compares the digest recorded in the
+plan with the variant that applies now. When they are the same, the run goes on. When the variant changed, appeared,
+or is gone (the ticket was handed over, or the run is in CI), the gate shows the recorded and the current lines, writes
+the current variant into the plan, voids the approval with the event `Approval void: the personal variant changed`, and
+asks for a new approval. With no variant, now and in the plan, the variant changes nothing, so a project without a
+personal method is unchanged.
+
+**The recorded pack.** [`TicketPackSelection.recorded`](pack/selection/selection.py) reads the pack a plan records. A
+workflow line that carries a hash is a personal pack: the selection then resolves it through the personal settings, and
+a refused personal settings file raises `SEPersonalSettingsUnreadable` or `SEPersonalSettingsInvalid`. A workflow line with
+no hash is an installed pack, and the default pack applies when the plan records none.
+
 ### Running a ticket
 
 `TicketRun` ([`run.py`](run/run.py)) runs the approved plan wave by wave, until every task is integrated

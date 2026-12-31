@@ -17,12 +17,14 @@ from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.core.config.personal.variant.variant import PersonalVariant
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
 from hscaffold.model.engine.orchestrator.run.graph.task.exception import SEInvalidPlanTaskException
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
+from hscaffold.module.ticket.plan.variant.section.section import PlanVariantSection
 
 
 class TicketPlanFile:
@@ -61,6 +63,8 @@ class TicketPlanFile:
         text_file (TextFile): The reader and writer of the text.
         console (TerminalConsole): The console the plan is printed to.
         icons (DocumentIcons): The document icon list.
+        section (PlanVariantSection): The writer and reader of the personal variant section.
+        keeps_variant (bool): Whether ``write`` with no variant keeps the section the file records.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -72,6 +76,8 @@ class TicketPlanFile:
         - The status printed is always a word, so that colour is never the only signal.
         - ``show`` asks nothing and changes nothing.
         - The workflow line sits outside the view, so the fingerprint and the json block do not hold it.
+        - The personal variant section sits outside the view too, before it, so it is read before the approval
+          and is outside the fingerprint.
     """
 
     FILE_NAME: ClassVar[str] = "PLAN.md"
@@ -108,6 +114,7 @@ class TicketPlanFile:
         text_file: Optional[TextFile] = None,
         console: Optional[TerminalConsole] = None,
         icons: Optional[DocumentIcons] = None,
+        keeps_variant: bool = False,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the file of a ticket's plan.
@@ -118,6 +125,7 @@ class TicketPlanFile:
             text_file (Optional[TextFile]): The text file to use, a new one when ``None``.
             console (Optional[TerminalConsole]): The console to print to, a new one when ``None``.
             icons (Optional[DocumentIcons]): The document icon list, a new one when ``None``.
+            keeps_variant (bool): Whether ``write`` with no variant keeps the section the file records.
             logger (Optional[Logger]): The logger of the class.
         """
         self.folder = folder
@@ -126,6 +134,8 @@ class TicketPlanFile:
         self.text_file = text_file if text_file else TextFile()
         self.console = console if console else TerminalConsole()
         self.icons = icons if icons else DocumentIcons()
+        self.section = PlanVariantSection()
+        self.keeps_variant = keeps_variant
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -222,6 +232,29 @@ class TicketPlanFile:
         if start and self.VIEW_END in tail:
             lines.extend(tail.partition(self.VIEW_END)[2].splitlines())
         return lines
+
+    def _span(self, lines: List[str]) -> Optional[Tuple[int, int]]:
+        """Find the personal variant section outside the view.
+
+        Args:
+            lines (List[str]): Every line of the file.
+
+        Returns:
+            Optional[Tuple[int, int]]: The index of the head line and the index after the last part line,
+                ``None`` when the file holds no section.
+        """
+        self.logger.debug("Looking for the variant section of %s.", self.path)
+        in_view = False
+        for start, line in enumerate(lines):
+            in_view = in_view or self.VIEW_START in line
+            if not in_view and line.startswith(self.section.PREFIX):
+                end = start + 1
+                while end < len(lines) and self.section.PART_LINE.fullmatch(lines[end].rstrip()):
+                    end += 1
+                return start, end
+            if self.VIEW_END in line:
+                in_view = False
+        return None
 
     def _entities(self, match: re.Match[str]) -> str:
         """Write a run of backticks as HTML entities.
@@ -398,22 +431,32 @@ class TicketPlanFile:
         """
         return self.path.is_file()
 
-    def write(self, title: str, tasks: List[PlanTask], pack: Optional[WorkflowPack] = None) -> None:
+    def write(
+        self,
+        title: str,
+        tasks: List[PlanTask],
+        pack: Optional[WorkflowPack] = None,
+        variant: Optional[PersonalVariant] = None,
+    ) -> None:
         """Write the file, awaiting approval, after the task graph is accepted.
 
         Args:
             title (str): The title of the plan.
             tasks (List[PlanTask]): The tasks, in plan order.
             pack (Optional[WorkflowPack]): The workflow pack the plan records, none when ``None``.
+            variant (Optional[PersonalVariant]): The personal variant that applies, none when ``None``. With
+                ``keeps_variant``, ``None`` keeps the section the file already records.
 
         Raises:
             SEGraphError: When the task graph is refused, and then nothing is written.
+            SETicketPlanUnreadable: When ``keeps_variant`` reads a file that exists but cannot be read.
         """
         waves = self.arrangement.waves(tasks)
         block = json.dumps(
             [task.model_dump(mode="json", by_alias=True) for task in tasks], indent=2, ensure_ascii=False
         )
         workflow = [f"{self.WORKFLOW_PREFIX} `{pack.name}` version {pack.version}", ""] if pack else []
+        recorded = self.variant_lines() if self.keeps_variant and variant is None else []
         text = "\n".join(
             [
                 self.awaiting_line(),
@@ -421,6 +464,8 @@ class TicketPlanFile:
                 self.icons.heading(1, self.TITLE_ENTRY, f"Plan of {self.folder.name}: {title}"),
                 "",
                 *workflow,
+                *(recorded or self.section.lines(variant)),
+                "",
                 self.VIEW_START,
                 "",
                 self.render(waves),
@@ -542,6 +587,60 @@ class TicketPlanFile:
             self.logger.warning("The workflow line of %s names no pack and version.", self.path)
             return None
         return match.group(1), match.group(2)
+
+    def variant_digest(self) -> str:
+        """Read the digest of the personal variant the plan records.
+
+        Returns:
+            str: The recorded digest, ``PlanVariantSection.NONE_DIGEST`` when the file does not exist or records
+                no variant.
+
+        Raises:
+            SETicketPlanUnreadable: When the file exists but cannot be read.
+        """
+        self.logger.debug("Reading the variant digest of %s.", self.path)
+        if not self.exists():
+            return self.section.NONE_DIGEST
+        return self.section.recorded(self._lines())
+
+    def variant_lines(self) -> List[str]:
+        """Read the lines of the personal variant section.
+
+        Returns:
+            List[str]: The head line and the part lines, empty when the file does not exist or holds no section.
+
+        Raises:
+            SETicketPlanUnreadable: When the file exists but cannot be read.
+        """
+        self.logger.debug("Reading the variant section of %s.", self.path)
+        if not self.exists():
+            return []
+        lines = self._text().splitlines()
+        span = self._span(lines)
+        return [line.rstrip() for line in lines[span[0] : span[1]]] if span else []
+
+    def write_variant(self, variant: Optional[PersonalVariant]) -> None:
+        """Replace the personal variant section, and change nothing else.
+
+        Args:
+            variant (Optional[PersonalVariant]): The variant to record, ``None`` when none applies.
+
+        Raises:
+            SETicketPlanUnreadable: When the file cannot be read.
+
+        Notes:
+            - A file with no section gets one before the view.
+        """
+        lines = self._text().splitlines(keepends=True)
+        section = [f"{line}\n" for line in self.section.lines(variant)]
+        span = self._span(lines)
+        if span:
+            lines[span[0] : span[1]] = section
+        else:
+            view = next((index for index, line in enumerate(lines) if self.VIEW_START in line), len(lines))
+            lines[view:view] = [*section, "\n"]
+        self.text_file.write(self.path, "".join(lines))
+        self.logger.info("Wrote the personal variant of %s.", self.path)
 
     def current(self) -> bool:
         """Say whether the view and the fingerprint are those of the json block now.
@@ -672,6 +771,11 @@ class TicketPlanFile:
         workflow = self.workflow()
         if workflow:
             self.console.text(f"Workflow: {workflow[0]} {workflow[1]}")
+        recorded = self.variant_lines()
+        head = recorded[0].removeprefix(self.section.PREFIX).strip() if recorded else self.section.NONE_TEXT
+        self.console.text(f"Personal variant: {head}")
+        for part in recorded[1:]:
+            self.console.text(f"  {part.removeprefix('- ')}")
         if not self.current():
             self.console.text(self.STALE)
         width = self.console.probe.width()

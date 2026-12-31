@@ -1044,6 +1044,46 @@ exit code is `1`, except the graph's, which is `2`.
 | `SEWorkflowPackCheckError` | Base of the checks of a workflow pack, in `pack/check/exception/workflow_pack_check_errors.py`. `SEWorkflowPackCheckNotNeutral`: the pack names a provider, an AI coding tool or a model, at the first word found, with its line. `SEWorkflowPackCheckHeadlessMissing`: the pack needs a headless mode that the tool lacks |
 | `SEScratchError` | Base of the throwaway areas, in `worktree/scratch/exception/scratch_errors.py`. `SEAgentWriteRefused`: a read-only agent changed its area, with the changed paths. `SEScratchFolderOutsideError`: the folder named for the agent resolves outside the project. `SEScratchUnavailableError`: the area cannot be made, its lock cannot be taken, Git cannot compare it, or it is verified before it is prepared |
 
+### The notification sink
+
+When a moment needs the person, the orchestrator tells them once through the sinks of `orchestrator.notify`
+([REQ-T06-25](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
+`Notifier` runs the flow: it reads the ledger of the checkout, tries again the notifications that failed once, sends the
+new one to each sink that accepts its event, and writes the ledger back.
+
+- **`CommandSink`** starts a program on a fixed argument list, through `CommandSinkRun`, built by
+  `CommandSinkRunFactory`. No shell is used, the output is discarded, and the program is killed at its timeout.
+- **`WebhookSink`** posts the notification as JSON to the address that its keyring entry holds, read by
+  `CredentialStore.read_entry`. Only `http` and `https` addresses are accepted.
+
+The ledger, `NotifyLedgerFile`, is `.git/hscaffold/notify/sent.json`. It records the ids sent, the ids dropped and the
+notifications waiting for a retry. A ledger that cannot be read sends nothing, since a moment could then be told twice.
+
+```mermaid
+flowchart LR
+    Moment["Moment of a ticket"] --> Send["Notifier.send"]
+    Send --> Ledger["Ledger: notify/sent.json"]
+    Ledger --> Known{"Id already dealt with?"}
+    Known -- "yes" --> Nothing["Nothing sent"]
+    Known -- "no" --> Sinks["Sinks that accept the event"]
+    Sinks --> Command["CommandSink"]
+    Sinks --> Webhook["WebhookSink"]
+    Command --> Failed{"Failed?"}
+    Webhook --> Failed
+    Failed -- "first time" --> Retry["Kept for one retry"]
+    Failed -- "second time" --> Drop["Dropped"]
+```
+
+The rules of the sink are these:
+
+- **One send per moment.** A notification whose id the ledger knows is not sent again.
+- **One retry, then a drop.** A failed notification is kept for the next call. A second failure drops it.
+- **Nothing is started without `orchestrator.notify`.** With no settings, `Notifier.send` returns before it reads the ledger.
+
+`TicketReachBuilder` builds the way to reach a ticket for the notification and the progress report. When the AI tool
+keeps a conversation per ticket, there is no reach. Otherwise the reach names the command skill to call with the ticket
+ID, and the pull request hint of the desktop profile when there is a pull request.
+
 ## 🕸️ Code graph
 
 ![graphify graph of orchestrator](.graphify/graph.svg)

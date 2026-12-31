@@ -23,6 +23,7 @@ class TestEnums:
                     "BEFORE_SHELL": "before-shell",
                     "BEFORE_TOOL": "before-tool",
                     "BEFORE_WRITE": "before-write",
+                    "NOTIFICATION": "notification",
                     "SESSION_START": "session-start",
                 },
             ),
@@ -36,6 +37,7 @@ class TestEnums:
                     "GUARD_GIT": "guard-git",
                     "GUARD_OWNERSHIP": "guard-ownership",
                     "GUARD_ROLE": "guard-role",
+                    "NOTIFY": "notify",
                     "SYNC_BRANCHES": "sync-branches",
                 },
             ),
@@ -51,8 +53,11 @@ class TestEnums:
     def test_the_guard_confirm_name_is_built_from_its_value(self) -> None:
         assert HookName("guard-confirm") is HookName.GUARD_CONFIRM
 
-    def test_the_hook_catalogue_has_seven_names(self) -> None:
-        assert len(HookName) == 7
+    def test_the_hook_catalogue_has_eight_names(self) -> None:
+        assert len(HookName) == 8
+
+    def test_the_notify_name_is_built_from_its_value(self) -> None:
+        assert HookName("notify") is HookName.NOTIFY
 
     def test_a_hook_mode_is_built_from_its_value(self) -> None:
         assert HookMode("ci") is HookMode.CI

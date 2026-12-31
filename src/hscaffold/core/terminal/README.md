@@ -289,6 +289,23 @@ console, the same mode probe and the same age text for the header, so a person w
 > The view prints what it is given. The grouping of the claims, the approvals and the start rule are done by the
 > [`module/board/activity/`](../../module/board/README.md) flow, before the view is called.
 
+### The reach line of the progress report
+
+The progress report ends its header with a reach line when it has a `TicketReach`
+([S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)). It tells the person how
+to reach the ticket: the ticket's ID, the address to open, the command skill to call with the ID, and the pull request
+hint when the tool gives one. It is built by `_reach` and written after the machine line.
+
+```mermaid
+flowchart LR
+    Reach["TicketReach"] --> Line["Reach line"]
+    Line --> Parts["ticket, address, call skill ticket, hint"]
+    Parts --> Report["Progress report, after the machine line"]
+```
+
+- When the AI tool keeps a conversation per ticket, there is no reach, so no line is written.
+- Empty parts are dropped, so a report without an address still shows the ticket and the skill.
+
 ## 🕸️ Code graph
 
 ![graphify graph of terminal](.graphify/graph.svg)

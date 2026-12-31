@@ -148,6 +148,27 @@ use), the masks (those of the `hscaffold` log handlers by default), a `TerminalC
 passes its own and never touches the real keyring. A `KeyringError` becomes `SECredentialKeyringError`, which names
 the kind of error and never its text.
 
+### Reading a keyring entry
+
+`CredentialStore.read_entry` reads one entry of the keyring, under the service name of the store, whose username is the
+key that `harness.yaml` gives as a `url-key`. The webhook sink reads its address this way
+([REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+
+- The value is stripped and registered with the masks, so that it never appears in a log.
+- Only the key is logged, never the value.
+- A missing or blank entry raises `SECredentialMissingError`. A keyring that is unavailable or fails raises
+  `SECredentialKeyringError`.
+- No environment variable overrides an entry.
+
+```mermaid
+flowchart LR
+    Config["harness.yaml url-key"] --> Read["CredentialStore.read_entry"]
+    Read --> Keyring[("OS keyring")]
+    Keyring --> Value["Stripped value, masked"]
+    Read -- "missing or blank" --> Missing["SECredentialMissingError"]
+    Read -- "keyring fails" --> Failure["SECredentialKeyringError"]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of credentials](.graphify/graph.svg)

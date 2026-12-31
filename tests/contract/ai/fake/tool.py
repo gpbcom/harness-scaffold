@@ -10,6 +10,7 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionProbeFactory
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.desktop.desktop import DesktopProfile
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
@@ -86,6 +87,15 @@ class FakeAiToolAdapter(AiToolAdapter):
                 message="The fake tool has no hooks.",
             )
         ]
+
+    def desktop_profile(self) -> DesktopProfile:
+        return DesktopProfile(
+            plugin_manifest=".fake/plugin.json",
+            mcp_file=".fake/mcp.json",
+            notify_event="notification",
+            scheduler="fake-scheduler",
+            conversation_commands=["fake-ai-tool --resume"],
+        )
 
     def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
         try:

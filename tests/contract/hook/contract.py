@@ -39,7 +39,7 @@ class HookContract:
         SECRET: The credential the secret check plants.
         TEMPLATES: The shipped templates of each tool, from the folder of the adapters' templates.
         BROKEN_EVENTS: The events no mapping can read.
-        EXPECTED: The command and the edited paths every tool's recording gives, by hook.
+        EXPECTED: The command and the edited paths every tool's recording gives, by hook; a hook left out gives neither.
     """
 
     PLACEHOLDER: ClassVar[str] = "<cwd>"
@@ -148,7 +148,7 @@ class HookContract:
         for name in mapping.WIRINGS:
             recorded = self.recording(mapping)[name.value]
             agent = recorded.get("agent_id") if isinstance(recorded, dict) else None
-            command, paths = self.EXPECTED[name]
+            command, paths = self.EXPECTED.get(name, (None, []))
             expected = HookEvent(
                 name=name,
                 tool=mapping.TOOL_ID,

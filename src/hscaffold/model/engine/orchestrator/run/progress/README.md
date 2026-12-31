@@ -56,7 +56,7 @@ holds the models of that report. Each part has its own folder, and one entity pe
 | [`run/status/`](run/status/) | `RunStatus`, with `RunWatchState` in [`run/status/enums.py`](run/status/enums.py) | the state the watch gives a run, and whether it is over |
 | [`run/snapshot/`](run/snapshot/) | `RunSnapshot` | what the journal says of the run |
 | [`run/evidence/`](run/evidence/) | `RunEvidence` | whether the run's process is live, and the evidence of its agents |
-| [`report/`](report/) | `ProgressReport` | one whole report, numbered |
+| [`report/`](report/) | `ProgressReport`, with its `reach` | one whole report, numbered, with the way the person reaches its ticket (`TicketReach`, in [`reach/`](../../reach/reach.py)) |
 | [`partner/`](partner/partner.py) | `TaskPartners` | the other tasks a task is deadlocked with, sorted and unique |
 
 The models deliver the following specifications:
@@ -69,6 +69,7 @@ The models deliver the following specifications:
 | The machine is never saturated, so the report shows the CPU and memory against their limits | [BR-F5-09](../../../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | The watch follows a run until it really ends | [REQ-T06-29](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-29-the-watch-follows-a-run-until-it-really-ends.md) |
 | The limits on agents, the CPU and the memory, with the free space of the temporary volume | [REQ-T06-08](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
+| A progress report names the way to reach its ticket from any conversation | [REQ-T05-14](../../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) |
 | The layer rule of the models | [D37](../../../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | The place of the models in the layout | [Repository layout](../../../../../../../docs/specs/03-technical/repository-layout.md) |
 
@@ -99,6 +100,11 @@ The limits the report shows come from the `orchestrator` section of `harness.yam
   them, while `live` and `stalled` runs are still followed (REQ-T06-29).
 - **The limits are the person's.** A report carries the `orchestrator` limits the run used, the defaults when the file
   does not write the section, so that a report always states the limits it was checked against.
+
+- **A report says how to reach its ticket.** The optional `reach` of a `ProgressReport` is a `TicketReach`, or a
+  dictionary that makes one, or `None` when there is none. It names the ticket, the command skill to call with
+  its ID, and optionally the pull request's address and a hint, so that a moment of the ticket can be followed from
+  any conversation ([REQ-T05-14](../../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md), [REQ-T06-25](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
 
 ## ⚙️ How it works
 
@@ -317,6 +323,24 @@ How a report is built, step by step:
 The models do not log. They raise, and the orchestrator logs the failure before it raises, as the
 [layer rule](../../../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) asks.
 
+### The reach of a report
+
+The `reach` is optional. `validate_reach` in [`report/report.py`](report/report.py) accepts `None`, a
+`TicketReach` as it is, or a dictionary that `TicketReach` validates. Any other value, or a dictionary it refuses,
+raises `SEProgressReportInvalidReach` from the error. The reach itself is described in
+[`reach/reach.py`](../../reach/reach.py).
+
+```mermaid
+flowchart TD
+    A[reach, as given] --> B{None or TicketReach?}
+    B -->|yes| C[Kept as given]
+    B -->|no| D{A dictionary?}
+    D -->|no| E[SEProgressReportInvalidReach]
+    D -->|yes| F[TicketReach.model_validate]
+    F -->|valid| C
+    F -->|refused| E
+```
+
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The rules are in the tables above.
@@ -464,7 +488,7 @@ progress/
 │       ├── line.py      # the pull request, its counts and whether it conflicts
 │       └── exception/   # SEPullRequestLineInvalid... and their base
 ├── report/              # ProgressReport, one whole report
-│   ├── report.py        # the numbered report and running_agents()
+│   ├── report.py        # the numbered report, its reach and running_agents()
 │   └── exception/       # SEProgressReportInvalid... and their base
 └── run/
     ├── evidence/        # RunEvidence, whether the run is live and its agents' evidence

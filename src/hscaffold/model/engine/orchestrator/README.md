@@ -52,6 +52,9 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 | [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
 | [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState`, `JournalEvent`, `JournalEventKind` | The journal of a run, with the events of its launches, starts, stops and ends, its own README |
 | [`run/progress/`](run/progress/README.md) | `ProgressReport`, `RunSnapshot`, `ProgressAgentLine`, `MachineReading`, `PullRequestLine`, `RunStatus` | The progress report, and the state the watch gives a run, its own README |
+| [`notify/notification/`](notify/notification/notification.py) | `Notification`, with `NotifyEvent` in [`core/config`](../../core/config/orchestrator/notify/enums.py) | What the engine tells the person at one moment of a ticket or a run: its id, event, project, ticket, pull request, address, skill, hint, summary and time, with its own exceptions |
+| [`notify/ledger/`](notify/ledger/ledger.py) | `NotifyLedger` | The notifications already dealt with, the content of `.git/hscaffold/notify/sent.json`: the ids sent, the ids dropped and the notifications to try once more, with its own exceptions |
+| [`reach/`](reach/reach.py) | `TicketReach` | The way a person reaches a ticket from any conversation: its ID, the pull request's address, the command skill to call and a hint, with its own exceptions |
 | [`limit/credit/`](limit/credit/README.md) | `CreditPolicy`, `CreditBudget`, `CreditShare`, `CreditGrant`, `CreditHold`, `CreditWait` | The credit check, its own README |
 | [`limit/throttle/`](limit/throttle/README.md) | `ThrottleSlot`, `ThrottleWait`, `ThrottleState` | The throttle that caps the agents running on the machine, its own README |
 | [`worktree/`](worktree/worktree.py) | `Worktree` | One worker's worktree: its ticket, its task, its absolute path, the commit it started from and the tree its patch is made against |
@@ -65,6 +68,9 @@ The enum `GitAction` is in [`worktree/refusal/enums.py`](worktree/refusal/enums.
 | Delivers | Specification |
 | --- | --- |
 | The tasks of a plan, with their agent, dependencies and files | [E-F5-02](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md), [REQ-T06-01](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md), [BR-F5-02](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
+| A moment that needs the person is told once, through the sinks | [REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md) |
+| A ticket is reached by its ID, its address and its skill from any conversation | [REQ-T05-14](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) |
+| A notification holds no comment, no code and no credential | [REQ-T08-08](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md), [REQ-T08-03](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A fixed command's evidence, its exit code deciding | [REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | A worker's worktree, beside the main checkout, and its hand-off | [REQ-T06-04](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md) |
 | The agents never take the Git actions reserved to a person | [REQ-T08-04](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
@@ -104,6 +110,19 @@ The enum `GitAction` is in [`worktree/refusal/enums.py`](worktree/refusal/enums.
 - **Git actions reserved to a person are refused and recorded.** `GitAction` lists the actions that only a person may
   take: commit, merge, push, rebase, reset and stash. A `GitRefusal` records the refused action, its task and the
   moment, so the refusal can be read later ([REQ-T08-04](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+
+- **A notification says what happened and holds nothing more.** A `Notification` is frozen and takes no field
+  beyond its own: an id of 16 lowercase hexadecimal characters, one `NotifyEvent`, the project, the optional
+  ticket, pull request, address, skill and hint, a summary of at most 200 characters and an aware time. No
+  comment text, code or secret has a field to go in ([REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T08-08](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)).
+- **Each moment is sent once.** A `NotifyLedger` keeps the ids sent in `sent`, the ids dropped after their second
+  failure in `dropped`, and the notifications to try once more in `retry`. It refuses an id held by two of them,
+  and `knows()` says whether an id is already dealt with, so a round that still waits at the same gate sends
+  nothing twice ([REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
+- **A ticket is reached from any conversation.** A `TicketReach` names the ticket and the command skill to call
+  with its ID. Its address is optional and must be an http or https URL, and its hint is a command the person may
+  use, such as `claude --from-pr <number>` for Claude Code. The desktop apps document no route to one conversation
+  per ticket yet, so each moment names its ticket this way ([REQ-T05-14](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md)).
 
 ## ⚙️ How it works
 
@@ -271,6 +290,35 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 | `AgentRoute` | `kind` | `AgentKind` | required | An agent kind, or its string value |
 | `AgentRoute` | `tool` | `str` | required | Stripped, non-empty |
 
+### The notification and its ledger
+
+A moment that needs the person becomes a `Notification`. Before any sink is told, the run looks its id up in the
+`NotifyLedger`, so each moment is sent once. The models build and check the values; the engine sends them, as [REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md) sets.
+
+```mermaid
+sequenceDiagram
+    participant Run as Run or round
+    participant Ledger as NotifyLedger
+    participant Sink as Sink of orchestrator.notify
+    Run->>Ledger: knows(id)?
+    alt the id is new
+        Run->>Sink: tell the Notification
+        Sink-->>Run: sent, or failed
+        Run->>Ledger: record it as sent, or keep it in retry
+    else the id is known
+        Run-->>Run: no second notification
+    end
+```
+
+1. **The notification is built.** [`Notification`](notify/notification/notification.py) checks its id, its event,
+   its project and its optional text fields, and its summary of at most 200 characters.
+2. **The ledger is read.** [`NotifyLedger`](notify/ledger/ledger.py) says whether an id is in `sent`, `dropped` or
+   `retry`, and refuses an id that is in two of them.
+3. **The sinks are chosen.** `OrchestratorNotifyConfig.sinks_for` returns the sinks that list the event
+   ([`core/config/orchestrator/notify/config.py`](../../core/config/orchestrator/notify/config.py)).
+4. **The ticket is reached.** The [`TicketReach`](reach/reach.py) gives the way to the ticket that a progress
+   report carries, so a person can reach it from any conversation.
+
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The credit, journal and progress exceptions are in their own READMEs.
@@ -409,6 +457,10 @@ orchestrator/
 │   │   └── task/                      # PlanTask and its exception
 │   ├── journal/                       # RunJournal, JournalTask, JournalTaskState, JournalEvent, JournalEventKind (own README)
 │   └── progress/                      # ProgressReport, RunSnapshot, ProgressAgentLine, MachineReading, PullRequestLine, RunStatus (own README)
+├── notify/
+│   ├── ledger/                    # NotifyLedger: the ids sent, dropped and to retry, with exception/
+│   └── notification/              # Notification: what the engine tells the person, with exception/
+├── reach/                         # TicketReach: how a person reaches a ticket, with exception/
 └── worktree/
     ├── worktree.py                    # The Worktree model
     ├── exception/                     # SEInvalidWorktreeException and its subclasses

@@ -287,6 +287,36 @@ The actions an agent never takes, in `FORBIDDEN_ACTIONS`: `git-commit`, `git-mer
 
 Codex's agents and skills are written by its own `render_agent()` (TOML) and `files()` (the policy files), on top of the base class of `tool.py`.
 
+### The desktop capabilities
+
+Codex's desktop profile, returned by `desktop_profile()` of `codex.py`, gives the plugin manifest `plugin.json`, the
+marketplace file `.claude-plugin/marketplace.json`, and the MCP servers under `mcp_servers` in its `config.toml`. It
+records as unknown whether the ChatGPT desktop app reads the project's `.codex/` folder, because the vendor does not
+document it.
+
+Three desktop capabilities are lacks, from its `DESKTOP_LACKS`: the notification, the scheduled run and the
+conversation. The notification lack is the default hook one: Codex has no event that the mapping wires to
+`hscaffold hook notify`, so the progress report and the engine's sinks replace it. For the notification, the person
+may add a line to their own `~/.codex/config.toml`:
+
+```toml
+notify = ["hscaffold", "hook", "notify", "--tool", "codex"]
+```
+
+This line is the `NOTIFY_LINE` constant of `codex.py`. The engine never writes it ([REQ-T13-04](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)):
+it is only printed for the person, who decides whether to add it. The scheduled run and the conversation are lacks with
+their replacements, and `lacks()` reports the three, with the other lacks of Codex
+([REQ-T05-13](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
+
+```mermaid
+flowchart LR
+    profile[desktop_profile of Codex] --> plugin[plugin bundle: present]
+    profile --> mcp[MCP client: present]
+    profile --> notify[notify: lack, NOTIFY_LINE printed]
+    profile --> scheduled[scheduled run: lack]
+    profile --> conversation[conversation: lack]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Codex adapter](.graphify/graph.svg)

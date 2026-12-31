@@ -252,5 +252,6 @@ class TestJournalProgressSource:
         assert "waiting" in first
         assert "2 files handed off" in first
         assert "Write two" in second
-        assert lines[-1].startswith("Agents 1 of")
-        assert lines[-1].endswith("Integrated 0 of 3 tasks")
+        assert lines[-2].startswith("Agents 1 of")
+        assert lines[-2].endswith("Integrated 0 of 3 tasks")
+        assert lines[-1] == f"Reach: {TICKET} · call tickets-run {TICKET}"

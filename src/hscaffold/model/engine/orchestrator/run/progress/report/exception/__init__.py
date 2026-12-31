@@ -5,6 +5,7 @@ from hscaffold.model.engine.orchestrator.run.progress.report.exception.progress_
     SEProgressReportInvalidLimits,
     SEProgressReportInvalidMachine,
     SEProgressReportInvalidNumber,
+    SEProgressReportInvalidReach,
     SEProgressReportInvalidSnapshot,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "SEProgressReportInvalidLimits",
     "SEProgressReportInvalidMachine",
     "SEProgressReportInvalidNumber",
+    "SEProgressReportInvalidReach",
     "SEProgressReportInvalidSnapshot",
 ]

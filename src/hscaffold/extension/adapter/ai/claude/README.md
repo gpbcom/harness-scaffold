@@ -437,6 +437,29 @@ At global scope the adapter names no folder, no exception and no key-managed fil
 
 The agents and the skills come from the neutral agent and skill packs, rendered into this tool's files by the base class: `agent_files()` and `skill_files()` list them, and `render_agent()` writes each agent with its model from the tier (`model_for_tier()`) and its tools from the generic tools (`agent_tools()`). The neutral overrides apply first and this tool's overrides after ([REQ-T05-15](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)). `finish_file()` removes the neutral `side-effects` line of each skill's front matter and, for a command with side effects, adds `disable-model-invocation: true`, so only the person can start it ([REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
 
+### The desktop capabilities
+
+Claude Code's desktop profile, returned by `desktop_profile()` of `claude.py`, says what the Claude desktop app has.
+It gives the plugin manifest at `.claude-plugin/plugin.json` and its marketplace file, the MCP file `.mcp.json` with the
+`mcpServers` key, and the pull request hint `claude --from-pr {number}`. It also names the `Notification` event as the
+notify event, which the hook mapping wires to `hscaffold hook notify`, so the notify capability is present.
+
+The two capabilities it lacks come from its `DESKTOP_LACKS`: the scheduled run and the conversation. Each lack has its
+replacement, the command skills and the terminal run, and a message that names Claude Code. Because the plugin bundle
+and the MCP client are declared and present, `lacks()` lists only the two desktop lacks, and `desktop_gaps()` returns
+nothing when the declared capabilities match the profile
+([REQ-T05-13](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md),
+[REQ-T05-14](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md)).
+
+```mermaid
+flowchart LR
+    profile[desktop_profile of Claude Code] --> plugin[plugin bundle: present]
+    profile --> mcp[MCP client: present]
+    profile --> notify[notify: Notification event, present]
+    profile --> scheduled[scheduled run: lack]
+    profile --> conversation[conversation: lack]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Claude Code adapter](.graphify/graph.svg)

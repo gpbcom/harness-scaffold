@@ -33,6 +33,8 @@ class HookMapping(ABC):
         WIRINGS (ClassVar[Dict[HookName, Tuple[str, Optional[str]]]]): The tool's event and matcher of each hook.
         LACKS (ClassVar[Dict[HookName, Tuple[str, str]]]): The replacement and message of each hook the tool has no
             event for.
+        DEFAULT_LACKS (ClassVar[Dict[HookName, Tuple[str, str]]]): The replacement and message of each hook a tool
+            lacks unless its mapping wires it or lists it in ``LACKS``.
         STATUS_LINE_LACK (ClassVar[Optional[Tuple[str, str]]]): The replacement and message when the tool has no
             status line.
         SHELL_EVENTS_ONLY (ClassVar[bool]): ``False`` when the event of ``guard-git`` and ``guard-confirm`` also
@@ -50,6 +52,12 @@ class HookMapping(ABC):
     TOOL_ID: ClassVar[str]
     WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]]
     LACKS: ClassVar[Dict[HookName, Tuple[str, str]]] = {}
+    DEFAULT_LACKS: ClassVar[Dict[HookName, Tuple[str, str]]] = {
+        HookName.NOTIFY: (
+            "The progress report, and the engine's own sinks of orchestrator.notify.",
+            "The tool maps no notification event to hscaffold hook notify.",
+        )
+    }
     STATUS_LINE_LACK: ClassVar[Optional[Tuple[str, str]]] = None
     SHELL_EVENTS_ONLY: ClassVar[bool] = True
 
@@ -182,8 +190,9 @@ class HookMapping(ABC):
             event, matcher = self.WIRINGS[name]
             self.logger.debug("The hook %s of %s is wired.", name.value, self.TOOL_ID)
             return HookWiring(event=event, matcher=matcher)
-        if name in self.LACKS:
-            replacement, message = self.LACKS[name]
+        lacking = self.LACKS.get(name) or self.DEFAULT_LACKS.get(name)
+        if lacking is not None:
+            replacement, message = lacking
             self.logger.debug("The hook %s of %s is lacking.", name.value, self.TOOL_ID)
             return Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message)
         self.logger.error("The hook %s is neither wired nor lacking for %s.", name.value, self.TOOL_ID)

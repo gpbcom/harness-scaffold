@@ -71,6 +71,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`module/`](module/) | `ModulesConfig` | `modules` |
 | [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed), with `ci-roles` |
+| [`orchestrator/notify/`](orchestrator/notify/config.py) | `OrchestratorNotifyConfig`, `NotifySinkConfig`, `NotifySinkKind` and `NotifyEvent` | `orchestrator.notify`, optional (Proposed), with its `sinks` |
 | [`rule/`](rule/) | `RulesConfig` | `rules`, optional |
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
@@ -103,6 +104,7 @@ The models deliver the following specifications:
 | No credential written to the file | [BR-F1-06](../../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md) |
 | The AI tools a file may name, the Antigravity CLI included (Proposed) | [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md) |
 | A language's toolchain chosen per pack, in the wizard | [D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) |
+| The sinks that tell the person once, with no address or secret in the file (Proposed) | [REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T08-03](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md), [REQ-T08-08](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md) |
 | The limits on agents, CPU and memory, and the progress report every two minutes (Proposed) | [REQ-T06-08](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 | The tools of each agent role in CI, read by `guard-role` (Proposed) | [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The machine is never saturated (Proposed) | [BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
@@ -168,6 +170,11 @@ The models deliver the following specifications:
   are an assumption for the owner to confirm. A person raises a limit with a reason, and no agent raises it alone
   ([BR-F7-02](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md),
   [UC-F7-07](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
+- **A person is told through the sinks they set, and no sink means nothing is sent.** The optional `notify`
+  section of `orchestrator` lists the sinks: a `command` sink runs a program with the notification, and a
+  `webhook` sink posts it to the address that its `url-key` names in the keyring, never to an address written
+  in the file. Each sink is told only the events it lists, and with no `notify` key no program starts and no
+  network call is made ([REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T08-03](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md), [REQ-T08-08](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)).
 - **The machine is never saturated.** The optional `orchestrator` section sets how many agents run at once, and the
   CPU and memory use above which no new agent starts, and the seconds between two progress reports. A running agent is
   never stopped for a limit, only no new one starts ([BR-F5-09](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md),
@@ -262,6 +269,11 @@ The fields, their values and their defaults:
 | `orchestrator.throttle` | `start-window-s` | An integer of at least 1, the length of the window of starts, in seconds (Proposed key) | `60` |
 | `orchestrator.throttle` | `max-hold-s` | An integer of at least 1, the longest an agent holds its slot, in seconds (Proposed key) | `7200` |
 | `orchestrator.throttle` | `wait-limit-s` | An integer of at least 1, the longest an agent waits for a slot, in seconds (Proposed key) | `1500` |
+| `orchestrator.notify` | `sinks` | A non-empty list of sinks, each told the events it names, each a command or a webhook ([`OrchestratorNotifyConfig`](orchestrator/notify/config.py), Proposed key) | absent: no sink, nothing is sent |
+| `orchestrator.notify.sinks[]` | `kind` | `command` or `webhook` ([`NotifySinkKind`](orchestrator/notify/enums.py)) | none, required |
+| `orchestrator.notify.sinks[]` | `command` | A non-empty list of non-empty strings: the program and its arguments, where `{summary}`, `{event}` and `{ticket}` are placeholders. Only for a `command` sink, never with `url-key` | none, required for `command` |
+| `orchestrator.notify.sinks[]` | `url-key` | The kebab-case name of a keyring entry that holds a webhook's address, never the address. Only for a `webhook` sink, never with `command` | none, required for `webhook` |
+| `orchestrator.notify.sinks[]` | `events` | A non-empty list of `NotifyEvent` values, each once: `checks-failed`, `code-to-review`, `comments-reported`, `fix-plan-to-approve`, `fix-pushed`, `fix-to-review`, `plan-to-approve`, `run-capped`, `run-deadlocked`, `run-failed`, `run-stopped` and `tool-needs-input` | none, required |
 | `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
 | `rules.hooks` | `max-fix-rounds` | An integer from 0 to 10, the most rounds a worker is sent back to fix a failed check (Proposed key) | `2` |
@@ -614,7 +626,7 @@ The mechanism, in the order it runs:
      unset, `effective_hand_back_wait_s` returns the default of 1,200 seconds.
    - **`orchestrator.credit`** (Proposed) is the budget of each provider that the one credit check of every session reads
      ([REQ-T06-09](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)).
-     `validate_credit` hands the mapping to `CreditPolicy` ([`policy.py`](../../../engine/orchestrator/limit/credit/policy/policy.py)),
+     `validate_credit` hands the mapping to `CreditPolicy` ([`policy.py`](../../engine/orchestrator/limit/credit/policy/policy.py)),
      and a value that is neither a mapping nor a policy, or that the policy refuses, raises
      `SEOrchestratorConfigInvalidCredit`. It is absent unless written. The one-off agent calls wait in the check, as [REQ-T06-22](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) criterion 1 sets.
    Two runs read these keys from the nearest `harness.yaml`: `AgentRunFactory.create()` reads `orchestrator.throttle`
@@ -708,6 +720,34 @@ Proposed, and the section is optional: without `start-command` the screen step h
   ([BR-F10-06](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 - **The limit is a whole number.** `max-screens` must be a whole number of at least one, and `start-command` a non-empty
   text, as their exceptions say .
+
+### The orchestrator.notify section (Proposed)
+
+The `notify` section of `orchestrator` is `OrchestratorNotifyConfig`. It holds one key, `sinks`, a non-empty
+list, and the constant `TIMEOUT_S`, the 10 seconds the engine waits for a sink. Each sink is a
+`NotifySinkConfig` whose keys depend on its kind, and `sinks_for(event)` returns, in the order written, the
+sinks that list the event. The models only describe the section: the engine runs the sinks, as [REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md) sets.
+
+```mermaid
+flowchart TD
+    A[orchestrator.notify in harness.yaml] --> B[OrchestratorNotifyConfig: sinks, at least one]
+    B --> C[sinks_for: the sinks that list the event]
+    C --> D{kind}
+    D -->|command| E[command: a program and its arguments]
+    D -->|webhook| F[url-key: a keyring entry holding the address]
+    E --> G[The engine waits at most 10 seconds]
+    F --> G
+```
+
+1. **The section is checked.** `validate_sinks` refuses an empty or non-list value and names only its type,
+   since a misplaced value may be a webhook address ([`orchestrator/notify/config.py`](orchestrator/notify/config.py)).
+2. **A sink's keys match its kind.** `validate_kind_keys` requires a `command` sink to have a `command` and no
+   `url-key`, and a `webhook` sink a `url-key` and no `command`. Its serialiser leaves out the keys of the other
+   kind ([`orchestrator/notify/sink/config.py`](orchestrator/notify/sink/config.py)).
+3. **The address is never in the file.** `url-key` must be a kebab-case keyring entry name, and a refused value
+   is never quoted, since it may be an address ([REQ-T08-03](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+4. **The events are fixed.** `events` lists each `NotifyEvent` once. The twelve events are the moments of a
+   ticket or a run that need the person ([`orchestrator/notify/enums.py`](orchestrator/notify/enums.py)).
 
 ### The release section
 
@@ -1098,6 +1138,11 @@ config/
 ├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
 │   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow and the routing
 │   ├── exception/      # The errors of the orchestrator section
+│   ├── notify/         # The notify section (Proposed): its sinks, events and kinds
+│   │   ├── config.py   # OrchestratorNotifyConfig, the sinks and the ten-second wait
+│   │   ├── enums.py    # NotifyEvent and NotifySinkKind
+│   │   ├── exception/  # The errors of the notify section
+│   │   └── sink/       # NotifySinkConfig, one sink, with exception/
 │   └── throttle/       # OrchestratorThrottleConfig, the caps on the agents of the machine (Proposed)
 ├── pm/                 # ProjectManagementConfig, the project management section
 │   ├── config.py       # Tool, site, project and columns

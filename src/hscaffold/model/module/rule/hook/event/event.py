@@ -75,7 +75,7 @@ class HookEvent(BaseModel):
             raise SEHookEventInvalidName(
                 f"Invalid name: {value!r}.",
                 "Must be one of check-touched, format-edited, guard-confirm, guard-git, guard-ownership, "
-                "guard-role or sync-branches.",
+                "guard-role, notify or sync-branches.",
             )
         return HookName(value)
 
@@ -232,3 +232,5 @@ class HookEvent(BaseModel):
                 return HookKind.SESSION_START
             case HookName.GUARD_ROLE:
                 return HookKind.BEFORE_TOOL
+            case HookName.NOTIFY:
+                return HookKind.NOTIFICATION

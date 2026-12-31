@@ -23,6 +23,8 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
 )
+from hscaffold.model.core.config.orchestrator.notify.config import OrchestratorNotifyConfig
+from hscaffold.model.core.config.orchestrator.notify.exception import SEOrchestratorNotifyConfigInvalidSection
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
@@ -54,6 +56,8 @@ class OrchestratorConfig(HarnessSection):
         routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
         throttle (Optional[OrchestratorThrottleConfig]): The caps on the agents of the machine, absent unless written.
         hand_back_wait_s (Optional[int]): The seconds a hand-back check waits, absent unless written.
+        notify (Optional[OrchestratorNotifyConfig]): The sinks the engine tells the person through, absent unless
+            written.
         credit (Optional[CreditPolicy]): The budget of each provider in the credit check, absent unless written.
     """
 
@@ -91,6 +95,9 @@ class OrchestratorConfig(HarnessSection):
     )
     hand_back_wait_s: Optional[int] = Field(
         default=None, description="The seconds a hand-back check waits, absent unless written."
+    )
+    notify: Optional[OrchestratorNotifyConfig] = Field(
+        default=None, description="The sinks the engine tells the person through, absent unless written."
     )
     credit: Optional[CreditPolicy] = Field(
         default=None, description="The budget of each provider in the credit check, absent unless written."
@@ -348,6 +355,31 @@ class OrchestratorConfig(HarnessSection):
             "Must be an integer of at least 1.",
         )
 
+    @field_validator("notify", mode="before")
+    def validate_notify(
+        cls, value: Union[JsonValue, OrchestratorNotifyConfig]
+    ) -> Union[JsonValue, OrchestratorNotifyConfig]:
+        """Check that the notify section is a mapping, whose keys its own model then checks.
+
+        Args:
+            value (Union[JsonValue, OrchestratorNotifyConfig]): The raw section, or its model.
+
+        Returns:
+            Union[JsonValue, OrchestratorNotifyConfig]: The value, unchanged.
+
+        Raises:
+            SEOrchestratorNotifyConfigInvalidSection: If it is neither a mapping nor a notify model.
+
+        Notes:
+            - The message names only the type, since a misplaced value may be a webhook address.
+        """
+        if value is None or isinstance(value, (dict, OrchestratorNotifyConfig)):
+            return value
+        raise SEOrchestratorNotifyConfigInvalidSection(
+            f"Invalid orchestrator.notify: a {type(value).__name__} where a mapping is expected.",
+            "Must be a mapping with the key sinks.",
+        )
+
     @field_validator("credit", mode="before")
     def validate_credit(cls, value: Union[JsonValue, CreditPolicy]) -> Optional[CreditPolicy]:
         """Check the budget of each provider in the credit check.
@@ -380,10 +412,10 @@ class OrchestratorConfig(HarnessSection):
 
         Returns:
             Dict[str, JsonValue]: The dump, without the unset ``workflow``, ``routing``, ``throttle``,
-                ``hand-back-wait-s`` and ``credit`` keys.
+                ``hand-back-wait-s``, ``notify`` and ``credit`` keys.
         """
         data = handler(self)
-        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s", "credit")
+        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s", "notify", "credit")
         return {key: item for key, item in data.items() if item is not None or key not in omitted}
 
     ############################

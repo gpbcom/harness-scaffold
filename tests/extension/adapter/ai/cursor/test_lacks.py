@@ -9,8 +9,10 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.catalog.enums import ReasoningLevel
 
@@ -47,9 +49,27 @@ class TestCursorAdapterLacks:
             AdapterCapability.TOOL_LIMITS,
             AdapterCapability.REASONING_LEVELS,
             AdapterCapability.TURN_LIMIT,
+            *[capability for capability, _, _ in AiToolAdapter.DESKTOP_LACKS],
         ]
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
         assert all("Cursor" in lack.message for lack in lacks)
+
+    def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
+        adapter = CursorAdapter()
+
+        assert adapter.lacks()[-5:] == [
+            Lack(capability=capability, replacement=replacement, message=message.format(name=adapter.DISPLAY_NAME))
+            for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+        ]
+        assert [lack.capability.value for lack in adapter.lacks()[-5:]] == [
+            "plugin-bundle",
+            "mcp-client",
+            "notify",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert all("not documented" in lack.message for lack in adapter.lacks()[-5:])
+        assert adapter.desktop_profile().has() == []
 
     def test_the_capabilities_are_the_seven_of_the_interface(self) -> None:
         expected = frozenset(

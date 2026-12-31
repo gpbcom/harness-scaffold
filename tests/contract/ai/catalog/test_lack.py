@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Callable, Dict, List, Optional
+from typing import Callable, ClassVar, Dict, List, Optional
 
 # First-party imports
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
@@ -14,6 +14,14 @@ Builder = Callable[[AgentTier, Optional[ReasoningLevel], Optional[int], List[Age
 
 
 class TestLack:
+    DESKTOP_DEFAULT: ClassVar[List[str]] = ["plugin-bundle", "mcp-client", "notify", "scheduled-run", "conversation"]
+    DESKTOP_LACKS: ClassVar[Dict[str, List[str]]] = {
+        "claude-code": ["scheduled-run", "conversation"],
+        "codex": ["notify", "scheduled-run", "conversation"],
+        "gemini": DESKTOP_DEFAULT,
+        "cursor": DESKTOP_DEFAULT,
+    }
+
     def _capabilities(self, adapter: AiToolAdapter, request: AgentRequest) -> List[str]:
         return [lack.capability.value for lack in adapter.lacks_for(request)]
 
@@ -21,6 +29,7 @@ class TestLack:
         self, adapter: AiToolAdapter, adapter_case: Dict[str, str]
     ) -> None:
         expected = [item for item in adapter_case["lacks"].split(",") if item]
+        expected += self.DESKTOP_LACKS[adapter_case["id"]]
 
         assert [lack.capability.value for lack in adapter.lacks()] == expected
 

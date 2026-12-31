@@ -10,8 +10,10 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.opencode.opencode import OpenCodeAdapter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterHeadlessUnavailable
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.catalog.enums import ReasoningLevel
@@ -33,18 +35,40 @@ class TestOpenCodeLacks:
             max_turns=max_turns,
         )
 
-    def test_the_lacks_are_exactly_the_seven_capabilities_opencode_is_missing(self) -> None:
+    def test_the_lacks_are_exactly_the_twelve_capabilities_opencode_is_missing(self) -> None:
         capabilities = [lack.capability.value for lack in OpenCodeAdapter().lacks()]
 
         assert sorted(capabilities) == [
+            "conversation",
             "hooks",
+            "mcp-client",
+            "notify",
+            "plugin-bundle",
             "reasoning-levels",
+            "scheduled-run",
             "skill-invocation",
             "skills",
             "structured-output",
             "tool-limits",
             "turn-limit",
         ]
+
+    def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
+        adapter = OpenCodeAdapter()
+
+        assert adapter.lacks()[-5:] == [
+            Lack(capability=capability, replacement=replacement, message=message.format(name=adapter.DISPLAY_NAME))
+            for capability, replacement, message in AiToolAdapter.DESKTOP_LACKS
+        ]
+        assert [lack.capability.value for lack in adapter.lacks()[-5:]] == [
+            "plugin-bundle",
+            "mcp-client",
+            "notify",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert all("not documented" in lack.message for lack in adapter.lacks()[-5:])
+        assert adapter.desktop_profile().has() == []
 
     def test_every_lack_names_what_replaces_it_and_says_what_is_missing(self) -> None:
         lacks = OpenCodeAdapter().lacks()

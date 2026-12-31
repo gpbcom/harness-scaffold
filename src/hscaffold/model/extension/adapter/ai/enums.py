@@ -22,6 +22,11 @@ class AdapterCapability(StrEnum):
         REASONING_LEVELS: The levels of reasoning.
         TURN_LIMIT: The limit on the turns of a run.
         SKILL_INVOCATION: The setting that leaves a skill for the person to start.
+        PLUGIN_BUNDLE: The bundle of a plugin, installed from its manifest.
+        MCP_CLIENT: The client of MCP servers.
+        NOTIFY: The notification of the person.
+        SCHEDULED_RUN: The run on a schedule.
+        CONVERSATION: The naming and resuming of a conversation.
     """
 
     INSTRUCTIONS = "instructions"
@@ -37,6 +42,11 @@ class AdapterCapability(StrEnum):
     REASONING_LEVELS = "reasoning-levels"
     TURN_LIMIT = "turn-limit"
     SKILL_INVOCATION = "skill-invocation"
+    PLUGIN_BUNDLE = "plugin-bundle"
+    MCP_CLIENT = "mcp-client"
+    NOTIFY = "notify"
+    SCHEDULED_RUN = "scheduled-run"
+    CONVERSATION = "conversation"
 
 
 @unique

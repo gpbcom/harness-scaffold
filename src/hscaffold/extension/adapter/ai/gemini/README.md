@@ -278,6 +278,24 @@ The budgets are the catalogue's, as the owner confirms them.
 
 Gemini CLI's agents come only from the agent pack, through `agent_files()` and `render_agent()`: no per-tool agent template remains, so no `gemini-agent-*` template id is looked up.
 
+### The desktop capabilities
+
+Gemini CLI has no desktop profile of its own, so it keeps the default one of the base class, which lacks all five
+desktop capabilities: the plugin bundle, the MCP client, notify, the scheduled run and the conversation. Each lack has
+the default replacement and a message that names Gemini CLI. `lacks()` reports the five with the other lacks of the
+tool, and `hscaffold doctor` shows them. `desktop_gaps()` returns nothing, because the declared capabilities of
+Gemini CLI are also none of the five
+([REQ-T05-13](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
+
+```mermaid
+flowchart LR
+    profile[default desktop_profile] --> plugin[plugin bundle: lack]
+    profile --> mcp[MCP client: lack]
+    profile --> notify[notify: lack]
+    profile --> scheduled[scheduled run: lack]
+    profile --> conversation[conversation: lack]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Gemini CLI adapter](.graphify/graph.svg)

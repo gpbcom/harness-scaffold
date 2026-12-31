@@ -14,6 +14,7 @@ class HookKind(StrEnum):
         BEFORE_SHELL: Before a shell command runs.
         BEFORE_TOOL: Before any tool runs.
         BEFORE_WRITE: Before a file is written.
+        NOTIFICATION: When the tool sends a notification.
         SESSION_START: When a session starts.
     """
 
@@ -22,6 +23,7 @@ class HookKind(StrEnum):
     BEFORE_SHELL = "before-shell"
     BEFORE_TOOL = "before-tool"
     BEFORE_WRITE = "before-write"
+    NOTIFICATION = "notification"
     SESSION_START = "session-start"
 
 
@@ -49,6 +51,7 @@ class HookName(StrEnum):
         GUARD_GIT: Guards the git commands of a shell.
         GUARD_OWNERSHIP: Guards the files a task owns.
         GUARD_ROLE: Guards the tools a role may use.
+        NOTIFY: Forwards a notification event of the tool to the sinks.
         SYNC_BRANCHES: Syncs the branches when a session starts.
     """
 
@@ -58,6 +61,7 @@ class HookName(StrEnum):
     GUARD_GIT = "guard-git"
     GUARD_OWNERSHIP = "guard-ownership"
     GUARD_ROLE = "guard-role"
+    NOTIFY = "notify"
     SYNC_BRANCHES = "sync-branches"
 
 

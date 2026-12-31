@@ -87,6 +87,7 @@ class TestMapping:
         lacks = StandInHookMapping().hook_lacks()
         assert [lack.message for lack in lacks] == [
             "The stand-in has no stop event.",
+            HookMapping.DEFAULT_LACKS[HookName.NOTIFY][1],
             "The stand-in has no session event.",
             "The stand-in has no status line.",
         ]
@@ -95,7 +96,7 @@ class TestMapping:
 
     def test_hook_lacks_has_no_status_line_lack_when_the_tool_has_a_status_line(self) -> None:
         lacks = self._variant(status_lack=False)().hook_lacks()
-        assert len(lacks) == 2
+        assert len(lacks) == 3
 
     @pytest.mark.parametrize(
         ("name", "kind"),

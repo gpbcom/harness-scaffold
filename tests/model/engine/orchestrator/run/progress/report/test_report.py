@@ -10,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.engine.orchestrator.reach.reach import TicketReach
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.enums import AgentLineState
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.line import ProgressAgentLine
 from hscaffold.model.engine.orchestrator.run.progress.machine.reading.reading import MachineReading
@@ -18,6 +19,7 @@ from hscaffold.model.engine.orchestrator.run.progress.report.exception import (
     SEProgressReportInvalidLimits,
     SEProgressReportInvalidMachine,
     SEProgressReportInvalidNumber,
+    SEProgressReportInvalidReach,
     SEProgressReportInvalidSnapshot,
 )
 from hscaffold.model.engine.orchestrator.run.progress.report.report import ProgressReport
@@ -37,6 +39,10 @@ def _machine() -> MachineReading:
     return MachineReading(cpu_percent=40.0, memory_used_bytes=4, memory_total_bytes=8)
 
 
+def _reach() -> TicketReach:
+    return TicketReach(ticket="T9.30", skill="tickets-run", address="https://example.org/pull/12")
+
+
 def _data() -> Dict[str, JsonValue]:
     return {"number": 1, "machine": {"cpu_percent": 40.0}}
 
@@ -46,6 +52,7 @@ class TestProgressReport:
         report = ProgressReport(number=1, machine=_machine())
 
         assert report.snapshot is None
+        assert report.reach is None
         assert report.limits == OrchestratorConfig()
         assert report.number == 1
         assert report.machine == _machine()
@@ -56,18 +63,20 @@ class TestProgressReport:
             {"max-agents": 3, "max-cpu-percent": 85, "max-memory-percent": 80, "report-interval-s": 120}
         )
 
-        report = ProgressReport(number=7, snapshot=snapshot, machine=_machine(), limits=limits)
+        report = ProgressReport(number=7, snapshot=snapshot, machine=_machine(), limits=limits, reach=_reach())
 
         assert report.number == 7
         assert report.snapshot == snapshot
         assert report.machine == _machine()
         assert report.limits == limits
         assert report.limits.max_agents == 3
+        assert report.reach == _reach()
 
     def test_none_becomes_the_default(self) -> None:
-        report = ProgressReport.model_validate({**_data(), "snapshot": None, "limits": None})
+        report = ProgressReport.model_validate({**_data(), "snapshot": None, "limits": None, "reach": None})
 
         assert report.snapshot is None
+        assert report.reach is None
         assert report.limits == OrchestratorConfig()
 
     @pytest.mark.parametrize(
@@ -79,6 +88,9 @@ class TestProgressReport:
             ("snapshot", {"ticket-id": "T5.05"}, SEProgressReportInvalidSnapshot),
             ("limits", 5, SEProgressReportInvalidLimits),
             ("limits", {"max-agents": 0}, SEProgressReportInvalidLimits),
+            ("reach", 5, SEProgressReportInvalidReach),
+            ("reach", "T9.30", SEProgressReportInvalidReach),
+            ("reach", {"ticket": "T9.30"}, SEProgressReportInvalidReach),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -94,6 +106,7 @@ class TestProgressReport:
             SEProgressReportInvalidLimits,
             SEProgressReportInvalidMachine,
             SEProgressReportInvalidNumber,
+            SEProgressReportInvalidReach,
             SEProgressReportInvalidSnapshot,
         ],
     )
@@ -109,7 +122,9 @@ class TestProgressReport:
             ProgressReport.model_validate(data)
 
     def test_round_trip(self) -> None:
-        report = ProgressReport(number=3, snapshot=_snapshot([AgentLineState.RUNNING]), machine=_machine())
+        report = ProgressReport(
+            number=3, snapshot=_snapshot([AgentLineState.RUNNING]), machine=_machine(), reach=_reach()
+        )
 
         dumped = report.model_dump(mode="json")
 
@@ -120,6 +135,11 @@ class TestProgressReport:
         report = ProgressReport.model_validate(_data())
 
         assert report.machine.cpu_percent == 40.0
+
+    def test_a_reach_given_as_a_dict_is_validated(self) -> None:
+        report = ProgressReport.model_validate({**_data(), "reach": {"ticket": "T9.30", "skill": "tickets-run"}})
+
+        assert report.reach == TicketReach(ticket="T9.30", skill="tickets-run")
 
     def test_a_report_cannot_be_changed_after_construction(self) -> None:
         report = ProgressReport(number=1, machine=_machine())

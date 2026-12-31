@@ -33,6 +33,7 @@ from hscaffold.model.core.skill.command.command import HarnessCommand
 from hscaffold.model.core.skill.definition.definition import SkillDefinition
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.description.description import AdapterDescription
+from hscaffold.model.extension.adapter.ai.desktop.desktop import DesktopProfile
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.exception import (
     SEAdapterHeadlessUnavailable,
@@ -112,6 +113,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and message
             of each lack.
         CI_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The lacks the tool has in CI only.
+        DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The capability, replacement and
+            message of each default desktop lack, ``{name}`` standing for the display name.
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool's names of each generic tool.
         output_reader (OutputReaderT): The reader of the output of a headless run, set by each adapter.
         executable (str): The executable name or path in use.
@@ -183,6 +186,39 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     INSTRUCTION_GLOBS: ClassVar[Tuple[Tuple[str, str], ...]] = ()
     LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = ()
     CI_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = ()
+    DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.PLUGIN_BUNDLE,
+            "The command skills the harness installs in the project.",
+            "Support for a plugin bundle is not documented for {name}. "
+            "Replacement: The command skills the harness installs in the project.",
+        ),
+        (
+            AdapterCapability.MCP_CLIENT,
+            "The command skills and the hscaffold commands in a terminal.",
+            "Support for an MCP client is not documented for {name}. "
+            "Replacement: The command skills and the hscaffold commands in a terminal.",
+        ),
+        (
+            AdapterCapability.NOTIFY,
+            "The progress report, and the engine's own sinks of orchestrator.notify.",
+            "Support for notifications is not documented for {name}. "
+            "Replacement: The progress report, and the engine's own sinks of orchestrator.notify.",
+        ),
+        (
+            AdapterCapability.SCHEDULED_RUN,
+            "A babysitting round called by hand.",
+            "Support for scheduled runs is not documented for {name}. Replacement: A babysitting round called by hand.",
+        ),
+        (
+            AdapterCapability.CONVERSATION,
+            "Every ticket stays reachable by its ID, each report naming the ticket, "
+            "its pull request and the skill to call.",
+            "Support for naming and resuming a conversation is not documented for {name}. "
+            "Replacement: Every ticket stays reachable by its ID, each report naming the ticket, "
+            "its pull request and the skill to call.",
+        ),
+    )
     TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]] = {}
     output_reader: OutputReaderT
 
@@ -1087,6 +1123,42 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         self.logger.debug("%s holds %d templates.", self.ID, len(found))
         return found
 
+    def desktop_profile(self) -> DesktopProfile:
+        """Say what the desktop side of the tool offers, and what it lacks.
+
+        Returns:
+            DesktopProfile: A profile that lacks every desktop capability, one lack per row of ``DESKTOP_LACKS``.
+
+        Notes:
+            - An adapter overrides it to describe what its tool has.
+        """
+        self.logger.debug("%s keeps the default desktop profile.", self.ID)
+        return DesktopProfile(
+            lacks=[
+                Lack(capability=capability, replacement=replacement, message=message.format(name=self.DISPLAY_NAME))
+                for capability, replacement, message in self.DESKTOP_LACKS
+            ]
+        )
+
+    def desktop_gaps(self) -> List[AdapterCapability]:
+        """List the desktop capabilities that the adapter declares and its profile does not have, or the reverse.
+
+        Returns:
+            List[AdapterCapability]: The gaps, sorted by value.
+        """
+        had = set(self.desktop_profile().has())
+        gaps = sorted(
+            (
+                capability
+                for capability in DesktopProfile.CAPABILITIES
+                if (capability in self.CAPABILITIES) != (capability in had)
+            ),
+            key=lambda capability: capability.value,
+        )
+        for gap in gaps:
+            self.logger.warning("The %s adapter has a desktop gap in %s.", self.ID, gap.value)
+        return gaps
+
     def lacks(self) -> List[Lack]:
         """List what the tool lacks and what replaces it.
 
@@ -1094,7 +1166,9 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             List[Lack]: One lack per row of ``LACKS``, then the reasoning-levels and turn-limit lacks when the
                 capability is neither implemented nor already a row, then the skills lack when the tool has no
                 command form and no row for it, then the skill-invocation lack when the tool runs skills or commands,
-                has no setting to leave one to the person and no row for it.
+                has no setting to leave one to the person and no row for it, then the lacks of the desktop profile
+                whose capability is neither implemented nor already listed, in the order of the desktop
+                capabilities.
         """
         found = self._lacks_of(self.LACKS)
         listed = {lack.capability for lack in found}
@@ -1114,6 +1188,12 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         if runs_skills and invocation not in self.CAPABILITIES and invocation not in listed:
             self.logger.warning("The %s adapter lacks %s.", self.ID, invocation.value)
             found.append(self._derived_lack(invocation, self.INVOCATION_LACK))
+        listed = {lack.capability for lack in found}
+        desktop = {lack.capability: lack for lack in self.desktop_profile().lacks}
+        for capability in DesktopProfile.CAPABILITIES:
+            if capability in desktop and capability not in self.CAPABILITIES and capability not in listed:
+                self.logger.warning("The %s adapter lacks %s.", self.ID, capability.value)
+                found.append(desktop[capability])
         return found
 
     def lacks_for(self, request: AgentRequest) -> List[Lack]:

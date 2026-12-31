@@ -328,6 +328,42 @@ time limit; `create()` takes no argument. One probe is one run.
 
 Each error carries a cause and an action, and each is logged at `ERROR` just before it is raised.
 
+### The desktop capabilities
+
+Each AI coding tool has a desktop side, such as a desktop application or a chat app, that may or may not do what the
+command line does. The base class describes five of them, in the order of `DesktopProfile.CAPABILITIES`:
+
+| Capability | What it is |
+| --- | --- |
+| Plugin bundle | A plugin the tool installs from a bundle or a marketplace |
+| MCP client | Servers of the Model Context Protocol read from a file |
+| Notify | A notification event that the harness maps to `hscaffold hook notify` |
+| Scheduled run | Runs of an agent on a schedule, from the desktop |
+| Conversation | A conversation per ticket, opened from the desktop |
+
+```mermaid
+flowchart LR
+    tool[AI tool adapter] --> profile[desktop_profile]
+    profile --> has[capabilities it has]
+    profile --> lacks[lacks, one per default row]
+    lacks --> report[lacks, reported by hscaffold doctor]
+```
+
+`desktop_profile()` returns a `DesktopProfile`. The default one lacks all five capabilities, one lack per row of
+`DESKTOP_LACKS`, each with its replacement and a message that names the tool. An adapter overrides it to describe what
+its tool really has, as the Claude Code and Codex adapters do. `desktop_gaps()` compares the capabilities the adapter
+declares with those its profile has, and returns the ones that differ, sorted by value, with a warning for each. An
+empty list means the two agree.
+
+`lacks()` joins the desktop lacks that are neither implemented nor already listed, in the order of the capabilities, so
+that `hscaffold doctor` and the setup wizard show them with the other lacks of the tool
+([REQ-T05-13](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
+The hook mapping has its own default: a tool whose mapping does not wire `notify` lacks the notification hook, with the
+replacement that the progress report and the engine's own sinks give
+([I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
+[REQ-T06-25](../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
+The desktop choices come from [D60](../../../../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md).
+
 ## 🕸️ Code graph
 
 ![graphify graph of the AI coding tool adapters](.graphify/graph.svg)

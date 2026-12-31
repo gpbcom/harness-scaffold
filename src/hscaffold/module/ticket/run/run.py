@@ -5,6 +5,7 @@ import os
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Set
+from uuid import uuid4
 
 # Third-party imports
 from pydantic import JsonValue
@@ -23,6 +24,7 @@ from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.orchestrator.notify.enums import NotifyEvent
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
@@ -32,6 +34,7 @@ from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.done.check.check import DoneCheck
 from hscaffold.module.ticket.explanation.explanation import TicketExplanation
 from hscaffold.module.ticket.flow import TicketFlow
+from hscaffold.module.ticket.notify.notify import TicketMomentNotifier
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.push.approval.gate import PushApprovalGate
@@ -67,7 +70,10 @@ class TicketRun(AsyncRunnable):
             an adapter is given, ``None`` when every agent runs on ``adapter``.
         exit_code (ExitCode): ``FAILURE`` until ``run`` has ended, then ``SUCCESS``.
         passed (bool): Whether the gate passed.
+        started (bool): Whether ``initialize`` ended, so that no gate refused the run.
+        moment (str): What tells the notifications of this run from those of another, set at its launch.
         push_approved (bool): Whether a person approved the push of a complete ticket, read by ``initialize``.
+        failed (bool): Whether ``run`` raised, so its failure was sent and ``close`` sends no stop.
         waves (List[List[PlanTask]]): The waves of the plan.
         plan_tasks (List[PlanTask]): Every task of the plan.
         recorder (Optional[JournalRecorder]): The journal of the run.
@@ -83,6 +89,9 @@ class TicketRun(AsyncRunnable):
         - **The run commits and pushes nothing**: the commit and the pull request are not part of this run.
         - The journal gets a launch event with the pid of the run and an end event when it closes, so a run whose
           process died without an end event reads as stopped (REQ-T06-29).
+        - The sinks of ``orchestrator.notify`` are told ``code-to-review`` before the push gate, ``run-failed`` when
+          ``run`` raises, and ``run-stopped`` when a started run is closed without success or failure (REQ-T06-25).
+        - **A run refused by a gate sends nothing,** and each run sends each of its moments once.
     """
 
     RESUMED_EVENT: ClassVar[str] = "Resumed: {done} of {total} tasks integrated"
@@ -127,7 +136,10 @@ class TicketRun(AsyncRunnable):
         self.routing = routing
         self.exit_code = ExitCode.FAILURE
         self.passed = False
+        self.started = False
+        self.moment = ""
         self.push_approved = False
+        self.failed = False
         self.waves: List[List[PlanTask]] = []
         self.plan_tasks: List[PlanTask] = []
         self.recorder: Optional[JournalRecorder] = None
@@ -241,64 +253,17 @@ class TicketRun(AsyncRunnable):
                 "The clean-up of %s failed during a failed run: %s.", self.ticket_id, type(error).__name__
             )
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
+    async def _notify(self, event: NotifyEvent) -> None:
+        """Send one moment of the run through the sinks of the project.
 
-    async def initialize(self) -> None:
-        """Pass the gate and check the routed tools, begin the journal, then remove the worktrees a killed run left.
-
-        Raises:
-            SETicketPlanNotApproved: When the plan is not approved, as the gate raises it.
-            SETicketRunPathMissing: When a brief links a file that does not exist.
-            SETicketPushAwaiting: When the ticket is complete and its push line awaits the code review.
-            SETicketPushRefused: When an agent wrote the approval of the push.
-            SERoutingToolMissingError: When an agent kind of the run has no tool, or its tool has no adapter.
-            SERoutingToolUnavailableError: When a routed tool is not installed or has no headless mode.
+        Args:
+            event (NotifyEvent): The moment that needs the person.
         """
-        flow = TicketFlow(self.root, self.console)
-        identifier = flow.ticket_id(self.ticket_id)
-        if self.routing is None and self.adapter is None:
-            self.routing = AgentRouting(flow.harness())
-        adapter = self.adapter
-        if adapter is None and self.routing is not None and self.routing.tool_names():
-            adapter = self.routing.default_adapter()
-        gate = TicketRunGate(self.root, self.console, adapter)
-        self.adapter = await gate.check(identifier)
-        plan = TicketPlanFile(flow.folder(identifier))
-        self.plan_tasks = plan.tasks()
-        self.waves = plan.waves()
-        if self.routing is not None:
-            kinds = [AgentKind(task.agent) for task in self.plan_tasks]
-            await self.routing.check_available([*kinds, AgentKind.INTEGRATOR, AgentKind.REVIEWER, AgentKind.EXPLAINER])
-        self.passed = True
-        if self.load is None:
-            self.load = TicketTestLoad(flow.harness())
-        pending = await HandoffFile(self.root, identifier).folder()
-        self.recorder = JournalRecorder(pending.parent.parent.parent, identifier)
-        existed = self.recorder.exists()
-        payload = [task.model_dump(mode="json", by_alias=True) for task in self.plan_tasks]
-        own = self._own_files(flow)
-        try:
-            self.recorder.begin(own, payload)
-        except SEJournalPlanChanged:
-            self.logger.warning("The plan of %s changed and was approved again, so the journal adopts it.", identifier)
-            old = self.recorder.journal()
-            kept = list(old.own_files) if old is not None else []
-            if old is not None:
-                self._record_reruns(self.recorder, old, payload)
-            self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
-        self.recorder.record_event(JournalEventKind.LAUNCH, by="engine", pid=os.getpid())
-        await WorktreeFolder(self.root, identifier).remove_all()
-        done = len(self._integrated())
-        self.push_approved = await PushApprovalGate(self.root, self.console).check(
-            identifier, complete=done >= len(self.plan_tasks)
-        )
-        if existed and done < len(self.plan_tasks):
-            self.progress.add_event(self.RESUMED_EVENT.format(done=done, total=len(self.plan_tasks)))
-        self.logger.debug("Initialised the run of %s.", identifier)
+        profile = self.adapter.desktop_profile() if self.adapter else None
+        await TicketMomentNotifier(self.root).notify(event, self.ticket_id, profile, moment=self.moment)
+        self.logger.debug("Dealt with the event %s of %s.", event.value, self.ticket_id)
 
-    async def run(self) -> None:
+    async def _complete(self) -> None:
         """Run the waves with work left, then review the ticket, explain it, check it again and print the closing line.
 
         Raises:
@@ -364,19 +329,106 @@ class TicketRun(AsyncRunnable):
                 f"The done check of {self.ticket_id} has not passed after its explanation documents.",
                 "Fix what the done check lists, then run the ticket again.",
             )
+        await self._notify(NotifyEvent.CODE_TO_REVIEW)
         PushApprovalGate(self.root, self.console).await_review(self.ticket_id)
         self.console.line(LineKind.DONE, self.DONE_LINE.format(ticket=self.ticket_id))
         self.exit_code = ExitCode.SUCCESS
         self.logger.info("Every task of %s is integrated, reviewed and explained.", self.ticket_id)
 
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def initialize(self) -> None:
+        """Pass the gate and check the routed tools, begin the journal, then remove the worktrees a killed run left.
+
+        Raises:
+            SETicketPlanNotApproved: When the plan is not approved, as the gate raises it.
+            SETicketRunPathMissing: When a brief links a file that does not exist.
+            SETicketPushAwaiting: When the ticket is complete and its push line awaits the code review.
+            SETicketPushRefused: When an agent wrote the approval of the push.
+            SERoutingToolMissingError: When an agent kind of the run has no tool, or its tool has no adapter.
+            SERoutingToolUnavailableError: When a routed tool is not installed or has no headless mode.
+        """
+        flow = TicketFlow(self.root, self.console)
+        identifier = flow.ticket_id(self.ticket_id)
+        if self.routing is None and self.adapter is None:
+            self.routing = AgentRouting(flow.harness())
+        adapter = self.adapter
+        if adapter is None and self.routing is not None and self.routing.tool_names():
+            adapter = self.routing.default_adapter()
+        gate = TicketRunGate(self.root, self.console, adapter)
+        self.adapter = await gate.check(identifier)
+        plan = TicketPlanFile(flow.folder(identifier))
+        self.plan_tasks = plan.tasks()
+        self.waves = plan.waves()
+        if self.routing is not None:
+            kinds = [AgentKind(task.agent) for task in self.plan_tasks]
+            await self.routing.check_available([*kinds, AgentKind.INTEGRATOR, AgentKind.REVIEWER, AgentKind.EXPLAINER])
+        self.passed = True
+        if self.load is None:
+            self.load = TicketTestLoad(flow.harness())
+        pending = await HandoffFile(self.root, identifier).folder()
+        self.recorder = JournalRecorder(pending.parent.parent.parent, identifier)
+        existed = self.recorder.exists()
+        payload = [task.model_dump(mode="json", by_alias=True) for task in self.plan_tasks]
+        own = self._own_files(flow)
+        try:
+            self.recorder.begin(own, payload)
+        except SEJournalPlanChanged:
+            self.logger.warning("The plan of %s changed and was approved again, so the journal adopts it.", identifier)
+            old = self.recorder.journal()
+            kept = list(old.own_files) if old is not None else []
+            if old is not None:
+                self._record_reruns(self.recorder, old, payload)
+            self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
+        self.recorder.record_event(JournalEventKind.LAUNCH, by="engine", pid=os.getpid())
+        self.moment = uuid4().hex
+        await WorktreeFolder(self.root, identifier).remove_all()
+        done = len(self._integrated())
+        self.push_approved = await PushApprovalGate(self.root, self.console).check(
+            identifier, complete=done >= len(self.plan_tasks)
+        )
+        if existed and done < len(self.plan_tasks):
+            self.progress.add_event(self.RESUMED_EVENT.format(done=done, total=len(self.plan_tasks)))
+        self.started = True
+        self.logger.debug("Initialised the run of %s.", identifier)
+
+    async def run(self) -> None:
+        """Run the waves with work left, then review the ticket, explain it, check it again and print the closing line.
+
+        Raises:
+            SERoutingToolMissingError: When an agent kind has no tool, or its tool has no adapter.
+            SETicketReviewBlocked: When blocking findings stay after the fix rounds.
+            SETicketReviewFixFailed: When a fix round fails.
+            SETicketReviewNoVerdict: When the reviewer gives no verdict.
+            SETicketExplanationLinkBroken: When the documents still hold broken links.
+            SETicketExplanationNoAnswer: When the explainer gives no valid answer.
+            SETicketRunDoneFailed: When the done check after the explanation documents has not passed.
+        """
+        try:
+            await self._complete()
+        except Exception:
+            self.logger.error("The run of %s failed, telling the person.", self.ticket_id)
+            self.failed = True
+            await self._notify(NotifyEvent.RUN_FAILED)
+            raise
+
     async def close(self) -> None:
-        """Remove every worktree of the ticket, unless the gate did not pass, then write the end event of the run.
+        """Remove every worktree of the ticket, write the end event of the run, then send that it stopped, if it did.
 
         Raises:
             SEGitError: When the clean-up fails after a successful run.
             OSError: When the clean-up fails after a successful run.
+
+        Notes:
+            - The worktrees are removed only when the gate passed.
+            - A stop is sent when a started run neither succeeded nor sent its failure.
         """
         try:
             await self._remove_worktrees()
         finally:
             self._record_end()
+            if self.started and self.exit_code != ExitCode.SUCCESS and not self.failed:
+                self.logger.info("The run of %s stopped, telling the person.", self.ticket_id)
+                await self._notify(NotifyEvent.RUN_STOPPED)

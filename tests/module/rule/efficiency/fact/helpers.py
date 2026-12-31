@@ -6,6 +6,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.model.engine.orchestrator.run.journal.call.call import CallRecord
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
@@ -62,6 +64,43 @@ def a_call(
             "tokens": tokens,
         }
     )
+
+
+def a_record(
+    number: int = 1,
+    kind: str = "reviewer",
+    ticket: Optional[str] = "T5.01",
+    seconds: float = 60,
+    tokens: Optional[Dict[str, int]] = None,
+    cost: Optional[float] = None,
+    offset_s: int = 0,
+) -> CallRecord:
+    """Build one journal line, its call id made from ``number``."""
+    started = START + timedelta(seconds=offset_s)
+    return CallRecord.model_validate(
+        {
+            "call": f"{number:032x}",
+            "kind": kind,
+            "task": "K01",
+            "ticket": ticket,
+            "tool": "claude-code",
+            "started": started,
+            "ended": started + timedelta(seconds=seconds),
+            "attempts": 1,
+            "waited-s": 0.0,
+            "status": "done",
+            "tokens": tokens,
+            "cost": cost,
+        }
+    )
+
+
+def a_journal(root: Path, home: Path, records: List[CallRecord]) -> CallJournal:
+    """Append the records to the journal of a project, after ``a_done`` made its Git folder."""
+    journal = CallJournal(root, home=home)
+    for record in records:
+        journal.append(record)
+    return journal
 
 
 def a_ticket_folder(root: Path, ticket: str) -> Path:

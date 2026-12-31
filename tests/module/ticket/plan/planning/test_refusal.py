@@ -45,14 +45,16 @@ class TestTicketPlanningRefusal:
         assert "cycle" in second
         assert [task.id for task in TicketPlanFile(folder).tasks()] == ["K01", "K02", "K03"]
 
-    def test_an_empty_brief_is_sent_back_once(self, tmp_path: Path) -> None:
+    def test_an_empty_brief_refused_twice_is_sent_back_once(self, tmp_path: Path) -> None:
         folder = project(tmp_path)
         bad = valid_tasks()
         bad[1] = a_task("K02", "implementer", ["K01"], ["src/sample.py"], brief="")
-        plan(tmp_path, adapter(tmp_path, "log", [an_answer(bad), an_answer(valid_tasks())]))
-        _first, second = prompts(tmp_path, "log", "planner")
-        assert "K02" in second
-        assert "brief" in second
+        answers = [an_answer(bad), an_answer(bad), an_answer(valid_tasks())]
+        plan(tmp_path, adapter(tmp_path, "log", answers))
+        first, retried, sent_back = prompts(tmp_path, "log", "planner")
+        assert retried == first
+        assert "K02" in sent_back
+        assert "brief" in sent_back
         assert TicketPlanFile(folder).exists()
 
     def test_an_approved_plan_is_never_replaced(self, tmp_path: Path) -> None:

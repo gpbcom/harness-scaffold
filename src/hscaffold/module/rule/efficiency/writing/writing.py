@@ -3,17 +3,24 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Optional
+from typing import ClassVar, Optional, cast
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.exception import SERoutingToolMissingError
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentAnswerInvalid, SEAgentNotDone, SEAgentRunError
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused, SEScratchError
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.module.rule.efficiency.analyst.analyst import EfficiencyAnalystAnswer
 from hscaffold.model.module.rule.efficiency.enums import LeverPriority
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.module.rule.efficiency.check.check import EfficiencyReportCheck
@@ -22,19 +29,23 @@ from hscaffold.module.rule.efficiency.fact.fact import PhaseFactsReader
 from hscaffold.module.rule.efficiency.report.report import EfficiencyReportFile
 from hscaffold.module.rule.flow import RulesFlow
 from hscaffold.module.ticket.agent.agent import TicketAgent
+from hscaffold.module.ticket.exception import SETicketToolMissing
 
 
 class EfficiencyReportWriting(RulesFlow):
     """The flow that has the efficiency analyst write the report of a done phase (UC-F7-06).
 
     Attributes:
-        TIMEOUT_S (ClassVar[int]): The time the analyst has, in seconds.
-        TASK_ID (ClassVar[str]): The task ID of the analyst's run.
+        TASK_ID (ClassVar[str]): The task ID of the analyst's call.
         TEMPLATE (ClassVar[str]): The report template, relative to ``conf/templates/``.
+        ANSWER_LINE (ClassVar[str]): The last part of every brief, which asks for the answer as one JSON object.
         adapter (Optional[AiToolAdapter]): The adapter of the analyst, the project's AI tool when ``None``.
         reader (PhaseFactsReader): The reader of the facts of a phase.
         report (EfficiencyReportFile): The report files.
         checker (EfficiencyReportCheck): The check of a report against the facts.
+        journal (Optional[CallJournal]): The journal of the call, the call's default when ``None``.
+        throttle (Optional[MachineThrottle]): The throttle of the call, the call's default when ``None``.
+        credit (Optional[CreditCheck]): The credit check of the call, the call's default when ``None``.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -42,9 +53,11 @@ class EfficiencyReportWriting(RulesFlow):
         - **No prompt, answer or report text is logged**, only the phase, paths and counts.
     """
 
-    TIMEOUT_S: ClassVar[int] = 3600
     TASK_ID: ClassVar[str] = "efficiency"
     TEMPLATE: ClassVar[str] = "rule/efficiency-report.md"
+    ANSWER_LINE: ClassVar[str] = (
+        "Answer with one JSON object and nothing else, whose only key `report` holds the whole report."
+    )
 
     def __init__(
         self,
@@ -54,6 +67,9 @@ class EfficiencyReportWriting(RulesFlow):
         reader: Optional[PhaseFactsReader] = None,
         report: Optional[EfficiencyReportFile] = None,
         checker: Optional[EfficiencyReportCheck] = None,
+        journal: Optional[CallJournal] = None,
+        throttle: Optional[MachineThrottle] = None,
+        credit: Optional[CreditCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -65,6 +81,9 @@ class EfficiencyReportWriting(RulesFlow):
             reader (Optional[PhaseFactsReader]): The facts reader, a new one when ``None``.
             report (Optional[EfficiencyReportFile]): The report files, new ones when ``None``.
             checker (Optional[EfficiencyReportCheck]): The report check, a new one when ``None``.
+            journal (Optional[CallJournal]): The journal of the call, the call's default when ``None``.
+            throttle (Optional[MachineThrottle]): The throttle of the call, the call's default when ``None``.
+            credit (Optional[CreditCheck]): The credit check of the call, the call's default when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -72,22 +91,14 @@ class EfficiencyReportWriting(RulesFlow):
         self.reader = reader if reader else PhaseFactsReader(root)
         self.report = report if report else EfficiencyReportFile(root)
         self.checker = checker if checker else EfficiencyReportCheck(root, self.console, self.reader, self.report)
+        self.journal = journal
+        self.throttle = throttle
+        self.credit = credit
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _adapter(self) -> AiToolAdapter:
-        """Give the adapter that runs the analyst.
-
-        Returns:
-            AiToolAdapter: The adapter given, else the one of the first tool of ``harness.yaml``.
-        """
-        if self.adapter is not None:
-            return self.adapter
-        self.logger.debug("No adapter given, using the project's AI tool.")
-        return TicketAgent(self.root).adapter_for(self.harness())
 
     def _previous(self, phase: str) -> Optional[str]:
         """Read the report of the phase before, when there is one.
@@ -107,6 +118,48 @@ class EfficiencyReportWriting(RulesFlow):
             self.logger.debug("There is no report for %s.", before)
             return None
         return self.report.read(before)
+
+    def _could_not_run(self, failure: SEEfficiencyAnalystFailedError) -> SEEfficiencyAnalystFailedError:
+        """Build the error of an analyst that could not run, quoting what stopped it.
+
+        Args:
+            failure (SEEfficiencyAnalystFailedError): The mapped error, whose cause is the error of the call.
+
+        Returns:
+            SEEfficiencyAnalystFailedError: The error, ready to be raised.
+        """
+        self.logger.debug("Quoting the error that stopped the analyst.")
+        return SEEfficiencyAnalystFailedError(
+            f"The efficiency analyst could not run: {failure.__cause__}",
+            failure.action,
+        )
+
+    async def _call(self, config: HarnessConfig, brief: str) -> str:
+        """Execute the one call of the analyst.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            brief (str): The instruction given to the analyst.
+
+        Returns:
+            str: The report of its validated answer.
+        """
+        call = OneShotAgentFactory(
+            AgentKind.EFFICIENCY_ANALYST,
+            self.TASK_ID,
+            brief,
+            EfficiencyAnalystAnswer,
+            config,
+            self.root,
+            routing=TicketAgent(self.root, self.adapter).routing_for(config, AgentKind.EFFICIENCY_ANALYST),
+            throttle=self.throttle,
+            credit=self.credit,
+            journal=self.journal,
+        ).create()
+        self.logger.debug("Asking the efficiency analyst.")
+        await call.execute()
+        self.logger.info("The efficiency analyst answered.")
+        return cast(EfficiencyAnalystAnswer, call.answer).report
 
     ############################
     # Publicly Exposed Methods #
@@ -135,7 +188,7 @@ class EfficiencyReportWriting(RulesFlow):
         """
         priorities = ", ".join(priority.value for priority in LeverPriority)
         parts = [
-            f"Write the efficiency report of {facts.phase} from this template, and answer with the report only.",
+            f"Write the efficiency report of {facts.phase} from this template.",
             template.replace("{phase}", facts.phase),
             "The facts of the phase, as JSON:",
             facts.model_dump_json(indent=2),
@@ -151,39 +204,45 @@ class EfficiencyReportWriting(RulesFlow):
         return "\n\n".join(parts)
 
     async def analyse(self, prompt: str) -> str:
-        """Run the analyst once and give its text.
+        """Ask the analyst once and give its report.
 
         Args:
-            prompt (str): The prompt of the analyst.
+            prompt (str): The prompt of the analyst, which ``ANSWER_LINE`` follows in the brief.
 
         Returns:
-            str: The text of its answer.
+            str: The report of its answer.
 
         Raises:
-            SEEfficiencyAnalystFailedError: When the run fails, is not done or gives no text.
+            SEEfficiencyAnalystFailedError: When the analyst cannot run or gives no report.
+            SETicketToolMissing: When the configuration lists no AI tool.
+            SERuleConfigRefusedError: When ``harness.yaml`` cannot be used.
         """
-        request = AgentRunRequestBuilder().build(
-            self.TASK_ID, AgentKind.EFFICIENCY_ANALYST, prompt, str(self.root), self.TIMEOUT_S
+        config = self.harness()
+        answer_guard = AsyncCallGuard(
+            SEEfficiencyAnalystFailedError,
+            cause="The efficiency analyst gave no report.",
+            action="Write the report again.",
+            mapped=(SEAgentNotDone, SEAgentAnswerInvalid, SEAgentWriteRefused),
         )
-        run = AgentRunFactory(self._adapter(), request).create()
-        self.root.mkdir(parents=True, exist_ok=True)
+        run_guard = AsyncCallGuard(
+            SEEfficiencyAnalystFailedError,
+            action="Check the AI tool, then write the report again.",
+            mapped=(SEAgentRunError, SEScratchError),
+        )
+        tool_guard = AsyncCallGuard(
+            SETicketToolMissing,
+            cause="The configuration lists no AI tool.",
+            action="Add an AI tool to ai-tools in harness.yaml.",
+            mapped=(SERoutingToolMissingError,),
+        )
         try:
-            await run.execute()
-        except SEAgentRunError as error:
-            self.logger.error("The analyst could not run: %s.", type(error).__name__)
-            raise SEEfficiencyAnalystFailedError(
-                f"The efficiency analyst could not run: {error}",
-                "Check the AI tool, then write the report again.",
-            ) from error
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE or not result.output.text.strip():
-            status = result.status.value if result is not None else "none"
-            self.logger.error("The analyst gave no report, status %s.", status)
-            raise SEEfficiencyAnalystFailedError(
-                "The efficiency analyst gave no report.",
-                "Write the report again.",
-            )
-        return result.output.text
+            return await tool_guard(run_guard(answer_guard(self._call)))(config, f"{prompt}\n\n{self.ANSWER_LINE}")
+        except SEEfficiencyAnalystFailedError as error:
+            if isinstance(error.__cause__, (SEAgentNotDone, SEAgentAnswerInvalid, SEAgentWriteRefused)):
+                self.logger.error("The analyst gave no report: %s.", type(error.__cause__).__name__)
+                raise
+            self.logger.error("The analyst could not run: %s.", type(error.__cause__).__name__)
+            raise self._could_not_run(error) from error.__cause__
 
     async def write(self, phase: str) -> ExitCode:
         """Write the efficiency report of a done phase, and keep it only when its check passes.

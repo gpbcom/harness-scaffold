@@ -15,6 +15,10 @@ class SETicketFactsInvalidCalls(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``calls`` is provided."""
 
 
+class SETicketFactsInvalidCost(SEInvalidTicketFactsException):
+    """Exception raised when an invalid ``cost`` is provided."""
+
+
 class SETicketFactsInvalidDone(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``done`` is provided."""
 

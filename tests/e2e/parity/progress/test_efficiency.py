@@ -16,6 +16,7 @@ from hscaffold.module.rule.efficiency.fact.fact import PhaseFactsReader
 from hscaffold.module.rule.efficiency.report.report import EfficiencyReportFile
 from hscaffold.module.rule.efficiency.writing.writing import EfficiencyReportWriting
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
+from tests.module.rule.efficiency.writing.helpers import a_credit, a_harness, a_journal, a_throttle
 from tests.module.rule.efficiency.writing.stand_in_analyst import StandInAnalystAdapter
 from tests.module.ticket.start.rule.rule.helpers import a_repository, a_row, a_rule, merge
 
@@ -100,8 +101,17 @@ Not known.
         console_output: StringIO,
     ) -> None:
         """Proves the parity row of ``TKT-30``."""
-        adapter = StandInAnalystAdapter(tmp_path / "prompts", self.REPORT)
-        writing = EfficiencyReportWriting(phase_project, printing_console, adapter, self.a_reader(phase_project))
+        a_harness(phase_project)
+        credit = a_credit(phase_project)
+        writing = EfficiencyReportWriting(
+            phase_project,
+            console=printing_console,
+            adapter=StandInAnalystAdapter(tmp_path / "prompts", self.REPORT),
+            reader=self.a_reader(phase_project),
+            journal=a_journal(phase_project),
+            throttle=a_throttle(phase_project, credit),
+            credit=credit,
+        )
 
         code = asyncio.run(writing.write("P1"))
 

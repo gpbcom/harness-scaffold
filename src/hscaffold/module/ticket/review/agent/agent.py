@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.orchestrator.pack.enums import ReviewLens
@@ -26,7 +27,8 @@ class ReviewAgent:
         TEMPLATE_OWNER (ClassVar[Tuple[str, ...]]): The folders of the templates below ``conf/templates``.
         FULL_FILE (ClassVar[str]): The template of a full review.
         CONFIRM_FILE (ClassVar[str]): The template of a confirm review.
-        ATTEMPTS_MAX (ClassVar[int]): The most times the reviewer is asked for one verdict.
+        ATTEMPTS_MAX (ClassVar[int]): The attempts of the call's default policy ``agent.default``, named only in the
+            message of a review with no verdict.
         NONE (ClassVar[str]): The text of an empty list.
         root (Path): The project root.
         agent (TicketAgent): The call that runs the agent.
@@ -149,7 +151,7 @@ class ReviewAgent:
         assumptions: List[str],
         findings: List[ReviewFinding],
     ) -> ReviewAnswer:
-        """Ask the reviewer for a verdict, once more when the answer is refused.
+        """Ask the reviewer for a verdict.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
@@ -163,39 +165,28 @@ class ReviewAgent:
             ReviewAnswer: The verdict and its findings.
 
         Raises:
-            SETicketReviewNoVerdict: When no attempt gives a valid verdict.
+            SETicketReviewNoVerdict: When the answer of the call is refused for good.
             SETicketToolMissing: When there is no AI tool to run with.
+            SEAgentUnavailable: When the tool cannot run the agent.
+            SEAgentTimeout: When the agent ran past its timeout.
+            SEAgentOutputUnreadable: When the answer of the tool cannot be read.
         """
         values = self._filling(self.values(ticket_id, diff, assumptions, findings))
         template = self._template(mode)
         self.logger.debug("Asking for the %s review of %s through the %s lens.", mode.value, ticket_id, self.lens.value)
-        for attempt in range(1, self.ATTEMPTS_MAX + 1):
-            try:
-                answer = await self.agent.ask(config, AgentKind.REVIEWER, ticket_id, template, values, ReviewAnswer)
-            except SETicketAgentAnswerInvalid as error:
-                self.logger.warning(
-                    "The %s review of %s through the %s lens gave no valid verdict, attempt %d of %d: %s.",
-                    mode.value,
-                    ticket_id,
-                    self.lens.value,
-                    attempt,
-                    self.ATTEMPTS_MAX,
-                    type(error).__name__,
-                )
-                continue
-            self.logger.info(
-                "The %s review of %s through the %s lens gave %d blocking and %d follow-up findings.",
-                mode.value,
-                ticket_id,
-                self.lens.value,
-                len(answer.blocking),
-                len(answer.follow_ups),
-            )
-            return answer
-        self.logger.error(
-            "The %s review of %s through the %s lens gave no valid verdict.", mode.value, ticket_id, self.lens.value
+        guard = AsyncCallGuard(
+            SETicketReviewNoVerdict,
+            cause=f"The reviewer of {ticket_id} gave no valid verdict in {self.ATTEMPTS_MAX} attempts.",
+            action="Run the review again.",
+            mapped=(SETicketAgentAnswerInvalid,),
         )
-        raise SETicketReviewNoVerdict(
-            f"The reviewer of {ticket_id} gave no valid verdict in {self.ATTEMPTS_MAX} attempts.",
-            "Run the review again.",
+        answer = await guard(self.agent.ask)(config, AgentKind.REVIEWER, ticket_id, template, values, ReviewAnswer)
+        self.logger.info(
+            "The %s review of %s through the %s lens gave %d blocking and %d follow-up findings.",
+            mode.value,
+            ticket_id,
+            self.lens.value,
+            len(answer.blocking),
+            len(answer.follow_ups),
         )
+        return answer

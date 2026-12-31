@@ -10,7 +10,13 @@ from hscaffold.model.module.rule.efficiency.epic.epic import EpicFacts
 from hscaffold.module.rule.efficiency.epic.fact.fact import EpicFactsReader
 from hscaffold.module.rule.efficiency.epic.writing.writing import EpicReportWriting
 from hscaffold.module.rule.efficiency.writing.writing import EfficiencyReportWriting
-from tests.module.rule.efficiency.writing.helpers import a_console
+from tests.module.rule.efficiency.writing.helpers import (
+    a_console,
+    a_credit,
+    a_harness,
+    a_journal,
+    a_throttle,
+)
 from tests.module.rule.efficiency.writing.stand_in_analyst import StandInAnalystAdapter
 
 PREVIOUS_MARKER = "PREVIOUS-EPIC-REPORT-MARKER"
@@ -142,6 +148,7 @@ def a_flow(
 
     The last item lists the prompts that reached ``EfficiencyReportWriting.analyse``.
     """
+    a_harness(root)
     console, stream = a_console()
     tool = StandInAnalystAdapter(root.parent / f"{root.name}-prompts", answer)
     reader = a_reader(root, facts if facts is not None else sample_facts(), previous)
@@ -154,6 +161,15 @@ def a_flow(
             analysed.append(prompt)
             return await super().analyse(prompt)
 
-    writing = RecordingWriting(root, console=console, adapter=tool, reader=reader)
+    credit = a_credit(root)
+    writing = RecordingWriting(
+        root,
+        console=console,
+        adapter=tool,
+        reader=reader,
+        journal=a_journal(root),
+        throttle=a_throttle(root, credit),
+        credit=credit,
+    )
     flow = EpicReportWriting(root, console=console, adapter=tool, reader=reader, writing=writing)
     return flow, tool, stream, analysed

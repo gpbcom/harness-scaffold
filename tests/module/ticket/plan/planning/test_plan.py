@@ -14,6 +14,7 @@ from tests.module.ticket.plan.planning.helpers import (
     a_task,
     adapter,
     an_answer,
+    log_folder,
     plan,
     planning,
     project,
@@ -46,7 +47,7 @@ class TestTicketPlanning:
         folder = project(tmp_path)
         plan(tmp_path, adapter(tmp_path, "log", [an_answer(valid_tasks())]))
         assert (folder / "tests-evidences" / "planner-facts.md").is_file()
-        assert (tmp_path / "log" / "planner-0.facts").read_text(encoding="utf-8") == "True"
+        assert (log_folder(tmp_path, "log") / "planner-0.facts").read_text(encoding="utf-8") == "True"
 
     def test_the_progress_file_holds_the_written_event_and_the_planners_assumptions(self, tmp_path: Path) -> None:
         folder = project(tmp_path)

@@ -10,9 +10,12 @@ from typing import ClassVar, Dict, List, Optional, Set
 from hscaffold.core.config.exception import SEHarnessFileError
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.engine.brief.report.report import UntrustedReport
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.engine.orchestrator.run.journal.call.call import CallRecord
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
+from hscaffold.model.module.ticket.timing.total.total import AgentTotal
 from hscaffold.module.rule.efficiency.exception import (
     SEEfficiencyPhaseInvalidError,
     SEEfficiencyPhaseUnknownError,
@@ -25,7 +28,7 @@ from hscaffold.module.ticket.timing.timing import TicketTimings
 
 
 class PhaseFactsReader:
-    """Collects the facts of a phase from the repository, the same way at each read.
+    """Collects the facts of a phase from the repository and the call journal, the same way at each read.
 
     Attributes:
         PHASE_PATTERN (ClassVar[str]): The pattern of a phase, ``P`` and its number.
@@ -34,10 +37,12 @@ class PhaseFactsReader:
         root (Path): The project root.
         roadmap (Roadmap): The roadmap that lists the tickets of a phase.
         done (Optional[DoneTickets]): The definition of done given, else built at each read from ``harness.yaml``.
+        journal (CallJournal): The journal of the one-off calls of the project.
         logger (Logger): The logger of the class.
 
     Notes:
-        - **No ticket text is logged**, only counts and identifiers.
+        - **No ticket text or brief is logged**, only counts and identifiers.
+        - A journal line that names a ticket counts with it, under its agent kind, and each call once.
         - A figure that PROGRESS.md does not hold is ``None``, meaning not known.
         - The pull-request figures are never known, as no host is read.
     """
@@ -51,6 +56,7 @@ class PhaseFactsReader:
         root: Path,
         roadmap: Optional[Roadmap] = None,
         done: Optional[DoneTickets] = None,
+        journal: Optional[CallJournal] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the reader.
@@ -59,11 +65,13 @@ class PhaseFactsReader:
             root (Path): The project root.
             roadmap (Optional[Roadmap]): The roadmap to use, a new one when ``None``.
             done (Optional[DoneTickets]): The definition of done to use, one on the configured branch when ``None``.
+            journal (Optional[CallJournal]): The journal to read, the one of the project when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
         self.roadmap = roadmap if roadmap else Roadmap(root)
         self.done = done
+        self.journal = journal if journal else CallJournal(root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -90,6 +98,30 @@ class PhaseFactsReader:
         branch = config.git.development_branch
         self.logger.debug("Reading the merged tickets from %s.", branch)
         return DoneTickets(self.root, branch)
+
+    def _tokens(self, totals: List[AgentTotal], records: List[CallRecord]) -> Optional[Dict[str, Dict[str, int]]]:
+        """Sum the tokens of the PROGRESS.md totals and of the journal calls, by agent kind then model.
+
+        Args:
+            totals (List[AgentTotal]): The totals of PROGRESS.md, one per agent kind.
+            records (List[CallRecord]): The journal calls of the ticket.
+
+        Returns:
+            Optional[Dict[str, Dict[str, int]]]: The tokens, ``None`` when there is nothing to count or any is not
+                known.
+        """
+        parts = [(total.agent, total.tokens) for total in totals]
+        parts += [(record.kind.value, record.tokens) for record in records]
+        found: Dict[str, Dict[str, int]] = {}
+        for kind, models in parts:
+            if models is None:
+                self.logger.debug("The tokens of a call of the kind %s are not known.", kind)
+                return None
+            own = found.setdefault(kind, {})
+            for model, count in models.items():
+                own[model] = own.get(model, 0) + count
+        self.logger.debug("Summed the tokens of %d agent kinds.", len(found))
+        return found if parts else None
 
     ############################
     # Publicly Exposed Methods #
@@ -141,38 +173,62 @@ class PhaseFactsReader:
         self.logger.info("Found %d tickets in %s.", len(ordered), phase)
         return ordered
 
-    def ticket(self, ticket_id: str, done: bool) -> TicketFacts:
-        """Read the facts of one ticket from its PROGRESS.md.
+    def journal_calls(self, ticket_id: str, records: List[CallRecord]) -> List[CallRecord]:
+        """Give the journal lines that name a ticket, each call once.
+
+        Args:
+            ticket_id (str): The ticket ID.
+            records (List[CallRecord]): The lines of the journal.
+
+        Returns:
+            List[CallRecord]: The first line of each call of the ticket, in journal order.
+        """
+        found: Dict[str, CallRecord] = {}
+        for record in records:
+            if record.ticket == ticket_id:
+                found.setdefault(record.call, record)
+        self.logger.debug("Found %d journal calls of %s.", len(found), ticket_id)
+        return list(found.values())
+
+    def ticket(self, ticket_id: str, done: bool, records: Optional[List[CallRecord]] = None) -> TicketFacts:
+        """Read the facts of one ticket from its PROGRESS.md and the call journal.
 
         Args:
             ticket_id (str): The ticket ID.
             done (bool): Whether the ticket is done.
+            records (Optional[List[CallRecord]]): The lines of the journal, read from ``journal`` when ``None``.
 
         Returns:
             TicketFacts: The facts, each figure ``None`` when not known.
+
+        Raises:
+            SECallJournalUnreadable: If the journal cannot be read.
         """
         folder = self.root / self.TICKETS_FOLDER / ticket_id
         timings = TicketTimings(folder)
         calls = timings.calls()
+        journalled = self.journal_calls(ticket_id, self.journal.read() if records is None else records)
+        count = len(calls) + len(journalled)
+        totals = timings.totals(calls)
         agent_time_s: Optional[int] = None
-        tokens: Optional[Dict[str, Dict[str, int]]] = None
-        if calls:
-            totals = timings.totals(calls)
+        if count:
             agent_time_s = sum(total.duration_s for total in totals)
-            known = {total.agent: total.tokens for total in totals if total.tokens is not None}
-            tokens = known if len(known) == len(totals) else None
+            agent_time_s += sum(int((item.ended - item.started).total_seconds()) for item in journalled)
+        costs = [item.cost for item in journalled if item.cost is not None]
+        cost = sum(costs) if journalled and len(costs) == len(journalled) else None
         events = TicketProgressFile(folder).events()
-        self.logger.debug("Read %d calls and %d events of %s.", len(calls), len(events), ticket_id)
+        self.logger.debug("Read %d calls and %d events of %s.", count, len(events), ticket_id)
         return TicketFacts.model_validate(
             {
                 "ticket": ticket_id,
                 "done": done,
-                "calls": len(calls),
+                "calls": count,
                 "agent-time-s": agent_time_s,
-                "tokens": tokens,
+                "tokens": self._tokens(totals, journalled),
                 "events": events,
                 "untrusted-runs": UntrustedReport().runs(events),
                 "pull-request-open-s": None,
+                "cost": cost,
             }
         )
 
@@ -188,10 +244,12 @@ class PhaseFactsReader:
         Raises:
             SEEfficiencyPhaseInvalidError: If the text is not a phase.
             SEEfficiencyPhaseUnknownError: If the roadmap holds no ticket of the phase.
+            SECallJournalUnreadable: If the journal cannot be read.
         """
         checked = self.phase(phase)
         ids = self.ticket_ids(checked)
         finished: Set[str] = await self._done().done()
-        tickets = [self.ticket(item, item in finished) for item in ids]
+        records = self.journal.read()
+        tickets = [self.ticket(item, item in finished, records) for item in ids]
         self.logger.info("Read the facts of %d tickets of %s.", len(tickets), checked)
         return PhaseFacts.model_validate({"phase": checked, "tickets": tickets, "host-available": False})

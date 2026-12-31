@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.check_repository import CheckRepository
+from bootstrap_harness.checks.selection.suite_mode import SuiteMode
 from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
 from bootstrap_harness.models.json_types import JsonTypes
 
@@ -28,6 +29,8 @@ class VerdictStore:
         With ``develop`` moving many times a day the whole key nearly always differed by the push run, so the push run
         also reuses the record when the ticket's own files and the code of the checks are those that passed
         (``VerdictKey.PUSH_PARTS``).
+        **Only a verdict of the whole suite is recorded and reused** (TKT-6): a selected round judged only the tests
+        its changes reach, so its verdict never stands for a full one.
     """
 
     VERIFIED_FILE: ClassVar[str] = "verified.json"
@@ -74,7 +77,7 @@ class VerdictStore:
             root (Optional[Path]): The checkout, ``ROOT`` by default.
 
         Returns:
-            Optional[JsonTypes.Object]: The record, or None when there is none for this key.
+            Optional[JsonTypes.Object]: The record, or None when there is none for this key, or it is no full verdict.
         """
         path = self.verified_path(ticket, root)
         if path is None or not path.is_file() or not key.get("tree"):
@@ -83,6 +86,9 @@ class VerdictStore:
             recorded = json.loads(path.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             self.logger.debug("%s does not parse: it is not reused.", path)
+            return None
+        if isinstance(recorded, dict) and recorded.get("selection", SuiteMode.FULL) != SuiteMode.FULL:
+            self.logger.warning("%s records a verdict of a selection: it is never reused as a full one.", path)
             return None
         if isinstance(recorded, dict) and recorded.get("key") == key["key"]:
             self.logger.info("Reusing the verdict of %s recorded at %s.", ticket, recorded.get("at"))
@@ -112,6 +118,9 @@ class VerdictStore:
         except json.JSONDecodeError:
             self.logger.debug("%s does not parse: it is not reused.", path)
             return None
+        if isinstance(recorded, dict) and recorded.get("selection", SuiteMode.FULL) != SuiteMode.FULL:
+            self.logger.warning("%s records a verdict of a selection: no push run reuses it.", path)
+            return None
         parts = VerdictKey.PUSH_PARTS
         if isinstance(recorded, dict) and all(key.get(part) and recorded.get(part) == key[part] for part in parts):
             self.logger.info("The ticket's own tree of %s passed at %s.", ticket, recorded.get("at"))
@@ -127,7 +136,7 @@ class VerdictStore:
         code_checks: List[str],
         root: Optional[Path] = None,
     ) -> None:
-        """Record a verdict that passed, with its key and the code checks it ran, for a later run to reuse.
+        """Record a verdict of the whole suite that passed, with its key and the code checks it ran, for reuse.
 
         Args:
             ticket (str): The ticket ID.
@@ -137,6 +146,11 @@ class VerdictStore:
             root (Optional[Path]): The checkout, ``ROOT`` by default.
         """
         path = self.verified_path(ticket, root)
+        selection = verdict.get("selection")
+        mode = selection.get("mode", SuiteMode.FULL) if isinstance(selection, dict) else SuiteMode.FULL
+        if mode != SuiteMode.FULL:
+            self.logger.info("The verdict of %s judged a selection: it is not recorded for reuse.", ticket)
+            return
         if path is None or not key.get("tree"):
             return
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -149,6 +163,7 @@ class VerdictStore:
             "at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "passed_checks": passed,
             "not_applicable": verdict.get("not_applicable", []),
+            "selection": SuiteMode.FULL.value,
         }
         path.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
         self.logger.info("Recorded the verdict of %s for the tree %s.", ticket, key["tree"][:12])

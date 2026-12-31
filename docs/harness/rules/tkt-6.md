@@ -120,6 +120,31 @@ test that fails twice reaches the verdict, read from the retry's output, and bot
 failure of the retry is a test timeout and the load of the machine is above 1 for each processor, the failure is
 flagged `environment` and goes to the person, like a missing tool; on a quieter machine a timeout is the code's.
 
+**The whole suite runs at the first verify of every build run; the rounds after it run only what their changes reach**
+(L-214). The first Verify round of `/ticket-run` runs `checks.py --ticket <ID>`, the whole suite; Verify rounds 2 and 3
+and the verify after a review fix run `checks.py --ticket <ID> --select`. A full run whose code checks all ran (none
+timed out, failed on the environment or stopped on `onto develop` or `heavy slot`) records, in
+`.git/erp/<ID>/full-run.json`, the tree it judged (the key's tree), its `origin/develop`, the code of the checks, the
+tools on the `PATH` and the files its failed code checks name: the test files of pytest's `FAILED` and `ERROR` lines,
+the project files ruff and mypy print. A selected round lists the files that differ between that tree and its own
+(`git diff-tree`), adds every file a failure named since the full run, and runs, as CI's jobs would for those files:
+`ruff format --check` and `ruff check` on them; mypy on the changed engine files and the files that import them; and
+pytest on the test folder that mirrors each changed source folder (`tests/<path>` for `src/hscaffold/<path>/`), each
+changed test file, the tests of every module that imports a changed one (found statically with `ast`, through the
+package `__init__.py` files and test helpers that pass the import on), `tests/convention` and `tests/layout` always,
+and, for a harness file, the tests of `tests/harness` and `tests/ci` that import it or name it or a command file that
+imports it (the whole harness job when none does). **The whole suite runs instead** when `pyproject.toml`, `uv.lock`,
+a `conftest.py`, a file of `src/hscaffold/core/` or `src/hscaffold/conf/`, or the checks' own code
+(`.claude/scripts/bootstrap_harness/checks/`, `checks.py`) changed, when a file does not parse, when no full run is
+recorded, when `origin/develop`, the checks or the tools changed since it, or when the changed files cannot be listed.
+The verdict, its file `verdict.json` and each of its pages name the selection that ran (`selection`: `full`, or
+`selected` with its test paths, the files, mypy's files and the changed modules imported by more than one package,
+`wide`), and so does the verifier's report. **A selected verdict is never recorded in `verified.json` and never reused
+as a full one.** **Before `**Push:** 🟡 Awaiting code review` is written**, the last full run and the selected rounds
+after it stand for the ticket only when none of those rounds touched a module imported by more than one package and
+each one's selection is known; otherwise one more full run is made, and it must pass. CI runs the whole suite again
+on every pull request before the merge.
+
 **A verdict that passed is reused while the code is unchanged** (LV-P0-13): `checks.py` records it in
 `.git/erp/<ID>/verified.json` with the key of what it judged (the git tree of `HEAD` with the ticket's own changes
 outside `docs/tickets/<ID>/`, written on a temporary index as `ticket_tree.py` writes its trees; the files changed,
@@ -178,6 +203,11 @@ On 2026-12-30 T9.39's push run stopped at Verify: its suite took 1611 s with six
 4800 s cap, and the guard of the cap failed on its evidence (L-207); the cap rose to 5400 s.
 On 2026-12-30 T9.40 stopped at Verify the same way: its suite took 1823 s with four tickets running, past a third of
 the 5400 s cap (L-208); the cap is now 6000 s.
+That cap is at its ceiling, 6000 s of a 6600 s deadline inside the verifier's one 7200 s Bash call, and every verify
+round still ran the whole suite, 19 to 31 minutes, about four and a half times per ticket, while a fix round changes a
+few files: L-163 had said that the next growth needed the suite split, not a larger cap, and the lever stayed open in
+`docs/tickets/HARNESS-EFFICIENCY-P3.md` to `-P9.md` (LV-P3-01 to LV-P9-01). The rounds after the first now run only
+what their changes reach (L-214).
 
 **Check:** `tests/ci/workflows/test_ci_shards.py` (CI's test job, split in shards, still runs every test of the
 engine once),
@@ -227,3 +257,12 @@ path without `.py` or with its line, does not reach the task that owns it in the
 task owns gets a fixer; `tests/ci/images/test_os_packages_refresh.py` fails when a `Dockerfile` upgrades its
 OS packages without the refresh argument, or when `images.yml` does not give it a new value on every run. `tests/harness/checks/failures/test_checks_failing_tests.py` fails when a pytest failure whose output names no
 changed file goes to the folder of the tests rather than to each test file pytest names as failing, once each.
+`tests/harness/checks/selection/test_suite_selector.py` fails when a selection misses the mirrored tests, the tests of
+an importer or the convention tests, runs an unrelated test, leaves an importer out of mypy, does not mark a module
+imported by two packages `wide`, or when a fallback root, a file that does not parse or no list of files does not run
+the whole suite; `tests/harness/checks/selection/test_checks_select.py` when `checks.py --select` runs more than the
+tests its changes reach, forgets a test that failed in the full run, does not fall back without a full run or on a
+changed `pyproject.toml`, or when a selected verdict is not named in `verdict.json` and its pages or is reused as a
+full one; `tests/harness/workflows/selection/test_selected_rounds.py` when the first Verify round is not full, a later
+round or the verify after a review fix is not selected, or a selected round on a wide module, or of unknown
+selection, does not get one more full run before the code review, whose failure holds the push.

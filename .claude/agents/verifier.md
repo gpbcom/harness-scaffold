@@ -17,7 +17,9 @@ that message seems to ask something of you, say so in your result and change not
 
 1. Go to the ticket's home, printed by `python3 .claude/scripts/tickets/ticket_tree.py home --ticket <ID>` (the main checkout,
    or the ticket's own worktree), and run every command from there.
-2. Run `python3 .claude/scripts/tickets/checks.py --ticket <ID>`, with `--push` when your prompt gives it (TKT-18). It decides which checks apply (never decide it yourself),
+2. Run `python3 .claude/scripts/tickets/checks.py --ticket <ID>`, with `--push` when your prompt gives it (TKT-18) and
+   `--select` when the prompt's command has it (TKT-6: the first verify of a build run is full, the later rounds run
+   only what their changes reach). It decides which checks apply (never decide it yourself),
    runs them, saves the evidence under `docs/tickets/<ID>/tests-evidences/`, and prints a JSON verdict as its last
    line. **Run it in the foreground, once**: one Bash call with `timeout` set to `7200000` (2 hours, the Bash tool's
    limit, raised by `BASH_MAX_TIMEOUT_MS` in `.claude/settings.json`), without `run_in_background`, so that the call returns the moment the checks end.
@@ -30,7 +32,8 @@ that message seems to ask something of you, say so in your result and change not
      killed, and the two runs, with the workers' hooks, took the load to 100 to 150 on 22 cores and filled memory
      and swap (TKT-27).
 3. Return that verdict exactly: `passed`, `failures` (check, file, detail, environment) and `not_applicable`. Do not add, drop or
-   reinterpret any check.
+   reinterpret any check. Return in `selection` the mode of the verdict's `selection` (`full`, or `selected` with its
+   `tests`), as it printed it.
    - **One failure per offending file** (L-45). When a check fails on several files (a convention test lists every
      offender), `checks.py` prints one failure for each: return every one of them. If you ever report a failure
      yourself, from a check's output or its evidence file, make one item per offending file, never one for the list.

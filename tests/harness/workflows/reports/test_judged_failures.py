@@ -64,7 +64,8 @@ class TestJudgedFailures:
         assert f'"file":"{WIZARD}"' in prompt
         assert "decide which one is wrong" in prompt
         assert "Never weaken, skip or delete a test" in prompt
-        assert labels(ran, "verifier") == ["verifier round 1", "verifier round 2"]
+        # The stand-in verifier's verdict names no selection, so one more full run comes before the code review (TKT-6).
+        assert labels(ran, "verifier") == ["verifier round 1", "verifier round 2", "verifier full before code review"]
         assert f"failing files no task of the plan owns: {WIZARD}. K02 judges them" in events(ran)
 
     def test_an_out_of_date_test_is_given_to_the_judge_which_is_retried_once(self, tmp_path: Path) -> None:
@@ -95,7 +96,8 @@ class TestJudgedFailures:
         ran = simulate(tmp_path, RUN, gate_commands(), {"verifier": [both, PASSED]})
         assert labels(ran, "test-writer") == ["K01 test-writer", "K01 test-writer (fix)"]
         assert labels(ran, "implementer") == ["K02 implementer", "K02 implementer (fix)"]
-        assert len(labels(ran, "verifier")) == 2
+        # The stand-in verifier's verdict names no selection, so one more full run comes before the code review (TKT-6).
+        assert len(labels(ran, "verifier")) == 3
 
     def test_a_captured_log_line_names_no_file_to_judge(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, gate_commands(), {"verifier": [failed("tests", f"ERROR    {LOGGED}")]})

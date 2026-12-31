@@ -73,6 +73,11 @@ class TestRunGateAndIntegration:
         assert calls_of(ran, "reviewer") == []
         assert [c["label"] for c in calls_of(ran, "integrator")] == ["integrator finish T9.99"]
         assert ran["result"]["published"] is True
+        assert "checks.py --ticket T9.99 --push " in str(calls_of(ran, "verifier")[0]["prompt"])
+
+    def test_only_the_push_run_verifies_in_push_mode(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, gate_commands(), {})
+        assert "--push" not in str(calls_of(ran, "verifier")[0]["prompt"])
 
     def test_an_integration_without_conflict_needs_no_integrator(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, gate_commands(), {})

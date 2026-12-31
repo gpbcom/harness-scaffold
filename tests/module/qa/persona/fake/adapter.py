@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, FrozenSet, List, Sequence, Tuple
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
@@ -18,7 +19,11 @@ from hscaffold.model.extension.adapter.ai.scope.spec.spec import ScopeSpec
 
 
 class StandInPersonaAdapter(AiToolAdapter):
-    """A real adapter whose runs are child processes that record what they got and print the next answer."""
+    """A real adapter whose runs are child processes that record what they got and print the next answer.
+
+    An answer that is a JSON object is the structured result of its run, any other text gives none, and
+    ``UNREADABLE`` is an output the adapter cannot read. With ``writes``, each run also writes into its folder.
+    """
 
     ID: ClassVar[str] = "claude-code"
     DISPLAY_NAME: ClassVar[str] = "Stand-in"
@@ -27,6 +32,7 @@ class StandInPersonaAdapter(AiToolAdapter):
         {AdapterCapability.INSTRUCTIONS, AdapterCapability.AGENTS, AdapterCapability.HEADLESS}
     )
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]] = ()
+    UNREADABLE: ClassVar[str] = "unreadable-output"
     CODE: ClassVar[str] = (
         "import json, os, sys\n"
         "folder = sys.argv[1]\n"
@@ -43,17 +49,23 @@ class StandInPersonaAdapter(AiToolAdapter):
         "    handle.write(json.dumps(os.getcwd()) + '\\n')\n"
         "with open(path('counter.txt'), 'w', encoding='utf-8') as handle:\n"
         "    handle.write(str(count + 1))\n"
+        "if os.path.exists(path('writes')):\n"
+        "    with open('written.txt', 'w', encoding='utf-8') as handle:\n"
+        "        handle.write('written')\n"
         "sys.stdout.write(answers[min(count, len(answers) - 1)])\n"
     )
 
-    def __init__(self, answers: Sequence[str], folder: Path, headless: bool = True) -> None:
+    def __init__(self, answers: Sequence[str], folder: Path, headless: bool = True, writes: bool = False) -> None:
         super().__init__()
         self.answers: List[str] = list(answers)
         self.folder = folder
         self.headless = headless
+        self.requests: List[AgentRequest] = []
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "answers.json").write_text(json.dumps(self.answers), encoding="utf-8")
         (folder / "counter.txt").write_text("0", encoding="utf-8")
+        if writes:
+            (folder / "writes").write_text("", encoding="utf-8")
 
     ############################
     # Internal Helpers Methods #
@@ -66,6 +78,7 @@ class StandInPersonaAdapter(AiToolAdapter):
         return {AgentTier.STRONG: "stand-in", AgentTier.MID: "stand-in", AgentTier.LIGHT: "stand-in"}
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        self.requests.append(request)
         return HeadlessCommand(
             arguments=[sys.executable, "-c", self.CODE, str(self.folder)],
             working_folder=request.worktree,
@@ -92,7 +105,13 @@ class StandInPersonaAdapter(AiToolAdapter):
         return self._lines("worktrees.jsonl")
 
     def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
-        return AgentOutput(text=stdout)
+        if stdout.strip() == self.UNREADABLE:
+            raise SEAdapterOutputUnreadable(self.ID, "The output cannot be read.", "Run it again.")
+        try:
+            data = json.loads(stdout)
+        except json.JSONDecodeError:
+            data = None
+        return AgentOutput(text=stdout, result=data if isinstance(data, dict) else None)
 
     def forbidden_actions(self) -> List[str]:
         return []

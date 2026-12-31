@@ -76,9 +76,9 @@ class InferenceStep(AdoptStep):
         """Infer the conventions, add them to the rules of the state as proposed rules and say what was done.
 
         Raises:
-            SEInferenceToolRefusedError: If the request holds a tool that is not read-only.
-            SEInferenceFolderChangedError: If the project folder changed during the run.
-            OSError: If the project folder cannot be read.
+            SEAgentWriteRefused: If the agent changed the project.
+            SEScratchUnavailableError: If the throwaway area of the agent cannot be made.
+            SEScratchFolderOutsideError: If the folder of the agent is not inside the project.
         """
         self.skip_reason = None
         if not self.state.inference.enabled:

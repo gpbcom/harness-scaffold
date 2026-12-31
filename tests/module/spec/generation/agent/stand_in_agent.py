@@ -34,6 +34,10 @@ class StandInAgent:
         EXTRA_VARIABLE (ClassVar[str]): The variable that holds the statement of a further page the writer makes.
         LEDGER_ONLY_VARIABLE (ClassVar[str]): The variable that, when set to ``1``, makes the writer skip every page
             that is not a page of its listed items (a further page is left untouched).
+        STRAY_VARIABLE (ClassVar[str]): The variable that holds the path of a further file the writer appends to.
+        BLOCK_VARIABLE (ClassVar[str]): The variable that holds the kind of agent that answers it is blocked.
+        SCRIBBLE_VARIABLE (ClassVar[str]): The variable that, when set to ``1``, makes the reviewer write a file.
+        SCRIBBLE_PATH (ClassVar[str]): The path of that file, relative to the folder the reviewer works in.
         SOURCED_LINE (ClassVar[str]): The line the writer appends to each page.
         RECORD_PATH (ClassVar[str]): The path of the record, relative to the project.
         PAGE_PATTERN (ClassVar[str]): The line of a brief that names a page: a spec id, then its path.
@@ -50,6 +54,10 @@ class StandInAgent:
     BARE_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_BARE"
     EXTRA_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_EXTRA"
     LEDGER_ONLY_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_LEDGER_ONLY"
+    STRAY_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_STRAY"
+    BLOCK_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_BLOCK"
+    SCRIBBLE_VARIABLE: ClassVar[str] = "HSCAFFOLD_STAND_IN_SCRIBBLE"
+    SCRIBBLE_PATH: ClassVar[str] = "scribble.txt"
     SOURCED_LINE: ClassVar[str] = "Sourced from the record."
     RECORD_PATH: ClassVar[str] = "docs/INTERVIEW.md"
     PAGE_PATTERN: ClassVar[str] = r"^(?:- )?([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*) (\S+\.md)$"
@@ -101,12 +109,17 @@ class StandInAgent:
             self._extra()
         if os.environ.get(self.TOUCH_VARIABLE) == "1":
             self._append(Path(self.RECORD_PATH), "The writer edited the record.")
+        stray = os.environ.get(self.STRAY_VARIABLE)
+        if stray:
+            self._append(Path(stray), "The writer strayed.")
         if os.environ.get(self.COMMIT_VARIABLE) == "1":
             subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
             subprocess.run(["git", "commit", "-q", "-m", "The writer commits."], check=True, capture_output=True)
         return self._answer({"status": "done"})
 
     def _review(self, brief: str) -> int:
+        if os.environ.get(self.SCRIBBLE_VARIABLE) == "1":
+            self._append(Path(self.SCRIBBLE_PATH), "The reviewer wrote a file.")
         if os.environ.get(self.BARE_VARIABLE) == "1":
             return self._answer({"status": "done"})
         refused = os.environ.get(self.REFUSE_VARIABLE)
@@ -132,4 +145,6 @@ class StandInAgent:
         if os.environ.get(self.FAIL_VARIABLE) == kind:
             sys.stderr.write("The stand-in agent fails.\n")
             return 1
+        if os.environ.get(self.BLOCK_VARIABLE) == kind:
+            return self._answer({"status": "blocked"})
         return self._write(brief) if kind == "writer" else self._review(brief)

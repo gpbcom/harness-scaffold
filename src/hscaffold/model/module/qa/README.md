@@ -45,6 +45,7 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | Folder | Entity | Holds |
 | --- | --- | --- |
 | [`persona/draw/`](persona/draw/) | `PersonaDraw` | The personas a roster accepts from an agent's answer, with the refusals and the paths of the reads the tool denied |
+| [`persona/answer/`](persona/answer/) | `PersonaAnswer` | The structured answer of the persona writer's one-off call: its persona records and the reads it was denied |
 | [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
 | [`scenario/text/`](scenario/text/) | `SpecText` | One specification ID and the text of the pages that carry it |
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
@@ -186,6 +187,11 @@ classDiagram
    specifications) and T8.03 (the scenarios of a release) pass this context.
 
 ### Personas and scenarios
+
+0. **The persona answer is read.** [`PersonaAnswer`](persona/answer/answer.py) is the typed answer of the persona writer's
+   one-off call: a `personas` list of mappings and a `denied` list of strings, its refusals being
+   `SEPersonaAnswerInvalidPersonas` and `SEPersonaAnswerInvalidDenied`, both under `SEInvalidPersonaAnswerException`. It
+   forbids extra keys and is frozen. The records are validated later by the module's roster, not here.
 
 1. **A persona is read.** [`QaPersona`](persona/persona.py) checks its slug, its spec-refs, its kind, its surfaces, its skill,
    its language tag and its device, which is a [`PersonaDevice`](persona/device/device.py). `PersonaDevice` needs a viewport
@@ -359,6 +365,7 @@ qa/
 ├── model.py               # QaModel, the base of every model, with its kebab-case keys and helpers
 ├── enums.py               # Enums shared by several folders: severity, surface, finding kind, verdicts
 ├── persona/               # QaPersona, PersonaDevice, PersonaInventory (index.yaml) and PersonaDraw, with their enums and exceptions
+│   ├── answer/            # PersonaAnswer, the typed answer of the persona writer's one-off call
 │   └── draw/              # PersonaDraw, the personas an agent's answer gives, with its refusals and denied reads
 ├── scenario/              # QaScenario and ScenarioAmbiguity, with their enums and exceptions
 │   ├── answer/            # ScenarioAnswer, the answer of a compiler agent, with its rule/ sub-folder

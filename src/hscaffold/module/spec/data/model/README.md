@@ -68,7 +68,7 @@ disagree with each other or with the code's models. Its Pydantic models and enum
 flowchart TD
     gate[StorageGate] -->|complete| draft[DataModelDrafting]
     gate -->|ask storage now or wait| stop([Flow stops])
-    draft --> review[DataModelReview]
+    draft --> agent["DataModelAgent: data-modeller, one-shot call"] --> review[DataModelReview]
     review -->|changed entities| redraft[DataModelDrafting once more]
     redraft --> review
     review --> record[DataModelRecord]
@@ -88,9 +88,12 @@ flowchart TD
    back. Waiting writes nothing. See [`model.py`](model.py).
 3. **The drafting.** `DataModelDrafting` gives the confirmed record to the agent, which drafts the entities with their
    fields, relations, states and invariants. A draft the person brings is only checked, not redrafted. The agent is
-   `DataModelAgent`, built by [`agent/agent.py`](agent/agent.py). The headless implementation runs one agent per
-   draft, see [`agent/headless/headless.py`](agent/headless/headless.py). The draft is read by
-   [`draft/draft.py`](draft/draft.py).
+   `DataModelAgent`, built by [`agent/agent.py`](agent/agent.py). The headless implementation,
+   [`agent/headless/headless.py`](agent/headless/headless.py), makes one one-shot call
+   ([`OneShotAgent`](../../../../engine/orchestrator/run/agent/call/call.py)) per draft, of kind `data-modeller`: no tool, an
+   empty throwaway folder, and a typed answer. The class keeps only its brief, its answer model and the guard that maps
+   the call's errors to `SEDataModelAgentFailed`, and a changed file is refused (`SEAgentWriteRefused`) in that family.
+   The draft is read by [`draft/draft.py`](draft/draft.py).
 4. **The review.** `DataModelReview` shows each entity on the terminal and asks the person to approve, change or
    reject it ([`review/review.py`](review/review.py)). The entities marked `changed` are redrafted once; an entity
    already settled is not asked again, and a second change counts as a rejection.

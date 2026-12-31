@@ -86,6 +86,9 @@ Persona research on the web and feature-request channels are not part of P8. Sim
 
 - `AgentRun` and `AgentRunRequestBuilder` of [`engine/orchestrator/run/agent/`](../../engine/orchestrator/README.md) start an
   agent through an AI tool adapter's headless mode, with a prompt on its standard input.
+- `OneShotAgentFactory` of [`engine/orchestrator/run/agent/call/`](../../engine/orchestrator/README.md) builds the one-off call
+  that the three agents of this module ask: one agent of one kind, asked once, with a typed answer (D59). The kind fixes
+  the tier, the tools and the timeout of the agent, and the call's retry policy is the call's own.
 - `ProjectToolAdapter.file_issue` of [`adapter/pm/tool.py`](../../extension/adapter/pm/tool.py) files a bug, one with the same
   fingerprint being returned and not created again, and the "no tool" adapter answers as a no-op. A file sink for the "no
   tool" case is still to come.
@@ -284,11 +287,14 @@ flowchart TD
    | Reproduced | `usability-issue` | `usability-issue` |
    | Reproduced | `bug` | `bug`, with the severity and the intermittence of the candidate |
 
-6. **The triage agent reads only.** [`TriageAgent`](verdict/triage/agent/agent.py) runs at the mid tier, with the read and
-   search tools only, on the run folder, and with a timeout of 1800 seconds. Its prompt names the candidate and its
-   evidence files, and forbids reading code, running tests and searching the web. An answer is refused when it is invalid
-   or answers another candidate. The agent then runs once more, told the name of the refusal, and a second refusal makes
-   the candidate `triage-failed`, which is never a bug. Neither the prompt nor the answer is logged.
+6. **The triage agent reads only.** [`TriageAgent`](verdict/triage/agent/agent.py) asks the one-off call with the kind
+   `qa-triager`, which runs at the mid tier, with the read and search tools only, on the run folder, and with a timeout of
+   1800 seconds. It keeps only its brief, its answer model `TriageAnswer` and the mapping of the call's errors to its own. Its prompt names the candidate and its
+   evidence files, and forbids reading code, running tests and searching the web. The call retries a run that did not end
+   `done` and an answer it refused, with the same brief, under the retry policy `agent.default`, which allows two attempts
+   in all. An answer for another candidate, or one citing a specification ID that is not known, is refused after the call
+   by `TriageAgent._checked`, with no retry, and the candidate becomes `triage-failed`, which is never a bug. Neither the
+   prompt nor the answer is logged.
 7. **Persona verdicts.** [`PersonaVerdictRule`](verdict/rule/persona/persona.py) gives `not-applicable` to a persona with no
    delivered item. Otherwise its mission outcome decides: `failed` or `blocked` gives `not-usable`, and so does a classified
    S1 bug on a delivered item. A `succeeded` mission with no workaround and no S2 bug is `usable`, and any other mission is
@@ -361,12 +367,15 @@ flowchart TD
    prints the current table and exits with `0` without drawing, without writing and without starting an agent.
 4. **The export.** `SpecBundle.export` copies the specifications to a temporary folder outside the project, so the agent
    reads a copy, and that folder is removed afterwards.
-5. **The read-only agent.** [`PersonaAgent`](persona/agent/agent.py) runs the adapter's headless mode with the read and
-   search tools only. Its answer is one YAML mapping: a `personas` list, and a `denied` list of the reads the tool refused.
+5. **The read-only agent.** [`PersonaAgent`](persona/agent/agent.py) asks the one-off call with the kind `persona-writer`,
+   which runs the adapter's headless mode with the read and search tools only. It keeps only its brief, its answer model
+   [`PersonaAnswer`](../../model/module/qa/persona/answer/answer.py) and the mapping of the call's errors to
+   `SEPersonaOutputInvalid`. Its answer is one structured result, which the call checks against `PersonaAnswer`: a
+   `personas` list, and a `denied` list of the reads the tool refused.
    Every denied read is logged at `WARNING`. Neither the prompt nor the answer is logged or quoted.
-6. **One retry.** An answer that is not YAML, has no `personas` list, has a `denied` key that is not a list of strings,
-   or comes from a run that did not end `done` is refused, and the agent runs once more with the refusal in its prompt.
-   After the second refusal the agent raises `SEPersonaOutputInvalid` with the report `agent-output-invalid`, and the
+6. **Retries.** The call retries a run that did not end `done` and an answer it refused, with the same brief, under the
+   retry policy `agent.default`, which allows two attempts in all. After the last attempt the agent raises
+   `SEPersonaOutputInvalid` with the report `agent-output-invalid: no valid answer after 2 attempts.`, and the
    command writes nothing.
 7. **The roster.** [`PersonaRoster`](persona/roster/roster.py) refuses each record that is not a mapping, that fails the
    [`QaPersona`](../../model/module/qa/persona/persona.py) model, or whose ID is already drawn. Each refusal names the
@@ -476,8 +485,8 @@ of [`core/runnable/`](../../core/runnable/README.md), so it is initialised, run 
    [`ReleaseDeltaBuilder`](scenario/delta/delta.py). An item is *added* when a manifest delivers it and the previous one did
    not, *changed* when its text differs, and *unchanged* otherwise. An item the manifest lists as later is *not yet
    delivered*: it gets no scenario and is never a bug. Windows line endings are normalised before the comparison.
-2. **One agent per item.** Each item of the delta is asked of a [`ScenarioCompilerAgent`](scenario/agent/agent.py). The
-   agent gets no tool, and it sees only the item's text and the personas that cite it (BR-F8-01). Agents run in parallel,
+2. **One agent per item.** Each item of the delta is asked of a [`ScenarioCompilerAgent`](scenario/agent/agent.py), through
+   the one-off call with the kind `scenario-writer`, which gets no tool. The agent and it sees only the item's text and the personas that cite it (BR-F8-01). Agents run in parallel,
    at most `max_agents` at once, and the output is ordered by ID.
 3. **Positive and negative scenarios.** The answer lists rules. For each rule, sorted, the run writes a positive scenario
    and, where the rule forbids something, a negative one. Every scenario starts as `draft`, its engine fields are set by
@@ -806,7 +815,7 @@ qa/
 │   └── schema/      # One JSON Schema per contract
 ├── exception/       # SEQaError and its refusals, qa_errors.py
 ├── persona/         # The personas drawn from the specifications (T8.02)
-│   ├── agent/       # PersonaAgent: the read-only headless run, its retry and its denied reads, as a PersonaDraw
+│   ├── agent/       # PersonaAgent: the read-only one-off call, its denied reads, as a PersonaDraw
 │   ├── bundle/      # SpecBundle: the IDs, the checksum and the export of docs/specs
 │   ├── exception/   # SEPersona errors: the module off, the missing specifications, the invalid output
 │   ├── roster/      # PersonaRoster: the validation, the refusals and the stable IDs

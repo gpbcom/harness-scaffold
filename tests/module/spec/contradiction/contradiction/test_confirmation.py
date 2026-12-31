@@ -16,7 +16,7 @@ class TestConfirmation:
         adapter = StandInAiToolAdapter(script="print('{\"contradiction\": false}')")
         check = ContradictionCheck(adapter=adapter)
 
-        findings = check.questions(project.tree(), project.config())
+        findings = check.questions(project.tree(), project.config_with_tool())
 
         assert findings == []
         assert check.notices == []
@@ -28,7 +28,7 @@ class TestConfirmation:
         adapter = StandInAiToolAdapter(script="print('{\"contradiction\": true}')")
         check = ContradictionCheck(adapter=adapter)
 
-        findings = check.questions(project.tree(), project.config())
+        findings = check.questions(project.tree(), project.config_with_tool())
 
         assert len(findings) == 1
         assert findings[0].finding.startswith("Confirmed")
@@ -52,7 +52,7 @@ class TestConfirmation:
         before = project.snapshot()
         check = ContradictionCheck(adapter=adapter)
 
-        findings = check.questions(project.tree(), project.config())
+        findings = check.questions(project.tree(), project.config_with_tool())
 
         assert len(findings) == 1
         assert findings[0].finding.startswith("Possible")

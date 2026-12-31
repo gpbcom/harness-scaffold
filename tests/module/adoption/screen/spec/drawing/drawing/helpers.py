@@ -134,6 +134,17 @@ class DrawingProject(CheckProject):
         files = ScreenshotManifestFile()
         files.write(files.path(self.root / SHOTS), ScreenshotManifest().with_entries(entries))
 
+    def list_tool(self) -> None:
+        """List one AI tool in ``ai-tools``, so that the routing has a tool for the stand-in.
+
+        A project without a graphical interface is left as it is, and a tool already listed is not written again.
+        """
+        path = self.root / "harness.yaml"
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if "gui" in data and not data["ai-tools"]:
+            data["ai-tools"] = [{"id": "claude-code", "scope": "project"}]
+            path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
     def write_routes(self, text: str) -> None:
         (self.root / ROUTES).parent.mkdir(parents=True, exist_ok=True)
         (self.root / ROUTES).write_text(text, encoding="utf-8")
@@ -193,6 +204,8 @@ def a_body(extra: Optional[str] = None, statement: str = STATEMENT) -> str:
 
 def draw(project: DrawingProject, tool: Optional[StandInDrawingTool]) -> Tuple[ScreenDrawing, ExitCode, str]:
     """Draw the screens of the project and give the drawing, its exit code and what it printed."""
+    if tool is not None:
+        project.list_tool()
     probe = TtyProbe(interactive=False)
     drawing = ScreenDrawing(project.root, TerminalConsole(probe=probe), adapter=tool)
     code = asyncio.run(drawing.draw_screens())

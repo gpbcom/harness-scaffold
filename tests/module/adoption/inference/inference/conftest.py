@@ -25,5 +25,5 @@ def tool(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> StandInTool:
 
 
 @pytest.fixture
-def inference(project: Path, tool: StandInTool) -> ConventionInference:
-    return an_inference(project, tool.executable)
+def inference(project: Path, tool: StandInTool, tmp_path: Path) -> ConventionInference:
+    return an_inference(project, tool.executable, tmp_path / "state")

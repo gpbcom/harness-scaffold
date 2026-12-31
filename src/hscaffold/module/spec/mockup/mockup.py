@@ -9,6 +9,8 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Type
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.capture.capture import Capture
 from hscaffold.extension.registry.registry import Registry
@@ -433,11 +435,41 @@ class SpecMockups(SpecFlow):
                 file.remove(staging)
         return unclean
 
+    def _routing(self, config: HarnessConfig) -> AgentRouting:
+        """Build the routing of the agents, onto the adapter given when there is one.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            AgentRouting: The routing, whose every tool of ``ai-tools`` is the adapter given, if any.
+        """
+        if self.adapter is None:
+            self.logger.debug("Routing to the configured tools.")
+            return AgentRouting(config)
+        self.logger.debug("Routing to the adapter given.")
+        return AgentRouting(config, adapters={name: self.adapter for name in AgentRouting(config).tool_names()})
+
+    def _has_tool(self, routing: AgentRouting) -> bool:
+        """Tell whether an AI tool is configured.
+
+        Args:
+            routing (AgentRouting): The routing of the agents.
+
+        Returns:
+            bool: False when the default tool cannot be found.
+        """
+        try:
+            routing.default_adapter()
+        except SERoutingError as error:
+            self.logger.debug("No AI tool is configured: %s.", type(error).__name__)
+            return False
+        return True
+
     def _draw(
         self,
         config: HarnessConfig,
         generation: MockupGeneration,
-        tool: AiToolAdapter,
         items: Sequence[Tuple[Mockup, ScreenState]],
         indexes: Sequence[int],
         results: Dict[int, MockupResult],
@@ -447,7 +479,6 @@ class SpecMockups(SpecFlow):
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
             generation (MockupGeneration): The call of the agent.
-            tool (AiToolAdapter): The AI tool to run.
             items (Sequence[Tuple[Mockup, ScreenState]]): Every mock-up with its state.
             indexes (Sequence[int]): The mock-ups to draw.
             results (Dict[int, MockupResult]): The results so far, by index, where a failed agent is recorded.
@@ -456,7 +487,7 @@ class SpecMockups(SpecFlow):
             Dict[int, str]: The HTML of each mock-up that was drawn, by index.
         """
         briefs = self._briefs(config, generation, items, indexes)
-        answers = asyncio.run(self._draw_all(self._limit(config), generation, tool, items, briefs))
+        answers = asyncio.run(self._draw_all(self._limit(config), generation, items, briefs))
         drawn: Dict[int, str] = {}
         for index, html in answers.items():
             if html is None:
@@ -472,7 +503,6 @@ class SpecMockups(SpecFlow):
         self,
         semaphore: asyncio.Semaphore,
         generation: MockupGeneration,
-        tool: AiToolAdapter,
         mockup: Mockup,
         brief: str,
     ) -> Optional[str]:
@@ -481,7 +511,6 @@ class SpecMockups(SpecFlow):
         Args:
             semaphore (asyncio.Semaphore): The slots of the agents.
             generation (MockupGeneration): The call of the agent.
-            tool (AiToolAdapter): The AI tool to run.
             mockup (Mockup): The mock-up to draw.
             brief (str): The filled brief.
 
@@ -491,7 +520,7 @@ class SpecMockups(SpecFlow):
         async with semaphore:
             self.logger.debug("An agent starts for %s.", mockup.screen)
             try:
-                return await generation.generate(tool, mockup, brief)
+                return await generation.generate(mockup, brief)
             except SESpecMockupAgentFailed:
                 self.logger.warning("The agent of %s failed.", mockup.screen)
                 return None
@@ -500,7 +529,6 @@ class SpecMockups(SpecFlow):
         self,
         limit: int,
         generation: MockupGeneration,
-        tool: AiToolAdapter,
         items: Sequence[Tuple[Mockup, ScreenState]],
         briefs: Dict[int, str],
     ) -> Dict[int, Optional[str]]:
@@ -509,7 +537,6 @@ class SpecMockups(SpecFlow):
         Args:
             limit (int): The most agents that run at once.
             generation (MockupGeneration): The call of the agent.
-            tool (AiToolAdapter): The AI tool to run.
             items (Sequence[Tuple[Mockup, ScreenState]]): Every mock-up with its state.
             briefs (Dict[int, str]): The brief of each mock-up to draw, by index.
 
@@ -519,7 +546,7 @@ class SpecMockups(SpecFlow):
         semaphore = asyncio.Semaphore(limit)
         indexes = list(briefs)
         answers = await asyncio.gather(
-            *(self._draw_one(semaphore, generation, tool, items[index][0], briefs[index]) for index in indexes)
+            *(self._draw_one(semaphore, generation, items[index][0], briefs[index]) for index in indexes)
         )
         self.logger.debug("Ran %d agents.", len(indexes))
         return dict(zip(indexes, answers, strict=True))
@@ -629,25 +656,26 @@ class SpecMockups(SpecFlow):
         states, problems = ScreenStateReader(self.root, self.folder).states(gui.states)
         items, found = self.targets(config, states)
         problems.extend(found)
-        generation = MockupGeneration(self.root, self.adapter)
-        tool = generation.tool_for(config)
+        routing = self._routing(config)
+        generation = MockupGeneration(self.root, config, routing=routing)
+        has_tool = self._has_tool(routing)
         results: Dict[int, MockupResult] = {}
         pending: List[int] = []
         for index, (mockup, _) in enumerate(items):
-            if self._is_fresh(mockup, tool is not None):
+            if self._is_fresh(mockup, has_tool):
                 results[index] = self._result(mockup, MockupOutcome.KEPT)
             else:
                 pending.append(index)
-        if tool is None:
+        if not has_tool:
             self.logger.debug("No AI tool is available, so %d skeletons are drawn.", len(pending))
             stamped = self._stamped(self._skeletons(config, items, pending), items, True)
             self._fail_all(results, items, self._settle(stamped, items, results, True, driver))
         else:
-            drawn = self._draw(config, generation, tool, items, pending, results)
+            drawn = self._draw(config, generation, items, pending, results)
             unclean = self._settle(self._stamped(drawn, items, False), items, results, False, driver)
             if unclean:
                 self.logger.debug("Drawing %d unclean mock-ups once more.", len(unclean))
-                again = self._draw(config, generation, tool, items, list(unclean), results)
+                again = self._draw(config, generation, items, list(unclean), results)
                 second = self._settle(self._stamped(again, items, False), items, results, False, driver)
                 self._fail_all(results, items, second)
         ordered = [results[index] for index in sorted(results)]

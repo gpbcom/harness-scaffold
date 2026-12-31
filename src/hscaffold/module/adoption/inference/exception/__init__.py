@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 from hscaffold.module.adoption.inference.exception.inference_errors import (
+    SEInferenceAgentUnavailableError,
     SEInferenceAnswerUnreadableError,
     SEInferenceError,
-    SEInferenceFolderChangedError,
-    SEInferenceToolRefusedError,
+    SEInferenceRunFailedError,
+    SEInferenceTimeoutError,
 )
 
 __all__ = [
+    "SEInferenceAgentUnavailableError",
     "SEInferenceAnswerUnreadableError",
     "SEInferenceError",
-    "SEInferenceFolderChangedError",
-    "SEInferenceToolRefusedError",
+    "SEInferenceRunFailedError",
+    "SEInferenceTimeoutError",
 ]

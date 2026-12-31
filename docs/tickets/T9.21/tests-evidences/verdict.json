@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.21",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/model/module/adoption/inference/answer/__init__.py src/hscaffold/model/module/adoption/inference/answer/answer.py src/hscaffold/model/module/adoption/inference/answer/exception/__init__.py src/hscaffold/model/module/adoption/inference/answer/exception/inference_answer_exceptions.py src/hscaffold/model/module/adoption/screen/answer/__init__.py src/hscaffold/model/module/adoption/screen/answer/answer.py src/hscaffold/model/module/adoption/screen/answer/exception/__init__.py src/hscaffold/model/module/adoption/screen/answer/exception/drawing_answer_exceptions.py src/hscaffold/model/module/qa/persona/answer/__init__.py src/hscaffold/model/module/qa/persona/answer/answer.py src/hscaffold/model/module/qa/persona/answer/exception/__init__.py src/hscaffold/model/module/qa/persona/answer/exception/persona_answer_exceptions.py src/hscaffold/module/adoption/inference/answer/answer.py src/hscaffold/module/adoption/inference/exception/__init__.py src/hscaffold/module/adoption/inference/exception/inference_errors.py src/hscaffold/module/adoption/inference/inference/inference.py src/hscaffold/module/adoption/inference/step/step.py src/hscaffold/module/adoption/screen/spec/agent/agent.py src/hscaffold/module/adoption/screen/spec/drawing/drawing.py src/hscaffold/module/qa/persona/agent/agent.py src/hscaffold/module/qa/persona/flow.py src/hscaffold/module/qa/scenario/agent/agent.py src/hscaffold/module/qa/verdict/triage/agent/agent.py tests/model/module/adoption/inference/answer/test_answer.py tests/model/module/adoption/screen/answer/test_answer.py tests/model/module/qa/persona/answer/test_answer.py tests/module/adoption/inference/answer/test_answer.py tests/module/adoption/inference/exception/test_inference_errors.py tests/module/adoption/inference/fake/tool.py tests/module/adoption/inference/inference/conftest.py tests/module/adoption/inference/inference/helpers.py tests/module/adoption/inference/inference/test_proposal.py tests/module/adoption/inference/inference/test_refusal.py tests/module/adoption/inference/inference/test_retry.py tests/module/adoption/screen/spec/agent/stand_in_tool.py tests/module/adoption/screen/spec/agent/test_agent.py tests/module/adoption/screen/spec/drawing/drawing/conftest.py tests/module/adoption/screen/spec/drawing/drawing/helpers.py tests/module/qa/persona/agent/test_agent.py tests/module/qa/persona/fake/adapter.py tests/module/qa/persona/flow/conftest.py tests/module/qa/persona/flow/test_flow.py tests/module/qa/persona/flow/test_refusal.py tests/module/qa/scenario/agent/stand_in_adapter.py tests/module/qa/scenario/agent/test_agent.py tests/module/qa/scenario/run/run/test_answer.py tests/module/qa/verdict/triage/agent/test_agent.py tests/module/qa/verdict/triage/test_triage.py docs/tickets/T9.21/EXPLAIN.md docs/tickets/T9.21/IMPLEMENTATION.md docs/tickets/T9.21/PLAN.md docs/tickets/T9.21/PROGRESS.md docs/tickets/T9.21/REVIEW.md docs/tickets/T9.21/TICKET.md docs/tickets/T9.21/tests-evidences/planner-facts.md src/hscaffold/model/module/adoption/README.md src/hscaffold/model/module/qa/README.md src/hscaffold/module/adoption/README.md src/hscaffold/module/qa/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/adoption/inference/answer/__init__.py src/hscaffold/model/module/adoption/inference/answer/answer.py src/hscaffold/model/module/adoption/inference/answer/exception/__init__.py src/hscaffold/model/module/adoption/inference/answer/exception/inference_answer_exceptions.py src/hscaffold/model/module/adoption/screen/answer/__init__.py src/hscaffold/model/module/adoption/screen/answer/answer.py src/hscaffold/model/module/adoption/screen/answer/exception/__init__.py src/hscaffold/model/module/adoption/screen/answer/exception/drawing_answer_exceptions.py src/hscaffold/model/module/qa/persona/answer/__init__.py src/hscaffold/model/module/qa/persona/answer/answer.py src/hscaffold/model/module/qa/persona/answer/exception/__init__.py src/hscaffold/model/module/qa/persona/answer/exception/persona_answer_exceptions.py src/hscaffold/module/adoption/inference/answer/answer.py src/hscaffold/module/adoption/inference/exception/__init__.py src/hscaffold/module/adoption/inference/exception/inference_errors.py src/hscaffold/module/adoption/inference/inference/inference.py src/hscaffold/module/adoption/inference/step/step.py src/hscaffold/module/adoption/screen/spec/agent/agent.py src/hscaffold/module/adoption/screen/spec/drawing/drawing.py src/hscaffold/module/qa/persona/agent/agent.py src/hscaffold/module/qa/persona/flow.py src/hscaffold/module/qa/scenario/agent/agent.py src/hscaffold/module/qa/verdict/triage/agent/agent.py tests/model/module/adoption/inference/answer/test_answer.py tests/model/module/adoption/screen/answer/test_answer.py tests/model/module/qa/persona/answer/test_answer.py tests/module/adoption/inference/answer/test_answer.py tests/module/adoption/inference/exception/test_inference_errors.py tests/module/adoption/inference/fake/tool.py tests/module/adoption/inference/inference/conftest.py tests/module/adoption/inference/inference/helpers.py tests/module/adoption/inference/inference/test_proposal.py tests/module/adoption/inference/inference/test_refusal.py tests/module/adoption/inference/inference/test_retry.py tests/module/adoption/screen/spec/agent/stand_in_tool.py tests/module/adoption/screen/spec/agent/test_agent.py tests/module/adoption/screen/spec/drawing/drawing/conftest.py tests/module/adoption/screen/spec/drawing/drawing/helpers.py tests/module/qa/persona/agent/test_agent.py tests/module/qa/persona/fake/adapter.py tests/module/qa/persona/flow/conftest.py tests/module/qa/persona/flow/test_flow.py tests/module/qa/persona/flow/test_refusal.py tests/module/qa/scenario/agent/stand_in_adapter.py tests/module/qa/scenario/agent/test_agent.py tests/module/qa/scenario/run/run/test_answer.py tests/module/qa/verdict/triage/agent/test_agent.py tests/module/qa/verdict/triage/test_triage.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1955998-ojrugrwf-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.21",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.21",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.21/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

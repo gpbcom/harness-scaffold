@@ -889,7 +889,7 @@ flowchart TD
     on -- no --> keep["Record unchanged, the interview goes on"]
     on -- yes --> kind{Which facilitation?}
     kind -- panel --> panel["InterviewPanel: five role agents, each alone"]
-    kind -- technique --> tech["HeadlessProposalAgent: one technique"]
+    kind -- technique --> tech["HeadlessProposalAgent: interviewer, one technique"]
     panel --> props["Proposals, merged in order"]
     tech --> props
     props --> choice["ProposalChoice: one proposal at a time"]
@@ -907,9 +907,12 @@ flowchart TD
 3. **Run a technique.** [`InterviewFacilitation.run_technique()`](interview/facilitation/facilitation.py) asks one agent
    for one elicitation technique: advanced elicitation, brainstorming, a PRFAQ or a probe (`FacilitationTechnique`).
 4. **Start each agent through the adapter.** [`ProposalAgent`](interview/facilitation/agent/agent.py) is the interface.
-   [`HeadlessProposalAgent`](interview/facilitation/agent/headless/headless.py) starts one agent per ask through the AI
-   coding tool adapter's headless mode, with **no tool**: it may not read, edit, write or run anything
-   ([REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+   [`HeadlessProposalAgent`](interview/facilitation/agent/headless/headless.py) makes one one-shot call
+   ([`OneShotAgent`](../../engine/orchestrator/run/agent/call/call.py)) per ask, of kind `interviewer`, through the AI
+   coding tool adapter: **no tool**, so it may not read, edit, write or run anything, and it works in an empty throwaway
+   folder ([REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+   The class keeps only its brief, its typed answer model and the guard that maps the call's errors to
+   `SEFacilitationAgentFailed`. A changed file is refused (`SEAgentWriteRefused`) and reported in that family.
    Its brief comes from the `interview-briefs` section of [`app.yaml`](../../conf/app.yaml) (`roles` and `techniques`),
    and its prompt asks for one JSON object of proposals. The agent runs at the mid tier, with a timeout of 600 seconds.
 5. **Show the choices.** [`ProposalChoice`](interview/facilitation/choice/choice.py) shows each proposal alone, its

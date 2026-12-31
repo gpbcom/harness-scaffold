@@ -3,35 +3,35 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence
-
-# Third-party imports
-from pydantic import JsonValue
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Type
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
 from hscaffold.core.config.app.file import AppConfigFile
-from hscaffold.core.exception.base_exceptions import SEInvalidModelException
+from hscaffold.core.exception import SEException
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
 from hscaffold.engine.orchestrator.run.agent.exception import (
-    SEAgentOutputUnreadable,
-    SEAgentTimeout,
-    SEAgentUnavailable,
+    SEAgentAnswerInvalid,
+    SEAgentKindError,
+    SEAgentNotDone,
+    SEAgentRunError,
 )
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.worktree.exception import SEWorktreeError
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffCommittedError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEScratchError
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
-from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
-from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
-from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
-from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
+from hscaffold.model.module.spec.generation.handback.handback import GenerationHandback
 from hscaffold.model.module.spec.generation.ledger.entry.entry import GenerationEntry
+from hscaffold.model.module.spec.generation.review.review import GenerationReview
 from hscaffold.model.module.spec.generation.verdict.verdict import GenerationVerdict
 from hscaffold.module.spec.generation.exception import SESpecGenerationAgentFailed
 from hscaffold.module.spec.generation.ledger.ledger import GenerationLedgerFile
@@ -41,38 +41,38 @@ class GenerationAgents:
     """The calls through which agents write the pages of a topic and review them.
 
     Attributes:
-        TIMEOUT_S (ClassVar[int]): The time one agent run may take, in seconds.
         WRITER_TEMPLATE (ClassVar[str]): The writer brief template, below ``conf/templates``.
         REVIEWER_TEMPLATE (ClassVar[str]): The reviewer brief template, below ``conf/templates``.
-        ACCEPTED_KEY (ClassVar[str]): The key of the reviewer's answer that holds the verdict.
-        UNSOURCED_KEY (ClassVar[str]): The key of the reviewer's answer that lists the unsourced statements.
+        WRITER_KIND (ClassVar[AgentKind]): The kind of agent that writes the pages.
+        REVIEWER_KIND (ClassVar[AgentKind]): The kind of agent that reviews a page.
         RETRY_ACTION (ClassVar[str]): The action a failure suggests.
         root (Path): The project root, a Git checkout.
         ticket (str): The name of the run's worktrees and hand-offs.
-        adapter (Optional[AiToolAdapter]): The adapter to use, or ``None`` to load the first configured tool.
-        lookup (AdapterLookup): The loader of the adapters.
+        config (HarnessConfig): The validated ``harness.yaml``.
+        routing (AgentRouting): The routing of the agent kinds to their tools.
+        journal (Optional[CallJournal]): The journal of the calls, ``None`` for each call's own.
         logger (Logger): The logger of the class.
 
     Notes:
         - **No brief, prompt, page text or statement is ever logged**, only tasks, paths, counts and statuses.
         - A writer works in a worktree of its own, and the engine integrates the files below the specifications.
         - The ledger is never integrated.
-        - A reviewer reads the project and changes nothing.
+        - A reviewer is read-only and works in a throwaway worktree, so it changes nothing in the project.
     """
 
-    TIMEOUT_S: ClassVar[int] = 1800
     WRITER_TEMPLATE: ClassVar[str] = "spec/generation/writer.md"
     REVIEWER_TEMPLATE: ClassVar[str] = "spec/generation/reviewer.md"
-    ACCEPTED_KEY: ClassVar[str] = "accepted"
-    UNSOURCED_KEY: ClassVar[str] = "unsourced"
+    WRITER_KIND: ClassVar[AgentKind] = AgentKind.SPEC_WRITER
+    REVIEWER_KIND: ClassVar[AgentKind] = AgentKind.SPEC_REVIEWER
     RETRY_ACTION: ClassVar[str] = "Run the command again, and check the AI tool."
 
     def __init__(
         self,
         root: Path,
         ticket: str,
-        adapter: Optional[AiToolAdapter] = None,
-        lookup: Optional[AdapterLookup] = None,
+        config: HarnessConfig,
+        routing: Optional[AgentRouting] = None,
+        journal: Optional[CallJournal] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the agents.
@@ -80,14 +80,16 @@ class GenerationAgents:
         Args:
             root (Path): The project root, a Git checkout.
             ticket (str): The name of the run's worktrees and hand-offs.
-            adapter (Optional[AiToolAdapter]): The adapter to use, the first configured tool when ``None``.
-            lookup (Optional[AdapterLookup]): The loader of the adapters, a new one when ``None``.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            routing (Optional[AgentRouting]): The routing, built from the configuration when ``None``.
+            journal (Optional[CallJournal]): The journal of the calls, each call's own when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
         self.ticket = ticket
-        self.adapter = adapter
-        self.lookup = lookup if lookup else AdapterLookup()
+        self.config = config
+        self.routing = routing if routing else AgentRouting(config)
+        self.journal = journal
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -115,61 +117,77 @@ class GenerationAgents:
         self.logger.debug("Listed %d facts of the topic %s.", len(lines), topic.id)
         return "\n".join(lines) if lines else "None"
 
-    async def _run(self, adapter: AiToolAdapter, request: AgentRequest) -> Dict[str, JsonValue]:
-        """Run one agent and return its structured answer.
+    def _guard(self, cause: str, mapped: Tuple[Type[SEException], ...]) -> AsyncCallGuard:
+        """Build the guard that turns the errors of a call into the failure of this class.
 
         Args:
-            adapter (AiToolAdapter): The AI tool to run.
-            request (AgentRequest): The request of the run.
+            cause (str): The cause of the failure.
+            mapped (Tuple[Type[SEException], ...]): The errors turned into the failure.
 
         Returns:
-            Dict[str, JsonValue]: The structured answer, empty when there is none.
+            AsyncCallGuard: The guard, with one attempt.
+        """
+        self.logger.debug("Guarding a call against %d error types.", len(mapped))
+        return AsyncCallGuard(SESpecGenerationAgentFailed, cause=cause, action=self.RETRY_ACTION, mapped=mapped)
+
+    async def _ask_writer(self, task: str, brief: str, folder: Path) -> None:
+        """Ask one spec writer, which edits the files of its worktree.
+
+        Args:
+            task (str): The task ID.
+            brief (str): The filled writer brief.
+            folder (Path): The worktree of the writer.
+        """
+        call = OneShotAgentFactory(
+            self.WRITER_KIND,
+            task,
+            brief,
+            GenerationHandback,
+            self.config,
+            self.root,
+            folder=folder,
+            routing=self.routing,
+            journal=self.journal,
+        ).create()
+        self.logger.debug("Asking the writer of %s.", task)
+        await call.execute()
+        self.logger.info("The writer of %s is done.", task)
+
+    async def _ask_reviewer(self, task: str, brief: str) -> GenerationReview:
+        """Ask one read-only spec reviewer.
+
+        Args:
+            task (str): The task ID.
+            brief (str): The filled reviewer brief.
+
+        Returns:
+            GenerationReview: The validated answer.
 
         Raises:
-            SESpecGenerationAgentFailed: When the run fails or does not finish.
+            SESpecGenerationAgentFailed: When the call ends with no answer.
         """
-        run = AgentRunFactory(adapter, request).create()
-        try:
-            await run.execute()
-        except (SEAgentUnavailable, SEAgentTimeout, SEAgentOutputUnreadable) as error:
-            self.logger.error(
-                "The agent of %s through %s failed: %s.", request.task_id, adapter.ID, type(error).__name__
-            )
-            raise SESpecGenerationAgentFailed(f"The agent of {request.task_id} failed.", self.RETRY_ACTION) from error
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE:
-            status = result.status.value if result is not None else "none"
-            self.logger.error("The agent of %s through %s ended with status %s.", request.task_id, adapter.ID, status)
-            raise SESpecGenerationAgentFailed(
-                f"The agent of {request.task_id} did not finish.",
-                self.RETRY_ACTION,
-            )
-        answer = result.output.result
-        self.logger.info("The agent of %s through %s is done.", request.task_id, adapter.ID)
-        return dict(answer) if answer is not None else {}
+        call = OneShotAgentFactory(
+            self.REVIEWER_KIND,
+            task,
+            brief,
+            GenerationReview,
+            self.config,
+            self.root,
+            folder=None,
+            routing=self.routing,
+            journal=self.journal,
+        ).create()
+        self.logger.debug("Asking the reviewer of %s.", task)
+        await call.execute()
+        if call.answer is None:
+            self.logger.error("The reviewer of %s gave no answer.", task)
+            raise SESpecGenerationAgentFailed(f"The agent of {task} did not finish.", self.RETRY_ACTION)
+        self.logger.info("The reviewer of %s answered.", task)
+        return call.answer
 
     ############################
     # Publicly Exposed Methods #
     ############################
-
-    def tool_for(self, config: HarnessConfig) -> Optional[AiToolAdapter]:
-        """Pick the AI coding tool of the project.
-
-        Args:
-            config (HarnessConfig): The validated ``harness.yaml``.
-
-        Returns:
-            Optional[AiToolAdapter]: The adapter given, else the first configured one, else ``None``.
-        """
-        if self.adapter is not None:
-            self.logger.debug("Using the adapter given.")
-            return self.adapter
-        adapters = self.lookup.ai_tools(config, AiToolScope.PROJECT, AiToolScope.PROJECT)
-        if not adapters:
-            self.logger.debug("The configuration lists no AI tool.")
-            return None
-        self.logger.debug("Using the adapter of %s.", adapters[0].ID)
-        return adapters[0]
 
     def writer_brief(
         self, record: str, topic: InterviewTopic, pages: Sequence[GenerationEntry], findings: Sequence[str]
@@ -224,11 +242,10 @@ class GenerationAgents:
         self.logger.debug("Filled the reviewer brief of %s.", page.path)
         return TemplateRenderer().fill(template, values)
 
-    async def write(self, adapter: AiToolAdapter, task: str, brief: str, specs_folder: str, record: str) -> List[str]:
+    async def write(self, task: str, brief: str, specs_folder: str, record: str) -> List[str]:
         """Run one writer agent in a worktree and integrate the pages it wrote.
 
         Args:
-            adapter (AiToolAdapter): The AI tool to run.
             task (str): The task ID.
             brief (str): The filled writer brief.
             specs_folder (str): The folder of the specifications, relative to the root.
@@ -249,11 +266,11 @@ class GenerationAgents:
             self.logger.error("The worktree of %s cannot be made: %s.", task, type(error).__name__)
             raise SESpecGenerationAgentFailed(f"The worktree of {task} cannot be made.", self.RETRY_ACTION) from error
         try:
-            request = AgentRunRequestBuilder().build(
-                task, AgentKind.DOC_WRITER, brief, str(worktree.path), self.TIMEOUT_S
+            failed = self._guard(
+                f"The agent of {task} failed.", (SEAgentRunError, SEAgentKindError, SERoutingError, SEScratchError)
             )
-            self.logger.debug("Asking the writer of %s through %s.", task, adapter.ID)
-            await self._run(adapter, request)
+            not_done = self._guard(f"The agent of {task} did not finish.", (SEAgentNotDone,))
+            await failed(not_done(self._ask_writer))(task, brief, worktree.path)
             try:
                 handoff = await handoffs.save(worktree, HandoffStatus.DONE)
             except SEHandoffCommittedError as error:
@@ -282,11 +299,10 @@ class GenerationAgents:
             await folder.remove(worktree)
             await handoffs.remove(task)
 
-    async def review(self, adapter: AiToolAdapter, task: str, brief: str, path: str) -> GenerationVerdict:
+    async def review(self, task: str, brief: str, path: str) -> GenerationVerdict:
         """Run one read-only reviewer agent on a page.
 
         Args:
-            adapter (AiToolAdapter): The AI tool to run.
             task (str): The task ID.
             brief (str): The filled reviewer brief.
             path (str): The relative posix path of the page.
@@ -295,24 +311,15 @@ class GenerationAgents:
             GenerationVerdict: The verdict of the reviewer.
 
         Raises:
-            SESpecGenerationAgentFailed: When the run fails or does not finish, or answers no valid verdict.
+            SESpecGenerationAgentFailed: When the run fails or does not finish, changes a file, or answers no valid
+                verdict.
         """
-        builder = AgentRunRequestBuilder()
-        request = builder.build(task, AgentKind.REVIEWER, brief, str(self.root), self.TIMEOUT_S)
-        request = request.model_copy(update={"tools": list(builder.READ_ONLY_TOOLS)})
-        self.logger.debug("Asking the reviewer of %s through %s.", task, adapter.ID)
-        answer = await self._run(adapter, request)
-        if self.ACCEPTED_KEY not in answer:
-            self.logger.error("The reviewer of %s answered no verdict.", task)
-            raise SESpecGenerationAgentFailed(f"The reviewer of {task} answered no verdict.", self.RETRY_ACTION)
-        try:
-            verdict = GenerationVerdict.model_validate(
-                {"path": path, "accepted": answer[self.ACCEPTED_KEY], "unsourced": answer.get(self.UNSOURCED_KEY)}
-            )
-        except (SEInvalidModelException, ValueError) as error:
-            self.logger.error("The reviewer of %s answered an invalid verdict: %s.", task, type(error).__name__)
-            raise SESpecGenerationAgentFailed(
-                f"The reviewer of {task} answered an invalid verdict.", self.RETRY_ACTION
-            ) from error
+        failed = self._guard(
+            f"The agent of {task} failed.", (SEAgentRunError, SEAgentKindError, SERoutingError, SEScratchError)
+        )
+        invalid = self._guard(f"The reviewer of {task} answered an invalid verdict.", (SEAgentAnswerInvalid,))
+        not_done = self._guard(f"The agent of {task} did not finish.", (SEAgentNotDone,))
+        review = await failed(invalid(not_done(self._ask_reviewer)))(task, brief)
+        verdict = GenerationVerdict(path=path, accepted=review.accepted, unsourced=review.unsourced)
         self.logger.info("The reviewer of %s judged %s: accepted %s.", task, path, verdict.accepted)
         return verdict

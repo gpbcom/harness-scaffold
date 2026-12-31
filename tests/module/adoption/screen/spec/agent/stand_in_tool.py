@@ -19,7 +19,6 @@ class StandInDrawingTool(StandInAiToolAdapter):
         answer (str): What the process prints.
         written (Optional[str]): A file the process writes, relative to its working folder.
         deleted (Optional[str]): A file the process deletes, relative to its working folder.
-        sleep_s (int): How long the process waits before it answers, in seconds.
         requests (List[AgentRequest]): The requests the tool was given, in order.
     """
 
@@ -30,7 +29,6 @@ class StandInDrawingTool(StandInAiToolAdapter):
         answer: Optional[str] = None,
         written: Optional[str] = None,
         deleted: Optional[str] = None,
-        sleep_s: int = 0,
         executable: Optional[str] = None,
         logger: Optional[Logger] = None,
     ) -> None:
@@ -39,12 +37,11 @@ class StandInDrawingTool(StandInAiToolAdapter):
         self.answer = answer if answer is not None else json.dumps(data)
         self.written = written
         self.deleted = deleted
-        self.sleep_s = sleep_s
         self.requests: List[AgentRequest] = []
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         self.requests.append(request)
-        lines = ["import pathlib, sys, time", "sys.stdin.read()", f"time.sleep({self.sleep_s})"]
+        lines = ["import pathlib, sys", "sys.stdin.read()"]
         if self.written is not None:
             lines.append(f"target = pathlib.Path({self.written!r})")
             lines.append("target.parent.mkdir(parents=True, exist_ok=True)")

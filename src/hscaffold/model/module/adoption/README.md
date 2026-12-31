@@ -70,6 +70,7 @@ rule asks:
 | [`review/decision/`](review/decision/) | `ReviewDecision`, `DecisionStatus` | What the person decided about one rule, kept in the review file |
 | [`review/outcome/`](review/outcome/) | `ReviewOutcome` | What the review gives: every rule after the review, the accepted ones and the count still waiting |
 | [`screen/`](screen/) | `ScreenOrigin` | How a screen was found: by a link from a page, or from a route a language pack scanned |
+| [`screen/answer/`](screen/answer/) | `DrawingAnswer` | The structured answer of the screen drawer, asked through the one-shot call: the page it drew, stripped (REQ-T06-20) |
 | [`screen/found/`](screen/found/) | `FoundScreen` | One screen found in an existing application, Proposed until a person confirms it, with its route and its source |
 | [`screen/miss/`](screen/miss/) | `ScreenMiss` | One screen or state that was not reached, with its account and its cause |
 | [`screen/inventory/`](screen/inventory/) | `ScreenInventory` | The content of `screen-inventory.json`: the screens found and the misses |
@@ -92,7 +93,8 @@ rule asks:
 | [`inference/config/`](inference/config/) | `InferenceConfig` | The settings of the inference: whether it runs, the AI tool that runs it and its timeout (T7.05) |
 | [`inference/convention/`](inference/convention/) | `InferredConvention` | One convention an agent infers from the code, with its reason and the evidence that shows it (T7.05) |
 | [`inference/convention/evidence/`](inference/convention/evidence/) | `ConventionEvidence` | One file and line that show an inferred convention |
-| [`inference/digest/`](inference/digest/) | `FileDigest` | The digest of one file of the project, taken before and after the agent runs |
+| [`inference/answer/`](inference/answer/) | `InferenceAnswer` | The structured answer of the convention analyst, asked through the one-shot call (REQ-T06-20) |
+| [`inference/digest/`](inference/digest/) | `FileDigest` | The digest of one file of the project, which the throwaway area of the orchestrator takes before and after a run |
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
@@ -584,6 +586,7 @@ adoption/
 │   └── rendering/         # RenderedRuleFiles: the text of each rule file, by its project path
 ├── inference/             # The inference of the code conventions (T7.05)
 │   ├── config/            # InferenceConfig: enabled, ai-tool and timeout-s
+│   ├── answer/            # InferenceAnswer: the conventions of the convention analyst's answer
 │   ├── convention/        # InferredConvention: a statement, its reason and its evidence
 │   │   └── evidence/      # ConventionEvidence: one file and line that show a convention
 │   └── digest/            # FileDigest: the digest of one file, before and after a run
@@ -604,6 +607,7 @@ adoption/
 │       ├── outcome.py     # Rules and unread files, with their validators
 │       └── exception/     # SELinterOutcomeInvalid* and their field errors
 ├── screen/                # The screens of an existing application (T7.08), and their drawn specifications (T7.10)
+│   ├── answer/            # DrawingAnswer: the page the screen drawer answers, stripped (REQ-T06-20)
 │   ├── enums.py           # ScreenOrigin
 │   ├── draft/             # The drawn screen specifications (T7.10)
 │   │   ├── enums.py       # DraftCause and DraftOutcome

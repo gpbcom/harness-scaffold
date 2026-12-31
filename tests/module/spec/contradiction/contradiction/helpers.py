@@ -111,6 +111,14 @@ class ContradictionProject:
         """
         return HarnessConfig.model_validate(self.CONFIG)
 
+    def config_with_tool(self) -> HarnessConfig:
+        """Build a valid configuration that lists one AI tool, which a given adapter stands for.
+
+        Returns:
+            HarnessConfig: The configuration.
+        """
+        return HarnessConfig.model_validate({**self.CONFIG, "ai-tools": [{"id": "gemini", "scope": "project"}]})
+
     def snapshot(self) -> Dict[str, bytes]:
         """Read the bytes of every page of the specifications folder.
 

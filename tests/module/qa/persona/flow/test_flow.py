@@ -175,7 +175,7 @@ class TestPersonaFlow:
         adapter_for: Callable[[Sequence[str]], SnapshotAdapter],
     ) -> None:
         shutil.rmtree(project / "docs" / "specs")
-        adapter = adapter_for(["personas: []\n"])
+        adapter = adapter_for(['{"personas": []}'])
 
         with pytest.raises(SEPersonaSpecsMissing):
             self._flow(project, roots, console, adapter).personas()

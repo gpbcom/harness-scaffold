@@ -39,7 +39,7 @@ class TestConfirm:
         tree = project.tree()
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.DIFFERENT))
 
-        kept = check.confirm(tree, project.config(), check.candidates(tree))
+        kept = check.confirm(tree, project.config(with_tool=True), check.candidates(tree))
 
         assert kept == []
         assert check.notices == []
@@ -53,7 +53,7 @@ class TestConfirm:
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.SAME))
         pairs = check.candidates(tree)
 
-        kept = check.confirm(tree, project.config(), pairs)
+        kept = check.confirm(tree, project.config(with_tool=True), pairs)
 
         assert kept == [pair.with_status(DuplicateStatus.CONFIRMED) for pair in pairs]
         assert check.finding(tree, kept[0]).options == DuplicateCheck().finding(tree, pairs[0]).options
@@ -66,7 +66,7 @@ class TestConfirm:
         tree = project.tree()
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.SAME_WHEN_MARKED))
 
-        kept = check.confirm(tree, project.config(), check.candidates(tree))
+        kept = check.confirm(tree, project.config(with_tool=True), check.candidates(tree))
 
         assert [(pair.first_id, pair.second_id, pair.status) for pair in kept] == [
             ("E-F4-03", "E-F4-04", DuplicateStatus.CONFIRMED)
@@ -91,7 +91,7 @@ class TestConfirm:
         check = DuplicateCheck(adapter=adapter)
         pairs = check.candidates(tree)
 
-        kept = check.confirm(tree, project.config(), pairs)
+        kept = check.confirm(tree, project.config(with_tool=True), pairs)
 
         assert kept == pairs
         assert check.notices == [DuplicateCheck.UNCONFIRMED_NOTICE.format(count=2)]
@@ -102,7 +102,7 @@ class TestConfirm:
         tree = project.tree()
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.FAILING_WHEN_MARKED))
 
-        kept = check.confirm(tree, project.config(), check.candidates(tree))
+        kept = check.confirm(tree, project.config(with_tool=True), check.candidates(tree))
 
         assert [pair.status for pair in kept] == [DuplicateStatus.CONFIRMED, DuplicateStatus.POSSIBLE]
         assert check.notices == [DuplicateCheck.UNCONFIRMED_NOTICE.format(count=1)]

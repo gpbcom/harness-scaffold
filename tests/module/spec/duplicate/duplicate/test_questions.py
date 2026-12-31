@@ -51,7 +51,7 @@ class TestQuestions:
         project.entity(2, "Customers")
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.DIFFERENT))
 
-        assert check.questions(project.tree(), project.config()) == []
+        assert check.questions(project.tree(), project.config(with_tool=True)) == []
 
     def test_a_page_whose_ids_check_fails_is_skipped_and_named_once(self, tmp_path: Path) -> None:
         project = DuplicateProject(tmp_path)
@@ -95,7 +95,7 @@ class TestQuestions:
         check = DuplicateCheck(adapter=SameAnswerAdapter(SameAnswerAdapter.SAME))
 
         with caplog.at_level(logging.DEBUG):
-            findings = check.questions(project.tree(), project.config())
+            findings = check.questions(project.tree(), project.config(with_tool=True))
 
         assert len(findings) == 1
         assert SameAnswerAdapter.MARK not in caplog.text

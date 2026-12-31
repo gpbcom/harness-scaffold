@@ -8,29 +8,36 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
 from hscaffold.engine.orchestrator.run.agent.exception import (
+    SEAgentAnswerInvalid,
+    SEAgentNotDone,
     SEAgentOutputUnreadable,
     SEAgentTimeout,
     SEAgentUnavailable,
 )
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.engine.orchestrator.worktree.scratch.digest.digest import FolderDigest
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus
-from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.core.config.git.enums import GitHost
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.module.adoption.inference.answer.answer import InferenceAnswer
 from hscaffold.model.module.adoption.inference.config.config import InferenceConfig
-from hscaffold.model.module.adoption.inference.convention.convention import InferredConvention
-from hscaffold.model.module.adoption.inference.digest.digest import FileDigest
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.module.adoption.inference.answer.answer import InferenceAnswerReader
 from hscaffold.module.adoption.inference.brief.brief import InferenceBrief
 from hscaffold.module.adoption.inference.evidence.evidence import EvidenceCheck
 from hscaffold.module.adoption.inference.exception import (
+    SEInferenceAgentUnavailableError,
     SEInferenceAnswerUnreadableError,
-    SEInferenceFolderChangedError,
+    SEInferenceRunFailedError,
+    SEInferenceTimeoutError,
 )
-from hscaffold.module.adoption.inference.request.request import InferenceRequest
 from hscaffold.module.adoption.inference.rule.rule import InferredRuleMaker
 
 
@@ -38,23 +45,37 @@ class ConventionInference:
     """Asks a read-only agent for the conventions the code follows and makes proposed rules of them.
 
     Attributes:
-        RETRIES (ClassVar[int]): How many times an answer that is not structured data is asked again.
+        KIND (ClassVar[AgentKind]): The kind of agent asked.
+        TASK_ID (ClassVar[str]): The task of the call.
         root (Path): The folder of the project.
         adapter (AiToolAdapter): The adapter of the AI coding tool that runs the agent.
         config (InferenceConfig): The configuration of the inference.
+        routing (Optional[AgentRouting]): The routing of the call, built from the adapter when ``None``.
+        throttle (Optional[MachineThrottle]): The throttle of the call.
+        credit (Optional[CreditCheck]): The credit check of the call.
+        journal (Optional[CallJournal]): The journal of the call.
         skip_reason (Optional[str]): Why no rule was inferred, ``None`` when the answer was used.
         incomplete (bool): Whether the run timed out.
         logger (Logger): The logger of the inference.
 
     Notes:
         - **The prompt and the answer are never logged.**
-        - **A file the agent changed is named and never reverted** (BR-F2-06).
+        - The one-off call retries a failed run and refuses a write to the project (BR-F2-06).
     """
 
-    RETRIES: ClassVar[int] = 1
+    KIND: ClassVar[AgentKind] = AgentKind.CONVENTION_ANALYST
+    TASK_ID: ClassVar[str] = "adoption-inference"
 
     def __init__(
-        self, root: Path, adapter: AiToolAdapter, config: InferenceConfig, logger: Optional[Logger] = None
+        self,
+        root: Path,
+        adapter: AiToolAdapter,
+        config: InferenceConfig,
+        routing: Optional[AgentRouting] = None,
+        throttle: Optional[MachineThrottle] = None,
+        credit: Optional[CreditCheck] = None,
+        journal: Optional[CallJournal] = None,
+        logger: Optional[Logger] = None,
     ) -> None:
         """Create the inference of one project.
 
@@ -62,11 +83,19 @@ class ConventionInference:
             root (Path): The folder of the project.
             adapter (AiToolAdapter): The adapter of the AI coding tool that runs the agent.
             config (InferenceConfig): The configuration of the inference.
+            routing (Optional[AgentRouting]): The routing of the call, built from the adapter by default.
+            throttle (Optional[MachineThrottle]): The throttle of the call, the call's own by default.
+            credit (Optional[CreditCheck]): The credit check of the call, the call's own by default.
+            journal (Optional[CallJournal]): The journal of the call, the project's by default.
             logger (Optional[Logger]): The logger of the inference.
         """
         self.root = root
         self.adapter = adapter
         self.config = config
+        self.routing = routing
+        self.throttle = throttle
+        self.credit = credit
+        self.journal = journal
         self.skip_reason: Optional[str] = None
         self.incomplete: bool = False
         self.logger = logger if logger else getLogger(__name__)
@@ -75,61 +104,23 @@ class ConventionInference:
     # Internal Helpers Methods #
     ############################
 
-    def _check_unchanged(self, digest: FolderDigest, before: Sequence[FileDigest]) -> None:
-        """Refuse the run when the project folder differs from what it was.
-
-        Args:
-            digest (FolderDigest): The digest of the project folder.
-            before (Sequence[FileDigest]): The snapshot taken before the run.
-
-        Raises:
-            SEInferenceFolderChangedError: If any file was added, removed or modified.
-        """
-        changed = digest.changed(before, digest.snapshot())
-        if changed:
-            names = ", ".join(changed)
-            self.logger.error("The project folder changed during the inference: %s.", names)
-            raise SEInferenceFolderChangedError(
-                changed,
-                f"The project folder changed while the agent only had to read it: {names}.",
-                "Check these files, then run the inference again.",
-            )
-        self.logger.debug("The inference left the project folder unchanged.")
-
-    async def _ask(self, request: AgentRequest) -> Optional[List[InferredConvention]]:
-        """Run the agent until its answer is structured data, ``RETRIES`` times more at most.
-
-        Args:
-            request (AgentRequest): The read-only request of the inference.
+    def _harness(self) -> HarnessConfig:
+        """Build the smallest configuration that lists the chosen tool, adoption having no harness.yaml yet.
 
         Returns:
-            Optional[List[InferredConvention]]: The conventions of the answer, ``None`` when the step is skipped,
-                ``skip_reason`` then saying why.
+            HarnessConfig: The configuration of the call.
         """
-        name = self.adapter.DISPLAY_NAME
-        for attempt in range(1, self.RETRIES + 2):
-            run = AgentRunFactory(self.adapter, request).create()
-            try:
-                await run.execute()
-                result = run.result
-                if result is None or result.status != AgentStatus.DONE:
-                    self.skip_reason = f"The run of {name} failed, so its output was discarded."
-                    return None
-                conventions = InferenceAnswerReader().read(result.output)
-            except SEAgentUnavailable:
-                self.skip_reason = f"{name} is not available. Install {name} and sign in."
-                return None
-            except SEAgentTimeout:
-                self.incomplete = True
-                self.skip_reason = f"The run of {name} timed out."
-                return None
-            except (SEAgentOutputUnreadable, SEInferenceAnswerUnreadableError) as error:
-                self.logger.warning("Attempt %d gave no structured answer: %s.", attempt, type(error).__name__)
-                continue
-            self.logger.debug("Attempt %d gave %d conventions.", attempt, len(conventions))
-            return conventions
-        self.skip_reason = f"The answer of {name} was not structured data."
-        return None
+        harness = HarnessConfig.model_validate(
+            {
+                "project": {"name": "adoption"},
+                "languages": [],
+                "git": {"host": GitHost.PLAIN.value},
+                "project-management": {"tool": "none"},
+                "ai-tools": [{"id": self.adapter.ID, "scope": "project"}],
+            }
+        )
+        self.logger.debug("Built the configuration of the call, with the tool %s.", self.adapter.ID)
+        return harness
 
     ############################
     # Publicly Exposed Methods #
@@ -146,21 +137,49 @@ class ConventionInference:
             List[ExtractedRule]: A new list of the rules, unchanged when the step is skipped.
 
         Raises:
-            SEInferenceToolRefusedError: If the request holds a tool that is not read-only.
-            SEInferenceFolderChangedError: If the project folder changed during the run.
-            OSError: If the project folder cannot be read.
+            SEAgentWriteRefused: If the agent changed the project.
+            SEScratchUnavailableError: If the throwaway area of the agent cannot be made.
+            SEScratchFolderOutsideError: If the folder of the agent is not inside the project.
         """
         self.skip_reason = None
         self.incomplete = False
-        prompt = InferenceBrief().build(scan, rules)
-        request = InferenceRequest().build(self.root, prompt, self.config.timeout_s)
-        digest = FolderDigest(self.root)
-        before = digest.snapshot()
-        conventions = await self._ask(request)
-        self._check_unchanged(digest, before)
-        if conventions is None:
+        harness = self._harness()
+        call = OneShotAgentFactory(
+            self.KIND,
+            self.TASK_ID,
+            InferenceBrief().build(scan, rules),
+            InferenceAnswer,
+            harness,
+            self.root,
+            routing=self.routing or AgentRouting(harness, adapters={self.adapter.ID: self.adapter}),
+            throttle=self.throttle,
+            credit=self.credit,
+            journal=self.journal,
+        ).create()
+        unavailable = AsyncCallGuard(SEInferenceAgentUnavailableError, mapped=(SEAgentUnavailable,))
+        timed_out = AsyncCallGuard(SEInferenceTimeoutError, mapped=(SEAgentTimeout,))
+        not_done = AsyncCallGuard(SEInferenceRunFailedError, mapped=(SEAgentNotDone,))
+        unreadable = AsyncCallGuard(
+            SEInferenceAnswerUnreadableError, mapped=(SEAgentOutputUnreadable, SEAgentAnswerInvalid)
+        )
+        name = self.adapter.DISPLAY_NAME
+        failed = f"The run of {name} failed, so its output was discarded."
+        try:
+            await unavailable(timed_out(not_done(unreadable(call.execute))))()
+        except SEInferenceAgentUnavailableError:
+            self.skip_reason = f"{name} is not available. Install {name} and sign in."
+        except SEInferenceTimeoutError:
+            self.incomplete = True
+            self.skip_reason = f"The run of {name} timed out."
+        except SEInferenceRunFailedError:
+            self.skip_reason = failed
+        except SEInferenceAnswerUnreadableError:
+            self.skip_reason = f"The answer of {name} was not structured data."
+        if call.answer is None:
+            self.skip_reason = self.skip_reason or failed
             self.logger.warning("Skipped the inference of the conventions: %s", self.skip_reason)
             return list(rules)
-        made = InferredRuleMaker(self.adapter.ID).make(EvidenceCheck(self.root).keep(conventions), rules)
+        conventions = EvidenceCheck(self.root).keep(InferenceAnswerReader().read(call.answer))
+        made = InferredRuleMaker(self.adapter.ID).make(conventions, rules)
         self.logger.info("Inferred the conventions of %s: %d rules.", self.root, len(made))
         return made

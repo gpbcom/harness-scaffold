@@ -128,7 +128,7 @@ What F2 requires of the module, and why a company needs it:
 | An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference of T7.05 always proposes its conventions, and the engine, not the agent, sets their status | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
 | A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), a linter rule without a command is marked unenforced (T7.03), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
 | The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02), for the linter rules (T7.03) the same statement in the same language is one rule, and the CI rule of a check joins the linter rule of the same tool (T7.04) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
-| The inference agent only reads the code | A scan of a project never edits it. Built in T7.05: the request holds only the read and search tools, a tool that writes is refused before the run, and the folder digest is compared before and after it | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
+| The inference agent only reads the code | A scan of a project never edits it. Built in T7.05: the agent runs in a throwaway worktree through the one-shot call, and the call refuses the answer when the project changed during the run | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
@@ -387,13 +387,17 @@ It runs at `AdoptStage.DRAW`, after the capture step, and does its work in `Scre
    screen inventory `screen-inventory.json` of the screen step and the entries of the screenshots manifest that the
    capture step wrote. A missing inventory, or a manifest with no entry, is an input error of exit code `2` (usage), which
    names the step to run first, and nothing is drawn.
-2. **Read-only agent and its brief.** `DrawingAgent` ([`screen/spec/agent/agent.py`](screen/spec/agent/agent.py)) runs
-   the first AI coding tool of the configuration with project scope, never one of global scope, through its read-only
-   tools. Its brief,
+2. **Read-only agent and its brief.** `DrawingAgent` ([`screen/spec/agent/agent.py`](screen/spec/agent/agent.py)) asks
+   the agent of the kind `screen-drawer` through the one-shot call, with `DrawingAnswer` as the answer model
+   ([REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md),
+   [D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The call runs the
+   agent in a throwaway worktree of the project, through its read-only tools, and the answer is the page it drew. Its
+   brief,
    `DrawingBrief` ([`screen/spec/brief/brief.py`](screen/spec/brief/brief.py)), gives the screen, its file, its
-   screenshots and the template of the screen page. The agent records the size and modification time of every file of
-   the project before and after its run. A run during which a project file changed, appeared or vanished is refused, and
-   the step stops with exit code `1` before any write.
+   screenshots and the template of the screen page. A run that changes a project file is refused
+   (`SEDrawingWriteRefusedError`, [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md)),
+   and the step stops with exit code `1` before any write. A failed run, a run that does not finish and an answer with no
+   page are `SEDrawingAgentFailedError`.
 3. **Engine check.** `DraftCheck` ([`screen/spec/check/check.py`](screen/spec/check/check.py)) checks each draft before
    it may be written: its sections against the template (missing, out of order, blank or extra), that each statement has
    a mark and a source, that each source is a file below the project with the cited line, and that each row of the
@@ -628,13 +632,12 @@ flowchart TD
     cfg -- yes --> tool{Tool installed and headless?}
     tool -- no --> none[Skipped: the reason of each candidate]
     tool -- yes --> brief[Brief: task, rules already stated, answer shape]
-    brief --> digest[Folder digest before the run]
-    digest --> run[Read-only run through the AI coding tool adapter]
+    brief --> run[One-shot call: read-only run in a throwaway worktree]
     run --> ans{Structured answer?}
-    ans -- no, first time --> run
-    ans -- no, again --> skip2[Skipped: not structured data]
-    ans -- yes --> same{Folder digest unchanged?}
-    same -- no --> refuse[Refused: SEInferenceFolderChangedError]
+    ans -- no, retry policy left --> run
+    ans -- no, none left --> skip2[Skipped: not structured data]
+    ans -- yes --> same{Project unchanged during the run?}
+    same -- no --> refuse[Refused: SEAgentWriteRefused]
     same -- yes --> ev{Evidence exists?}
     ev -- every evidence --> prop[Proposed rules, merged into the rule they restate]
     ev -- one missing --> drop[Convention dropped]
@@ -644,8 +647,8 @@ flowchart TD
 
 - **Read only.** The agent reads and searches the code and nothing else
   ([BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md)).
-  `InferenceRequest` ([`inference/request/request.py`](inference/request/request.py)) holds only the `read` and `search`
-  tools, and refuses the request before the run when it holds any other.
+  The agent runs through the one-shot call of the orchestrator, with the kind `convention-analyst`, which gives it the
+  read-only tools of that kind and a throwaway worktree of the project. A run that changes the project is refused.
 - **Proposed.** Each convention becomes a rule of status `proposed`, labelled "(Proposed)" until the person confirms it
   ([BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
   `InferredRuleMaker` ([`inference/rule/rule.py`](inference/rule/rule.py)) sets the status, never the status the agent
@@ -664,20 +667,21 @@ flowchart TD
 2. **Brief.** `InferenceBrief` ([`inference/brief/brief.py`](inference/brief/brief.py)) writes the prompt: the task, the
    languages, the rules already stated so that the agent does not repeat them, the shape of the answer, the patterns of
    the secret files it must not read, and the order to change no file. The prompt holds no file content.
-3. **Digest.** `FolderDigest` ([`digest.py`](../../engine/orchestrator/worktree/scratch/digest/digest.py), of the
-   orchestrator) takes a digest of every file of the project before the run.
-4. **Run.** `ConventionInference` ([`inference/inference/inference.py`](inference/inference/inference.py)) builds the
-   request with the `timeout-s` setting (1800 s by default), and `AgentRunFactory` builds the run through the adapter,
-   which runs the agent in headless mode.
-5. **Single retry.** An answer that is not structured data is asked again once (`RETRIES` is 1), and then the step is
-   skipped with its reason. `InferenceAnswerReader` ([`inference/answer/answer.py`](inference/answer/answer.py)) reads
-   the structured result, or else the JSON in the text. A failed run, an unavailable tool and a timeout skip without a
-   retry.
-6. **Folder check.** The digests are compared after the run. A file added, removed or changed raises
-   `SEInferenceFolderChangedError`, which names the files and stops the flow. The file is never reverted.
-7. **Evidence and rules.** `EvidenceCheck` keeps the conventions whose evidence exists, and `InferredRuleMaker` adds them
+3. **One-shot call.** `ConventionInference` ([`inference/inference/inference.py`](inference/inference/inference.py)) asks
+   the agent of the kind `convention-analyst` through `OneShotAgentFactory`, with `InferenceAnswer` as the answer model
+   ([REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md),
+   [D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The call runs the
+   agent in a throwaway worktree of the project, with the read-only tools of its kind, and refuses a run that changes the
+   project. Its retry policy is `agent.default` of `call-retry` in `app.yaml`, which allows two attempts.
+4. **Errors.** `ConventionInference` maps the errors of the call to `SEInferenceAgentUnavailableError` (the tool cannot
+   run the agent), `SEInferenceTimeoutError` (the run timed out), `SEInferenceRunFailedError` (the run ended without a
+   usable result) and `SEInferenceAnswerUnreadableError` (the answer is not structured data). Each one skips the step
+   with its reason, and only a timeout marks the step incomplete.
+5. **Answer.** `InferenceAnswerReader` ([`inference/answer/answer.py`](inference/answer/answer.py)) reads each convention
+   of the `InferenceAnswer` one by one, and drops an invalid one with a warning, so that the others are kept.
+6. **Evidence and rules.** `EvidenceCheck` keeps the conventions whose evidence exists, and `InferredRuleMaker` adds them
    to the rules of the state.
-8. **Skips.** With the inference switched off, the step prints that it is not run, by configuration, and runs no agent.
+7. **Skips.** With the inference switched off, the step prints that it is not run, by configuration, and runs no agent.
    When no tool is installed, registered and headless, it prints the reason of each candidate, and runs no agent. Both
    skips leave the exit code at success, and the rules of the other sources stay.
 
@@ -863,8 +867,7 @@ adoption/
 │   ├── brief/            # InferenceBrief: writes the prompt, which holds no file content
 │   ├── evidence/         # EvidenceCheck: keeps the conventions whose evidence lines exist
 │   ├── exception/        # inference_errors.py: SEInferenceError and its subclasses
-│   ├── inference/        # ConventionInference: runs the agent, retries an unstructured answer once
-│   ├── request/          # InferenceRequest: the read-only request, refused with a tool that writes
+│   ├── inference/        # ConventionInference: asks the convention analyst through the one-shot call
 │   ├── rule/             # InferredRuleMaker: proposed rules, merged into the rule they restate
 │   ├── secret/           # SecretFilePattern: the patterns of the files the agent never reads
 │   ├── step/             # InferenceStep: the step of AdoptStage.INFERENCE
@@ -922,7 +925,7 @@ adoption/
 │   ├── link/             # ScreenLinks: follows the links of each page, within gui.adopt.max-screens
 │   ├── route/            # ScreenRouteFinder: the routes the language packs scan
 │   ├── spec/             # The screen specifications, drawn by ScreenDrawing (T7.10)
-│   │   ├── agent/        # DrawingAgent: one read-only agent that draws one screen
+│   │   ├── agent/        # DrawingAgent: one read-only screen-drawer agent, asked through the one-shot call
 │   │   ├── brief/        # DrawingBrief: the brief the agent is given
 │   │   ├── check/        # DraftCheck: the sections, marks, sources and states of a draft
 │   │   ├── drawing/      # ScreenDrawing: draws every screen, then writes what may be written

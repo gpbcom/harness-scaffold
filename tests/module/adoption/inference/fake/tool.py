@@ -14,7 +14,8 @@ class StandInTool:
     """An executable ``claude`` that answers each headless run from a plan file and records every one.
 
     The plan file is named by the environment variable ``PLAN_VARIABLE``. Each answer holds the standard output to
-    print and, optionally, a file to write below the working folder first. The last answer serves every later run.
+    print and, optionally, a file to write below the working folder first and seconds to wait before answering. The
+    last answer serves every later run.
     Asking the version is no run, so it is neither recorded nor answered from the plan.
     """
 
@@ -26,6 +27,7 @@ class StandInTool:
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 arguments = sys.argv[1:]
@@ -44,6 +46,7 @@ if answer["write"] is not None:
     written = Path.cwd() / answer["write"]
     written.parent.mkdir(parents=True, exist_ok=True)
     written.write_text("WRITTEN_BY_THE_AGENT = True\\n", encoding="utf-8")
+time.sleep(answer["wait-s"])
 sys.stdout.write(answer["stdout"])
 """
 
@@ -59,8 +62,8 @@ sys.stdout.write(answer["stdout"])
     # Publicly Exposed Methods #
     ############################
 
-    def raw(self, stdout: str, write: Optional[str] = None) -> Dict[str, JsonValue]:
-        return {"stdout": stdout, "write": write}
+    def raw(self, stdout: str, write: Optional[str] = None, wait_s: int = 0) -> Dict[str, JsonValue]:
+        return {"stdout": stdout, "write": write, "wait-s": wait_s}
 
     def text(self, text: str, write: Optional[str] = None) -> Dict[str, JsonValue]:
         envelope = {"type": "result", "is_error": False, "result": text}

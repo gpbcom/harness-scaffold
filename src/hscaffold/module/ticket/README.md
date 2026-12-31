@@ -584,7 +584,11 @@ are:
    again writes its own event too: `runs again: its material fields changed`, or `runs again: the journal recorded no
    definition of it` when the journal holds none.
 3. **The waves.** Each wave with work left runs its tasks at once, within the limit of agents of the machine
-   ([`TicketWave`](run/wave/wave.py)). Tasks already integrated in the journal are skipped. A wave's end is written to
+   ([`TicketWave`](run/wave/wave.py)). Before its slot, each agent takes its credit share, one request and no tokens, from the
+   provider its kind is routed to ([`WaveCredit`](run/wave/credit/credit.py)), and gives the share back whatever the outcome.
+   The share is one credit check shared by every session of the machine, held in lock files, so two sessions draw on one
+   budget. Without `orchestrator.credit` in `harness.yaml`, nothing waits until a rate-limit hold. Tasks already integrated
+   in the journal are skipped. A wave's end is written to
    `PROGRESS.md`.
 4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
    [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py),
@@ -1633,6 +1637,7 @@ ticket/
 │   ├── prompt/
 │   │   └── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator, from conf/templates/ticket/run/
 │   ├── wave/wave.py                # TicketWave: the tasks of one wave, in rounds
+│   ├── wave/credit/credit.py       # WaveCredit: the credit share of an agent, taken before its slot and given back
 │   └── worker/
 │       ├── worker.py               # TaskWorker: one task, run by one agent in a worktree of its own
 │       └── factory/factory.py      # TaskWorkerFactory: builds the worker of one task

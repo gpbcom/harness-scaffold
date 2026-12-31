@@ -12,6 +12,10 @@ class SEJournalTaskEndedBeforeStarted(SEInvalidJournalTaskException):
     """Exception raised when ``ended`` is earlier than ``started``."""
 
 
+class SEJournalTaskInvalidCreditWait(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``credit_wait`` is provided."""
+
+
 class SEJournalTaskInvalidDefinition(SEInvalidJournalTaskException):
     """Exception raised when an invalid ``definition`` is provided."""
 

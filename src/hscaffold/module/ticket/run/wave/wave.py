@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
@@ -34,6 +35,7 @@ from hscaffold.module.ticket.run.exception import (
 )
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
+from hscaffold.module.ticket.run.wave.credit.credit import WaveCredit
 from hscaffold.module.ticket.run.worker.factory.factory import TaskWorkerFactory
 from hscaffold.module.ticket.run.worker.worker import TaskWorker
 
@@ -66,6 +68,7 @@ class TicketWave:
         limit (LimitGate): The limit of agents at once.
         routing (Optional[AgentRouting]): The tool of each agent kind, ``None`` when every worker runs on
             ``adapter``.
+        credit (WaveCredit): The credit share each agent takes before it starts and gives back once it ends.
         running (int): The number of workers running now.
         reported (Set[Tuple[str, str]]): The skipped loadings already written as events.
         handoffs (HandoffFile): The hand-offs of the ticket.
@@ -78,6 +81,7 @@ class TicketWave:
     Notes:
         - The class is no runnable: ``complete`` is called by the run of the ticket.
         - **The count of running workers is read and raised with no ``await`` between**, so that the limit holds.
+        - **An agent takes its credit share first, then its slot**, so that one waiting for credit holds no slot.
     """
 
     ATTEMPTS_MAX: ClassVar[int] = 2
@@ -109,6 +113,7 @@ class TicketWave:
         limit: LimitGate,
         routing: Optional[AgentRouting] = None,
         claims: Optional[TicketClaims] = None,
+        credit: Optional[CreditCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the wave runner.
@@ -125,6 +130,7 @@ class TicketWave:
             limit (LimitGate): The limit of agents at once.
             routing (Optional[AgentRouting]): The tool of each agent kind, every worker on ``adapter`` when ``None``.
             claims (Optional[TicketClaims]): The proof of the claims, a new one for the ticket when ``None``.
+            credit (Optional[CreditCheck]): The credit check, built from ``harness.yaml`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -137,6 +143,7 @@ class TicketWave:
         self.load = load
         self.limit = limit
         self.routing = routing
+        self.credit = WaveCredit(root, recorder, adapter, routing, credit)
         self.running = 0
         self.reported: Set[Tuple[str, str]] = set()
         self.handoffs = HandoffFile(root, ticket_id)
@@ -410,7 +417,7 @@ class TicketWave:
         self.running += 1
 
     async def _worker(self, task: PlanTask, instruction: str, record: bool) -> TaskWorker:
-        """Run the worker of one task within the limits.
+        """Run the worker of one task within the credit and the limits.
 
         Args:
             task (PlanTask): The task to run.
@@ -422,23 +429,33 @@ class TicketWave:
 
         Raises:
             SERoutingToolMissingError: When the kind of the task has no tool, or its tool has no adapter.
+            SECreditGrantInvalidProvider: When the provider of the kind is not a provider id.
+            SETicketConfigRefused: When ``harness.yaml`` exists but cannot be used.
+            SETicketModuleOff: When ``modules.tickets`` is false.
+
+        Notes:
+            - The credit share is taken before the slot, and given back whatever the outcome, a cancellation included.
         """
-        await self._slot()
-        self.logger.info("The task %s starts.", task.id)
+        kind = AgentKind(task.agent)
+        grant = await self.credit.take(task.id, kind, record)
         try:
-            adapter = self.adapter
-            tool: Optional[str] = None
-            if self.routing is not None:
-                kind = AgentKind(task.agent)
-                tool = self.routing.tool_for(kind)
-                adapter = self.routing.adapter_for(kind)
-                self.logger.debug("The %s agent is routed to %s.", kind.value, tool)
-            if record:
-                self.recorder.task_started(task.id, tool)
-            worker = TaskWorkerFactory(self.root, self.ticket_id, task, adapter, self.load, instruction).create()
-            await worker.execute()
+            await self._slot()
+            self.logger.info("The task %s starts.", task.id)
+            try:
+                adapter = self.adapter
+                tool: Optional[str] = None
+                if self.routing is not None:
+                    tool = self.routing.tool_for(kind)
+                    adapter = self.routing.adapter_for(kind)
+                    self.logger.debug("The %s agent is routed to %s.", kind.value, tool)
+                if record:
+                    self.recorder.task_started(task.id, tool)
+                worker = TaskWorkerFactory(self.root, self.ticket_id, task, adapter, self.load, instruction).create()
+                await worker.execute()
+            finally:
+                self.running -= 1
         finally:
-            self.running -= 1
+            self.credit.give_back(grant)
         if record:
             self._settle(worker, task.id)
         self._report()

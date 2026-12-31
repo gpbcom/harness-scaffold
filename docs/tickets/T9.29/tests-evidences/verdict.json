@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.29",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/engine/orchestrator/run/journal/journal.py src/hscaffold/engine/orchestrator/run/progress/source/journal/journal.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/journal_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/task/task.py src/hscaffold/module/ticket/run/wave/credit/__init__.py src/hscaffold/module/ticket/run/wave/credit/credit.py src/hscaffold/module/ticket/run/wave/wave.py tests/engine/orchestrator/run/journal/journal/test_credit.py tests/engine/orchestrator/run/progress/source/journal/test_credit.py tests/model/engine/orchestrator/run/journal/task/test_credit.py tests/module/ticket/run/wave/credit/share/limited_tool.py tests/module/ticket/run/wave/credit/share/test_limit.py tests/module/ticket/run/wave/credit/share/test_session.py tests/module/ticket/run/wave/credit/share/test_share.py tests/module/ticket/run/wave/credit/test_credit.py docs/tickets/T9.29/EXPLAIN.md docs/tickets/T9.29/IMPLEMENTATION.md docs/tickets/T9.29/PLAN.md docs/tickets/T9.29/PROGRESS.md docs/tickets/T9.29/REVIEW.md docs/tickets/T9.29/TICKET.md docs/tickets/T9.29/tests-evidences/planner-facts.md src/hscaffold/engine/orchestrator/README.md src/hscaffold/model/engine/orchestrator/run/journal/README.md src/hscaffold/module/ticket/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/run/journal/journal.py src/hscaffold/engine/orchestrator/run/progress/source/journal/journal.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/journal_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/task/task.py src/hscaffold/module/ticket/run/wave/credit/__init__.py src/hscaffold/module/ticket/run/wave/credit/credit.py src/hscaffold/module/ticket/run/wave/wave.py tests/engine/orchestrator/run/journal/journal/test_credit.py tests/engine/orchestrator/run/progress/source/journal/test_credit.py tests/model/engine/orchestrator/run/journal/task/test_credit.py tests/module/ticket/run/wave/credit/share/limited_tool.py tests/module/ticket/run/wave/credit/share/test_limit.py tests/module/ticket/run/wave/credit/share/test_session.py tests/module/ticket/run/wave/credit/share/test_share.py tests/module/ticket/run/wave/credit/test_credit.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3581891-T9.29-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.29",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.29",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.29/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

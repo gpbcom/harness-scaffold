@@ -772,6 +772,11 @@
     "kind": "test",
     "path": "tests/harness/progress/report/sections/test_machine_section.py",
     "what": "the Machine section shows /tmp's free inodes and free space after its disks, a warning on that line once fewer than INODES_FREE_MIN_PERCENT (20%) of its inodes are free and none above, and a file system that counts no inodes gives no warning (L-206)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/live/test_agent_state.py",
+    "what": "a pending tool call is waited on as long as the Bash tool's longest timeout (BASH_MAX_TIMEOUT_MS), so a verifier past an hour into its one call of checks.py is not written stopped (L-209)"
    }
   ],
   "TKT-10": [

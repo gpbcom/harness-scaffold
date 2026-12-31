@@ -57,7 +57,7 @@ class TestAgentState:
         assert AgentState.DEADLOCKED == "🪢"
         assert AgentState.SILENT_AFTER_S == 1200
         assert AgentState.CALL_TIMEOUT_DEFAULT_S == 600
-        assert AgentState.CALL_TIMEOUT_MAX_S == 3600
+        assert AgentState.CALL_TIMEOUT_MAX_S == 7200
 
     @pytest.mark.parametrize(
         ("flags", "turns", "expected"),
@@ -145,7 +145,7 @@ class TestAgentState:
             (an_activity(pending_tool="Bash", pending_since=None), None),
             (an_activity(pending_tool="Bash", pending_since=100.0, pending_timeout_s=30), 130.0),
             (an_activity(pending_tool="Bash", pending_since=100.0), 100.0 + AgentState.CALL_TIMEOUT_DEFAULT_S),
-            (an_activity(pending_tool="Bash", pending_since=100.0, pending_timeout_s=10**6), 100.0 + 3600),
+            (an_activity(pending_tool="Bash", pending_since=100.0, pending_timeout_s=10**6), 100.0 + 7200),
         ],
         ids=[
             "no pending call",
@@ -158,6 +158,14 @@ class TestAgentState:
     )
     def test_the_call_deadline(self, activity: AgentActivity, expected: Optional[float]) -> None:
         assert AgentState().call_deadline(activity) == expected
+
+    def test_a_call_is_waited_on_as_long_as_the_bash_tool_s_longest_timeout(self) -> None:
+        settings = Path(__file__).resolve().parents[4] / ".claude" / "settings.json"
+        limit_ms = int(json.loads(settings.read_text(encoding="utf-8"))["env"]["BASH_MAX_TIMEOUT_MS"])
+        since = NOW - 3700
+        activity = an_activity(last_row_at=since, pending_tool="Bash", pending_since=since, pending_timeout_s=7200)
+        assert limit_ms == AgentState.CALL_TIMEOUT_MAX_S * 1000
+        assert a_state(activity=activity) == AgentState.WORKING
 
     @pytest.mark.parametrize(
         ("turns", "limit", "expected"),

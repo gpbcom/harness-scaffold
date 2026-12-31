@@ -39,6 +39,8 @@ Commands:
   gantt     Draw the parallel plan of the roadmap, check it, calibrate...
   publish   Push the current branch and open its pull request with the...
   sync      Recompute the column of every card from the repository and...
+  watch     Show the status of the open pull requests, and change no watch.
+  babysit   Run one round that watches the open pull requests, and plan...
 ```
 
 > **In a terminal:** the board is drawn with its columns, colours and box drawing, and each ticket shows its worktree and pull request. The `--plain` option prints the same content as plain text, with no colour, icon or box drawing.
@@ -188,6 +190,31 @@ The options of `hscaffold board publish` are:
 - `--body-file <path>` is a file that holds the body of the pull request, in UTF-8.
 
 The command refuses a long-lived or non-GitFlow branch, so only `feature/`, `bugfix/` and `hotfix/` branches go through it. When the push works but the pull request does not, the branch stays pushed and the message says so.
+
+## Watch the open pull requests
+
+`hscaffold board watch` shows where each open pull request stands: its CI, review and merge status, and its comments by outcome. `hscaffold board babysit` runs one round: it reads the open pull requests, sorts their new comments, and plans the answers to them. The specification is [UC-F6-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-08-babysit-the-open-pull-requests-on-a-schedule.md), and the rule on which comments are acted on is [BR-F6-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md).
+
+```console
+$ hscaffold board watch --help
+Usage: hscaffold board watch [OPTIONS]
+
+  Show the status of the open pull requests, and change no watch.
+
+Options:
+  --json  Print the table as JSON.
+  --help  Show this message and exit.
+$ hscaffold board babysit --help
+Usage: hscaffold board babysit [OPTIONS]
+
+  Run one round that watches the open pull requests, and plan the answers to
+  their comments.
+
+Options:
+  --help  Show this message and exit.
+```
+
+The only option of `hscaffold board watch` is `--json`, which prints the table as JSON. When the Git host cannot be read, both commands end with a failure. With plain Git there is no pull request, so both say so and succeed.
 
 ## Release a version
 

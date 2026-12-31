@@ -3,6 +3,7 @@ from __future__ import annotations
 from hscaffold.model.module.mcp.argument.exception.mcp_tool_arguments_exceptions import (
     SEInvalidMcpToolArgumentsException,
     SEMcpToolArgumentsInvalidPhase,
+    SEMcpToolArgumentsInvalidRefresh,
     SEMcpToolArgumentsInvalidScope,
     SEMcpToolArgumentsInvalidTicket,
 )
@@ -10,6 +11,7 @@ from hscaffold.model.module.mcp.argument.exception.mcp_tool_arguments_exceptions
 __all__ = [
     "SEInvalidMcpToolArgumentsException",
     "SEMcpToolArgumentsInvalidPhase",
+    "SEMcpToolArgumentsInvalidRefresh",
     "SEMcpToolArgumentsInvalidScope",
     "SEMcpToolArgumentsInvalidTicket",
 ]

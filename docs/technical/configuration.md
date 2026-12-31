@@ -117,10 +117,31 @@ Its keys are:
 Holds the settings of the board, the tool's view of the tickets. It is absent unless the file writes it, and the model is
 `BoardConfig`, in
 [`board/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/board/config.py).
-Its only key is:
+Its keys are:
 
 - `close-done`: whether the items of what is done are closed on the tool, `true` by default. It must be `true` or
   `false` ([UC-F6-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
+- `watch`: the settings of the watch of the open pull requests, absent unless the file writes it. Its model is
+  `BoardWatchConfig`, in
+  [`board/watch/watch.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/board/watch/watch.py).
+  Its keys are:
+  - `review-bots`: the logins of the review bots whose comments the watch reads, none by default. Each login is
+    written once, whatever its case.
+  - `max-comments`: the most comments of one pull request the watch classifies, `5` by default, at most `10`.
+  - `max-files`: the most files a fix may change, `2` by default, at most `5`. The fix is checked against it by T9.33.
+  - `max-lines`: the most lines a fix may change, `20` by default, at most `50`. The fix is checked against it by T9.33.
+
+  Only the comments of the team's people are acted on, and a comment is simple only when it asks for one change
+  ([BR-F6-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)).
+  The watch that reads them is specified by
+  [E-F6-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md).
+
+  | Key | Default | Bounds |
+  | --- | --- | --- |
+  | `review-bots` | none, an empty list | Logins, none empty, each once |
+  | `max-comments` | `5` | From 1 to 10 |
+  | `max-files` | `2` | From 1 to 5 |
+  | `max-lines` | `20` | From 1 to 50 |
 
 ### `rules`
 

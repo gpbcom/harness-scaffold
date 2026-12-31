@@ -9,23 +9,25 @@ from hscaffold.model.module.mcp.catalog.entry.enums import McpOperation
 
 class TestEnums:
     @pytest.mark.parametrize(
-        ("member", "value"),
+        ("name", "value"),
         [
-            (McpOperation.BOARD_SHOW, "board-show"),
-            (McpOperation.DOCTOR, "doctor"),
-            (McpOperation.PROGRESS_REPORT, "progress-report"),
-            (McpOperation.TICKET_STATUS, "ticket-status"),
+            ("BOARD_SHOW", "board-show"),
+            ("DOCTOR", "doctor"),
+            ("PROGRESS_REPORT", "progress-report"),
+            ("PULL_REQUEST_WATCH", "pull-request-watch"),
+            ("TICKET_STATUS", "ticket-status"),
         ],
     )
-    def test_each_mcp_operation_has_its_kebab_case_value(self, member: McpOperation, value: str) -> None:
-        assert member.value == value
-        assert McpOperation(value) is member
+    def test_each_mcp_operation_has_its_kebab_case_value(self, name: str, value: str) -> None:
+        assert McpOperation[name].value == value
+        assert McpOperation(value) is McpOperation[name]
 
-    def test_the_mcp_operation_has_the_four_read_operations_only(self) -> None:
+    def test_the_mcp_operation_has_the_five_read_operations_only(self) -> None:
         assert [member.name for member in McpOperation] == [
             "BOARD_SHOW",
             "DOCTOR",
             "PROGRESS_REPORT",
+            "PULL_REQUEST_WATCH",
             "TICKET_STATUS",
         ]
 

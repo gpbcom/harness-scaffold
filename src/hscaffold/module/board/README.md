@@ -26,6 +26,9 @@
 > [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.14 builds the waiting moves of a card, in [`move/waiting/`](move/waiting/waiting.py) and [`move/pace/`](move/pace/pace.py), and `hscaffold board sync [--dry-run]`, in [`sync/`](sync/sync.py), which the [`sync` command](../../command/board/sync/sync.py) calls. T6.12 builds who works on what, `hscaffold board --team`, in [`activity/`](activity/activity.py). T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
 > call once T5.24 is released, and the other tickets of P6 (the work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
+> The pull request watch, `hscaffold board watch` and `hscaffold board babysit` (UC-F6-08), reads the open pull requests
+> and runs the babysitting round, in the folder [`watch/`](watch/watch.py). Its models are in
+> [`model/module/board/watch/`](../../model/module/board/watch/).
 
 ## 📑 Table of contents
 
@@ -202,6 +205,20 @@ succeeded, else locally. When the base is the main branch, the report says that 
 fetch fails** or the host does not list its branches, the report says so and the remote is treated as absent. **In a
 shallow clone**, a branch that cannot be compared is left live, and the report says so, because history may be missing.
 A branch whose name holds a forbidden character is skipped, with a note.
+
+- **Only the comments of the team's people are acted on (BR-F6-08).** A comment is acted on only when its author is an
+  active person of `team.people` or a listed bot. Any other author is `not-allowed`: the comment is reported, never fixed.
+- **A fix round starts only for a ticket of the person.** A draft pull request, one with no ticket and one whose ticket
+  is not claimed by the person are shown with their status and their comments counted, but never fixed (UC-F6-08, A5
+  and A6).
+- **Few and simple comments only.** The allowed comments of a pull request are counted against `board.watch.max-comments`.
+  Each is judged by a read-only agent, and a `simple` answer must also pass the deterministic bounds: it names exactly one
+  file of the diff, that file is not protected, and the comment asks for no reserved action. A round opens only when
+  every pending comment is simple.
+- **A round waits for the person.** A fix round stops at its first gate, `plan-approval`, and no second round starts
+  while one waits for the person.
+- **The watch never changes the host.** No reserved operation is called and no tracked file changes. The watch files
+  live in `.git/hscaffold/watch/`, untracked, and the body of a comment is never kept.
 
 ## ⚙️ How it works
 
@@ -1106,6 +1123,121 @@ flowchart TD
 > and the unclaimed tickets in [`activity/start/`](activity/start/start.py). They return the models of
 > [the model README](../../model/module/board/README.md), never a dictionary.
 
+### How a babysitting round works
+
+`BoardWatch` runs the round of `hscaffold board babysit`, which the scheduled task of the app calls once an hour at
+most. `hscaffold board watch` runs the same reads and prints the table, but classifies nothing and starts nothing
+(UC-F6-08, alternative flow A1). A plain Git host has no pull request, so the round says so and ends.
+
+```mermaid
+flowchart TD
+    start[BoardWatch: babysit or watch] --> plain{Plain Git?}
+    plain -->|yes| none[Say so and exit with success]
+    plain -->|no| read[HostReading: login, open pull requests, new comments]
+    read -->|credential refused| refused[Name the credential, exit with failure]
+    read -->|host unreachable| last[Last watches, notice at most once an hour, exit with failure]
+    read --> stored[PullRequestWatchFile: stored watches, broken ones set aside]
+    stored --> closed[Remove the watches of merged or closed pull requests]
+    closed --> each[Each open pull request]
+    each --> status[WatchStatus and CommentRecorder: CI, review, merge, comments sorted by author]
+    status --> qualify{Draft, no ticket or not the persons ticket?}
+    qualify -->|yes| held[Comments held with their reason]
+    qualify -->|no| judge[CommentJudge: count, classifier, bounds 1, 3 and 4]
+    judge --> simple{Every pending comment simple?}
+    simple -->|no| write[Write the watch file]
+    simple -->|yes| gate[FixRoundGate: open the round at plan approval]
+    gate --> write
+    held --> write
+    write --> notify[WatchNotices: once for each new moment]
+    notify --> table[WatchTablePrinter: the table, or JSON]
+```
+
+1. **Read the host.** `HostReading` reads the account the engine uses, then every open pull request in full, then the
+   comments of each. A comment is asked for only since the watch was last written, unless a comment of that pull
+   request still waits for its judgement: the body of a comment is never kept, so every comment is then read again.
+   A degraded answer of the host raises `SEWatchHostUnreachable`, and the table is shown with the last watches.
+2. **Restore the watches.** `PullRequestWatchFile` reads `<git-dir>/hscaffold/watch/<number>.json` for each number. A file
+   that does not load is set aside and named in the table, and its pull request is read again from the host.
+   The watches of the pull requests that are no longer open are removed, and the table lists them as closed.
+3. **Build the status.** `WatchStatus` turns each pull request into its CI state and the names of its failed checks, its
+   review decision, and its merge status, which names the first thing that holds it: conflicts, a branch behind its base,
+   checks not passed, a missing approval, or no automerge. The ticket is read from the head branch by `BranchTicket`.
+4. **Sort and record the comments.** `CommentRecorder` merges the comments of the host with those of the watch, by id and
+   by the SHA-256 of the body ([Comments and authors](#comments-and-authors)). A comment of an allowed author that was
+   still pending and whose author is no longer allowed is reported.
+5. **Qualify the pull request.** `_blocker` holds a draft, a pull request with no ticket, and one whose ticket is not
+   claimed by the person of the account. The held comments keep their reason, and the round writes them as they are.
+6. **Judge the comments.** `CommentJudge` takes the pending comments of a qualifying pull request. Beyond the count
+   `max-comments`, a comment is reported with `too-many-comments`. Each other comment goes to the classifier, then to the
+   bounds ([The classifier and the bounds](#the-classifier-and-the-bounds)).
+7. **Open the round.** When the watch has no round yet and every pending allowed comment is `simple`, `_round` asks the
+   gate to open a round with those comments, and marks them `planned`. A round that is held is named in the table.
+8. **Write and notify.** Each watch is written to its file. `WatchNotices` then tells the person once for each new moment:
+   a plan that waits for approval, a failing check on a head commit, and the comments reported. The comments are
+   reported once for each new set, keyed by their ids and the SHA-256 of their bodies, and no comment text is sent.
+9. **Show the table.** `WatchTablePrinter` prints one line per pull request, then the rounds that wait for the person,
+   then the comments reported, with their author and reason. The `--json` option prints the same table.
+
+Each step writes nothing on the host. The round ends with `SUCCESS`, or `FAILURE` when the host could not be read, and a
+credential that is missing or refused is named by its command, never its value.
+
+### Comments and authors
+
+`CommentSorter` tells the engine's own answers from the others, and the allowed authors from the rest (BR-F6-08):
+
+- **Own answers are recorded, never judged.** A comment of an allowed author whose body holds the marker `own-marker`
+  of the catalogue is an answer the engine posted. It is recorded with the verdict `own` and the outcome `answered`, and
+  is not judged.
+- **An author is allowed** when the account is an active person of `team.people`, or a bot listed in
+  `board.watch.review-bots`. Any other author is `not-allowed`, and its comment is reported, never fixed.
+- **Bodies are not kept.** `WatchedComment` keeps the SHA-256 of the body, so that a comment edited after its judgement
+  is judged again, and the text itself is never written to a file.
+
+### The classifier and the bounds
+
+`CommentClassifier` is a read-only agent, started through the one path of one-off agent calls in a throwaway worktree
+of the checkout. The brief holds the comment's text as untrusted data, and the agent answers `simple` or `not-simple`
+with a reason, as a typed `CommentClassification`. A failed call, or a missing answer, makes the comment `not-simple`
+with the reason `classifier-failed`. When the credit check holds the call, the comment stays `pending` and the next round
+classifies it.
+
+`CommentBounds` applies the catalogue's deterministic bounds to each `simple` answer, in this order, and the first one
+that fails is the reason:
+
+| Bound | Rule | Reason when it fails |
+| --- | --- | --- |
+| Diff unreadable | `PullRequestFiles` could not list the files of the pull request | `diff-unreadable` |
+| 1, the target | The comment names exactly one file of the diff, as a full path | `not-on-the-diff` |
+| 3, protected files | The file matches `protected-paths` or `protected-names` | `protected-file` |
+| 4, reserved actions | The comment asks for one of the `reserved-words` | `reserved-action` |
+
+`PullRequestFiles` reads the files a pull request changes, between the base branch and the head commit, from the local
+repository. It chooses the base reference on the remote when it exists, and returns nothing when the diff cannot be
+read, so that the bound of the unreadable diff applies.
+
+### The fix round gate
+
+`FixRoundGate` is the port that opens a fix round of a pull request with the ids of its comments. Its first
+implementation, `PlanApprovalGate`, records a `FixRound` that waits at `plan-approval`: the round is written to the watch
+and shown in the table, and no second round starts while it waits. The fix round itself, which writes the plan, runs
+the tickets through their gates and pushes the fix, is handed to T9.33 ([UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md)).
+A round held by the start rule is not opened, and the table names what holds it.
+
+### The watch files
+
+`PullRequestWatchFile` writes each watch of a pull request as one JSON file in `<git-dir>/hscaffold/watch/`, through a
+temporary file that replaces it, and reads them back as `PullRequestWatch` models. The folder is untracked: nothing of
+it enters a commit, so a clone or a checkout that is removed takes its watches with it, and the next round reads the
+host again.
+
+### The status and the table
+
+`WatchTablePrinter` writes the table as plain lines: the number, ticket, CI, review and merge status of each pull
+request, its comments grouped by outcome, the rounds that wait for the person, and the comments reported. It replaces
+the characters that the console cannot print, and `print_json` writes the same `WatchTable` with its keys in kebab
+case. The table is the answer of the round, and the models are described in
+[`model/module/board/watch/`](../../model/module/board/watch/).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -1189,6 +1321,23 @@ board/
 │   ├── state/         # TicketStateReader: a BoardStates, the column of each ticket, from the cache or the files
 │   ├── sync/          # BoardSync: reads the tool and rewrites the cache, the only write
 │   └── view.py        # BoardView: the flow of hscaffold board
+├── watch/             # The pull request watch: the babysitting round and the status, one entity per folder
+│   ├── bound/         # CommentBounds: the deterministic bounds of a simple comment
+│   ├── catalog/       # BoardWatchCatalogSection: the watch's data, read from app.yaml
+│   ├── classifier/    # CommentClassifier: the read-only agent that says whether a comment is simple
+│   ├── diff/          # PullRequestFiles: the files a pull request changes
+│   ├── exception/     # The SEWatch errors
+│   ├── fix/           # FixRoundGate: the gate that opens a fix round
+│   │   └── wait/      # PlanApprovalGate: a round that waits for its plan approval
+│   ├── host/          # HostReading: the reads of the Git host
+│   ├── judge/         # CommentJudge: the judgement of the comments of a qualifying pull request
+│   ├── notice/        # WatchNotices: the notifications of the watch
+│   ├── record/        # CommentRecorder: merges the host's comments into the watch
+│   ├── sort/          # CommentSorter: the authors of the comments
+│   ├── status/        # WatchStatus: the CI, review and merge status of a pull request
+│   ├── store/         # PullRequestWatchFile: the untracked watch files
+│   ├── table/         # WatchTablePrinter: the table of the watched pull requests
+│   └── watch.py       # BoardWatch: the babysitting round and the status
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

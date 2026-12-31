@@ -11,6 +11,7 @@ from pydantic import BaseModel, JsonValue
 from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.model.module.board.view.screen.screen import BoardScreen
 from hscaffold.model.module.board.view.ticket.ticket import BoardTicketLine
+from hscaffold.model.module.board.watch.table.table import WatchTable
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.mcp.answer.answer import McpAnswer
 from hscaffold.model.module.mcp.progress.progress import TicketProgress
@@ -27,6 +28,7 @@ class TestUntrusted:
         "ticket-status": BoardTicketLine,
         "progress-report": TicketProgress,
         "doctor": Diagnostic,
+        "pull-request-watch": WatchTable,
     }
     COMMENT_KEYS: ClassVar[Tuple[str, ...]] = ("body", "comment", "comments")
 

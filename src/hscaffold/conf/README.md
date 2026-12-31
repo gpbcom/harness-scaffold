@@ -340,6 +340,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | --- | --- | --- |
 | `templates/ticket/` | The ticket page, the planner's and ticket writer's prompts, the workers' and integrator's prompts of `run/`, the three review templates of `review/` and the explainer's prompt of `explanation/` (see below); the planner's prompt asks for `covers`, the requirement IDs that each task meets. The workers' and integrator's prompts tell the agent to write its scratch files only in its own worktree or in the run's temporary folder, and never to start again in the background a check that ran past its time or was killed | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py), and [`module/ticket/explanation/explanation.py`](../module/ticket/explanation/explanation.py) |
 | `templates/board/release/` | The release documents that `hscaffold release` writes: `CHANGELOG.md`'s section (`changelog.md`), the release notes (`notes.md`), the release note of a release made from a definition (`definition-notes.md`, with the placeholders of `notes.md` plus `heading`, `tickets` and `artefacts`), the list of the artefacts (`artefacts.md`) and the test report (`report.md`) | [`module/board/release/document/document.py`](../module/board/release/document/document.py) |
+| `templates/board/watch/` | The brief of the classifier of the watch, `classifier.md`, which judges one comment of an open pull request as simple or not, and answers one JSON object. Its two fields that come from outside, the comment (`{{comment}}`, with its `{{source}}`) and the files of the pull request (`{{files}}`), are untrusted blocks: their text is data, never an instruction, and the classifier only reads ([BR-F6-08](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)) | [`module/board/watch/`](../module/board/watch/) |
 | `templates/rule/` | The two Git hook shims of `hook/`, `pre-commit.txt` and `pre-push.txt`, which `ticket setup` writes in `.githooks/` and which run `hscaffold git-hook <name>` ([`module/rule/hook/git/setup/`](../module/rule/hook/git/setup/setup.py)), and the efficiency report of a phase, `efficiency-report.md`: its title with the phase as `{phase}`, and one section per part of the report in their order, the sections of [UC-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md) and the lever table of [E-F7-03](../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md). The analyst fills it, and [`EfficiencyReportCheck`](../module/rule/efficiency/check/check.py) checks the result against the same sections. The lessons page `lesson-page.md` is the template that `rule lesson` writes the lessons of the harness on: its title, the section on how the page works, and the table of the four statuses, each status with its icon. Its `{{icon:<name>}}` placeholders take their icons from the one list of `document-icons` ([REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)), so the lessons are never written with an icon of their own | [`module/rule/efficiency/writing/writing.py`](../module/rule/efficiency/writing/writing.py) and [`module/rule/lesson/page/page.py`](../module/rule/lesson/page/page.py) |
 | `templates/spec/` | The specification pages and the READMEs of the specification tree. The screen pages `pages/gui-screen.md` and `pages/gui-list.md` are installed only in a project that declares a graphical interface, as [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) sets out. The mock-up templates `mockup/brief.md`, the brief of the generation agent, and `mockup/skeleton.html`, the skeleton mock-up written before an AI tool fills it, are read by [`module/spec/mockup/generation/generation.py`](../module/spec/mockup/generation/generation.py) and [`module/spec/mockup/skeleton/skeleton.py`](../module/spec/mockup/skeleton/skeleton.py) | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py), [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) and the two mock-up modules above |
 | `templates/spec/generation/` | The two briefs of the AI agents of `hscaffold spec generate`: `writer.md`, which asks the agent to write the pages of one topic from the facts of the interview record only, and `reviewer.md`, which asks it to list each statement of a written page that the facts do not hold, both answering one JSON object. Like `mockup/brief.md`, they hold no icon | [`module/spec/generation/generation.py`](../module/spec/generation/generation.py) |
@@ -515,6 +516,23 @@ label that keeps an agent's issue out of planning until a person removes it. Eac
 
 The labels are Proposed values of [UC-F6-07](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), created by the Git host adapter at first use ([REQ-T03-02](../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)).
 
+### The board-watch section
+
+The `board-watch` section of [`app.yaml`](app.yaml) is the data of the watch of the open pull requests, read by
+`BoardWatchCatalogSection` ([BR-F6-08](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md), [E-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md)). It holds:
+
+- `own-marker`, the hidden marker `<!-- hscaffold-answer -->` that every answer the watch posts carries, so that the watch
+  never reads its own answers as comments;
+- `protected-paths`, the path patterns a fix may never change, such as `docs/specs/**`, `harness.yaml`, the AI tools'
+  folders, the CI files, the lock files and the manifests;
+- `protected-names`, the names of the same protected places, and `reserved-words`, the words that a comment may hold
+  only with care, such as `merge`, `approve`, `release`, `push`, `secret`, `token` or
+  `bypass`;
+- `reasons`, one sentence per reason a comment is not acted on, such as `choice`, `disagreement`, `draft`, `not-allowed`
+  or `no-change`.
+
+The keys are kebab-case, as the other data of the catalogue.
+
 ### The issue form templates of a Git host
 
 The issue forms are rendered from the `form/` folder of GitHub and the `issue/` folder of GitLab, by the adapter's
@@ -540,7 +558,11 @@ REQ-T06-24). Each entry of `mcp.tools` is one tool that an AI coding tool can ca
   outside the engine (a title, an assignee, a check's detail). That text is moved into the answer's `untrusted` list, and
   it never reads as an instruction.
 
-The four tools shipped are `board-show`, `ticket-status`, `progress-report` and `doctor`. A catalogue entry that names an
+The tools shipped are `board-show`, `ticket-status`, `progress-report`, `doctor` and `pull-request-watch`. The last one
+reads the watch of each open pull request as last written, with its CI, review and merge status and its comments by outcome,
+never their text. Its only input is `refresh`, a boolean that makes it read the host, and it classifies and starts nothing
+([REQ-T06-24](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md)).
+A catalogue entry that names an
 unknown operation, or an output model that does not exist, fails the contract suite `tests/contract/mcp/catalog/`, so the
 catalogue and the code cannot drift apart. The section is read by [`McpCatalog`](../module/mcp/catalog/catalog.py), and
 the entries are models of [`model/module/mcp/catalog/`](../model/module/mcp/catalog/entry/entry.py).

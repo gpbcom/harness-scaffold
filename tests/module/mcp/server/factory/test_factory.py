@@ -26,7 +26,7 @@ mcp:
 
 
 class TestMcpServerFactory:
-    TOOLS = ["board-show", "doctor", "progress-report", "ticket-status"]
+    TOOLS = ["board-show", "doctor", "progress-report", "pull-request-watch", "ticket-status"]
 
     @pytest.fixture
     def roots(self, tmp_path: Path) -> ScopeRoots:

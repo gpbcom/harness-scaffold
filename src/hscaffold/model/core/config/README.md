@@ -41,7 +41,12 @@
 
 ## 🔭 Overview
 
-T6.02 documents the `columns` section of `project-management`, which maps each ticket state (`backlog`, `ready`, `planned`, `running`, `in-review` and `done`) to a column of the tool, with the defaults Backlog, Ready, Planned, Running, In review and Done ([`ProjectManagementColumnsConfig`](pm/column/config.py)). Two states may share one column, and an unknown state is refused. It documents the `board` section and its `close-done` key, `true` by default, which closes the items of what is done ([`BoardConfig`](board/config.py)).
+T6.02 documents the `columns` section of `project-management`, which maps each ticket state (`backlog`, `ready`, `planned`, `running`, `in-review` and `done`) to a column of the tool, with the defaults Backlog, Ready, Planned, Running, In review and Done ([`ProjectManagementColumnsConfig`](pm/column/config.py)). Two states may share one column, and an unknown state is refused. It documents the `board` section and its `close-done` key, `true` by default, which closes the items of what is done ([`BoardConfig`](board/config.py)). Its `watch` key holds the settings of the watch of the open pull requests, and is read by
+[`BoardWatchConfig`](board/watch/watch.py) beside `BoardConfig`: `review-bots` (empty by default), `max-comments`
+(5, at most 10), `max-files` (2, at most 5) and `max-lines` (20, at most 50). `max-files` and `max-lines` bound the
+fix that the watch proposes, which T9.33 checks. Only the comments of the team's people are acted on
+([BR-F6-08](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)),
+as [E-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md) sets out.
 
 T3.37 documents the `change-format` key of `specs`, which chooses how a change to the specifications is proposed: `in-place`, the default, or `delta` ([`SpecChangeFormat`](spec/enums.py)).
 
@@ -64,6 +69,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`pm/`](pm/) | `ProjectManagementConfig` | `project-management` |
 | [`pm/column/`](pm/column/) | `ProjectManagementColumnsConfig`, the tool's column of each ticket state | `project-management.columns`, optional |
 | [`board/`](board/) | `BoardConfig`, the settings of the board | `board`, optional |
+| [`board/watch/`](board/watch/) | `BoardWatchConfig`, the watch settings of the open pull requests | `board.watch`, optional |
 | [`release/`](release/) | `ReleaseConfig`, the whole release section, with `ArtefactKind` | `release`, optional |
 | [`release/artefact/`](release/artefact/) | `ReleaseArtefactConfig`, one artefact a release builds | `release.artefacts` (each entry) |
 | [`language/`](language/) | `LanguageConfig`, one per language pack, and `LanguageCommandConfig`, one per command it sets | `languages` (each entry) |
@@ -508,6 +514,13 @@ classDiagram
     }
     class BoardConfig {
         +close_done bool
+        +watch BoardWatchConfig
+    }
+    class BoardWatchConfig {
+        +review_bots list
+        +max_comments int
+        +max_files int
+        +max_lines int
     }
     class AiToolConfig
     class ModulesConfig
@@ -533,6 +546,8 @@ classDiagram
     HarnessSection <|-- BoardConfig
     ProjectManagementConfig o-- ProjectManagementColumnsConfig : columns, optional
     HarnessConfig *-- BoardConfig
+    BoardConfig o-- BoardWatchConfig : watch, optional
+    HarnessSection <|-- BoardWatchConfig
     HarnessSection <|-- AiToolConfig
     HarnessSection <|-- ModulesConfig
     HarnessSection <|-- RulesConfig
@@ -1116,8 +1131,11 @@ config/
 │   ├── person/         # TeamPerson, one person of the team
 │   └── role/           # TeamRole, one role of the team
 ├── board/              # BoardConfig, the board section
-│   ├── config.py       # The close-done flag, true by default
-│   └── exception/      # The errors of the board section
+│   ├── config.py       # The close-done flag, true by default, and the watch section
+│   ├── exception/      # The errors of the board section
+│   └── watch/          # BoardWatchConfig, the board.watch section
+│       ├── watch.py    # The review bots and the bounds of the watch's comments and fixes
+│       └── exception/  # The errors of the board.watch section
 ├── release/            # ReleaseConfig, the release section, and ReleaseArtefactConfig, one artefact of it
 │   ├── artefact/       # ReleaseArtefactConfig: the name, kind and keys of one artefact
 │   ├── enums.py        # ArtefactKind: package, image, binary or archive

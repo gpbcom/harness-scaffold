@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.module.mcp.argument.exception import (
     SEMcpToolArgumentsInvalidPhase,
+    SEMcpToolArgumentsInvalidRefresh,
     SEMcpToolArgumentsInvalidScope,
     SEMcpToolArgumentsInvalidTicket,
 )
@@ -25,6 +26,7 @@ class McpToolArguments(BaseModel):
         ticket (Optional[str]): The ticket asked about.
         phase (Optional[str]): The phase asked about.
         scope (Optional[AiToolScope]): Where the AI tool files asked about are installed.
+        refresh (Optional[bool]): Whether to read the pull request again, not answer from the last reading.
 
     Notes:
         - **The ticket and the phase must match their pattern, so that no path can be given.**
@@ -38,6 +40,7 @@ class McpToolArguments(BaseModel):
     ticket: Optional[str] = Field(default=None, description="The ID of the ticket asked about.")
     phase: Optional[str] = Field(default=None, description="The ID of the phase asked about.")
     scope: Optional[AiToolScope] = Field(default=None, description="The scope asked about: project or global.")
+    refresh: Optional[bool] = Field(default=None, description="Whether to read the pull request again.")
 
     ############################
     # Publicly Exposed Methods #
@@ -108,3 +111,25 @@ class McpToolArguments(BaseModel):
                 "Must be project or global.",
             )
         return AiToolScope(value.strip())
+
+    @field_validator("refresh", mode="before")
+    def validate_refresh(cls, value: JsonValue) -> Optional[bool]:
+        """Check that ``refresh`` is a boolean or ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[bool]: The flag, or ``None``.
+
+        Raises:
+            SEMcpToolArgumentsInvalidRefresh: If the value is no boolean.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, bool):
+            raise SEMcpToolArgumentsInvalidRefresh(
+                f"Invalid refresh: {value!r}.",  # noqa: E501
+                "Must be true or false.",
+            )
+        return value

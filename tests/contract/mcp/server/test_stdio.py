@@ -17,6 +17,7 @@ class TestStdio:
         "ticket-status": "BoardTicketLine",
         "progress-report": "TicketProgress",
         "doctor": "Diagnostic",
+        "pull-request-watch": "WatchTable",
     }
     OBJECT: ClassVar[TypeAdapter[Dict[str, JsonValue]]] = TypeAdapter(Dict[str, JsonValue])
     OBJECTS: ClassVar[TypeAdapter[List[Dict[str, JsonValue]]]] = TypeAdapter(List[Dict[str, JsonValue]])
@@ -42,7 +43,7 @@ class TestStdio:
                 if found.pid == process.pid and found.status == psutil.CONN_LISTEN
             ]
 
-    def test_the_tools_listed_are_the_four_of_the_catalogue(self, client: McpStdioClient) -> None:
+    def test_the_tools_listed_are_the_five_of_the_catalogue(self, client: McpStdioClient) -> None:
         tools = asyncio.run(self._listed(client))
 
         assert sorted(str(tool["name"]) for tool in tools) == sorted(self.OUTPUT_MODELS)

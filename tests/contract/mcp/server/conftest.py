@@ -115,4 +115,6 @@ def tool_calls() -> List[Tuple[str, Dict[str, JsonValue]]]:
         ("progress-report", {"ticket": "T1.01"}),
         ("doctor", {}),
         ("doctor", {"scope": "project"}),
+        ("pull-request-watch", {}),
+        ("pull-request-watch", {"refresh": True}),
     ]

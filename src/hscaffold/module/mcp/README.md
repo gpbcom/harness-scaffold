@@ -12,13 +12,14 @@
 
 <p align="center">
   <strong>The read-only <b>MCP server</b> of the engine</strong>: <code>hscaffold mcp serve</code> lets an AI coding tool
-  read the <b>board</b>, a <b>ticket's status</b>, its <b>progress</b> and the <b>diagnosis</b> of the installation, over
-  standard input and output, and changes nothing.
+  read the <b>board</b>, a <b>ticket's status</b>, its <b>progress</b>, the <b>open pull requests</b> and the <b>diagnosis</b>
+  of the installation, over standard input and output, and changes nothing.
 </p>
 
 > [!NOTE]
-> **Status: the server exists and ships in the engine.** It serves four read-only tools, `board-show`,
-> `ticket-status`, `progress-report` and `doctor`, from the catalogue of [`conf/app.yaml`](../../conf/README.md). It
+> **Status: the server exists and ships in the engine.** It serves five read-only tools, `board-show`,
+> `ticket-status`, `progress-report`, `pull-request-watch` and `doctor`, from the catalogue of
+> [`conf/app.yaml`](../../conf/README.md). It
 > needs the optional library `harness-scaffold[mcp]`, and without it the server stops with one message. Writing tools
 > are not part of it, and the plugin bundle of T9.36 declares the server to the AI coding tools.
 
@@ -39,8 +40,9 @@ tool, such as Claude Code, Codex or Cursor, starts the command as a child proces
 and output: no network port is opened, and standard output carries the protocol only.
 
 The server is the read side of the engine for an AI tool. It answers the questions a person or an agent asks while
-working: what is on the board, where a ticket stands, what its progress is, and whether the installation is healthy.
-Every answer is built by a read-only module of the engine that already exists, the same one the matching command uses.
+working: what is on the board, where a ticket stands, what its progress is, which pull requests are open and how far
+each is from its merge, and whether the installation is healthy. Every answer is built by a read-only module of the
+engine that already exists, the same one the matching command uses.
 
 It delivers the requirement [REQ-T06-24](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md),
 and it follows the MCP decision D411, which has no specification page yet.
@@ -51,6 +53,11 @@ The desktop AI tools it serves are described in [D60](../../../../docs/specs/06-
 - **Read only, always.** Every tool is declared read-only, not destructive and idempotent, and it reads an existing
   module without writing a file, a board card or a ticket. A tool that would change something is not in the catalogue
   ([REQ-T06-24](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md)).
+- **Pull request watches are read, not judged.** `pull-request-watch` returns the watches of
+  [E-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md) as they
+  were last written. It reads the Git host only when the argument `refresh` is set, through read operations alone, and
+  it classifies nothing and starts no babysitting round. A watch's comments come back without their text, and the
+  title of a pull request is marked untrusted.
 - **An agent never takes a person's action.** Because the server cannot write, no AI tool reaching it through MCP can
   take an action reserved to a person ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 - **Text from outside is data.** A title, an assignee or a check's detail comes from the board or the Git host, and
@@ -78,8 +85,8 @@ flowchart TD
     SRV --> DISP["McpDispatch: lists and calls the tools"]
     CAT["conf/app.yaml, section mcp"] --> CATMOD["McpCatalog: the entries, checked"]
     CATMOD --> DISP
-    DISP --> TOOLS["McpTool: board-show, ticket-status, progress-report, doctor"]
-    TOOLS --> MODS["read-only modules: board, ticket, progress, lifecycle doctor"]
+    DISP --> TOOLS["McpTool: board-show, ticket-status, progress-report, pull-request-watch, doctor"]
+    TOOLS --> MODS["read-only modules: board, ticket, progress, watch, lifecycle doctor"]
     DISP --> ANS["McpAnswerBuilder: untrusted text set apart, own secret mask"]
     LIB["McpLibrary: loads the mcp library"] --> SRV
 ```
@@ -98,7 +105,8 @@ The steps, in the order they run:
 5. **A call is dispatched.** [`McpDispatch`](dispatch/dispatch.py) checks the arguments against the shared
    [`McpToolArguments`](../../model/module/mcp/argument/argument.py) model only, not against the input schema of the
    tool, so an argument that a tool does not use is accepted. It then calls the matching [`McpTool`](tool/tool.py): [`BoardShowTool`](tool/board/board.py),
-   [`TicketStatusTool`](tool/ticket/ticket.py), [`ProgressReportTool`](tool/progress/progress.py) or
+   [`TicketStatusTool`](tool/ticket/ticket.py), [`ProgressReportTool`](tool/progress/progress.py),
+   `PullRequestWatchTool`, which reads the watches as last written and reads the host only when `refresh` is set, or
    [`DoctorTool`](tool/doctor/doctor.py).
 6. **The answer is built.** [`McpAnswerBuilder`](answer/answer.py) walks the result, moves each field listed in `untrusted`
    into the answer's untrusted list, and masks the secrets of its own mask in every text.
@@ -135,7 +143,7 @@ The classes of the layer:
 | [`McpServerFactory`](server/factory/factory.py) | Builds the server, as every runnable is built in its layer's factory |
 | [`McpDispatch`](dispatch/dispatch.py) | Lists the tools and calls one, with the arguments checked |
 | [`McpCatalog`](catalog/catalog.py) | Reads and checks the `mcp` section of `app.yaml` |
-| [`McpTool`](tool/tool.py) | The base class of the four tools, each one a read-only module |
+| [`McpTool`](tool/tool.py) | The base class of the five tools, each one a read-only module |
 | [`McpAnswerBuilder`](answer/answer.py) | Builds the answer, with the untrusted text set apart and the secrets masked |
 | [`McpLibrary`](library/library.py) | Probes and loads the optional MCP library |
 
@@ -157,11 +165,12 @@ mcp/
 │   └── factory/             McpServerFactory, the only place a server is built
 ├── dispatch/dispatch.py     McpDispatch: lists the tools and calls one, arguments checked
 ├── catalog/catalog.py       McpCatalog: the mcp section of app.yaml, checked
-├── tool/                    the four read-only tools, one folder each
+├── tool/                    the five read-only tools, one folder each
 │   ├── tool.py              McpTool: the base class of every tool
 │   ├── board/               board-show, the board of the project
 │   ├── ticket/              ticket-status, the board line of one ticket
 │   ├── progress/            progress-report, the progress of one ticket
+│   ├── pull-request-watch/  pull-request-watch, the open pull requests as last written, refresh on request
 │   └── doctor/              doctor, the diagnosis of the installation
 ├── answer/answer.py         McpAnswerBuilder: untrusted text aside, secrets masked
 ├── library/library.py       McpLibrary: probes and loads the optional library

@@ -11,6 +11,10 @@ class SEMcpToolArgumentsInvalidPhase(SEInvalidMcpToolArgumentsException):
     """Exception raised when an invalid ``phase`` is provided."""
 
 
+class SEMcpToolArgumentsInvalidRefresh(SEInvalidMcpToolArgumentsException):
+    """Exception raised when an invalid ``refresh`` is provided."""
+
+
 class SEMcpToolArgumentsInvalidScope(SEInvalidMcpToolArgumentsException):
     """Exception raised when an invalid ``scope`` is provided."""
 

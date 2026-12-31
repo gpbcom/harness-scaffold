@@ -18,6 +18,7 @@ from hscaffold.module.mcp.tool.doctor.doctor import DoctorTool
 from hscaffold.module.mcp.tool.progress.progress import ProgressReportTool
 from hscaffold.module.mcp.tool.ticket.ticket import TicketStatusTool
 from hscaffold.module.mcp.tool.tool import McpTool
+from hscaffold.module.mcp.tool.watch.watch import PullRequestWatchTool
 
 
 class McpServerFactory(RunnableFactory[McpServer]):
@@ -64,7 +65,7 @@ class McpServerFactory(RunnableFactory[McpServer]):
     ############################
 
     def create(self) -> McpServer:
-        """Build a new server with its four tools.
+        """Build a new server with its five tools.
 
         Returns:
             McpServer: A new server, not yet initialised.
@@ -77,6 +78,7 @@ class McpServerFactory(RunnableFactory[McpServer]):
             BoardShowTool(self.roots.project),
             TicketStatusTool(self.roots.project),
             ProgressReportTool(self.roots.project),
+            PullRequestWatchTool(self.roots.project),
             DoctorTool(self.roots, self.engine_version, self.lookup),
         ]
         self.logger.debug("Creating the MCP server with %d tools.", len(tools))

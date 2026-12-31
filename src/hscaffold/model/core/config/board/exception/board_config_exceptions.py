@@ -10,3 +10,7 @@ class SEInvalidBoardConfigException(SEInvalidModelException):
 
 class SEBoardConfigInvalidCloseDone(SEInvalidBoardConfigException):
     """Raised when ``board.close-done`` is invalid."""
+
+
+class SEBoardConfigInvalidWatch(SEInvalidBoardConfigException):
+    """Raised when ``board.watch`` is not a mapping."""

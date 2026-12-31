@@ -464,6 +464,11 @@ Two models carry it through the lifecycle:
 - **`ClashChoice`** has three values: `override` keeps the team's file and hides the harness's, `rename` moves the team's
   file to a free suffixed path, and `replace` puts the harness's file in its place. `rename` is the default.
 
+### Company change
+
+`CompanyChange` is the change a company update would make: the keys and files that differ between the current and the
+offered company. The person sees it before anything is written ([`REQ-T01-13`](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)).
+
 ## 🕸️ Code graph
 
 ![Code graph of model/lifecycle](.graphify/graph.svg)

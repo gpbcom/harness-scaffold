@@ -5,7 +5,7 @@ from typing import Dict, List, Type, Union
 
 # Third-party imports
 import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
@@ -13,13 +13,15 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.engine.managed.override.exception import (
     SEInvalidOverrideReportException,
     SEOverrideReportInvalidApplied,
+    SEOverrideReportInvalidLayers,
     SEOverrideReportInvalidMerged,
     SEOverrideReportInvalidOrphans,
     SEOverrideReportInvalidSkipped,
 )
+from hscaffold.model.engine.managed.override.layer.layer import OverrideLayer
 from hscaffold.model.engine.managed.override.report import OverrideReport
 
-Values = Dict[str, Union[Dict[str, str], List[str], str, int, None]]
+Values = Dict[str, JsonValue]
 
 
 class TestOverrideReport:
@@ -38,6 +40,7 @@ class TestOverrideReport:
         assert report.applied == []
         assert report.skipped == {}
         assert report.orphans == []
+        assert report.layers == {}
 
     def test_full_valid_construction(self, values: Values) -> None:
         report = OverrideReport.model_validate(values)
@@ -46,10 +49,56 @@ class TestOverrideReport:
         assert report.skipped == {"c.txt": "boom"}
         assert report.orphans == ["z.txt"]
 
-    @pytest.mark.parametrize("field", ["merged", "applied", "skipped", "orphans"])
+    @pytest.mark.parametrize("field", ["merged", "applied", "skipped", "orphans", "layers"])
     def test_none_becomes_the_default(self, field: str) -> None:
         report = OverrideReport.model_validate({field: None})
         assert getattr(report, field) in ({}, [])
+
+    def test_the_layers_of_a_target_keep_their_order(self) -> None:
+        company = {"path": "company/a.txt", "hash": "sha256:" + "a" * 64}
+        project = {"path": "custom/a.txt", "hash": "sha256:" + "b" * 64}
+        report = OverrideReport.model_validate(
+            {"merged": {"a.txt": "A"}, "applied": ["a.txt"], "layers": {"a.txt": [company, project]}}
+        )
+        assert report.layers == {
+            "a.txt": [OverrideLayer.model_validate(company), OverrideLayer.model_validate(project)]
+        }
+
+    def test_an_override_layer_is_accepted_as_it_is(self) -> None:
+        layer = OverrideLayer(path="custom/a.txt", hash="sha256:" + "a" * 64)
+        report = OverrideReport.model_validate(
+            {"merged": {"a.txt": "A"}, "applied": ["a.txt"], "layers": {"a.txt": [layer]}}
+        )
+        assert report.layers == {"a.txt": [layer]}
+
+    def test_the_layers_survive_a_round_trip(self, values: Values) -> None:
+        values["layers"] = {"a.txt": [{"path": "custom/a.txt", "hash": "sha256:" + "a" * 64}]}
+        report = OverrideReport.model_validate(values)
+        assert OverrideReport.model_validate(report.model_dump(mode="json")) == report
+        assert report.model_dump(mode="json")["layers"] == values["layers"]
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            ["a.txt"],
+            "a.txt",
+            3,
+            {1: []},
+            {"": []},
+            {"a.txt": "custom/a.txt"},
+            {"a.txt": None},
+            {"a.txt": [1]},
+            {"a.txt": ["custom/a.txt"]},
+        ],
+    )
+    def test_bad_layers_are_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOverrideReportInvalidLayers):
+            OverrideReport.model_validate({"layers": value})
+
+    def test_layers_for_a_target_that_was_not_applied_are_refused(self) -> None:
+        layer = {"path": "custom/b.txt", "hash": "sha256:" + "a" * 64}
+        with pytest.raises(SEInvalidOverrideReportException):
+            OverrideReport.model_validate({"merged": {"a": "A"}, "applied": ["a"], "layers": {"b": [layer]}})
 
     def test_merged_comes_back_sorted_by_key(self) -> None:
         report = OverrideReport.model_validate({"merged": {"z": "1", "m": "2", "a": "3"}})
@@ -129,6 +178,7 @@ class TestOverrideReport:
         "exception",
         [
             SEOverrideReportInvalidApplied,
+            SEOverrideReportInvalidLayers,
             SEOverrideReportInvalidMerged,
             SEOverrideReportInvalidOrphans,
             SEOverrideReportInvalidSkipped,

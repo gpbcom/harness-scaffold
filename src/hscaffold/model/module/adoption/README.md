@@ -526,6 +526,11 @@ classDiagram
     AdoptionReport "1" o-- "1" ReportScan
 ```
 
+### Company answer
+
+The adoption's state carries the `extends` answer of the company question (D61, [`REQ-T01-13`](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)), so that the built
+`harness.yaml` names the company it extends.
+
 ## 🕸️ Code graph
 
 ![Code graph of model/adoption](.graphify/graph.svg)

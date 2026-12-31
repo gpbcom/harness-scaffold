@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Optional
+from typing import ClassVar, List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -11,11 +11,13 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.exception import (
     SEManagedFileInvalidKind,
+    SEManagedFileInvalidLayers,
     SEManagedFileInvalidOverride,
     SEManagedFileInvalidPath,
     SEManagedFileInvalidTemplate,
     SEManagedFileInvalidTool,
 )
+from hscaffold.model.engine.managed.override.layer.layer import OverrideLayer
 
 
 class ManagedFile(BaseModel):
@@ -29,6 +31,11 @@ class ManagedFile(BaseModel):
         kind (ManagedFileKind): The kind of the file.
         template (str): The template the file is rendered from.
         override (Optional[str]): The path of the project's own file that replaces the template, if any.
+        layers (Optional[List[OverrideLayer]]): The override files merged into the file with their hashes, the
+            company's first, then the project's.
+
+    Notes:
+        - A ``None`` ``layers`` is left out of the manifest, so a manifest without it keeps its bytes (D47).
     """
 
     PATH_SEPARATOR: ClassVar[str] = "/"
@@ -42,6 +49,11 @@ class ManagedFile(BaseModel):
     template: str = Field(description="The template the file is rendered from.")
     override: Optional[str] = Field(
         default=None, description="The path of the project's own file that replaces the template, if any."
+    )
+    layers: Optional[List[OverrideLayer]] = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The override files merged into the file with their hashes, company then project.",
     )
 
     ############################
@@ -184,3 +196,24 @@ class ManagedFile(BaseModel):
                 "Must be None or a relative path with forward slashes that stays inside root.",
             )
         return text
+
+    @field_validator("layers", mode="before")
+    def validate_layers(cls, value: JsonValue) -> Optional[List[OverrideLayer]]:
+        """Keep ``None`` and check that any other ``layers`` is a list of override layers or their mappings.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[List[OverrideLayer]]: ``None``, or the layers in their order.
+
+        Raises:
+            SEManagedFileInvalidLayers: If the value is neither ``None`` nor a list of layers.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, list) or not all(isinstance(item, (OverrideLayer, dict)) for item in value):
+            raise SEManagedFileInvalidLayers(
+                f"Invalid layers: {value!r}.", "Must be None or a list of override layers."
+            )
+        return [OverrideLayer.model_validate(item) for item in value]

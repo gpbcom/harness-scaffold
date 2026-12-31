@@ -609,6 +609,33 @@ no AI tool adapter is refused by the lookup instead, with `SELookupAdapterInvali
 them: it reports them as failures and its exit code is `SUCCESS` (0) only for a healthy installation. The upgrade exits
 with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or when a drifted file was skipped.
 
+### Company module
+
+The `company` module (`company/`) serves the company configuration that `harness.yaml` extends
+([`REQ-T01-13`](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)):
+
+- `CompanyPins` installs the packs the company's lock pins and the project lacks, and refuses one whose content differs
+  from the hash of that lock.
+- `CompanyChoice` asks for the shared configuration during a setup or an adoption, previews it and installs it once
+  confirmed. Its `extends` method only returns the text: the setup wizard or the adoption flow that called it keeps that
+  text for `harness.yaml`.
+- `CompanyUpdate` shows the changed keys and override files of a newer version, or of the previous one, and writes the
+  configuration and the `extends` line only once confirmed.
+
+The doctor's `company` check (`CompanyVersionCheck`, in `doctor/company/`) only asks `CompanyUpdate.newer()` whether a
+newer signed version exists, and warns when one does or when the source cannot be read. It does not check the pin, the
+hash or the locked keys: `HarnessConfigFile.load` does that, with `CompanyLevelFile`, and the doctor reports the refusal
+as an unusable `harness.yaml`.
+
+```mermaid
+flowchart LR
+    CH[CompanyChoice] --> PI[CompanyPins]
+    UP[CompanyUpdate] --> PI
+    DR[Doctor company check] -->|newer| UP
+    LO[HarnessConfigFile.load] --> LF[CompanyLevelFile: pin, hash]
+    LO --> LK[resolve: locked keys]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of lifecycle](.graphify/graph.svg)

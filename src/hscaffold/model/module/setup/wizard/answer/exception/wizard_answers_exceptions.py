@@ -12,6 +12,10 @@ class SEWizardAnswersInvalidAiTools(SEInvalidWizardAnswersException):
     """Raised when the ``ai_tools`` of the wizard's answers are invalid."""
 
 
+class SEWizardAnswersInvalidExtends(SEInvalidWizardAnswersException):
+    """Raised when the ``extends`` of the wizard's answers is invalid."""
+
+
 class SEWizardAnswersInvalidFromInterview(SEInvalidWizardAnswersException):
     """Raised when the ``from_interview`` keys of the wizard's answers are invalid."""
 

@@ -82,6 +82,23 @@ class TestHscaffoldCommand:
         result = CliRunner().invoke(application, ["--help"], prog_name="hscaffold", env=self.ENV)
         assert "board" in result.stdout
 
+    def test_the_company_group_is_registered_with_its_help_and_listed(self) -> None:
+        application = HscaffoldCommand().application()
+        groups = {group.name: group.help for group in application.registered_groups}
+        assert groups.get("company")
+        result = self._invoke(CliRunner(), ["--help"])
+        assert "company" in result.stdout
+
+    def test_company_help_of_the_real_application_lists_update(self) -> None:
+        result = self._invoke(CliRunner(), ["company", "--help"])
+        assert result.exit_code == 0
+        assert "update" in result.stdout
+
+    def test_company_update_help_of_the_real_application_offers_rollback(self) -> None:
+        result = self._invoke(CliRunner(), ["company", "update", "--help"])
+        assert result.exit_code == 0
+        assert "--rollback" in result.stdout
+
     def test_the_hook_command_is_registered_with_its_help(self) -> None:
         application = HscaffoldCommand().application()
         names = {info.name: info.help for info in application.registered_commands}

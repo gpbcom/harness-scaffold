@@ -4,10 +4,12 @@ from __future__ import annotations
 from typing import ClassVar, List, Optional, Tuple
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
+from hscaffold.model.core.config.company.reference.exception import SEInvalidCompanyReferenceException
+from hscaffold.model.core.config.company.reference.reference import CompanyReference
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
@@ -15,6 +17,7 @@ from hscaffold.model.core.config.project.config import ProjectConfig
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
 from hscaffold.model.module.setup.wizard.answer.exception import (
     SEWizardAnswersInvalidAiTools,
+    SEWizardAnswersInvalidExtends,
     SEWizardAnswersInvalidFromInterview,
     SEWizardAnswersInvalidLanguages,
 )
@@ -33,6 +36,7 @@ class WizardAnswers(BaseModel):
         ai_tools (List[AiToolConfig]): The AI tools chosen, with distinct ids.
         modules (Optional[ModulesConfig]): The modules section.
         from_interview (List[str]): The sections already answered by the requirements interview, not asked again.
+        extends (Optional[str]): The company configuration chosen, as ``<git-url>@<version>``.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -57,6 +61,7 @@ class WizardAnswers(BaseModel):
     from_interview: List[str] = Field(
         default=[], description="The sections already answered by the requirements interview."
     )
+    extends: Optional[str] = Field(default=None, description="The company configuration, <git-url>@<version>.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> List[LanguageChoice]:
@@ -129,3 +134,29 @@ class WizardAnswers(BaseModel):
                 f"Must be distinct keys among {', '.join(WizardAnswers.INTERVIEW_KEYS)}.",
             )
         return [str(key) for key in value]
+
+    @field_validator("extends", mode="before")
+    def validate_extends(cls, value: JsonValue) -> Optional[str]:
+        """Keep ``None`` and check that any other ``extends`` is a company reference at an exact version.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: ``None``, or the text of the reference.
+
+        Raises:
+            SEWizardAnswersInvalidExtends: If the value is neither ``None`` nor ``<git-url>@<exact version>``.
+
+        Notes:
+            - **A value holding ``@`` is never quoted in the message**, since it may hold a password.
+        """
+        if value is None:
+            return None
+        try:
+            return CompanyReference.model_validate(value).text
+        except (SEInvalidCompanyReferenceException, ValidationError) as error:
+            shown = "the value is not quoted" if CompanyReference.SEPARATOR in str(value) else repr(value)
+            raise SEWizardAnswersInvalidExtends(
+                f"Invalid extends: {shown}.", "Must be None or <git-url>@<exact version>."
+            ) from error

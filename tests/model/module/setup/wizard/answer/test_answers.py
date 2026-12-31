@@ -17,6 +17,7 @@ from hscaffold.model.module.setup.wizard.answer.answers import WizardAnswers
 from hscaffold.model.module.setup.wizard.answer.exception import (
     SEInvalidWizardAnswersException,
     SEWizardAnswersInvalidAiTools,
+    SEWizardAnswersInvalidExtends,
     SEWizardAnswersInvalidFromInterview,
     SEWizardAnswersInvalidLanguages,
 )
@@ -32,6 +33,7 @@ class TestWizardAnswers:
         assert answers.ai_tools == []
         assert answers.modules is None
         assert answers.from_interview == []
+        assert answers.extends is None
 
     def test_full_valid_construction(self) -> None:
         answers = WizardAnswers(
@@ -40,7 +42,9 @@ class TestWizardAnswers:
             ai_tools=[AiToolConfig.model_validate({"id": "claude-code", "scope": "project"})],
             modules=ModulesConfig(),
             from_interview=["project", "ai-tools"],
+            extends="https://github.com/acme/company.git@v1.2.0",
         )
+        assert answers.extends == "https://github.com/acme/company.git@v1.2.0"
         assert answers.project is not None
         assert answers.project.name == "demo"
         assert [choice.id for choice in answers.languages] == ["python", "typescript"]
@@ -48,10 +52,13 @@ class TestWizardAnswers:
         assert answers.from_interview == ["project", "ai-tools"]
 
     def test_none_becomes_the_default(self) -> None:
-        answers = WizardAnswers.model_validate({"languages": None, "ai_tools": None, "from_interview": None})
+        answers = WizardAnswers.model_validate(
+            {"languages": None, "ai_tools": None, "from_interview": None, "extends": None}
+        )
         assert answers.languages == []
         assert answers.ai_tools == []
         assert answers.from_interview == []
+        assert answers.extends is None
 
     def test_the_interview_keys_are_the_harness_sections(self) -> None:
         assert WizardAnswers.INTERVIEW_KEYS == (
@@ -118,6 +125,30 @@ class TestWizardAnswers:
             ai_tools=[AiToolConfig.model_validate({"id": "codex", "scope": "global"})],
             modules=ModulesConfig(),
             from_interview=["languages"],
+            extends="git@host:acme/company.git@v1.2.0",
         )
         assert WizardAnswers.model_validate(answers.model_dump()) == answers
         assert WizardAnswers.model_validate_json(answers.model_dump_json()) == answers
+
+    @pytest.mark.parametrize(
+        "value",
+        ["https://github.com/acme/company.git@v1.2.0", "git@host:acme/company.git@v1.2.0"],
+    )
+    def test_an_exact_extends_is_kept(self, value: str) -> None:
+        assert WizardAnswers(extends=value).extends == value
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "https://github.com/acme/company.git@latest",
+            "https://github.com/acme/company.git@^1.2.0",
+            "https://github.com/acme/company.git@>=1.0.0",
+            "https://github.com/acme/company.git@1.x",
+            "https://github.com/acme/company.git",
+            "",
+            7,
+        ],
+    )
+    def test_an_extends_that_is_no_exact_version_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEWizardAnswersInvalidExtends):
+            WizardAnswers.model_validate({"extends": value})

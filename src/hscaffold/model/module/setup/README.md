@@ -303,6 +303,11 @@ file. Every message reads `Invalid <field>: <value>.` then `Must be ...`.
 | [`summary_file_group_exceptions.py`](summary/file/group/exception/summary_file_group_exceptions.py) | `SEInvalidSummaryFileGroupException` | `SESummaryFileGroupInvalidKind`, `SESummaryFileGroupInvalidSource`, `SESummaryFileGroupInvalidStep`, `SESummaryFileGroupInvalidPaths` |
 | [`wizard_answers_exceptions.py`](wizard/answer/exception/wizard_answers_exceptions.py) | `SEInvalidWizardAnswersException` | `SEWizardAnswersInvalidAiTools`, `SEWizardAnswersInvalidFromInterview`, `SEWizardAnswersInvalidLanguages` |
 
+### Company answer
+
+The wizard's answers and state carry the company answer: the `extends` reference, when the person chose a company (D61,
+[`REQ-T01-13`](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)). The `CompanyReference` of `model/core/config/` holds it.
+
 ## 🕸️ Code graph
 
 ![Code graph of model/setup](.graphify/graph.svg)

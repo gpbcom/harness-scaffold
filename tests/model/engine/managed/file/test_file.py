@@ -3,18 +3,21 @@ from __future__ import annotations
 from typing import Dict, Type, Union
 
 import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.exception import (
     SEInvalidManagedFileException,
     SEManagedFileInvalidKind,
+    SEManagedFileInvalidLayers,
     SEManagedFileInvalidOverride,
     SEManagedFileInvalidPath,
     SEManagedFileInvalidTemplate,
     SEManagedFileInvalidTool,
 )
 from hscaffold.model.engine.managed.file.file import ManagedFile
+from hscaffold.model.engine.managed.override.layer.exception import SEInvalidOverrideLayerException
+from hscaffold.model.engine.managed.override.layer.layer import OverrideLayer
 
 Values = Dict[str, Union[str, int, bool, None]]
 
@@ -32,6 +35,7 @@ class TestManagedFile:
     def test_defaults(self, values: Values) -> None:
         managed = ManagedFile.model_validate(values)
         assert managed.override is None
+        assert managed.layers is None
         for field in ("path", "tool", "kind", "template"):
             assert ManagedFile.model_fields[field].is_required()
 
@@ -157,3 +161,39 @@ class TestManagedFile:
         values["override"] = "custom/planner.md"
         managed = ManagedFile.model_validate(values)
         assert ManagedFile.model_validate(managed.model_dump(mode="json")) == managed
+
+    def test_a_file_without_layers_is_dumped_as_before(self, values: Values) -> None:
+        managed = ManagedFile.model_validate(values)
+        expected = {**values, "override": None}
+        assert managed.model_dump() == expected
+        assert managed.model_dump(mode="json") == expected
+
+    def test_none_for_layers_stays_none_and_is_left_out(self, values: Values) -> None:
+        managed = ManagedFile.model_validate({**values, "layers": None})
+        assert managed.layers is None
+        assert "layers" not in managed.model_dump(mode="json")
+
+    def test_a_list_of_layers_survives_a_round_trip(self, values: Values) -> None:
+        layers = [
+            {"path": "company/planner.md", "hash": "sha256:" + "a" * 64},
+            {"path": "custom/planner.md", "hash": "sha256:" + "b" * 64},
+        ]
+        managed = ManagedFile.model_validate({**values, "layers": layers})
+        assert managed.layers == [OverrideLayer.model_validate(layer) for layer in layers]
+        dumped = managed.model_dump(mode="json")
+        assert dumped["layers"] == layers
+        assert ManagedFile.model_validate(dumped) == managed
+
+    def test_an_override_layer_is_accepted_as_it_is(self, values: Values) -> None:
+        layer = OverrideLayer(path="custom/planner.md", hash="sha256:" + "a" * 64)
+        assert ManagedFile.model_validate({**values, "layers": [layer]}).layers == [layer]
+
+    @pytest.mark.parametrize("value", ["custom/planner.md", 7, True, {"path": "a.md"}, [1], [None], ["a.md"]])
+    def test_bad_layers_are_refused(self, values: Values, value: JsonValue) -> None:
+        with pytest.raises(SEManagedFileInvalidLayers):
+            ManagedFile.model_validate({**values, "layers": value})
+
+    def test_a_layer_that_leaves_the_scope_root_is_refused(self, values: Values) -> None:
+        layer = {"path": "../a.md", "hash": "sha256:" + "a" * 64}
+        with pytest.raises((SEManagedFileInvalidLayers, SEInvalidOverrideLayerException)):
+            ManagedFile.model_validate({**values, "layers": [layer]})

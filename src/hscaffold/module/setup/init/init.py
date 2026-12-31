@@ -48,13 +48,14 @@ class InitFlow:
         environment (Mapping[str, str]): The environment the steps read.
         built_modules (Optional[Sequence[str]]): The modules this version builds.
         clock (Callable[[], float]): Gives the time in seconds.
-        wizard (SetupWizard): The wizard, up to the modules step.
+        wizard (SetupWizard): The wizard, up to the company question.
         summary (SummaryFlow): The summary, its question and the save of ``harness.yaml``.
         created (List[Path]): The folders this flow created, outermost first.
         logger (Logger): The logger of the flow.
 
     Notes:
         - Nothing is written before the summary is confirmed (BR-F1-01).
+        - A company configuration is installed before the summary, so a setup that is not confirmed removes it.
         - It is no ``Runnable``: its public method is ``launch``, awaited by the one ``asyncio.run`` of the command.
         - It holds every branch, so that the command class holds none.
         - **Ctrl+C raises ``KeyboardInterrupt`` where the setup stands**, as before ``asyncio.run``: the handler
@@ -209,10 +210,12 @@ class InitFlow:
             choice = self.confirm(self.wizard.answers)
         except KeyboardInterrupt:
             self.logger.warning("The setup was cancelled before the answer.")
+            self.wizard.company.undo()
             self.console.line(LineKind.INFORMATION, self.CANCELLED_LINE)
             return ExitCode.CANCELLED
         finally:
             if choice != SummaryChoice.YES:
+                self.wizard.company.undo()
                 self._remove_created()
         if choice == SummaryChoice.NO:
             return ExitCode.SUCCESS

@@ -11,6 +11,10 @@ class SEManagedFileInvalidKind(SEInvalidManagedFileException):
     """Exception raised when an invalid ``kind`` is provided."""
 
 
+class SEManagedFileInvalidLayers(SEInvalidManagedFileException):
+    """Exception raised when an invalid ``layers`` is provided."""
+
+
 class SEManagedFileInvalidOverride(SEInvalidManagedFileException):
     """Exception raised when an invalid ``override`` is provided."""
 

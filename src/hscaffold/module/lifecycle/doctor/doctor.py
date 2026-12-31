@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.config.company.exception import SECompanyLevelError
 from hscaffold.core.config.exception import SEHarnessFileError, SEHarnessFileMissing
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
@@ -37,6 +38,7 @@ from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, Ch
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
+from hscaffold.module.lifecycle.doctor.company.company import CompanyVersionCheck
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.doctor.withdrawal.withdrawal import PackWithdrawalCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
@@ -73,6 +75,7 @@ class Doctor(LifecycleFlow):
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
         withdrawals (PackWithdrawalCheck): The check of the pinned packs that their index has withdrawn.
+        company (CompanyVersionCheck): The check of a newer version of the company configuration.
         logger (Logger): Logger instance.
 
     Notes:
@@ -139,6 +142,7 @@ class Doctor(LifecycleFlow):
         mcp_check: Optional[McpServerCheck] = None,
         capture: Optional[CaptureDriver] = None,
         withdrawals: Optional[PackWithdrawalCheck] = None,
+        company: Optional[CompanyVersionCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -158,6 +162,8 @@ class Doctor(LifecycleFlow):
             capture (Optional[CaptureDriver]): The capture drivers, a new lookup when ``None``.
             withdrawals (Optional[PackWithdrawalCheck]): The check of withdrawn packs, a new one on the project root
                 when ``None``.
+            company (Optional[CompanyVersionCheck]): The check of the company version, a new one on the project root
+                when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -171,6 +177,7 @@ class Doctor(LifecycleFlow):
         self.mcp_check = mcp_check if mcp_check else McpServerCheck(console=self.console)
         self.capture = capture
         self.withdrawals = withdrawals if withdrawals else PackWithdrawalCheck(roots.of(AiToolScope.PROJECT))
+        self.company = company if company else CompanyVersionCheck(roots.of(AiToolScope.PROJECT))
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -190,7 +197,7 @@ class Doctor(LifecycleFlow):
         except SEHarnessFileMissing:
             self.logger.debug("No %s to read.", self.CONFIG_FILE)
             return None, None, None
-        except (SEHarnessFileError, SEInvalidHarnessConfigException) as error:
+        except (SEHarnessFileError, SEInvalidHarnessConfigException, SECompanyLevelError) as error:
             self.logger.warning("The %s cannot be used: %s.", self.CONFIG_FILE, type(error).__name__)
             return None, error.cause, error.action
 
@@ -743,6 +750,7 @@ class Doctor(LifecycleFlow):
         if config is not None and not self.drift_only and AiToolScope.PROJECT in installed:
             checks.extend(self._pack_checks(config))
             checks.extend(await self.withdrawals.checks(config))
+            checks.extend(await self.company.checks(config))
         if not self.drift_only:
             checks.extend(self._mcp_checks())
         if self.git_host and not self.drift_only and config is not None:

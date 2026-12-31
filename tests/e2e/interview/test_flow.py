@@ -27,7 +27,7 @@ from tests.module.lifecycle.tty import TtyProbe
 from tests.module.setup.interview.sample_source import SampleQuestionSource
 
 DAY = date(2026, 12, 3)
-WIZARD_ANSWERS = ["", "", "", "", "", "", "3", ""]
+WIZARD_ANSWERS = ["", "", "", "", "", "", "3", "", "n"]
 
 
 class TestInterviewFlow:

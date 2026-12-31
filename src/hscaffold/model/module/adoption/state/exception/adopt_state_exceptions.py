@@ -7,6 +7,10 @@ class SEInvalidAdoptStateException(SEInvalidModelException):
     """Exception raised when an invalid AdoptState is provided."""
 
 
+class SEAdoptStateInvalidExtends(SEInvalidAdoptStateException):
+    """Exception raised when an invalid ``extends`` is provided."""
+
+
 class SEAdoptStateInvalidImportFrom(SEInvalidAdoptStateException):
     """Exception raised when an invalid ``import-from`` is provided."""
 

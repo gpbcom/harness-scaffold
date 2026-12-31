@@ -13,6 +13,8 @@ import yaml
 from pydantic import JsonValue, ValidationError, create_model
 
 # First-party imports
+from hscaffold.core.config.company.company import CompanyLevelFile
+from hscaffold.core.config.company.exception import SECompanyLevelCredentialError, SECompanyLevelLockedKeyError
 from hscaffold.core.config.exception import (
     SEHarnessFileKeyInvalid,
     SEHarnessFileMissing,
@@ -22,6 +24,8 @@ from hscaffold.core.config.exception import (
 )
 from hscaffold.core.config.people.people import People
 from hscaffold.core.exception import SEException
+from hscaffold.model.core.config.company.company import CompanyConfig
+from hscaffold.model.core.config.company.reference.reference import CompanyReference
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigCredential,
@@ -43,6 +47,8 @@ class HarnessConfigFile:
         - **No value of the file, no YAML text and no exception message is ever logged**, only paths and type names.
         - **A credential is refused before anything is written**, and its value is never logged.
         - The text written is the same bytes on every system: UTF-8, LF line ends, keys in the model's order.
+        - With ``extends``, a loaded configuration holds the company's keys too. **A caller that writes a whole loaded
+          configuration back would copy them into the project**: ``write_keys`` is the way to change one key.
     """
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -308,6 +314,78 @@ class HarnessConfigFile:
                     f"Must be one of the tools of ai-tools: {names}.",
                 )
 
+    def _refuse_locked(self, value: JsonValue, prefix: str, company: CompanyConfig) -> None:
+        """Refuse every key of the project's data that sets a locked key path.
+
+        Args:
+            value (JsonValue): A value of the project's data.
+            prefix (str): The dotted path of the value, empty at the root.
+            company (CompanyConfig): The company configuration that locks the paths.
+
+        Raises:
+            SECompanyLevelLockedKeyError: If a key is locked, or is above a locked path and holds no mapping.
+
+        Notes:
+            - A value that is no mapping, above a locked path, would replace the locked key with its parent.
+        """
+        self.logger.debug("Looking for a locked key under %r.", prefix)
+        if not isinstance(value, dict):
+            return
+        for key, item in value.items():
+            path = f"{prefix}.{key}" if prefix else str(key)
+            replaces = not isinstance(item, dict) and any(locked.startswith(f"{path}.") for locked in company.locked)
+            if company.is_locked(path) or replaces:
+                self.logger.error("Refused the locked key %s.", path)
+                raise SECompanyLevelLockedKeyError(
+                    f"Invalid {path}: it is locked by the company level {company.source}.",
+                    "Remove the key from harness.yaml, or ask for the lock to be lifted in the company repository.",
+                )
+            self._refuse_locked(item, path, company)
+
+    def _overlay(self, base: Dict[str, JsonValue], top: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+        """Merge two mappings at every depth, the top one winning per key.
+
+        Args:
+            base (Dict[str, JsonValue]): The mapping below.
+            top (Dict[str, JsonValue]): The mapping above.
+
+        Returns:
+            Dict[str, JsonValue]: The merged copy, a list or a scalar of the top replacing the one below whole.
+        """
+        self.logger.debug("Merging %d keys over %d.", len(top), len(base))
+        merged = deepcopy(base)
+        for key, value in top.items():
+            below = merged.get(key)
+            if isinstance(below, dict) and isinstance(value, dict):
+                merged[key] = self._overlay(below, value)
+            else:
+                merged[key] = deepcopy(value)
+        return merged
+
+    def _configure(self, path: Path, data: JsonValue) -> HarnessConfig:
+        """Validate the data of a file, under its company level when it extends one.
+
+        Args:
+            path (Path): The file the data comes from, beside which the lock and the pack store are.
+            data (JsonValue): The parsed data of the file.
+
+        Returns:
+            HarnessConfig: The validated configuration.
+
+        Raises:
+            SEInvalidHarnessConfigException: If ``extends`` or the resolved data is invalid.
+            SECompanyLevelError: If the company level cannot be read or applied.
+        """
+        if not isinstance(data, dict) or "extends" not in data:
+            self.logger.debug("%s extends no company level.", path)
+            return self.validate(data)
+        text = HarnessConfig.model_construct().validate_extends(data["extends"])
+        company = None
+        if text is not None:
+            self.logger.debug("Reading the company level of %s.", path)
+            company = CompanyLevelFile(path.parent).read(CompanyReference.model_validate(text))
+        return self.resolve(data, company)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -327,12 +405,13 @@ class HarnessConfigFile:
             SEHarnessFileUnparsable: If the text is not valid YAML.
             SEInvalidHarnessConfigException: If the data is invalid, its cause naming the path.
             SEOrchestratorConfigInvalidRouting: If a routed tool is not in ``ai-tools``, its cause naming the path.
+            SECompanyLevelError: If the file extends a company level that cannot be read or applied.
         """
         self.logger.debug("Loading %s.", path)
         text = self._read(path)
         data = self._parse(path, text)
         try:
-            config = self.validate(data)
+            config = self._configure(path, data)
         except SEInvalidHarnessConfigException as error:
             location = error.location if isinstance(error, SEInvalidTeamConfigException) else ()
             line = People(path).find(text, location)
@@ -412,6 +491,38 @@ class HarnessConfigFile:
             ) from error
         self._check_routing(config)
         return config
+
+    def resolve(self, data: JsonValue, company: Optional[CompanyConfig]) -> HarnessConfig:
+        """Validate a project's data over the settings of its company level.
+
+        Args:
+            data (JsonValue): The parsed content of the project's harness.yaml.
+            company (Optional[CompanyConfig]): The company configuration, or ``None`` when there is none.
+
+        Returns:
+            HarnessConfig: The validated configuration.
+
+        Raises:
+            SECompanyLevelCredentialError: If the company settings hold a credential.
+            SECompanyLevelLockedKeyError: If the project sets a key the company locked.
+            SEInvalidHarnessConfigException: If the resolved data is invalid.
+            SEOrchestratorConfigInvalidRouting: If a tool of ``orchestrator.routing`` is not an id of ``ai-tools``.
+        """
+        if company is None:
+            self.logger.debug("Resolving without a company level.")
+            return self.validate(data)
+        found = self._find_credential(company.settings, "")
+        if found:
+            self.logger.error("Refused the credential key %s of the company level.", found)
+            raise SECompanyLevelCredentialError(
+                f"Invalid {found} of the company level {company.source}: it names a credential.",
+                "Remove the credential from the company repository and name its keyring entry in a key ending '-key'.",
+            )
+        if not isinstance(data, dict):
+            self.logger.debug("The project's data is no mapping, so nothing is merged.")
+            return self.validate(data)
+        self._refuse_locked(data, "", company)
+        return self.validate(self._overlay(company.settings, data))
 
     def dump(self, config: HarnessSection) -> str:
         """Render a model as YAML text.

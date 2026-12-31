@@ -11,6 +11,10 @@ class SEOverrideReportInvalidApplied(SEInvalidOverrideReportException):
     """Exception raised when an invalid ``applied`` is provided."""
 
 
+class SEOverrideReportInvalidLayers(SEInvalidOverrideReportException):
+    """Exception raised when an invalid ``layers`` is provided."""
+
+
 class SEOverrideReportInvalidMerged(SEInvalidOverrideReportException):
     """Exception raised when an invalid ``merged`` is provided."""
 

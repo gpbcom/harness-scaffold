@@ -24,6 +24,7 @@ from hscaffold.module.setup.exception import SESetupNoTerminalError
 from hscaffold.module.setup.interview.answer.config.config import InterviewAnswers
 from hscaffold.module.setup.wizard.exception import SESetupConfigurationIncompleteError
 from hscaffold.module.setup.wizard.step.ai.tool import AiToolStep
+from hscaffold.module.setup.wizard.step.company.company import CompanyStep
 from hscaffold.module.setup.wizard.step.host.host import GitHostStep
 from hscaffold.module.setup.wizard.step.language.language import LanguageStep
 from hscaffold.module.setup.wizard.step.management.management import ManagementToolStep
@@ -48,6 +49,7 @@ class SetupWizard:
         answers (WizardAnswers): The answers held in memory, empty until ``init`` has run.
         availability (Dict[str, ToolAvailability]): Whether each AI tool is installed, by adapter ID, empty until
             ``init`` has probed them.
+        company (CompanyStep): The question about the company's shared configuration.
         logger (Logger): The logger of the wizard.
 
     Notes:
@@ -56,6 +58,7 @@ class SetupWizard:
         - Every AI tool is probed at once, before the first step, and the AI tools step reads the answers.
         - The welcome screen (S-F1-01) is the title, the machine check, the folder check and the wait for Enter.
         - No value of an answer is logged.
+        - The company question has no number: it is asked after the five numbered steps, before the summary.
     """
 
     CANCELLED_LINE: ClassVar[str] = "Setup cancelled. Nothing was written."
@@ -70,6 +73,7 @@ class SetupWizard:
         console: Optional[TerminalConsole] = None,
         environment: Optional[Mapping[str, str]] = None,
         built_modules: Optional[Sequence[str]] = None,
+        company: Optional[CompanyStep] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the wizard.
@@ -81,6 +85,7 @@ class SetupWizard:
             console (Optional[TerminalConsole]): The console, a default one when ``None``.
             environment (Optional[Mapping[str, str]]): The environment, the process one when ``None``.
             built_modules (Optional[Sequence[str]]): The modules this version builds.
+            company (Optional[CompanyStep]): The company question, one on the console and folder when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.folder = folder if folder is not None else Path.cwd()
@@ -91,6 +96,7 @@ class SetupWizard:
         self.built_modules = built_modules
         self.answers = WizardAnswers()
         self.availability: Dict[str, ToolAvailability] = {}
+        self.company = company if company else CompanyStep(self.console, self.folder)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -171,7 +177,7 @@ class SetupWizard:
         self.logger.debug("Probed %d AI tools.", len(adapters))
 
     async def _steps(self) -> None:
-        """Probe the AI tools, read the interview answers, then run the six steps in order."""
+        """Probe the AI tools, read the interview answers, run the six steps in order, then ask for the company."""
         ai_step = AiToolStep(self.console, self.registry)
         await self._probe(ai_step)
         answers = InterviewAnswers().read(self.folder)
@@ -181,6 +187,7 @@ class SetupWizard:
         answers = ManagementToolStep(self.console, self.registry).answer(answers)
         answers = ai_step.answer(answers)
         answers = ModuleStep(self.console, self.built_modules).answer(answers)
+        answers = await self.company.choose(answers)
         self.answers = answers
         self.logger.info("The wizard collected its answers.")
 
@@ -249,11 +256,12 @@ class SetupWizard:
                 "project-management": answers.project_management,
                 "ai-tools": list(answers.ai_tools),
                 "modules": answers.modules if answers.modules is not None else ModulesConfig(),
+                "extends": answers.extends,
             }
         )
 
     async def init(self) -> ExitCode:
-        """Run the setup wizard up to the modules step.
+        """Run the setup wizard up to the company question.
 
         Returns:
             ExitCode: ``SUCCESS`` when every step is answered, ``CANCELLED`` on Ctrl+C.
@@ -272,6 +280,7 @@ class SetupWizard:
             await self._steps()
         except KeyboardInterrupt:
             self.logger.warning("The setup was cancelled.")
+            self.company.undo()
             self.console.write(self.CANCELLED_LINE)
             return ExitCode.CANCELLED
         return ExitCode.SUCCESS

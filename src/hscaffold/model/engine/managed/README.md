@@ -781,6 +781,13 @@ Each model has a base that derives from `SEInvalidModelException` and one subcla
 | `SESafetyScanQuestionInvalidFinding` | `finding` is neither a `SafetyScanFinding` nor a mapping |
 | `SESafetyScanQuestionInvalidOptions` | `options` is no list of answers, has fewer than 2 or more than 4, repeats one, or lacks `write` or `other` |
 
+### Layers of an override
+
+`OverrideLayer` is one override file merged into a target: its `path`, relative to the scope root, and the sha256
+`hash` of its bytes. It has no level field and traces no single line. The `layers` of the override report and of the
+manifest list these files in the order they were applied, the company's first, then the project's
+([`D61`](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
+
 ## 🕸️ Code graph
 
 ![Code graph of model/managed](.graphify/graph.svg)

@@ -156,9 +156,14 @@ def project(root: Path, ticket: Optional[str] = SOUND_TICKET) -> Path:
     return folder
 
 
+def log_folder(root: Path, name: str) -> Path:
+    """Give the folder of the stand-in's logs, beside the project so that a read-only agent writes nothing in it."""
+    return root.parent / f"{root.name}-{name}"
+
+
 def adapter(root: Path, name: str, planner: List[str], writer: Optional[List[str]] = None) -> StandInAiToolAdapter:
     """Build a stand-in tool answering each agent in turn, and logging each prompt in a folder of ``name``."""
-    log = root / name
+    log = log_folder(root, name)
     log.mkdir(parents=True, exist_ok=True)
     answers = {"planner": planner, "ticket-writer": writer if writer is not None else [json.dumps(WRITER_ANSWER)]}
     facts = root / "docs" / "tickets" / TICKET / "tests-evidences" / "planner-facts.md"
@@ -168,7 +173,7 @@ def adapter(root: Path, name: str, planner: List[str], writer: Optional[List[str
 
 def prompts(root: Path, name: str, agent: str) -> List[str]:
     """Read the prompts the stand-in tool received for one agent, in order."""
-    files = sorted((root / name).glob(f"{agent}-*.txt"), key=lambda path: int(path.stem.rsplit("-", 1)[1]))
+    files = sorted(log_folder(root, name).glob(f"{agent}-*.txt"), key=lambda path: int(path.stem.rsplit("-", 1)[1]))
     return [path.read_text(encoding="utf-8") for path in files]
 
 

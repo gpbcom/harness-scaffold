@@ -1326,6 +1326,57 @@ No template and no Python file holds an icon of its own:
    extended as it is, and the ticket checks pass on it as they did (D47). Only the sections the module edits are
    changed; any other text of the file is kept.
 
+### Asking the agents
+
+Every agent the ticket module asks for a structured answer through [`TicketAgent.ask`](agent/agent.py) runs the
+engine's one-shot agent call (D59, [REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md)).
+The module never starts a tool itself. The ticket-writer, the planner, the reviewers and the explainer are asked this
+way, each with its own answer model (`TicketDraft`, `PlanAnswer`, `ReviewAnswer` and `ExplanationAnswer`). The
+integrator is the exception: [`TicketIntegration`](run/integration/integration.py) calls the one-shot call directly, with
+the shipped catalogue, and runs the `editing` kind in the main checkout. Steps 3 and 4 apply to the calls made through
+`TicketAgent.ask`:
+
+1. **The prompt.** `BriefRenderer` fills the template of the call, and neutralises the untrusted values before they reach
+   it ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
+2. **The kind, its tier and its tools.** The kind of the agent, such as `REVIEWER` or `INTEGRATOR`, is one entry of the
+   agent-kind catalogue of `app.yaml`. Its tier, its tools and its time limit come from that entry, never from the
+   module, so one kind has one place to change (REQ-T06-21,
+   [`AgentRouting`](../../engine/orchestrator/routing/routing.py) for the tool of the kind).
+3. **Read-only for the ticket module.** For the calls made through `TicketAgent.ask`,
+   [`TicketRequestBuilder`](agent/request/request.py) gives every kind the module asks the read-only tools, so an editing kind never changes a file in a ticket call (D47). Its catalogue is the shipped
+   one with each editing kind made read-only, and `app.yaml` is left unchanged.
+4. **A throwaway worktree.** Each call made through `TicketAgent.ask` runs in a throwaway worktree, which is removed when the call ends
+   ([REQ-T06-23](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md)).
+5. **The journal.** Each call takes a throttle slot, writes one line to the call journal and records its cost
+   ([REQ-T06-22](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md)).
+   The `journal`, `throttle` and `credit` given to `TicketAgent` are those of every call, or the defaults of the call
+   when they are not given.
+6. **The answer.** The answer is validated against its model. A refused answer raises `SETicketAgentAnswerInvalid`,
+   with the field that refused it, and the prompt and the answer are never logged.
+
+```mermaid
+sequenceDiagram
+    participant M as Ticket flow
+    participant T as TicketAgent
+    participant R as TicketRequestBuilder
+    participant O as OneShotAgentFactory
+    participant J as Call journal
+    M->>T: ask(config, kind, ticket, template, values, answer)
+    T->>T: BriefRenderer fills the template
+    T->>O: create the call, routed, read-only, with journal and throttle
+    O->>R: Read-only catalogue: tier, tools and time limit of the kind
+    O->>J: Take a slot, write the call line, record the cost
+    O-->>T: Validated answer
+    T-->>M: AnswerT, or SETicketAgentAnswerInvalid
+```
+
+The reviewer has no retry loop of its own: [`ReviewAgent`](review/agent/agent.py) makes one request per lens, and
+the one-shot call's own attempts are the only ones, as UC-F5-06 leaves the fix rounds to the review
+([`ReviewFixRound`](review/fix/fix.py)). The integrator runs in the main checkout through
+[`TicketIntegration`](run/integration/integration.py), with `IntegratorAnswer` as its answer model. It applies the
+hand-offs and never commits: BR-F5-04 keeps the commit to the finish of the ticket. Its call is not made through
+`TicketAgent.ask`, so it is not read-only and it does not use the throwaway worktree of step 4.
+
 ### Timing the agent calls
 
 Every call of a task's agent is one row of the `## Timings` section of the ticket's `PROGRESS.md`. The worker builds the
@@ -1524,6 +1575,7 @@ ticket/
 ├── __init__.py                     # The module's package marker
 ├── flow.py                         # TicketFlow: the root, harness.yaml, the paths and the ID check
 ├── agent/agent.py                  # TicketAgent: asks one agent for a structured answer
+├── agent/request/request.py        # TicketRequestBuilder: every kind the module asks is read-only
 ├── approval/                       # Approvals by the people named for them (BR-F9-02, BR-F9-03), see Approving by name
 │   ├── guard.py                    # ApprovalGuard: refuses an agent, finds the roles, records and covers an approval
 │   ├── approver/approver.py        # Approver: the person behind the host account, else the Git user

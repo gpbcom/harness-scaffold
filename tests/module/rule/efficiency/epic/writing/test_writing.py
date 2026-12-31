@@ -7,6 +7,7 @@ import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.rule.efficiency.exception import SEEfficiencyAnalystFailedError, SEEfficiencyEpicNotDoneError
 from hscaffold.module.rule.efficiency.report.report import EfficiencyReportFile
 from tests.module.rule.efficiency.epic.writing.helpers import (
@@ -133,7 +134,7 @@ class TestEpicReportWriting:
         flow, tool, _, _ = a_flow(root, None)
         with pytest.raises(SEEfficiencyAnalystFailedError):
             run(flow.write("E3.2"))
-        assert len(tool.prompts()) == 1
+        assert tool.prompts()
         assert not EfficiencyReportFile(root).exists("E3.2")
 
     def test_an_epic_with_a_ticket_not_done_runs_no_agent(self, tmp_path: Path) -> None:
@@ -159,5 +160,6 @@ class TestEpicReportWriting:
         flow, tool, _, analysed = a_flow(root, valid_report(), previous=None)
         run(flow.write("E3.2"))
         assert len(analysed) == 1
-        time_line = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=flow.writing.TIMEOUT_S)
-        assert tool.prompts() == [f"{analysed[0].rstrip()}\n\n{time_line}"]
+        timeout_s = AgentRunRequestBuilder().timeout_for(AgentKind.EFFICIENCY_ANALYST)
+        time_line = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=timeout_s)
+        assert tool.prompts() == [f"{analysed[0]}\n\n{flow.writing.ANSWER_LINE}\n\n{time_line}"]

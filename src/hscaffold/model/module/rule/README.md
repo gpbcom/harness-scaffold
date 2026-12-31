@@ -580,7 +580,9 @@ The facts of a phase are the models of the efficiency report, read by the reader
 judged by its check. A `PhaseFacts` holds the phase, its `TicketFacts` and whether the host was available, with no ticket
 listed twice. An `EpicFacts` holds the same for one epic, `E<n>.<m>`, with its `TicketFacts` and `host-available`, read
 with kebab-case keys, and no ticket listed twice ([UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md)). A `TicketFacts` holds one ticket's done state, its calls, its agent time, its tokens by agent kind and model,
-its events, the time its pull request was open and its `untrusted-runs`, each optional where the run did not record it.
+its events, the time its pull request was open, its `cost` and its `untrusted-runs`, each optional where the run did not record it.
+The `cost` is the sum of the costs of the one-off calls named for the ticket in the call journal, and it is `None` when
+one of those calls has no cost, so that a figure is never a guess. It is a number of at least `0`.
 The `untrusted-runs` count is the runs that reported a text from outside the project that asked for an action, which the
 efficiency report counts ([REQ-T08-09](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)). It is a non-negative integer, `0` by default, and refuses a boolean. An `EfficiencyFinding`
 names the section of the report it is about, the line, the subject and the message, and `EfficiencySection` lists the

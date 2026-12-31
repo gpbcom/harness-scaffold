@@ -7,19 +7,25 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 from pydantic import JsonValue
 
+from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.exception.handoff_errors import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from tests.core.git.sample_repository import SampleRepository
-from tests.module.ticket.run.helpers import TICKET, a_task, git
+from tests.module.ticket.run.helpers import TICKET, a_config, a_task, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 
@@ -32,7 +38,10 @@ class TestTicketIntegration:
         ]
 
     def _wave(
-        self, tmp_path: Path, steps: Optional[Dict[str, List[Dict[str, JsonValue]]]] = None
+        self,
+        tmp_path: Path,
+        steps: Optional[Dict[str, List[Dict[str, JsonValue]]]] = None,
+        configured: bool = True,
     ) -> Tuple[Path, TicketIntegration, JournalRecorder, TicketProgressFile, StandInWorkerAdapter]:
         root = SampleRepository().create(tmp_path)
         tasks = self._tasks()
@@ -46,7 +55,22 @@ class TestTicketIntegration:
         progress = TicketProgressFile(progress_folder)
         progress.create()
         adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks, steps)
-        integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
+        if steps is None:
+            integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
+        else:
+            credit = CreditCheck(CreditPolicy(), folder=tmp_path / "credits")
+            integration = TicketIntegration(
+                root,
+                TICKET,
+                tasks,
+                recorder,
+                progress,
+                adapter,
+                config=a_config() if configured else None,
+                journal=CallJournal(root),
+                throttle=MachineThrottle(None, str(root), credit=credit, folder=tmp_path / "throttle"),
+                credit=credit,
+            )
         return root, integration, recorder, progress, adapter
 
     def _hand_off(
@@ -195,26 +219,95 @@ class TestTicketIntegration:
         assert self._state(recorder, "K01") == JournalTaskState.INTEGRATED
         assert not self._pending(root, "K01")
 
+    def test_the_integrator_is_one_call_of_its_kind_for_the_task_in_the_main_checkout(self, tmp_path: Path) -> None:
+        steps: Dict[str, List[Dict[str, JsonValue]]] = {
+            "integrator": [{"write": {"src/app.py": "merged\n"}, "answer": {"status": "done"}}]
+        }
+        root, integration, recorder, _, adapter = self._wave(tmp_path, steps)
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
+        (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
+        asyncio.run(integration.integrate(["K01"]))
+        assert [(request.agent_kind, request.task_id) for request in adapter.requests] == [
+            (AgentKind.INTEGRATOR, "K01")
+        ]
+        assert Path(adapter.requests[0].worktree) == root
+        assert [Path(str(line["folder"])) for line in adapter.runs()] == [root, root]
+        assert git(root, "diff", "--cached", "--name-only") == ""
+
+    def test_a_resolved_conflict_adds_one_line_of_the_integrator_to_the_journal_of_calls(self, tmp_path: Path) -> None:
+        steps: Dict[str, List[Dict[str, JsonValue]]] = {
+            "integrator": [{"write": {"src/app.py": "merged\n"}, "answer": {"status": "done"}}]
+        }
+        root, integration, recorder, _, _ = self._wave(tmp_path, steps)
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
+        (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
+        asyncio.run(integration.integrate(["K01"]))
+        records = CallJournal(root).read()
+        assert [(record.kind, record.task, record.ticket) for record in records] == [
+            (AgentKind.INTEGRATOR, "K01", TICKET)
+        ]
+
     @pytest.mark.parametrize(
-        "step",
+        ("steps_of_integrator", "starts"),
         [
-            {"answer": {"status": "failed", "problem": "Cannot merge."}},
-            {"write": {"src/app.py": "merged\n"}, "answer": {"status": "done"}, "commit": True},
+            ([{"answer": {"status": "failed", "problem": "Cannot merge."}}] * 2, 2),
+            ([{"write": {"src/app.py": "half\n"}, "answer": {"status": "blocked"}}] * 2, 2),
+            ([{"write": {"src/app.py": "merged\n"}, "answer": {"status": "done"}, "commit": True}], 1),
         ],
-        ids=["the-integrator-fails", "the-integrator-commits"],
+        ids=["the-integrator-fails", "the-integrator-ends-blocked", "the-integrator-commits"],
     )
-    def test_an_integrator_that_fails_or_commits_raises_and_keeps_the_earlier_tasks(
-        self, tmp_path: Path, step: Dict[str, JsonValue]
+    def test_an_integrator_that_does_not_resolve_raises_and_keeps_the_earlier_tasks(
+        self, tmp_path: Path, steps_of_integrator: List[Dict[str, JsonValue]], starts: int
     ) -> None:
-        root, integration, recorder, _, _ = self._wave(tmp_path, {"integrator": [step]})
+        root, integration, recorder, _, adapter = self._wave(tmp_path, {"integrator": steps_of_integrator})
+        self._hand_off(root, recorder, "K02", {"README.md": "# Changed\n"})
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
+        (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
+        with pytest.raises(SETicketRunConflictUnresolved) as error:
+            asyncio.run(integration.integrate(["K02", "K01"]))
+        assert error.value.cause == "The integrator did not resolve the conflict of K01 on src/app.py."
+        assert error.value.action == "Resolve the conflict by hand, then run the ticket again."
+        assert [line["event"] for line in adapter.runs()].count("start") == starts
+        assert self._state(recorder, "K02") == JournalTaskState.INTEGRATED
+        assert self._state(recorder, "K01") == JournalTaskState.HANDED_OFF
+        assert self._pending(root, "K01")
+        assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
+
+    def test_without_a_config_the_harness_yaml_of_the_root_is_read_for_the_integrator(self, tmp_path: Path) -> None:
+        steps: Dict[str, List[Dict[str, JsonValue]]] = {
+            "integrator": [{"write": {"src/app.py": "merged\n"}, "answer": {"status": "done"}}]
+        }
+        root, integration, recorder, _, _ = self._wave(tmp_path, steps, configured=False)
+        HarnessConfigFile().write(a_config(), root / TicketIntegration.CONFIG_FILE)
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
+        (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
+        assert asyncio.run(integration.integrate(["K01"])) == []
+        assert (root / "src/app.py").read_text(encoding="utf-8") == "merged\n"
+        assert self._state(recorder, "K01") == JournalTaskState.INTEGRATED
+
+    @pytest.mark.parametrize("content", [None, "project: 3\n"], ids=["a-missing-file", "an-invalid-file"])
+    def test_without_a_usable_harness_yaml_a_conflict_is_unresolved_and_no_agent_runs(
+        self, tmp_path: Path, content: Optional[str]
+    ) -> None:
+        root, integration, recorder, _, adapter = self._wave(tmp_path, {}, configured=False)
+        if content is not None:
+            (root / "harness.yaml").write_text(content, encoding="utf-8")
         self._hand_off(root, recorder, "K02", {"README.md": "# Changed\n"})
         self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
         (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
         with pytest.raises(SETicketRunConflictUnresolved):
             asyncio.run(integration.integrate(["K02", "K01"]))
+        assert adapter.runs() == []
         assert self._state(recorder, "K02") == JournalTaskState.INTEGRATED
         assert self._state(recorder, "K01") == JournalTaskState.HANDED_OFF
-        assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
+        assert (root / "src/app.py").read_text(encoding="utf-8") == "VALUE = 2\n"
+
+    def test_without_a_conflict_an_invalid_harness_yaml_is_never_read(self, tmp_path: Path) -> None:
+        root, integration, recorder, _, _ = self._wave(tmp_path)
+        (root / "harness.yaml").write_text("project: 3\n", encoding="utf-8")
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"})
+        assert asyncio.run(integration.integrate(["K01"])) == []
+        assert self._state(recorder, "K01") == JournalTaskState.INTEGRATED
 
     def test_an_empty_list_does_nothing(self, tmp_path: Path) -> None:
         root, integration, recorder, progress, adapter = self._wave(tmp_path)

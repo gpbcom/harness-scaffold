@@ -7,16 +7,20 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 from pydantic import JsonValue
 
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved, SETicketRunDocumentClaimed
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from tests.core.git.sample_repository import SampleRepository
-from tests.module.ticket.run.helpers import TICKET, a_task, git
+from tests.module.ticket.run.helpers import TICKET, a_config, a_task, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 
@@ -33,7 +37,22 @@ class TestTicketIntegrationForward:
         progress = TicketProgressFile(progress_folder)
         progress.create()
         adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks, steps)
-        integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
+        if steps is None:
+            integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
+        else:
+            credit = CreditCheck(CreditPolicy(), folder=tmp_path / "credits")
+            integration = TicketIntegration(
+                root,
+                TICKET,
+                tasks,
+                recorder,
+                progress,
+                adapter,
+                config=a_config(),
+                journal=CallJournal(root),
+                throttle=MachineThrottle(None, str(root), credit=credit, folder=tmp_path / "throttle"),
+                credit=credit,
+            )
         return root, integration, recorder, progress
 
     def _hand_off(self, root: Path, recorder: JournalRecorder, task_id: str, changes: Dict[str, str]) -> None:

@@ -3,8 +3,9 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 import logging
+import subprocess
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
@@ -12,9 +13,15 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
-from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentUnavailable
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.run.journal.call.enums import CallStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.module.ticket.review.answer.answer import ReviewAnswer
 from hscaffold.model.module.ticket.review.enums import FindingSeverity, ReviewDecision, ReviewMode
@@ -24,6 +31,8 @@ from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import SETicketToolMissing
 from hscaffold.module.ticket.review.agent.agent import ReviewAgent
 from hscaffold.module.ticket.review.exception import SETicketReviewNoVerdict
+from tests.core.git.sample_repository import SampleRepository
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 from tests.module.ticket.review.agent.stand_in_reviewer import StandInReviewerAdapter
 from tests.module.ticket.run.helpers import a_config
 
@@ -45,21 +54,37 @@ class TestReviewAgent:
     def _finding(self) -> ReviewFinding:
         return ReviewFinding(severity=FindingSeverity.BLOCKING, file="src/a.py", text="OPEN-MARKER")
 
-    def _config(self, root: Path) -> HarnessConfig:
-        HarnessConfigFile().write(a_config(), root / "harness.yaml")
-        return a_config()
+    def _root(self, folder: Path) -> Path:
+        return SampleRepository().create(folder)
+
+    def _journal(self, root: Path) -> CallJournal:
+        return CallJournal(root, home=root.parent / "home")
+
+    def _reviewer(self, folder: Path, root: Path, adapter: Optional[AiToolAdapter]) -> ReviewAgent:
+        credit = CreditCheck(CreditPolicy(), folder=folder / "credits")
+        throttle = MachineThrottle(None, str(root), credit=credit, folder=folder / "throttle")
+        agent = TicketAgent(root, adapter, journal=self._journal(root), throttle=throttle, credit=credit)
+        return ReviewAgent(root, agent)
+
+    def _ask(
+        self,
+        reviewer: ReviewAgent,
+        mode: ReviewMode = ReviewMode.FULL,
+        config: Optional[HarnessConfig] = None,
+    ) -> ReviewAnswer:
+        findings = [self._finding()] if mode == ReviewMode.CONFIRM else []
+        chosen = config if config else a_config()
+        return asyncio.run(reviewer.review(chosen, "T9.01", mode, self.DIFF, [self.ASSUMPTION], findings))
 
     def _review(
         self,
-        root: Path,
+        folder: Path,
         answers: List[JsonValue],
         mode: ReviewMode = ReviewMode.FULL,
     ) -> Tuple[ReviewAnswer, StandInReviewerAdapter]:
-        adapter = StandInReviewerAdapter(root / "stand-in", answers)
-        agent = ReviewAgent(root, TicketAgent(root, adapter))
-        findings = [self._finding()] if mode == ReviewMode.CONFIRM else []
-        answer = asyncio.run(agent.review(self._config(root), "T9.01", mode, self.DIFF, [self.ASSUMPTION], findings))
-        return answer, adapter
+        adapter = StandInReviewerAdapter(folder / "stand-in", answers)
+        reviewer = self._reviewer(folder, self._root(folder), adapter)
+        return self._ask(reviewer, mode), adapter
 
     def test_a_full_review_fills_the_full_template(self, tmp_path: Path) -> None:
         _, adapter = self._review(tmp_path, [APPROVE])
@@ -120,17 +145,49 @@ class TestReviewAgent:
         assert len(adapter.requests) == 2
         assert answer.verdict == ReviewDecision.APPROVE
 
-    def test_two_invalid_answers_raise_and_log_an_error(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-        with caplog.at_level(logging.ERROR), pytest.raises(SETicketReviewNoVerdict):
-            self._review(tmp_path, [INVALID, INVALID])
+    def test_two_refused_answers_raise_after_two_runs_and_log_an_error(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        root = self._root(tmp_path)
+        adapter = StandInReviewerAdapter(tmp_path / "stand-in", [INVALID, INVALID, APPROVE])
+        with caplog.at_level(logging.ERROR), pytest.raises(SETicketReviewNoVerdict) as raised:
+            self._ask(self._reviewer(tmp_path, root, adapter))
+        assert len(adapter.requests) == ReviewAgent.ATTEMPTS_MAX
+        assert raised.value.cause == "The reviewer of T9.01 gave no valid verdict in 2 attempts."
+        assert raised.value.action == "Run the review again."
         assert [record for record in caplog.records if record.levelno == logging.ERROR]
 
-    def test_a_third_answer_is_never_asked(self, tmp_path: Path) -> None:
-        adapter = StandInReviewerAdapter(tmp_path / "stand-in", [INVALID, INVALID, APPROVE])
-        agent = ReviewAgent(tmp_path, TicketAgent(tmp_path, adapter))
-        with pytest.raises(SETicketReviewNoVerdict):
-            asyncio.run(agent.review(self._config(tmp_path), "T9.01", ReviewMode.FULL, "", [], []))
-        assert len(adapter.requests) == ReviewAgent.ATTEMPTS_MAX
+    def test_a_retried_review_is_one_call_of_the_reviewer_kind(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path)
+        adapter = StandInReviewerAdapter(tmp_path / "stand-in", [INVALID, APPROVE])
+        self._ask(self._reviewer(tmp_path, root, adapter))
+        records = self._journal(root).read()
+        assert [(record.kind, record.ticket, record.attempts, record.status) for record in records] == [
+            (AgentKind.REVIEWER, "T9.01", 2, CallStatus.DONE)
+        ]
+
+    def test_the_reviewer_runs_in_a_throwaway_worktree_that_is_gone_afterwards(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path)
+        adapter = StandInReviewerAdapter(tmp_path / "stand-in", [APPROVE])
+        self._ask(self._reviewer(tmp_path, root, adapter))
+        folder, linked = adapter.ran_in()
+        assert linked
+        assert folder != root
+        assert not folder.exists()
+        listed = subprocess.run(
+            ["git", "worktree", "list", "--porcelain"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout
+        assert listed.count("worktree ") == 1
+
+    def test_an_unavailable_tool_passes_through_unchanged(self, tmp_path: Path) -> None:
+        adapter = StandInAiToolAdapter(executable=str(tmp_path / "no-such-tool"))
+        with pytest.raises(SEAgentUnavailable):
+            self._ask(self._reviewer(tmp_path, self._root(tmp_path), adapter))
 
     def test_no_tool_in_the_configuration_is_refused(self, tmp_path: Path) -> None:
         config = HarnessConfig.model_validate(
@@ -143,7 +200,23 @@ class TestReviewAgent:
             }
         )
         with pytest.raises(SETicketToolMissing):
-            asyncio.run(ReviewAgent(tmp_path).review(config, "T9.01", ReviewMode.FULL, "", [], []))
+            self._ask(self._reviewer(tmp_path, self._root(tmp_path), None), config=config)
+
+    @pytest.mark.parametrize(
+        "answers",
+        [
+            [MIXED],
+            [{"verdict": "ANSWER-MARKER", "findings": []}, MIXED],
+        ],
+    )
+    def test_the_logs_never_quote_the_diff_or_the_answer(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture, answers: List[JsonValue]
+    ) -> None:
+        with caplog.at_level(logging.DEBUG):
+            self._review(tmp_path, answers)
+        assert "1 blocking and 1 follow-up" in caplog.text
+        for marker in (self.DIFF, self.ASSUMPTION, "BLOCK-MARKER", "FOLLOW-MARKER", "ANSWER-MARKER"):
+            assert marker not in caplog.text
 
     def test_values_holds_exactly_the_placeholders(self, tmp_path: Path) -> None:
         values = ReviewAgent(tmp_path).values("T9.01", self.DIFF, [self.ASSUMPTION], [self._finding()])
@@ -183,7 +256,8 @@ class TestReviewAgent:
             ("findings", findings),
         ):
             expected = expected.replace("{{" + name + "}}", value)
-        time_limit = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=TicketAgent.TIMEOUT_S)
+        timeout_s = AgentRunRequestBuilder().timeout_for(AgentKind.REVIEWER)
+        time_limit = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=timeout_s)
         assert adapter.requests[0].prompt.strip() == f"{expected.strip()}\n\n{time_limit}"
 
     def test_the_template_files_are_the_two_review_templates(self) -> None:

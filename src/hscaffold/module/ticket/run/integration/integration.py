@@ -6,21 +6,31 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
+from hscaffold.core.config.exception import SEHarnessFileError
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
-from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.module.ticket.run.integrator.integrator import IntegratorAnswer
 from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
+from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.phase.graph.graph import CodeGraphPath
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.document.document import TicketDocumentGuard
@@ -32,19 +42,23 @@ class TicketIntegration:
     """The integration of the pending hand-offs into the main checkout, and the record of what happened.
 
     Attributes:
-        TIMEOUT_S (ClassVar[int]): The time the integrator may take, in seconds.
         APPENDED_EVENT (ClassVar[str]): The event of a file appended to its task.
         CONFLICT_EVENT (ClassVar[str]): The event of a conflict the integrator resolved.
         FORWARD_EVENT (ClassVar[str]): The event of a change forwarded to the owner of its file.
         GIVEN_EVENT (ClassVar[str]): The event of a file given to a task by a proved claim.
         GRAPH_EVENT (ClassVar[str]): The event of a hand-off refused for holding code graphs.
         TESTS_AGENT (ClassVar[str]): The agent kind of the tasks that write the tests first.
+        CONFIG_FILE (ClassVar[str]): The configuration file read for the integrator, in ``root``.
         root (Path): The main checkout.
         ticket_id (str): The ticket.
         tasks (List[PlanTask]): Every task of the plan.
         recorder (JournalRecorder): The journal of the run.
         progress (TicketProgressFile): The progress file, where the events are written.
         adapter (AiToolAdapter): The adapter that runs the integrator.
+        config (Optional[HarnessConfig]): The validated ``harness.yaml``, read from ``root`` when ``None``.
+        journal (Optional[CallJournal]): The journal of the calls, the call's default when ``None``.
+        throttle (Optional[MachineThrottle]): The throttle, the call's default when ``None``.
+        credit (Optional[CreditCheck]): The credit check, the call's default when ``None``.
         ownership (Dict[str, List[str]]): The files of each task id, growing with the appended ones.
         handoffs (HandoffFile): The hand-offs of the ticket.
         git (GitProcess): The Git runner.
@@ -59,7 +73,6 @@ class TicketIntegration:
           blocked, and a task already integrated is applied again without a record.
     """
 
-    TIMEOUT_S: ClassVar[int] = 3600
     APPENDED_EVENT: ClassVar[str] = "{task} added {path}, appended to its files"
     CONFLICT_EVENT: ClassVar[str] = "{task} conflicted on {paths}, resolved by the integrator"
     FORWARD_EVENT: ClassVar[str] = "{task} changed {path} of {owner}, sent to its owner"
@@ -68,6 +81,7 @@ class TicketIntegration:
         "{task} handed off the code graphs {paths}, refused: no ticket step writes a code graph"
     )
     TESTS_AGENT: ClassVar[str] = "test-writer"
+    CONFIG_FILE: ClassVar[str] = "harness.yaml"
 
     def __init__(
         self,
@@ -77,6 +91,10 @@ class TicketIntegration:
         recorder: JournalRecorder,
         progress: TicketProgressFile,
         adapter: AiToolAdapter,
+        config: Optional[HarnessConfig] = None,
+        journal: Optional[CallJournal] = None,
+        throttle: Optional[MachineThrottle] = None,
+        credit: Optional[CreditCheck] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the integration.
@@ -88,6 +106,10 @@ class TicketIntegration:
             recorder (JournalRecorder): The journal of the run.
             progress (TicketProgressFile): The progress file.
             adapter (AiToolAdapter): The adapter that runs the integrator.
+            config (Optional[HarnessConfig]): The validated ``harness.yaml``, read when needed by default.
+            journal (Optional[CallJournal]): The journal of the calls, the project's by default.
+            throttle (Optional[MachineThrottle]): The throttle, built from the configuration by default.
+            credit (Optional[CreditCheck]): The credit check, built from the configuration by default.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -96,6 +118,10 @@ class TicketIntegration:
         self.recorder = recorder
         self.progress = progress
         self.adapter = adapter
+        self.config = config
+        self.journal = journal
+        self.throttle = throttle
+        self.credit = credit
         self.ownership: Dict[str, List[str]] = {task.id: list(task.files) for task in tasks}
         self.handoffs = HandoffFile(root, ticket_id)
         self.git = GitProcess()
@@ -207,6 +233,28 @@ class TicketIntegration:
             "Run the ticket again.",
         )
 
+    def _config(self) -> HarnessConfig:
+        """Take the configuration given, or read ``harness.yaml`` of the main checkout.
+
+        Returns:
+            HarnessConfig: The validated configuration.
+
+        Raises:
+            SETicketRunConflictUnresolved: When ``harness.yaml`` cannot be used.
+        """
+        if self.config is not None:
+            self.logger.debug("Using the configuration given.")
+            return self.config
+        try:
+            config = HarnessConfigFile().load(self.root / self.CONFIG_FILE)
+        except (SEHarnessFileError, SEInvalidHarnessConfigException) as error:
+            self.logger.error("The %s cannot be used: %s.", self.CONFIG_FILE, type(error).__name__)
+            raise SETicketRunConflictUnresolved(
+                f"Cannot use {self.CONFIG_FILE}: {error.cause}", error.action
+            ) from error
+        self.logger.debug("Read %s for the integrator.", self.CONFIG_FILE)
+        return config
+
     async def _head(self) -> str:
         """Read HEAD of the main checkout.
 
@@ -245,6 +293,35 @@ class TicketIntegration:
             ) from error
         self.logger.info("Applied %d more files of the patch of %s.", len(rest), task_id)
 
+    async def _ask(self, task_id: str, brief: str, config: HarnessConfig) -> None:
+        """Ask the integrator once, in the main checkout.
+
+        Args:
+            task_id (str): The task whose patch conflicts.
+            brief (str): The instruction of the integrator.
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Raises:
+            SERoutingError: When the integrator cannot be routed to a tool.
+            SEAgentRunError: When the run fails, does not end done or its answer is refused.
+        """
+        call = OneShotAgentFactory(
+            AgentKind.INTEGRATOR,
+            task_id,
+            brief,
+            IntegratorAnswer,
+            config,
+            self.root,
+            folder=self.root,
+            ticket=self.ticket_id,
+            routing=TicketAgent(self.root, self.adapter).routing_for(config, AgentKind.INTEGRATOR),
+            throttle=self.throttle,
+            credit=self.credit,
+            journal=self.journal,
+        ).create()
+        await call.execute()
+        self.logger.debug("The integrator of %s answered.", task_id)
+
     async def _resolve(self, task_id: str, owners: Dict[str, str], forwarded: List[str]) -> None:
         """Run the integrator on a patch that does not apply, in the main checkout.
 
@@ -254,31 +331,24 @@ class TicketIntegration:
             forwarded (List[str]): The files of the patch sent to their owners.
 
         Raises:
-            SETicketRunConflictUnresolved: When the agent fails, does not end done or moves HEAD.
+            SETicketRunConflictUnresolved: When the agent fails, does not end done or moves HEAD, or
+                ``harness.yaml`` cannot be used.
         """
         task = self._task(task_id)
         paths = ", ".join(owners)
         patch = str(await self.handoffs.patch_path(task_id))
-        prompt = WorkerPrompt().integrator(self.ticket_id, task, patch, owners)
-        request = AgentRunRequestBuilder().build(task_id, AgentKind.INTEGRATOR, prompt, str(self.root), self.TIMEOUT_S)
+        brief = WorkerPrompt().integrator(self.ticket_id, task, patch, owners)
+        config = self._config()
+        cause = f"The integrator did not resolve the conflict of {task_id} on {paths}."
+        action = "Resolve the conflict by hand, then run the ticket again."
+        guard = AsyncCallGuard(
+            SETicketRunConflictUnresolved, cause=cause, action=action, mapped=(SEAgentRunError, SERoutingError)
+        )
         before = await self._head()
-        run = AgentRunFactory(self.adapter, request).create()
-        try:
-            await run.execute()
-        except SEAgentRunError as error:
-            self.logger.error("The integrator of %s failed (%s).", task_id, type(error).__name__)
-            raise SETicketRunConflictUnresolved(
-                f"The integrator did not resolve the conflict of {task_id} on {paths}.",
-                "Resolve the conflict by hand, then run the ticket again.",
-            ) from error
-        after = await self._head()
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE or after != before:
-            self.logger.error("The integrator of %s ended without a resolution.", task_id)
-            raise SETicketRunConflictUnresolved(
-                f"The integrator did not resolve the conflict of {task_id} on {paths}.",
-                "Resolve the conflict by hand, then run the ticket again.",
-            )
+        await guard(self._ask)(task_id, brief, config)
+        if await self._head() != before:
+            self.logger.error("The integrator of %s moved HEAD.", task_id)
+            raise SETicketRunConflictUnresolved(cause, action)
         await self._apply_rest(task_id, owners, paths, forwarded)
         await self.handoffs.remove(task_id)
         self._record(task_id)
@@ -376,7 +446,8 @@ class TicketIntegration:
             List[HandoffRefusal]: The refusal of each refused task, with the files that had it refused.
 
         Raises:
-            SETicketRunConflictUnresolved: When the integrator does not end done or moves HEAD.
+            SETicketRunConflictUnresolved: When the integrator does not end done or moves HEAD, or ``harness.yaml``
+                cannot be used.
             SETicketRunDocumentClaimed: When an adoption would give a task a document of the ticket.
         """
         refused: Dict[str, HandoffRefusal] = {}

@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.rule.efficiency.ticket import exception as ticket_exceptions
 from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SEInvalidTicketFactsException,
     SETicketFactsInvalidAgentTimeS,
@@ -35,6 +36,7 @@ class TestTicketFacts:
         assert facts.events == []
         assert facts.pull_request_open_s is None
         assert facts.untrusted_runs == 0
+        assert facts.cost is None
 
     def test_full_valid_construction(self) -> None:
         facts = TicketFacts.model_validate(
@@ -47,6 +49,7 @@ class TestTicketFacts:
                 "events": ["started", "reviewed"],
                 "pull-request-open-s": 120,
                 "untrusted-runs": 2,
+                "cost": 1.75,
             }
         )
 
@@ -58,6 +61,7 @@ class TestTicketFacts:
         assert facts.events == ["started", "reviewed"]
         assert facts.pull_request_open_s == 120
         assert facts.untrusted_runs == 2
+        assert facts.cost == 1.75
 
     def test_none_becomes_the_default(self) -> None:
         facts = TicketFacts.model_validate(
@@ -70,6 +74,7 @@ class TestTicketFacts:
                 "events": None,
                 "pull-request-open-s": None,
                 "untrusted-runs": None,
+                "cost": None,
             }
         )
 
@@ -79,6 +84,7 @@ class TestTicketFacts:
         assert facts.events == []
         assert facts.pull_request_open_s is None
         assert facts.untrusted_runs == 0
+        assert facts.cost is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -126,6 +132,20 @@ class TestTicketFacts:
         with pytest.raises(exception):
             TicketFacts.model_validate(data)
 
+    @pytest.mark.parametrize("value", [True, False, -1, -0.01, "3", [1.5]])
+    def test_rejects_a_bad_cost(self, value: JsonValue) -> None:
+        with pytest.raises(ticket_exceptions.SETicketFactsInvalidCost):
+            TicketFacts.model_validate({"ticket": "T5.12", "done": True, "cost": value})
+
+        assert issubclass(ticket_exceptions.SETicketFactsInvalidCost, SEInvalidTicketFactsException)
+
+    @pytest.mark.parametrize(("value", "cost"), [(0, 0.0), (3, 3.0), (0.25, 0.25)])
+    def test_a_cost_is_held_as_a_float(self, value: JsonValue, cost: float) -> None:
+        facts = TicketFacts.model_validate({"ticket": "T5.12", "done": True, "cost": value})
+
+        assert isinstance(facts.cost, float)
+        assert facts.cost == cost
+
     @pytest.mark.parametrize(
         "exception",
         [
@@ -164,10 +184,12 @@ class TestTicketFacts:
                 "events": ["started"],
                 "pull-request-open-s": 5,
                 "untrusted-runs": 1,
+                "cost": 0.25,
             }
         )
 
         assert "agent-time-s" in facts.model_dump()
         assert facts.model_dump()["untrusted-runs"] == 1
+        assert facts.model_dump()["cost"] == 0.25
         assert TicketFacts.model_validate(facts.model_dump()) == facts
         assert TicketFacts.model_validate_json(facts.model_dump_json()) == facts

@@ -715,11 +715,19 @@ A write that the file already holds is not done, so a second run changes nothing
 
 `EfficiencyCollection` prints the facts of a phase, as lines or as JSON. Without JSON it then ends the phase. The facts
 are read by `PhaseFactsReader`, which lists the roadmap tickets of the phase, reads each ticket's `PROGRESS.md` and
-checks the done state of each. Each ticket's `untrusted-runs` counts its runs that reported untrusted content asking for
+checks the done state of each. It also counts the lines of the call journal that name a ticket of the phase, each call
+once, under its agent kind. The `cost` of a ticket (`TicketFacts.cost`) sums the costs of those calls, and stays unknown
+(`None`) when one of them has no cost. Each ticket's `untrusted-runs` counts its runs that reported untrusted content asking for
 an action ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)),
 and the lines end with one total, `Runs that reported untrusted content asking for an action: <n>.`. The report template
 states that count under Gaps, by ticket and in total.
-`EfficiencyReportWriting` has the efficiency analyst write the report from those facts and the report template, and `EfficiencyReportCheck` judges the text before `EfficiencyReportFile` writes it as
+`EfficiencyReportWriting` has the efficiency analyst write the report from those facts and the report template. The analyst
+is asked through the engine's one-shot agent call, as the kind `efficiency-analyst`, with the routing of the project's AI
+tool. It runs read-only in a throwaway worktree, and its answer is validated as an `EfficiencyAnalystAnswer`, whose only
+field is the report text ([REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md),
+[REQ-T06-23](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md)).
+The call takes a throttle slot, writes its line to the journal and records its cost ([REQ-T06-22](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md)).
+`EfficiencyReportCheck` judges the text before `EfficiencyReportFile` writes it as
 `<dir>/EFFICIENCY-P<n>.md`, where `<dir>` is `.harness/efficiency` by default. The check reads the sections in their
 order, the status callout, the Mermaid chart, the lever IDs and priorities, the placeholders and the figures, each
 finding a line of the report with its section.
@@ -732,7 +740,7 @@ flowchart LR
     collect --> print[lines or JSON]
     collect --> end[phase end]
     writing[EfficiencyReportWriting.write] --> reader
-    writing --> analyst[efficiency analyst]
+    writing --> analyst[one-shot call: efficiency-analyst, read-only]
     writing --> check[EfficiencyReportCheck.check]
     check --> figures[figures of the facts]
     check --> file[EfficiencyReportFile.write]
@@ -764,7 +772,7 @@ flowchart LR
     reader --> previous[previous epic]
     collect --> writing[EpicReportWriting.write]
     writing --> phase[phase before]
-    writing --> analyst[efficiency analyst]
+    writing --> analyst[one-shot call: efficiency-analyst, read-only]
     writing --> check[EpicReportCheck.findings]
     check --> file[EfficiencyReportFile.write]
     file --> report[(EFFICIENCY-E n.m.md)]

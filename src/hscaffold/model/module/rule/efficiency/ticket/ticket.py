@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
+import sys
 from typing import ClassVar, Dict, List, Optional
 
 # Third-party imports
@@ -11,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SETicketFactsInvalidAgentTimeS,
     SETicketFactsInvalidCalls,
+    SETicketFactsInvalidCost,
     SETicketFactsInvalidDone,
     SETicketFactsInvalidEvents,
     SETicketFactsInvalidPullRequestOpenS,
@@ -25,6 +27,7 @@ class TicketFacts(BaseModel):
 
     Attributes:
         TICKET_PATTERN (ClassVar[str]): The pattern of a ticket id.
+        COST_MIN (ClassVar[float]): The lowest ``cost``.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         ticket (str): The ticket id.
@@ -35,9 +38,11 @@ class TicketFacts(BaseModel):
         events (List[str]): The event texts of the ticket's ``PROGRESS.md``.
         pull_request_open_s (Optional[int]): The seconds its pull request was open, ``None`` meaning not known.
         untrusted_runs (int): The runs that reported an untrusted text that asked for an action.
+        cost (Optional[float]): The cost of the one-off calls named for the ticket, ``None`` meaning not known.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
+    COST_MIN: ClassVar[float] = 0.0
 
     model_config = ConfigDict(
         extra="forbid",
@@ -62,6 +67,9 @@ class TicketFacts(BaseModel):
     )
     untrusted_runs: int = Field(
         default=0, description="The runs that reported an untrusted text that asked for an action."
+    )
+    cost: Optional[float] = Field(
+        default=None, description="The cost of the one-off calls named for the ticket, None meaning not known."
     )
 
     ############################
@@ -233,3 +241,26 @@ class TicketFacts(BaseModel):
                 f"Invalid untrusted-runs: {value!r}.", "Must be an integer of at least 0."
             )
         return value
+
+    @field_validator("cost", mode="before")
+    def validate_cost(cls, value: JsonValue) -> Optional[float]:
+        """Check that ``cost`` is a finite number of at least ``COST_MIN``, ``None`` staying ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[float]: The cost.
+
+        Raises:
+            SETicketFactsInvalidCost: If the value is a boolean, no number, not finite or below ``COST_MIN``.
+        """
+        if value is None:
+            return None
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not cls.COST_MIN <= value <= sys.float_info.max
+        ):
+            raise SETicketFactsInvalidCost(f"Invalid cost: {value!r}.", "Must be a number of at least 0.")
+        return float(value)

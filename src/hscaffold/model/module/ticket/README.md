@@ -35,6 +35,8 @@ T7.05 adds `RoleHolders`, `DonePack`, `TicketHolding`, `TaskFindings`, `ReviewPl
 
 T5.24 adds `VerdictRecord`, the whole verdict of a done check (the content of `verdict.json`), `VerdictCheck`, one check of it, `VerdictPage`, one page of whole checks, and `CheckStatus`, the status of a check, with their exceptions.
 
+T9.23 adds `IntegratorAnswer`, the integrator agent's answer: the paths that block the integration, its assumptions and its problem, read in kebab-case, with its exceptions. The ticket module asks for it through the one-shot agent call, as it asks for every answer.
+
 T9.59 adds `code`, `files` and `base-commit` to `VerdictRecord`, which bind a passed verdict to the code it judged, `reused` to `DoneReport`, which tells that the verdict of the last passing run was reused, and `ExplanationAnswer`, the explainer's answer holding the Markdown of `EXPLAIN.md` and `IMPLEMENTATION.md`, with their exceptions.
 
 ## 📑 Table of contents
@@ -89,6 +91,7 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
 | [`timing/total/`](timing/total/) | `AgentTotal` | What the calls of one agent kind add up to: their number, their whole seconds and their tokens per model |
 | [`run/refusal/`](run/refusal/) | `HandoffRefusal` | The refusal of one task's hand-off: the task and the files that refused it |
+| [`run/integrator/`](run/integrator/) | `IntegratorAnswer` | The integrator agent's answer: the `blocked-by` entries, its assumptions and its problem, each kebab-case key |
 
 The models deliver the following specifications:
 
@@ -498,6 +501,12 @@ ticket/
 │           ├── __init__.py                   # Re-exports the exceptions of the record
 │           └── approval_record_exceptions.py # SEInvalidApprovalRecordException and its fields
 ├── run/                                      # The models of a run of a ticket
+│   ├── integrator/                           # IntegratorAnswer, the integrator agent's answer (kebab-case keys)
+│   │   ├── __init__.py                       # Package marker, no code
+│   │   ├── integrator.py                     # IntegratorAnswer and its validators
+│   │   └── exception/                        # The exceptions of the answer
+│   │       ├── __init__.py                   # Re-exports the exceptions of the answer
+│   │       └── integrator_answer_exceptions.py  # SEInvalidIntegratorAnswerException and its fields
 │   └── refusal/                              # HandoffRefusal, the refusal of one task's hand-off
 ├── timing/                                   # The models of the timings of agent calls
 │   ├── __init__.py                           # Package marker, no code

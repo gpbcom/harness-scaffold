@@ -40,6 +40,12 @@ tokens, most tickets and runs at once, critical path; each row with a 🟢🟡�
 {{Per workflow phase, per agent kind, the slowest tickets, the critical path against the wall time, the estimates of
 the ticket graph against the measured agent time.}}
 
+### 🚦 Queues
+
+{{The collector's Queues section: the time of each check over the timed verify runs, the waits for a heavy-work slot,
+the hand-back hooks that gave up, the API throttle's waits, and the time from each plan's approval to its first build
+run with what the start rule held it for.}}
+
 ## 🪙 Where the tokens went
 
 {{Per model (with the cost tier of TKT-7), per agent kind, per ticket; the cache hit ratio; the fixed cost of a step

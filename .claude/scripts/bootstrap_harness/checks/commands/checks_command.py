@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import json
 import sys
+import time
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
@@ -422,7 +423,9 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         """
         root = self.repository.ROOT
         try:
-            with self.slots.held(root, f"checks.py {ticket}", self.runner.left_s()):
+            began = time.monotonic()
+            with self.slots.held(root, f"checks.py {ticket}", self.runner.left_s()) as waited:
+                self.verifier.slot_wait_s = round(waited, 1)
                 try:
                     tree = self._tree(ticket, changed, onto)
                 except SEDevelopConflictError as error:
@@ -443,6 +446,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
                         self.trees.remove_tree(tree)
         except SESlotWaitError as error:
             self.logger.warning("The checks of %s waited for a heavy-work slot until their deadline.", ticket)
+            self.verifier.slot_wait_s = round(time.monotonic() - began, 1)
             return self.verifier.slot_checks(ticket, f"{error} The slots were held by: {error.holders}")
 
     def handle(self, argv: List[str]) -> int:

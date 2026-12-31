@@ -33,6 +33,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   A 429 met in one repository holds the new agents of every other repository too, since the hold is in the machine
   folder.
 - **A running agent is never stopped**: the throttle only holds agents before they start.
+- **Every wait is kept** (TKT-30): an agent that was held back appends its agent, its ticket when its folder is a
+  ticket's worker worktree, its repository and the seconds to `waits.jsonl` of the machine folder, which
+  `efficiency.py collect` adds up. An agent that starts at once adds nothing.
 - **A slot is released** when its agent stops (the `SubagentStop` hook `throttle.py stop`), when its turn ends on an API
   error (`StopFailure`, after which no `SubagentStop` comes), when the session that started it ends, after `max_hold_s`,
   or when its holder dies: the kernel releases a `flock` when its process ends, `SIGKILL` included, so no lock outlives
@@ -76,4 +79,5 @@ limit starts anyway, and the report names a waiting agent and why. `tests/harnes
 fails when `.claude/settings.json` does not run the three hooks for every agent, and
 `tests/harness/progress/report/test_progress_report.py` when the report does not show an agent waiting for the
 throttle, and `tests/harness/progress/test_progress_stop.py` when recording a hand stop leaves the slots of the run's
-unfinished agents held, or releases another run's.
+unfinished agents held, or releases another run's, and `tests/harness/throttle/waits/test_throttle_waits.py` when the
+wait of an agent held back is not kept.

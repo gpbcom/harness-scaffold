@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, Optional, Pattern, Tuple
 
 # First-party imports
+from bootstrap_harness.record.wait_log import WaitLog
 from bootstrap_harness.throttle.agent_slots import AgentSlots
 from bootstrap_harness.throttle.models.throttle_config import ThrottleConfig
 from bootstrap_harness.throttle.models.throttle_state import ThrottleState
@@ -26,6 +27,7 @@ class ApiThrottle:
         UNITS_S (Dict[str, float]): The seconds of each unit of a delay.
         DELAY_MAX_S (float): The longest hold a delay read from a message sets.
         WAIT_LOG_S (float): How often a waiting hook says again that it waits.
+        WAITS (str): The record of the waits, in the throttle's folder.
         config (ThrottleConfig): This repository's own caps and back-off.
         shared (SharedSettingsFile): The settings every repository of the machine publishes.
         state (ThrottleStateFile): The shared state.
@@ -48,6 +50,8 @@ class ApiThrottle:
         - **It never holds an agent for ever**: after ``wait_limit_s`` the agent starts anyway, with a warning, before
           Claude Code's own timeout of the hook would start it without a word. A holder that cannot be started lets
           the agent start too: the throttle never blocks the work because of its own failure.
+        - **Every wait is kept** (TKT-30): an agent that was held back appends its agent, ticket, repository and seconds
+          to ``waits.jsonl`` in the throttle's folder, which the efficiency collector adds up.
     """
 
     SIGNALS: ClassVar[FrozenSet[str]] = frozenset({"rate_limit", "overloaded"})
@@ -58,6 +62,7 @@ class ApiThrottle:
     UNITS_S: ClassVar[Dict[str, float]] = {"ms": 0.001, "m": 60.0, "min": 60.0, "mins": 60.0}
     DELAY_MAX_S: ClassVar[float] = 3600.0
     WAIT_LOG_S: ClassVar[float] = 60.0
+    WAITS: ClassVar[str] = "waits.jsonl"
 
     def __init__(
         self,
@@ -177,17 +182,39 @@ class ApiThrottle:
             self.state.write(folder, replace(current, starts=(*recent, now)))
         self.logger.debug("Counted a start outside its turn.")
 
+    def _keep_wait(self, root: Path, folder: Path, agent: str, ticket: str, waited: float) -> None:
+        """Add one wait to the record of the throttle's folder.
+
+        Args:
+            root (Path): The checkout the session works in.
+            folder (Path): The throttle's folder.
+            agent (str): The agent, as ``<agent type> <agent id>``.
+            ticket (str): The agent's ticket, or an empty string when unknown.
+            waited (float): How long it waited, in seconds.
+        """
+        WaitLog(folder / self.WAITS).append(
+            {
+                "at": time.time(),
+                "agent": agent,
+                "ticket": ticket,
+                "repository": self.state.repository_id(root),
+                "waited_s": round(waited, 1),
+            }
+        )
+        self.logger.debug("Kept the wait of %s.", agent)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def wait_to_start(self, root: Path, agent: str, session: int) -> float:
+    def wait_to_start(self, root: Path, agent: str, session: int, ticket: str = "") -> float:
         """Wait until an agent may start, take its running slot and count its start.
 
         Args:
             root (Path): The checkout the session works in, whose git common directory holds the throttle.
             agent (str): The agent, as ``<agent type> <agent id>``.
             session (int): The session process whose end releases the agent's slot.
+            ticket (str): The agent's ticket, or an empty string when unknown.
 
         Returns:
             float: How many seconds the agent waited.
@@ -198,6 +225,7 @@ class ApiThrottle:
         self._publish(root, folder)
         started, since = time.monotonic(), time.time()
         next_log_s = 0.0
+        held_back = False
         try:
             while True:
                 with self.state.locked(folder):
@@ -210,6 +238,8 @@ class ApiThrottle:
                         self.state.write(folder, replace(current, starts=(*recent, now)))
                         waited = time.monotonic() - started
                         self.logger.info("%s starts after waiting %.0f s for the API throttle.", agent, waited)
+                        if held_back:
+                            self._keep_wait(root, folder, agent, ticket, waited)
                         return waited
                     if not reason:
                         reason = f"{effective.max_running} of {effective.max_running} agents running"
@@ -223,8 +253,10 @@ class ApiThrottle:
                         reason,
                     )
                     self._record_start(folder, time.time(), self.shared.strictest(folder, self.config))
+                    self._keep_wait(root, folder, agent, ticket, waited)
                     return waited
                 self.state.mark_waiting(folder, agent, since, reason)
+                held_back = True
                 if waited >= next_log_s:
                     self.logger.warning("%s waits %.0f s for the API throttle: %s.", agent, waited, reason)
                     next_log_s = waited + self.WAIT_LOG_S

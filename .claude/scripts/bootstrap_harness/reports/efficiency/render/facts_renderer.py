@@ -7,6 +7,7 @@ from typing import Dict, List, Optional
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.reports.efficiency.parsing.coordinator_reader import CoordinatorReader
+from bootstrap_harness.reports.efficiency.queue.phase_queues import PhaseQueues
 from bootstrap_harness.reports.efficiency.render.facts_figures import FactsFigures
 from bootstrap_harness.reports.progress.progress_format import ProgressFormat
 
@@ -226,6 +227,7 @@ class FactsRenderer:
             ),
         ]
         out += self.coordinator_lines(facts)
+        out += PhaseQueues(progress_format=self.progress_format).lines(facts)
         out += ["", "## Workflow phases (sum over runs)", "", "| Workflow · phase | Time |", "| --- | --- |"]
         for name, total in sorted(facts["workflow_phases_s"].items(), key=lambda item: -item[1]):  # type: ignore
             out.append(f"| {name} | {self.progress_format.span(total)} |")

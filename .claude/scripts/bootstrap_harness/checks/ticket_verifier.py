@@ -22,6 +22,7 @@ from bootstrap_harness.checks.models.suite_selection import SuiteSelection
 from bootstrap_harness.checks.selection.suite_mode import SuiteMode
 from bootstrap_harness.checks.ticket_checks import TicketChecks
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
+from bootstrap_harness.checks.verdicts.times_file import CheckTimesFile
 from bootstrap_harness.checks.verdicts.verdict_file import VerdictFile
 from bootstrap_harness.models.json_types import JsonTypes
 
@@ -41,6 +42,8 @@ class TicketVerifier:
         conventions (ConventionChecks): The one test run of a push run.
         verdict_file (VerdictFile): Writes the verdict file of the done check (REQ-T06-12).
         conflicts (MergeConflicts): Writes the merge of each file that does not merge onto ``origin/develop``.
+        times_file (CheckTimesFile): Keeps the times of every run of the code checks (TKT-30).
+        slot_wait_s (Optional[float]): How long this run waited for its heavy-work slot, ``None`` when it took none.
         logger (Logger): Logger instance.
 
     Notes:
@@ -85,6 +88,8 @@ class TicketVerifier:
         self.conventions = ConventionChecks(PythonPackages(CleanTrees(self.runner, reads)))
         self.verdict_file = VerdictFile(self.repository)
         self.conflicts = MergeConflicts()
+        self.times_file = CheckTimesFile(self.repository)
+        self.slot_wait_s: Optional[float] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -285,7 +290,10 @@ class TicketVerifier:
         Returns:
             Path: The verdict file.
         """
-        path = self.verdict_file.write(checks.ticket, verdict, entries if entries is not None else checks.entries)
+        written = entries if entries is not None else checks.entries
+        path = self.verdict_file.write(checks.ticket, verdict, written, self.slot_wait_s)
+        if self.slot_wait_s is not None:
+            self.times_file.append(checks.ticket, self.slot_wait_s, written)
         self.logger.info("Wrote the verdict file %s.", path)
         return path
 

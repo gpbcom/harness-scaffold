@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Type
 
@@ -48,11 +49,11 @@ class TestProtectionReader:
 
     def test_read_protection_returns_a_protection_as_is(self) -> None:
         protection = BranchProtection(branch="main", required_approvals=2)
-        assert FixedJobsReader().read_protection(ScriptedGitLabAdapter(protection), "main") == protection
+        assert asyncio.run(FixedJobsReader().read_protection(ScriptedGitLabAdapter(protection), "main")) == protection
 
     def test_read_protection_returns_a_degradation_as_is(self) -> None:
         degradation = Degradation(operation="read_branch_protection", reason="Not supported.", instead="Skip it.")
-        assert FixedJobsReader().read_protection(ScriptedGitLabAdapter(degradation), "main") == degradation
+        assert asyncio.run(FixedJobsReader().read_protection(ScriptedGitLabAdapter(degradation), "main")) == degradation
 
     @pytest.mark.parametrize(
         "error_type",
@@ -65,7 +66,7 @@ class TestProtectionReader:
     )
     def test_a_host_error_becomes_a_degradation_naming_the_token_hint(self, error_type: Type[SEGitHostError]) -> None:
         error = error_type("gitlab", "read_branch_protection", "The host said no.", "Try again later.")
-        result = FixedJobsReader().read_protection(ScriptedGitLabAdapter(error), "main")
+        result = asyncio.run(FixedJobsReader().read_protection(ScriptedGitLabAdapter(error), "main"))
         assert isinstance(result, Degradation)
         assert result.operation == "read_branch_protection"
         assert result.reason == error.cause
@@ -77,6 +78,6 @@ class TestProtectionReader:
             "gitlab", "read_branch_protection", "The credential is refused.", "Renew it."
         )
         with caplog.at_level(logging.DEBUG):
-            FixedJobsReader().read_protection(ScriptedGitLabAdapter(error), "main")
+            asyncio.run(FixedJobsReader().read_protection(ScriptedGitLabAdapter(error), "main"))
         assert any(record.levelno == logging.WARNING for record in caplog.records)
         assert token not in caplog.text

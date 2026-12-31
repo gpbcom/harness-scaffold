@@ -612,7 +612,7 @@ class ReleaseFlow(BoardFlow):
             SEReleaseCredentialMissing: When the credential is missing or refused.
         """
         try:
-            await asyncio.to_thread(adapter.check_access)
+            await adapter.check_access()
         except (SEGitHostUnauthorizedError, SECredentialError) as error:
             self.logger.error("The credential cannot be used (%s).", type(error).__name__)
             raise SEReleaseCredentialMissing(
@@ -632,7 +632,7 @@ class ReleaseFlow(BoardFlow):
         """
         publication = ArtefactPublication()
         for key in publication.credential_keys(config):
-            found = await asyncio.to_thread(adapter.secret_exists, publication.secret_name(key))
+            found = await adapter.secret_exists(publication.secret_name(key))
             if found is not True:
                 self.logger.error("The secret of a credential-key is missing or unknown.")
                 raise SEReleaseSecretMissing(
@@ -674,8 +674,7 @@ class ReleaseFlow(BoardFlow):
             return None
         path = files[0].path
         try:
-            started = await asyncio.to_thread(
-                adapter.start_workflow,
+            started = await adapter.start_workflow(
                 PurePosixPath(path).name,
                 config.git.development_branch,
                 {self.INPUT: version},
@@ -709,7 +708,7 @@ class ReleaseFlow(BoardFlow):
         deadline = loop.time() + self.FOLLOW_TIMEOUT_S
         current = run
         while True:
-            followed = await asyncio.to_thread(adapter.follow_run, current)
+            followed = await adapter.follow_run(current)
             if isinstance(followed, Degradation):
                 self.logger.warning("The host degraded %s: %s", followed.operation, followed.reason)
                 self.console.line(LineKind.WARNING, f"{followed.reason} {followed.instead}")

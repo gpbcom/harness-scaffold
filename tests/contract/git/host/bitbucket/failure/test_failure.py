@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import Callable, Dict, List, Type
@@ -76,7 +77,7 @@ class TestBitbucketFailure:
     ) -> None:
         server = serve("failure/rate-limit-recovered")
         host = RecordedBitbucketHost(git_config)
-        assert host.find_pull_request("feature") is None
+        assert asyncio.run(host.find_pull_request("feature")) is None
         assert len(server.received) == 2
 
     def test_a_next_page_on_another_host_is_refused_and_never_requested(
@@ -86,7 +87,7 @@ class TestBitbucketFailure:
         server = serve("failure/off-site-next")
         host = RecordedBitbucketHost(git_config)
         with pytest.raises(SEGitHostRefusedError) as failure:
-            host.find_pull_request("feature")
+            asyncio.run(host.find_pull_request("feature"))
         assert "not under the Bitbucket address" in failure.value.cause
         assert len(server.received) == 1
         self._assert_no_token(str(failure.value), caplog.text)
@@ -100,7 +101,7 @@ class TestBitbucketFailure:
         store = CredentialStore(environment={"HSCAFFOLD_BITBUCKET_TOKEN": RecordedBitbucketHost.TOKEN})
         host = BitbucketAdapter(git_config, api=BitbucketApi(repository="acme/demo", site=url, store=store))
         with pytest.raises(SEGitHostUnreachableError) as failure:
-            host.find_pull_request("feature")
+            asyncio.run(host.find_pull_request("feature"))
         assert failure.value.adapter_id == "bitbucket"
         assert failure.value.operation == "find_pull_request"
         assert any(record.levelno == logging.ERROR for record in caplog.records)
@@ -115,7 +116,7 @@ class TestBitbucketFailure:
         api = BitbucketApi(repository="acme/demo", site=server.url, store=store)
         host = BitbucketAdapter(git_config, api=api)
         with pytest.raises(SEGitHostUnauthorizedError) as failure:
-            host.find_pull_request("feature")
+            asyncio.run(host.find_pull_request("feature"))
         error = failure.value
         assert error.adapter_id == "bitbucket"
         assert error.operation == "find_pull_request"
@@ -139,7 +140,7 @@ class TestBitbucketFailure:
         caplog.set_level(logging.DEBUG)
         server = serve("failure/rate-limit-recovered")
         host = RecordedBitbucketHost(git_config)
-        answer = host.find_pull_request("feature")
+        answer = asyncio.run(host.find_pull_request("feature"))
         texts: List[str] = [repr(answer), caplog.text]
         assert server.received
         for request in server.received:
@@ -154,11 +155,11 @@ class TestBitbucketFailure:
     def _call(self, host: RecordedBitbucketHost, operation: str) -> None:
         match operation:
             case "find_pull_request":
-                host.find_pull_request("feature")
+                asyncio.run(host.find_pull_request("feature"))
             case "get_pull_request":
-                host.get_pull_request(99)
+                asyncio.run(host.get_pull_request(99))
             case _:
-                host.open_pull_request("feature", "main", "title", "body")
+                asyncio.run(host.open_pull_request("feature", "main", "title", "body"))
 
     def _headers(self, headers: JsonValue) -> Dict[str, str]:
         assert isinstance(headers, dict)

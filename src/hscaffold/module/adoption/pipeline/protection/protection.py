@@ -136,7 +136,7 @@ class ProtectionRuleReader:
     # Publicly Exposed Methods #
     ############################
 
-    def read(self, branches: Sequence[str]) -> Tuple[List[ExtractedRule], List[ScanGap]]:
+    async def read(self, branches: Sequence[str]) -> Tuple[List[ExtractedRule], List[ScanGap]]:
         """Read the protection of each branch, in order.
 
         Args:
@@ -152,7 +152,7 @@ class ProtectionRuleReader:
                 self.logger.warning("Branch protection of %s is not read: no Git host.", branch)
                 gaps.append(self._gap(f"branch-protection/{branch}", self.PLAIN_REASON))
                 continue
-            answer = self.reader.read_protection(self.adapter, branch)
+            answer = await self.reader.read_protection(self.adapter, branch)
             if isinstance(answer, Degradation):
                 subject = self.reader.resource(branch)
                 self.logger.warning("Branch protection of %s is not read: %s", subject, answer.reason)

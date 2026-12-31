@@ -47,19 +47,19 @@ class StandInHost(PlainGitAdapter):
             raise answer
         return answer
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         self.pushes.append(branch)
         if self.push_failures > 0:
             self.push_failures -= 1
             raise SEGitHostRefusedError(
                 self.ID, "push_branch", f"The stand-in host refuses to push {branch}.", self.PUSH_ACTION
             )
-        return super()._push_branch(branch)
+        return await super()._push_branch(branch)
 
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         return self._answer(self.find_answer) or self.requests.get(branch)
 
-    def open_pull_request(
+    async def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
     ) -> Union[PullRequest, Degradation]:
         self.opened.append((branch, base, title, body))
@@ -72,14 +72,14 @@ class StandInHost(PlainGitAdapter):
             PullRequest(number=number, address=f"https://host.example/pull/{number}", head=branch, base=base),
         )
 
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
         self.labelled.append((number, label))
         return self._answer(self.label_answer)
 
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
         self.automerged.append(number)
         return self._answer(self.automerge_answer)
 
-    def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         self.merge_attempts.append(number)
-        return super().merge_pull_request(number)
+        return await super().merge_pull_request(number)

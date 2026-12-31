@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,7 @@ class TestTicketAssigneeUnverified:
         subject = assignee(root, home, host, tool, console(["y"]))
 
         with pytest.raises(SETicketAssigneeUnverified) as error:
-            subject.ensure(["T9.98"])
+            asyncio.run(subject.ensure(["T9.98"]))
 
         assert "hscaffold whoami --set" in error.value.action
         assert tool.assigns == []

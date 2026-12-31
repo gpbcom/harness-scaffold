@@ -127,7 +127,7 @@ class Whoami(LifecycleFlow):
         self.console.line(LineKind.NEXT_STEP, self.SET_STEP)
         return ExitCode.FAILURE
 
-    def _state(self, team: TeamConfig, identity: Identity, handle: str) -> ExitCode:
+    async def _state(self, team: TeamConfig, identity: Identity, handle: str) -> ExitCode:
         """Check a handle, then record and show its person.
 
         Args:
@@ -150,7 +150,7 @@ class Whoami(LifecycleFlow):
                 f"Use one of these ids: {self._active_ids(team)}.",
             )
         if not identity.self_stated():
-            account, verified = identity.resolve()
+            account, verified = await identity.resolve()
             if account is None:
                 self.logger.error("The host cannot verify the person %s.", person.id)
                 raise SELifecycleAccountMismatch(
@@ -169,7 +169,7 @@ class Whoami(LifecycleFlow):
         self._show(person)
         return ExitCode.SUCCESS
 
-    def _show_resolved(self, team: TeamConfig, identity: Identity) -> ExitCode:
+    async def _show_resolved(self, team: TeamConfig, identity: Identity) -> ExitCode:
         """Show the person the machine resolves to, or ask or explain what is missing.
 
         Args:
@@ -179,7 +179,7 @@ class Whoami(LifecycleFlow):
         Returns:
             ExitCode: ``ExitCode.SUCCESS`` when a person is known, else ``ExitCode.FAILURE``.
         """
-        account, person = identity.resolve()
+        account, person = await identity.resolve()
         if person is not None:
             if self.settings.read().team.me is None:
                 self.settings.record_me(person.id)
@@ -195,13 +195,13 @@ class Whoami(LifecycleFlow):
         answer = self.console.read(self.QUESTION)
         if not answer:
             return self._missing("You gave no answer.")
-        return self._state(team, identity, answer)
+        return await self._state(team, identity, answer)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def whoami(self, handle: Optional[str] = None) -> ExitCode:
+    async def whoami(self, handle: Optional[str] = None) -> ExitCode:
         """Show or record the person at the machine.
 
         Args:
@@ -215,5 +215,5 @@ class Whoami(LifecycleFlow):
         team = self._team(config)
         identity = Identity(team, self.lookup.git_host(config), self.settings)
         if handle is not None:
-            return self._state(team, identity, handle)
-        return self._show_resolved(team, identity)
+            return await self._state(team, identity, handle)
+        return await self._show_resolved(team, identity)

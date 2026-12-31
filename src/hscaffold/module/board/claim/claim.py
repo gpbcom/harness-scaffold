@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime
 from functools import partial
 from logging import Logger, getLogger
@@ -55,6 +56,8 @@ class TicketClaim(BoardFlow):
 
     Notes:
         - It is not a runnable and starts no process.
+        - Only the verified account is awaited on the event loop.
+        - **The project tool is called from a thread**, since its HTTP client runs an event loop of its own.
         - ``git config`` is never read, and no email or token is printed or logged.
     """
 
@@ -336,22 +339,30 @@ class TicketClaim(BoardFlow):
         self._announce(ticket, me)
         return True
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
-
-    def take(self, ticket_ids: List[str], take_over: bool = False) -> ExitCode:
-        """Claim tickets for the verified person.
+    def _take_all(
+        self,
+        ticket_ids: List[str],
+        me: TeamPerson,
+        verification: ClaimVerification,
+        take_over: bool,
+        team: TeamConfig,
+        claimant: Claimant,
+        items: ClaimItem,
+    ) -> ExitCode:
+        """Claim each ticket in turn.
 
         Args:
             ticket_ids (List[str]): The roadmap ids.
-            take_over (bool): Whether to take a held ticket over, which a role with ``take_over`` may do.
+            me (TeamPerson): The verified person.
+            verification (ClaimVerification): How the person was verified.
+            take_over (bool): Whether the person asks to take held tickets over.
+            team (TeamConfig): The team.
+            claimant (Claimant): The claimant rules.
+            items (ClaimItem): The item reader.
 
         Returns:
             ExitCode: ``ExitCode.SUCCESS`` when every ticket is claimed or held already, else ``ExitCode.FAILURE``.
         """
-        team, claimant, items = self._tools()
-        me, verification = claimant.verified()
         code = ExitCode.SUCCESS
         for ticket in ticket_ids:
             if not self._take_one(ticket, me, verification, take_over, team, claimant, items):
@@ -359,12 +370,26 @@ class TicketClaim(BoardFlow):
         self.logger.debug("Took %d tickets.", len(ticket_ids))
         return code
 
-    def hand_over(self, ticket_id: str, to: str) -> ExitCode:
-        """Hand a ticket the caller holds over to another person.
+    def _hand_over_one(
+        self,
+        ticket_id: str,
+        to: str,
+        me: TeamPerson,
+        verification: ClaimVerification,
+        team: TeamConfig,
+        claimant: Claimant,
+        items: ClaimItem,
+    ) -> ExitCode:
+        """Hand one ticket over.
 
         Args:
             ticket_id (str): The roadmap id.
             to (str): The id of the receiver.
+            me (TeamPerson): The verified person.
+            verification (ClaimVerification): How the person was verified.
+            team (TeamConfig): The team.
+            claimant (Claimant): The claimant rules.
+            items (ClaimItem): The item reader.
 
         Returns:
             ExitCode: ``ExitCode.SUCCESS``.
@@ -372,8 +397,6 @@ class TicketClaim(BoardFlow):
         Raises:
             SEClaimNotHolder: When the caller does not hold the claim.
         """
-        team, claimant, items = self._tools()
-        me, verification = claimant.verified()
         item = items.read(ticket_id)
         holder = self._holder(team, item, items)
         if holder is None or holder.id != me.id:
@@ -394,11 +417,17 @@ class TicketClaim(BoardFlow):
         self.console.line(LineKind.DONE, f"{ticket_id} handed over from {me.id} to {receiver.id}")
         return ExitCode.SUCCESS
 
-    def release(self, ticket_id: str) -> ExitCode:
-        """Release a ticket, as its holder or a person who may take over.
+    def _release_one(
+        self, ticket_id: str, me: TeamPerson, team: TeamConfig, claimant: Claimant, items: ClaimItem
+    ) -> ExitCode:
+        """Release one ticket.
 
         Args:
             ticket_id (str): The roadmap id.
+            me (TeamPerson): The verified person.
+            team (TeamConfig): The team.
+            claimant (Claimant): The claimant rules.
+            items (ClaimItem): The item reader.
 
         Returns:
             ExitCode: ``ExitCode.SUCCESS``, also when the item had no assignee.
@@ -406,8 +435,6 @@ class TicketClaim(BoardFlow):
         Raises:
             SEClaimNotHolder: When the caller neither holds the claim nor may take over.
         """
-        team, claimant, items = self._tools()
-        me, _ = claimant.verified()
         item = items.read(ticket_id)
         if item.assignee is not None:
             holder = self._holder(team, item, items)
@@ -424,6 +451,10 @@ class TicketClaim(BoardFlow):
         self.logger.info("Released %s.", ticket_id)
         self.console.line(LineKind.DONE, f"{ticket_id} released")
         return ExitCode.SUCCESS
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def release_idle(self) -> ExitCode:
         """Release every claim that has been left idle.
@@ -448,3 +479,53 @@ class TicketClaim(BoardFlow):
             released += 1
         self.logger.debug("Released %d idle claims.", released)
         return ExitCode.SUCCESS
+
+    async def take(self, ticket_ids: List[str], take_over: bool = False) -> ExitCode:
+        """Claim tickets for the verified person.
+
+        Args:
+            ticket_ids (List[str]): The roadmap ids.
+            take_over (bool): Whether to take a held ticket over, which a role with ``take_over`` may do.
+
+        Returns:
+            ExitCode: ``ExitCode.SUCCESS`` when every ticket is claimed or held already, else ``ExitCode.FAILURE``.
+        """
+        team, claimant, items = self._tools()
+        me, verification = await claimant.verified()
+        self.logger.debug("Taking %s from a thread.", ticket_ids)
+        return await asyncio.to_thread(self._take_all, ticket_ids, me, verification, take_over, team, claimant, items)
+
+    async def hand_over(self, ticket_id: str, to: str) -> ExitCode:
+        """Hand a ticket the caller holds over to another person.
+
+        Args:
+            ticket_id (str): The roadmap id.
+            to (str): The id of the receiver.
+
+        Returns:
+            ExitCode: ``ExitCode.SUCCESS``.
+
+        Raises:
+            SEClaimNotHolder: When the caller does not hold the claim.
+        """
+        team, claimant, items = self._tools()
+        me, verification = await claimant.verified()
+        self.logger.debug("Handing %s over from a thread.", ticket_id)
+        return await asyncio.to_thread(self._hand_over_one, ticket_id, to, me, verification, team, claimant, items)
+
+    async def release(self, ticket_id: str) -> ExitCode:
+        """Release a ticket, as its holder or a person who may take over.
+
+        Args:
+            ticket_id (str): The roadmap id.
+
+        Returns:
+            ExitCode: ``ExitCode.SUCCESS``, also when the item had no assignee.
+
+        Raises:
+            SEClaimNotHolder: When the caller neither holds the claim nor may take over.
+        """
+        team, claimant, items = self._tools()
+        me, _ = await claimant.verified()
+        self.logger.debug("Releasing %s from a thread.", ticket_id)
+        return await asyncio.to_thread(self._release_one, ticket_id, me, team, claimant, items)

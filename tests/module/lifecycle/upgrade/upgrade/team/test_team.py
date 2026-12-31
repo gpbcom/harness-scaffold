@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import List, Tuple
 
@@ -60,7 +61,7 @@ class TestUpgradeTeamOwned:
         self, roots: ScopeRoots, templates: Path, specs: List[FileSpec], answers: str = "", interactive: bool = True
     ) -> Tuple[str, str]:
         upgrade, probe = build_upgrade(roots, templates, specs, answers=answers, interactive=interactive)
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
         raw = probe.output.getvalue()
         return raw, " ".join(raw.split())
 
@@ -73,10 +74,10 @@ class TestUpgradeTeamOwned:
         modified = (project / SKILL_PATH).stat().st_mtime_ns
 
         first, _ = build_upgrade(roots, templates, specs, assume_yes=True)
-        first.upgrade()
+        asyncio.run(first.upgrade())
         manifest_after_first = ManifestFile().location(project).read_bytes()
         second, probe = build_upgrade(roots, templates, specs, assume_yes=True)
-        second.upgrade()
+        asyncio.run(second.upgrade())
 
         assert (project / SKILL_PATH).read_bytes() == SKILL_TEXT
         assert (project / SKILL_PATH).stat().st_mtime_ns == modified

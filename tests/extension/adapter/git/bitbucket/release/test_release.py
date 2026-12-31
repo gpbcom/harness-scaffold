@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable, Iterator, List
 
@@ -55,7 +56,7 @@ class TestBitbucketDownloads:
         downloads = BitbucketDownloads(serve(stand_in))
         first = self._file(tmp_path, "demo-1.0.0.tar.gz")
         second = self._file(tmp_path, "demo-1.0.0.whl", b"wheel")
-        assert downloads.attach("v1.0.0", [first, second]) is None
+        assert asyncio.run(downloads.attach("v1.0.0", [first, second])) is None
         assert [upload.parts for upload in stand_in.uploads] == [
             [("files", "demo-1.0.0.tar.gz", CONTENT)],
             [("files", "demo-1.0.0.whl", b"wheel")],
@@ -65,7 +66,7 @@ class TestBitbucketDownloads:
         self, serve: Callable[[StandInBitbucketApi], BitbucketApi], tmp_path: Path
     ) -> None:
         stand_in = StandInBitbucketApi()
-        BitbucketDownloads(serve(stand_in)).attach("v1", [self._file(tmp_path, "demo.whl")])
+        asyncio.run(BitbucketDownloads(serve(stand_in)).attach("v1", [self._file(tmp_path, "demo.whl")]))
         [upload] = stand_in.uploads
         assert upload.content_type.startswith("multipart/form-data; boundary=")
         assert upload.boundary not in CONTENT
@@ -76,7 +77,7 @@ class TestBitbucketDownloads:
     ) -> None:
         stand_in = StandInBitbucketApi(downloads=["a.txt", "b.txt", "demo.whl"])
         assets = [self._file(tmp_path, "demo.whl"), self._file(tmp_path, "demo.tar.gz")]
-        assert BitbucketDownloads(serve(stand_in)).attach("v1", assets) is None
+        assert asyncio.run(BitbucketDownloads(serve(stand_in)).attach("v1", assets)) is None
         assert stand_in.uploaded_names() == ["demo.tar.gz"]
 
     def test_attaching_the_same_files_again_uploads_nothing_twice(
@@ -85,8 +86,8 @@ class TestBitbucketDownloads:
         stand_in = StandInBitbucketApi()
         downloads = BitbucketDownloads(serve(stand_in))
         assets = [self._file(tmp_path, "demo.whl")]
-        downloads.attach("v1", assets)
-        assert downloads.attach("v1", assets) is None
+        asyncio.run(downloads.attach("v1", assets))
+        assert asyncio.run(downloads.attach("v1", assets)) is None
         assert stand_in.uploaded_names() == ["demo.whl"]
 
     @pytest.mark.parametrize("status", [400, 413])
@@ -95,7 +96,7 @@ class TestBitbucketDownloads:
     ) -> None:
         stand_in = StandInBitbucketApi(refusals={"big.bin": status})
         assets = [self._file(tmp_path, "big.bin"), self._file(tmp_path, "demo.whl")]
-        result = BitbucketDownloads(serve(stand_in)).attach("v1", assets)
+        result = asyncio.run(BitbucketDownloads(serve(stand_in)).attach("v1", assets))
         assert result == Degradation(
             operation="create_release",
             reason="Bitbucket refused the file big.bin of the release v1.",
@@ -108,7 +109,7 @@ class TestBitbucketDownloads:
     ) -> None:
         stand_in = StandInBitbucketApi(refusals={"one.bin": 400, "two.bin": 400})
         assets = [self._file(tmp_path, "one.bin"), self._file(tmp_path, "two.bin")]
-        result = BitbucketDownloads(serve(stand_in)).attach("v1", assets)
+        result = asyncio.run(BitbucketDownloads(serve(stand_in)).attach("v1", assets))
         assert isinstance(result, Degradation)
         assert "one.bin" in result.reason
         assert "two.bin" in result.reason
@@ -125,7 +126,7 @@ class TestBitbucketDownloads:
     def test_the_names_are_read_from_every_page_and_sorted(
         self, serve: Callable[[StandInBitbucketApi], BitbucketApi], present: List[str], expected: List[str]
     ) -> None:
-        assert BitbucketDownloads(serve(StandInBitbucketApi(downloads=present))).names() == expected
+        assert asyncio.run(BitbucketDownloads(serve(StandInBitbucketApi(downloads=present))).names()) == expected
 
     @pytest.mark.parametrize(
         ("name", "expected"),
@@ -141,14 +142,14 @@ class TestBitbucketDownloads:
         self, serve: Callable[[StandInBitbucketApi], BitbucketApi], name: str, expected: bool
     ) -> None:
         stand_in = StandInBitbucketApi(variables=["FIRST", "SECOND", "THIRD", "FOURTH", "LAST_TOKEN"])
-        assert BitbucketDownloads(serve(stand_in)).secret_exists(name) is expected
+        assert asyncio.run(BitbucketDownloads(serve(stand_in)).secret_exists(name)) is expected
 
     def test_a_person_s_release_uploads_the_files_and_keeps_its_degradation(
         self, serve: Callable[[StandInBitbucketApi], BitbucketApi], git_config: GitConfig, tmp_path: Path
     ) -> None:
         stand_in = StandInBitbucketApi()
         adapter = BitbucketAdapter(git_config, GitCaller.PERSON, api=serve(stand_in))
-        result = adapter.create_release("v1", "notes", [self._file(tmp_path, "demo.whl")])
+        result = asyncio.run(adapter.create_release("v1", "notes", [self._file(tmp_path, "demo.whl")]))
         assert result == Degradation(
             operation="create_release",
             reason="Bitbucket has no releases.",
@@ -161,9 +162,9 @@ class TestBitbucketDownloads:
     ) -> None:
         stand_in = StandInBitbucketApi(downloads=["b.whl", "c.whl", "a.whl"], variables=["API_TOKEN"])
         adapter = BitbucketAdapter(git_config, GitCaller.PERSON, api=serve(stand_in))
-        assert adapter.release_assets("v1") == ["a.whl", "b.whl", "c.whl"]
-        assert adapter.secret_exists("API_TOKEN") is True
-        assert adapter.secret_exists("OTHER") is False
+        assert asyncio.run(adapter.release_assets("v1")) == ["a.whl", "b.whl", "c.whl"]
+        assert asyncio.run(adapter.secret_exists("API_TOKEN")) is True
+        assert asyncio.run(adapter.secret_exists("OTHER")) is False
 
     def test_an_agent_is_refused_a_release_and_nothing_is_sent(
         self, serve: Callable[[StandInBitbucketApi], BitbucketApi], git_config: GitConfig, tmp_path: Path
@@ -171,5 +172,5 @@ class TestBitbucketDownloads:
         stand_in = StandInBitbucketApi()
         adapter = BitbucketAdapter(git_config, GitCaller.AGENT, api=serve(stand_in))
         with pytest.raises(SEGitHostReservedError):
-            adapter.create_release("v1", "notes", [self._file(tmp_path, "demo.whl")])
+            asyncio.run(adapter.create_release("v1", "notes", [self._file(tmp_path, "demo.whl")]))
         assert stand_in.requests == []

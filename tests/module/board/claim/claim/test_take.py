@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
@@ -26,6 +27,7 @@ from hscaffold.module.board.claim.exception import (
 )
 from hscaffold.module.board.claim.file.file import ClaimFile
 from tests.module.board.claim.claim.helpers import account_of, hold, hold_opaque
+from tests.module.board.claim.claim.network.tool import NetworkTool
 from tests.module.board.claim.stand_in_tool import StandInTool
 
 
@@ -38,7 +40,7 @@ class TestTake:
         now: datetime,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        code = claim_as("ana").take(["T9.98"])
+        code = asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert code == ExitCode.SUCCESS
         assert tool.items["item-98"].assignee == account_of("ana")
@@ -51,6 +53,17 @@ class TestTake:
         assert "T9.98 claimed by ana" in out
         assert "hscaffold ticket plan T9.98" in out
 
+    def test_a_claim_completes_with_a_tool_that_runs_its_own_event_loop(
+        self, claim_as: Callable[..., TicketClaim], tool: NetworkTool
+    ) -> None:
+        hold_opaque(tool, "T9.98", "ana")
+
+        code = asyncio.run(claim_as("lea").take(["T9.98"], take_over=True))
+
+        assert code == ExitCode.SUCCESS
+        assert tool.items["item-98"].assignee == account_of("lea")
+        assert set(tool.sent) == {"read_item", "assignee", "find_account", "unassign", "assign"}
+
     def test_a_ticket_held_by_another_person_is_refused_and_left_unchanged(
         self,
         claim_as: Callable[..., TicketClaim],
@@ -60,7 +73,7 @@ class TestTake:
     ) -> None:
         hold(tool, "T9.98", "ana")
 
-        code = claim_as("ben").take(["T9.98"])
+        code = asyncio.run(claim_as("ben").take(["T9.98"]))
 
         assert code != ExitCode.SUCCESS
         assert "ana" in capsys.readouterr().out
@@ -73,7 +86,7 @@ class TestTake:
     ) -> None:
         hold(tool, "T9.98", "ana")
 
-        code = claim_as("ana").take(["T9.98"])
+        code = asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert code == ExitCode.SUCCESS
         assert tool.calls == []
@@ -88,7 +101,7 @@ class TestTake:
     ) -> None:
         hold(tool, "T9.98", "ana")
 
-        code = claim_as("ben").take(["T9.98", "T9.99"])
+        code = asyncio.run(claim_as("ben").take(["T9.98", "T9.99"]))
 
         assert code == ExitCode.FAILURE
         assert tool.items["item-98"].assignee == account_of("ana")
@@ -101,7 +114,7 @@ class TestTake:
     def test_a_group_of_free_tickets_is_all_claimed(
         self, claim_as: Callable[..., TicketClaim], tool: StandInTool, project: Path
     ) -> None:
-        code = claim_as("ben").take(["T9.98", "T9.99"])
+        code = asyncio.run(claim_as("ben").take(["T9.98", "T9.99"]))
 
         assert code == ExitCode.SUCCESS
         assert tool.calls == ["assign item-98 acct-ben", "assign item-99 acct-ben"]
@@ -113,7 +126,7 @@ class TestTake:
         tool.no_assignee = True
 
         with pytest.raises(SEClaimNoAssignee):
-            claim_as("ana").take(["T9.98"])
+            asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert not ClaimFile(project).path().exists()
 
@@ -131,7 +144,7 @@ class TestTake:
         monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
         with pytest.raises(SEClaimAccountUnverified):
-            claim_as(None).take(["T9.98"])
+            asyncio.run(claim_as(None).take(["T9.98"]))
 
         assert tool.calls == []
         assert not ClaimFile(project).path().exists()
@@ -140,7 +153,7 @@ class TestTake:
         self, claim_as: Callable[..., TicketClaim], tool: StandInTool, project: Path
     ) -> None:
         with pytest.raises(SEClaimAccountUnverified):
-            claim_as("zed").take(["T9.98"])
+            asyncio.run(claim_as("zed").take(["T9.98"]))
 
         assert tool.calls == []
         assert not ClaimFile(project).path().exists()
@@ -149,7 +162,7 @@ class TestTake:
         self, claim_as: Callable[..., TicketClaim], tool: StandInTool, project: Path
     ) -> None:
         with pytest.raises(SEClaimTicketDone):
-            claim_as("ana").take(["T9.97"])
+            asyncio.run(claim_as("ana").take(["T9.97"]))
 
         assert tool.calls == []
         assert not ClaimFile(project).path().exists()
@@ -158,7 +171,7 @@ class TestTake:
         self, claim_as: Callable[..., TicketClaim], tool: StandInTool, project: Path
     ) -> None:
         with pytest.raises(SEClaimItemMissing):
-            claim_as("ana").take(["T9.50"])
+            asyncio.run(claim_as("ana").take(["T9.50"]))
 
         assert tool.calls == []
         assert not ClaimFile(project).path().exists()
@@ -168,7 +181,7 @@ class TestTake:
     ) -> None:
         hold(tool, "T9.98", "ana")
 
-        code = claim_as("lea").take(["T9.98"], take_over=True)
+        code = asyncio.run(claim_as("lea").take(["T9.98"], take_over=True))
 
         assert code == ExitCode.SUCCESS
         assert tool.items["item-98"].assignee == account_of("lea")
@@ -184,7 +197,7 @@ class TestTake:
         hold(tool, "T9.98", "ana")
 
         with pytest.raises(SEClaimTakeOverRefused):
-            claim_as("ben").take(["T9.98"], take_over=True)
+            asyncio.run(claim_as("ben").take(["T9.98"], take_over=True))
 
         assert tool.items["item-98"].assignee == account_of("ana")
         assert tool.calls == []
@@ -200,7 +213,7 @@ class TestTake:
         )
         ClaimFile(project).write(ClaimRegister(claims=[record]))
 
-        code = claim_as("ben", idle_days=7).take(["T9.98"])
+        code = asyncio.run(claim_as("ben", idle_days=7).take(["T9.98"]))
 
         assert code == ExitCode.SUCCESS
         assert tool.calls == ["unassign item-98", "assign item-98 acct-ben"]
@@ -220,7 +233,7 @@ class TestTake:
         )
         ClaimFile(project).write(ClaimRegister(claims=[record]))
 
-        code = claim_as("ben", idle_days=7).take(["T9.98"])
+        code = asyncio.run(claim_as("ben", idle_days=7).take(["T9.98"]))
 
         assert code == ExitCode.FAILURE
         assert tool.calls == []
@@ -231,7 +244,7 @@ class TestTake:
         tool.race_with(account_of("ben"))
 
         with pytest.raises(SEClaimRaced):
-            claim_as("ana").take(["T9.98"])
+            asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert not ClaimFile(project).path().exists()
 
@@ -241,7 +254,7 @@ class TestTake:
         tool.fail_with(SEProjectToolUnreachableError(tool.ID, "read_item", "No network.", "Try again."))
 
         with pytest.raises(SEClaimToolUnreachable):
-            claim_as("ana").take(["T9.98"])
+            asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert not ClaimFile(project).path().exists()
 
@@ -250,7 +263,7 @@ class TestTake:
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")
 
-        code = claim_as("ana").take(["T9.98"])
+        code = asyncio.run(claim_as("ana").take(["T9.98"]))
 
         assert code == ExitCode.SUCCESS
         assert tool.calls == []
@@ -261,7 +274,7 @@ class TestTake:
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")
 
-        code = claim_as("ben").take(["T9.98"])
+        code = asyncio.run(claim_as("ben").take(["T9.98"]))
 
         out = capsys.readouterr().out
         assert code == ExitCode.FAILURE

@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
-from functools import partial
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Callable, ClassVar, Optional, Tuple, Union
+from typing import Awaitable, Callable, ClassVar, Optional, Tuple, Union
 
 # First-party imports
 from hscaffold.core.git.exception import SEGitError
@@ -37,7 +35,6 @@ class FinishPublish:
         logger (Logger): The logger of the publication.
 
     Notes:
-        - Every host call runs in a thread, since some adapters start an event loop of their own.
         - **Nothing here merges a pull request**: merging is reserved to a person.
     """
 
@@ -108,7 +105,7 @@ class FinishPublish:
             Union[GitBranch, Degradation]: The pushed branch, or the degradation.
         """
         self.logger.debug("Pushing %s through the Git host.", branch)
-        return await asyncio.to_thread(self.host.push_branch, branch)
+        return await self.host.push_branch(branch)
 
     async def _retry_push(self, branch: str) -> Union[GitBranch, Degradation]:
         """Fetch, then push the branch one more time.
@@ -128,16 +125,16 @@ class FinishPublish:
             self.logger.warning("The fetch before the second push failed: %s.", type(error).__name__)
         return await self._push_once(branch)
 
-    async def _decorate(self, number: int, step: str, call: Callable[[], Optional[Degradation]]) -> None:
+    async def _decorate(self, number: int, step: str, call: Callable[[], Awaitable[Optional[Degradation]]]) -> None:
         """Make one best-effort call on an open pull request.
 
         Args:
             number (int): The number of the pull request.
             step (str): What the call does, for the log.
-            call (Callable[[], Optional[Degradation]]): The host call.
+            call (Callable[[], Awaitable[Optional[Degradation]]]): The host call, not yet awaited.
         """
         try:
-            degradation = await asyncio.to_thread(call)
+            degradation = await call()
         except SEGitHostError as error:
             self.logger.warning("Could not %s on pull request %d: %s.", step, number, type(error).__name__)
             return
@@ -200,20 +197,21 @@ class FinishPublish:
             SETicketFinishPullRequestFailed: When the host fails to find or to open the pull request.
         """
         try:
-            found = await asyncio.to_thread(self.host.find_pull_request, branch)
+            found = await self.host.find_pull_request(branch)
             if isinstance(found, PullRequest):
                 self.logger.info("Pull request %d of %s already exists.", found.number, branch)
                 return found
             if found is None:
-                found = await asyncio.to_thread(self.host.open_pull_request, branch, base, title, body)
+                found = await self.host.open_pull_request(branch, base, title, body)
         except SEGitHostError as error:
             self.logger.error("No pull request was opened for %s: %s.", branch, type(error).__name__)
             raise self._pull_request_failed(branch, base, type(error).__name__) from error
         if isinstance(found, Degradation):
             self.logger.info("The Git host has no pull request for %s.", branch)
             return None
-        self.logger.info("Opened pull request %d for %s.", found.number, branch)
+        number = found.number
+        self.logger.info("Opened pull request %d for %s.", number, branch)
         if label:
-            await self._decorate(found.number, "label", partial(self.host.label_pull_request, found.number, label))
-        await self._decorate(found.number, "enable automerge", partial(self.host.enable_automerge, found.number))
+            await self._decorate(number, "label", lambda: self.host.label_pull_request(number, label))
+        await self._decorate(number, "enable automerge", lambda: self.host.enable_automerge(number))
         return found

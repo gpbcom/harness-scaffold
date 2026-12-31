@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Dict, Optional
 
@@ -62,7 +63,7 @@ class TestChangeSetForARule:
         root = a_project(tmp_path)
         changes = rule_set()
         console = console_for()
-        ChangeSetApproval(root, ENGINE_VERSION, COMMAND, dry_run=True, console=console).apply(changes)
+        asyncio.run(ChangeSetApproval(root, ENGINE_VERSION, COMMAND, dry_run=True, console=console).apply(changes))
         text = output_of(console)
         for required in changes.changes:
             assert required.file.path in text
@@ -77,7 +78,9 @@ class TestChangeSetForARule:
         changes = rule_set()
         before = files_of(root)
         console = console_for(answers, interactive=not assume_yes)
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=assume_yes, console=console).apply(changes)
+        code = asyncio.run(
+            ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=assume_yes, console=console).apply(changes)
+        )
         written = written_since(before, root)
         expected = expected_files(changes)
         assert code == ExitCode.SUCCESS
@@ -91,7 +94,7 @@ class TestChangeSetForARule:
         root = a_project(tmp_path)
         before = files_of(root)
         console = console_for("n\n")
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(rule_set())
+        code = asyncio.run(ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(rule_set()))
         assert code == ExitCode.SUCCESS
         assert "Nothing written." in output_of(console)
         assert files_of(root) == before
@@ -100,7 +103,7 @@ class TestChangeSetForARule:
         root = a_project(tmp_path)
         before = files_of(root)
         console = console_for("", interactive=False)
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(rule_set())
+        code = asyncio.run(ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(rule_set()))
         assert code == ExitCode.FAILURE
         assert f"hscaffold {COMMAND} --yes" in output_of(console)
         assert files_of(root) == before
@@ -110,8 +113,10 @@ class TestChangeSetForARule:
         before = files_of(root)
         console = console_for("y\n")
         changes = rule_set()
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, dry_run=True, console=console).apply(
-            changes
+        code = asyncio.run(
+            ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, dry_run=True, console=console).apply(
+                changes
+            )
         )
         assert code == ExitCode.SUCCESS
         assert changes.paths[0] in output_of(console)
@@ -121,10 +126,10 @@ class TestChangeSetForARule:
         root = a_project(tmp_path)
         changes = rule_set()
         first = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, console=console_for())
-        assert first.apply(changes) == ExitCode.SUCCESS
+        assert asyncio.run(first.apply(changes)) == ExitCode.SUCCESS
         after_first: Dict[str, bytes] = files_of(root)
         console = console_for("", interactive=False)
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(changes)
+        code = asyncio.run(ChangeSetApproval(root, ENGINE_VERSION, COMMAND, console=console).apply(changes))
         assert code == ExitCode.SUCCESS
         assert ChangeSetApproval.WRITE_QUESTION not in output_of(console)
         assert "Written:" not in output_of(console)

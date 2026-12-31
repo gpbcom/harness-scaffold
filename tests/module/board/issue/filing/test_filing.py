@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Callable
 
@@ -32,7 +33,7 @@ class TestCustomerIssueFiling:
     ) -> None:
         host = make_host()
 
-        filed = CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+        filed = asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert host.labels == [("USER-REPORTED-BUG", "d73a4a"), ("needs-maintainer-approval", "b60205")]
         assert host.issues == [("Title", "Body", ["USER-REPORTED-BUG", "needs-maintainer-approval"])]
@@ -43,7 +44,7 @@ class TestCustomerIssueFiling:
     def test_a_feature_request_carries_the_feature_label(self, make_host: Callable[..., HostStandIn]) -> None:
         host = make_host()
 
-        filed = CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.FEATURE)
+        filed = asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.FEATURE))
 
         assert filed.labels[0] == "USER-FEATURE-REQUEST"
         assert host.labels[0] == ("USER-FEATURE-REQUEST", "a2eeef")
@@ -53,7 +54,7 @@ class TestCustomerIssueFiling:
     ) -> None:
         tool = ToolStandIn()
 
-        filed = CustomerIssueFiling(make_host(), tool, LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+        filed = asyncio.run(CustomerIssueFiling(make_host(), tool, LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert filed.awaiting_approval is True
         assert filed.on_board is True
@@ -63,7 +64,7 @@ class TestCustomerIssueFiling:
     def test_a_persons_issue_carries_no_approval_label(self, make_host: Callable[..., HostStandIn]) -> None:
         host = make_host(GitCaller.PERSON)
 
-        filed = CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+        filed = asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert filed.labels == ["USER-REPORTED-BUG"]
         assert filed.awaiting_approval is False
@@ -84,7 +85,9 @@ class TestCustomerIssueFiling:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         with caplog.at_level(logging.WARNING, logger="hscaffold"):
-            filed = CustomerIssueFiling(make_host(), tool, LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            filed = asyncio.run(
+                CustomerIssueFiling(make_host(), tool, LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            )
 
         assert filed.issue.number == 7
         assert filed.on_board is False
@@ -94,7 +97,9 @@ class TestCustomerIssueFiling:
     def test_with_no_tool_the_issue_is_not_on_the_board_and_has_no_board_problem(
         self, make_host: Callable[..., HostStandIn]
     ) -> None:
-        filed = CustomerIssueFiling(make_host(), labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+        filed = asyncio.run(
+            CustomerIssueFiling(make_host(), labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+        )
 
         assert filed.on_board is False
         assert filed.board_problem is None
@@ -105,7 +110,7 @@ class TestCustomerIssueFiling:
         host = make_host(label_degradation=True)
 
         with caplog.at_level(logging.WARNING, logger="hscaffold"):
-            filed = CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            filed = asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert filed.issue.number == 7
         assert [record for record in caplog.records if record.levelno == logging.WARNING]
@@ -114,7 +119,7 @@ class TestCustomerIssueFiling:
         self, make_host: Callable[..., HostStandIn], caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level(logging.INFO, logger="hscaffold"):
-            CustomerIssueFiling(make_host(), labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            asyncio.run(CustomerIssueFiling(make_host(), labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert any(record.levelno == logging.INFO and "7" in record.getMessage() for record in caplog.records)
 
@@ -122,7 +127,7 @@ class TestCustomerIssueFiling:
         host = make_host(issue_degradation=True)
 
         with pytest.raises(SEIssueFilingUnavailable):
-            CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
     @pytest.mark.parametrize(
         "cause",
@@ -137,6 +142,6 @@ class TestCustomerIssueFiling:
         host = make_host(issue_error=cause)
 
         with pytest.raises(SEIssueFilingFailed) as caught:
-            CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG)
+            asyncio.run(CustomerIssueFiling(host, labels=LABELS).file("Title", "Body", CustomerIssueKind.BUG))
 
         assert caught.value.__cause__ is cause

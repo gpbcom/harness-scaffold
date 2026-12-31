@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import os
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -26,7 +27,7 @@ class TestReleaseIdle:
         claim_as: Callable[..., TicketClaim],
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        claim_as("ana").take(["T9.98"])
+        asyncio.run(claim_as("ana").take(["T9.98"]))
         capsys.readouterr()
         later = now + timedelta(days=8)
         assert claim_as("ben", at=later, idle_days=7).release_idle() == ExitCode.SUCCESS
@@ -39,7 +40,7 @@ class TestReleaseIdle:
     def test_a_recent_progress_file_keeps_the_claim(
         self, project: Path, tool: StandInTool, now: datetime, claim_as: Callable[..., TicketClaim]
     ) -> None:
-        claim_as("ana").take(["T9.98"])
+        asyncio.run(claim_as("ana").take(["T9.98"]))
         later = now + timedelta(days=8)
         progress = project / "docs" / "tickets" / "T9.98" / "PROGRESS.md"
         progress.parent.mkdir(parents=True)
@@ -53,7 +54,7 @@ class TestReleaseIdle:
     def test_zero_idle_days_never_releases(
         self, project: Path, tool: StandInTool, now: datetime, claim_as: Callable[..., TicketClaim]
     ) -> None:
-        claim_as("ana").take(["T9.98"])
+        asyncio.run(claim_as("ana").take(["T9.98"]))
         later = now + timedelta(days=400)
         assert claim_as("ben", at=later, idle_days=0).release_idle() == ExitCode.SUCCESS
         assert tool.assignee("item-98") == tool.find_account("ana-pm")
@@ -68,7 +69,7 @@ class TestReleaseIdle:
         claim_as: Callable[..., TicketClaim],
         change: Dict[str, Union[TicketState, str]],
     ) -> None:
-        claim_as("ana").take(["T9.98"])
+        asyncio.run(claim_as("ana").take(["T9.98"]))
         held = next(item for item in tool.list_items() if item.tool_id == "item-98")
         tool.add_item(held.model_copy(update=change))
         later = now + timedelta(days=30)
@@ -79,9 +80,9 @@ class TestReleaseIdle:
     def test_the_released_claimant_claims_it_again(
         self, project: Path, tool: StandInTool, now: datetime, claim_as: Callable[..., TicketClaim]
     ) -> None:
-        claim_as("ana").take(["T9.98"])
+        asyncio.run(claim_as("ana").take(["T9.98"]))
         later = now + timedelta(days=8)
         claim_as("ben", at=later, idle_days=7).release_idle()
-        assert claim_as("ana", at=later).take(["T9.98"]) == ExitCode.SUCCESS
+        assert asyncio.run(claim_as("ana", at=later).take(["T9.98"])) == ExitCode.SUCCESS
         assert tool.assignee("item-98") == tool.find_account("ana-pm")
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]

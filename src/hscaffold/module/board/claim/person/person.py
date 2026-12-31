@@ -52,35 +52,6 @@ class Claimant:
     # Publicly Exposed Methods #
     ############################
 
-    def verified(self) -> Tuple[TeamPerson, ClaimVerification]:
-        """Find the person who claims and how they were verified.
-
-        Returns:
-            Tuple[TeamPerson, ClaimVerification]: The person, and ``STATED`` on a self-stated host, else
-                ``HOST_CREDENTIAL``.
-
-        Raises:
-            SEClaimAccountUnverified: If nobody is stated and the host gives no account.
-            SEClaimPersonUnknown: If the account is of no active person.
-        """
-        account, person = self.identity.resolve()
-        stated = self.identity.self_stated()
-        if person is not None:
-            verification = ClaimVerification.STATED if stated else ClaimVerification.HOST_CREDENTIAL
-            self.logger.info("The claimant is the person %s, %s.", person.id, verification.value)
-            return person, verification
-        if stated or account is None:
-            self.logger.error("The claimant cannot be verified.")
-            raise SEClaimAccountUnverified(
-                "The person who claims cannot be verified.",
-                "Run `hscaffold whoami --set <id>` to state who you are.",
-            )
-        self.logger.error("The verified account is the account of no active person.")
-        raise SEClaimPersonUnknown(
-            "The verified account is the account of no active person of team.people.",
-            f"Ask a lead to add it. The active ids are {', '.join(self._active_ids())}.",
-        )
-
     def receiver(self, person_id: str) -> TeamPerson:
         """Find the active person who receives a ticket.
 
@@ -115,3 +86,32 @@ class Claimant:
         allowed = any(role.take_over is True for role in self.team.roles if role.name in person.roles)
         self.logger.debug("The person %s can take over: %s.", person.id, allowed)
         return allowed
+
+    async def verified(self) -> Tuple[TeamPerson, ClaimVerification]:
+        """Find the person who claims and how they were verified.
+
+        Returns:
+            Tuple[TeamPerson, ClaimVerification]: The person, and ``STATED`` on a self-stated host, else
+                ``HOST_CREDENTIAL``.
+
+        Raises:
+            SEClaimAccountUnverified: If nobody is stated and the host gives no account.
+            SEClaimPersonUnknown: If the account is of no active person.
+        """
+        account, person = await self.identity.resolve()
+        stated = self.identity.self_stated()
+        if person is not None:
+            verification = ClaimVerification.STATED if stated else ClaimVerification.HOST_CREDENTIAL
+            self.logger.info("The claimant is the person %s, %s.", person.id, verification.value)
+            return person, verification
+        if stated or account is None:
+            self.logger.error("The claimant cannot be verified.")
+            raise SEClaimAccountUnverified(
+                "The person who claims cannot be verified.",
+                "Run `hscaffold whoami --set <id>` to state who you are.",
+            )
+        self.logger.error("The verified account is the account of no active person.")
+        raise SEClaimPersonUnknown(
+            "The verified account is the account of no active person of team.people.",
+            f"Ask a lead to add it. The active ids are {', '.join(self._active_ids())}.",
+        )

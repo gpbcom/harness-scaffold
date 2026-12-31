@@ -49,7 +49,7 @@ class TeamHost(StandInHost):
     # Publicly Exposed Methods #
     ############################
 
-    def current_account(self) -> Union[GitAccount, Degradation]:
+    async def current_account(self) -> Union[GitAccount, Degradation]:
         self.calls.append("current_account")
         if isinstance(self.CURRENT, SEGitHostError):
             raise self.CURRENT
@@ -57,6 +57,6 @@ class TeamHost(StandInHost):
             raise NotImplementedError
         return self.CURRENT
 
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         self.calls.append("find_account")
         return self.KNOWN.get(handle)

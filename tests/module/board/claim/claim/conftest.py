@@ -12,12 +12,19 @@ import pytest
 from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
 from hscaffold.module.board.claim.claim import TicketClaim
 from tests.module.board.claim.claim.helpers import NAMES, FixedToolLookup, account_of, ticket_item, write_project
+from tests.module.board.claim.claim.network.tool import NetworkTool
 from tests.module.board.claim.stand_in_tool import StandInTool
 
 
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     return write_project(tmp_path / "project")
+
+
+@pytest.fixture
+def stand_in_tool() -> StandInTool:
+    """Replace the in-memory tool with one whose calls run an event loop, as a real adapter's do."""
+    return NetworkTool()
 
 
 @pytest.fixture

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import ClassVar, List
@@ -76,8 +77,8 @@ class TestGitHostAdapter:
         assert operation in GitHostAdapter.OPERATIONS
 
     def test_a_new_optional_operation_keeps_the_interface_version(self) -> None:
-        assert GitHostAdapter.INTERFACE_VERSION == "1"
-        assert GitHostAdapter.CONTRACT.interface_versions == ["1"]
+        assert GitHostAdapter.INTERFACE_VERSION == "2"
+        assert GitHostAdapter.CONTRACT.interface_versions == ["2"]
 
     def test_the_review_comments_capability_stands_for_reading_and_answering(self) -> None:
         operations = GitHostAdapter.CAPABILITY_OPERATIONS[GitHostCapability.REVIEW_COMMENTS]
@@ -173,7 +174,7 @@ class TestGitHostAdapter:
         self, caller: GitCaller, branch: str, git_config: GitConfig
     ) -> None:
         with pytest.raises(SEGitHostReservedError):
-            FakeGitHost(git_config, caller).push_branch(branch)
+            asyncio.run(FakeGitHost(git_config, caller).push_branch(branch))
 
     @pytest.mark.parametrize("caller", [GitCaller.AGENT, GitCaller.PERSON])
     @pytest.mark.parametrize("branch", ["main", "develop"])
@@ -181,7 +182,7 @@ class TestGitHostAdapter:
         self, caller: GitCaller, branch: str, git_config: GitConfig
     ) -> None:
         with pytest.raises(SEGitHostReservedError):
-            FakeGitHost(git_config, caller).delete_branch(branch)
+            asyncio.run(FakeGitHost(git_config, caller).delete_branch(branch))
 
     def test_the_long_lived_branches_follow_the_git_section(self) -> None:
         config = GitConfig.model_validate({"host": GitHost.PLAIN, "main-branch": "trunk", "development-branch": "next"})
@@ -189,7 +190,7 @@ class TestGitHostAdapter:
 
         assert adapter.long_lived_branches() == ["trunk", "next"]
         with pytest.raises(SEGitHostReservedError):
-            adapter.push_branch("trunk")
+            asyncio.run(adapter.push_branch("trunk"))
         adapter.check_branch("push_branch", "main")
 
     @pytest.mark.parametrize("caller", [GitCaller.AGENT, GitCaller.PERSON])
@@ -197,8 +198,8 @@ class TestGitHostAdapter:
         adapter = FakeGitHost(git_config, caller)
 
         adapter.check_branch("push_branch", "feature/x")
-        adapter.push_branch("feature/x")
-        adapter.delete_branch("feature/x")
+        asyncio.run(adapter.push_branch("feature/x"))
+        asyncio.run(adapter.delete_branch("feature/x"))
 
     def test_a_degradation_is_returned_and_logged_once_as_a_warning(
         self, git_config: GitConfig, caplog: pytest.LogCaptureFixture
@@ -216,7 +217,7 @@ class TestGitHostAdapter:
         assert "enable_automerge" in warnings[0].getMessage()
 
     def test_a_host_without_automerge_returns_a_degradation(self, git_config: GitConfig) -> None:
-        assert isinstance(LimitedGitHost(git_config).enable_automerge(1), Degradation)
+        assert isinstance(asyncio.run(LimitedGitHost(git_config).enable_automerge(1)), Degradation)
 
     def test_the_source_holds_no_host_value_as_a_quoted_string(self) -> None:
         source = Path(__file__).resolve().parents[4] / "src" / "hscaffold" / "extension" / "adapter" / "git" / "host.py"

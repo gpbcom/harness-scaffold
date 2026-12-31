@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 import logging
 from datetime import UTC, datetime
@@ -22,7 +23,7 @@ DISCUSSIONS = "/api/v4/projects/hscaffold%2Fdemo/merge_requests/7/discussions"
 
 class TestGitLabComment:
     def _comments(self, config: GitConfig) -> List[ReviewComment]:
-        answer = GitLabAdapter(config, GitCaller.AGENT).review_comments(7)
+        answer = asyncio.run(GitLabAdapter(config, GitCaller.AGENT).review_comments(7))
         assert isinstance(answer, list)
         return answer
 
@@ -79,7 +80,7 @@ class TestGitLabComment:
     def test_only_the_comments_posted_or_changed_since_a_time_are_given(
         self, since: datetime, expected: List[str], comments_config: GitConfig, gitlab_token: str
     ) -> None:
-        answer = GitLabAdapter(comments_config, GitCaller.AGENT).review_comments(7, since)
+        answer = asyncio.run(GitLabAdapter(comments_config, GitCaller.AGENT).review_comments(7, since))
 
         assert isinstance(answer, list)
         assert [comment.id for comment in answer] == expected
@@ -91,7 +92,7 @@ class TestGitLabComment:
         comment = self._comments(comments_config)[2]
         read = len(recorded_comments.received)
 
-        reply = adapter.reply_to_comment(7, comment, "Fixed in the next commit.")
+        reply = asyncio.run(adapter.reply_to_comment(7, comment, "Fixed in the next commit."))
 
         assert isinstance(reply, ReviewComment)
         assert (reply.id, reply.author, reply.thread, reply.body) == (
@@ -109,7 +110,7 @@ class TestGitLabComment:
         comment = self._comments(comments_config)[1]
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            adapter.reply_to_comment(7, comment, "Done.")
+            asyncio.run(adapter.reply_to_comment(7, comment, "Done."))
 
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "reply_to_comment"
@@ -124,10 +125,10 @@ class TestGitLabComment:
         caplog.set_level(logging.DEBUG)
         adapter = GitLabAdapter(comments_config, GitCaller.AGENT)
         comments = self._comments(comments_config)
-        reply = adapter.reply_to_comment(7, comments[2], "Fixed in the next commit.")
+        reply = asyncio.run(adapter.reply_to_comment(7, comments[2], "Fixed in the next commit."))
         assert isinstance(reply, ReviewComment)
         with pytest.raises(SEGitHostRefusedError) as raised:
-            adapter.reply_to_comment(7, comments[1], "Done.")
+            asyncio.run(adapter.reply_to_comment(7, comments[1], "Done."))
         error = raised.value
         texts = [comment.model_dump_json() for comment in [*comments, reply]]
         texts.extend([str(error), repr(error), error.cause, error.action])

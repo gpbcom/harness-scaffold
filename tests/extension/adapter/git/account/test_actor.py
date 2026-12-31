@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, Optional, Type
 
 # Third-party imports
@@ -32,7 +33,7 @@ class TestCiActor:
             monkeypatch.setenv(CiHost.CI_ACTOR, "someone")
         host = ci_host(ANA, {"someone": OTHER_BOT})
 
-        assert host.current_account() == ANA
+        assert asyncio.run(host.current_account()) == ANA
         assert host.lookups == []
 
     def test_an_automations_account_becomes_the_actor_in_ci(
@@ -42,7 +43,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_ACTOR, "ana")
         host = ci_host(BOT, {"ana": ANA})
 
-        assert host.current_account() == ANA
+        assert asyncio.run(host.current_account()) == ANA
         assert host.lookups == ["ana"]
 
     def test_an_automations_account_stays_itself_outside_ci(
@@ -51,7 +52,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_ACTOR, "ana")
         host = ci_host(BOT, {"ana": ANA})
 
-        assert host.current_account() == BOT
+        assert asyncio.run(host.current_account()) == BOT
         assert host.lookups == []
 
     @pytest.mark.parametrize("flag", ["", "   "])
@@ -62,7 +63,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_ACTOR, "ana")
         host = ci_host(BOT, {"ana": ANA})
 
-        assert host.current_account() == BOT
+        assert asyncio.run(host.current_account()) == BOT
 
     def test_a_ci_run_with_no_actor_keeps_the_automation(
         self, ci_host: Callable[..., CiHost], monkeypatch: pytest.MonkeyPatch
@@ -70,7 +71,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_FLAG, "true")
         host = ci_host(BOT, {"ana": ANA})
 
-        assert host.current_account() == BOT
+        assert asyncio.run(host.current_account()) == BOT
         assert host.lookups == []
 
     @pytest.mark.parametrize("refusal", [SEGitHostRefusedError, SEGitHostUnauthorizedError])
@@ -81,7 +82,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_ACTOR, "ana")
         host = ci_host(refusal("github", "current_account", "The token is refused.", "Give a token."), {"ana": ANA})
 
-        assert host.current_account() == ANA
+        assert asyncio.run(host.current_account()) == ANA
 
     @pytest.mark.parametrize("refusal", [SEGitHostRefusedError, SEGitHostUnauthorizedError])
     def test_a_refused_credential_propagates_outside_ci(
@@ -91,7 +92,7 @@ class TestCiActor:
         host = ci_host(refusal("github", "current_account", "The token is refused.", "Give a token."), {"ana": ANA})
 
         with pytest.raises(refusal):
-            host.current_account()
+            asyncio.run(host.current_account())
 
     @pytest.mark.parametrize("known", [{}, {"ana": OTHER_BOT}])
     def test_an_actor_the_host_does_not_know_or_that_is_an_automation_is_never_returned(
@@ -101,7 +102,7 @@ class TestCiActor:
         monkeypatch.setenv(CiHost.CI_ACTOR, "ana")
         host = ci_host(BOT, known)
 
-        assert host.current_account() == BOT
+        assert asyncio.run(host.current_account()) == BOT
 
     @pytest.mark.parametrize("known", [{}, {"ana": OTHER_BOT}])
     def test_a_refused_credential_with_no_usable_actor_propagates(
@@ -112,7 +113,7 @@ class TestCiActor:
         host = ci_host(SEGitHostUnauthorizedError("github", "current_account", "Refused.", "Give a token."), known)
 
         with pytest.raises(SEGitHostUnauthorizedError):
-            host.current_account()
+            asyncio.run(host.current_account())
 
     @pytest.mark.parametrize("in_ci", [False, True])
     def test_an_unreachable_host_propagates(
@@ -126,7 +127,7 @@ class TestCiActor:
         )
 
         with pytest.raises(SEGitHostUnreachableError):
-            host.current_account()
+            asyncio.run(host.current_account())
 
     def test_the_actor_is_the_stripped_value_read_at_each_call(
         self, ci_host: Callable[..., CiHost], monkeypatch: pytest.MonkeyPatch

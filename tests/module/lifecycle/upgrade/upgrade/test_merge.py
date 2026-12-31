@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import List
 
@@ -69,7 +70,7 @@ class TestUpgradeMerge:
         self._prepare(roots, project, templates, specs, self.ENGINE_TAIL_TEMPLATE)
         upgrade, probe = build_upgrade(roots, templates, specs, answers="y\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS
@@ -94,7 +95,7 @@ class TestUpgradeMerge:
         self._prepare(roots, project, templates, specs, self.ENGINE_INTRO_TEMPLATE)
         upgrade, probe = build_upgrade(roots, templates, specs, answers=f"y\n{choice}\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         team_side = UpgradePreview.TEAM_SIDE.format(line=self.INTRO_LINE)
@@ -111,7 +112,7 @@ class TestUpgradeMerge:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, answers="y\nengine\nn\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert Upgrade.OVERLAP_QUESTION.format(line=self.INTRO_LINE, path=AGENT_PATH) in probe.output.getvalue()
@@ -127,7 +128,7 @@ class TestUpgradeMerge:
         self._prepare(roots, project, templates, specs, newer)
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.FAILURE
         assert (project / AGENT_PATH).read_text(encoding="utf-8") == self.TEAM_KEPT_BODY
@@ -139,7 +140,7 @@ class TestUpgradeMerge:
         self._prepare(roots, project, templates, specs, self.ENGINE_TAIL_TEMPLATE)
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_text(encoding="utf-8") == self.BOTH_BODY
@@ -172,7 +173,7 @@ class TestUpgradeMerge:
             roots, templates, specs, answers=answers, assume_yes=assume_yes, interactive=interactive
         )
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert self._override_file(project).read_bytes() == override_bytes
 
@@ -183,7 +184,7 @@ class TestUpgradeMerge:
         managed_before = (project / AGENT_PATH).read_bytes()
         upgrade, probe = build_upgrade(roots, templates, specs, answers="n\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_bytes() == managed_before
@@ -196,7 +197,7 @@ class TestUpgradeMerge:
         before = (snapshot(project), snapshot(home))
         upgrade, _ = build_upgrade(roots, templates, specs, interactive=False)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.FAILURE
         assert (snapshot(project), snapshot(home)) == before
@@ -208,7 +209,7 @@ class TestUpgradeMerge:
         before = (snapshot(project), snapshot(home))
         upgrade, _ = build_upgrade(roots, templates, specs, dry_run=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -218,11 +219,11 @@ class TestUpgradeMerge:
     ) -> None:
         self._prepare(roots, project, templates, specs, self.ENGINE_TAIL_TEMPLATE)
         first, _ = build_upgrade(roots, templates, specs, answers="y\ny\n")
-        first.upgrade()
+        asyncio.run(first.upgrade())
         before = (snapshot(project), snapshot(home))
         second, probe = build_upgrade(roots, templates, specs, answers="y\ny\n")
 
-        code = second.upgrade()
+        code = asyncio.run(second.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -234,7 +235,7 @@ class TestUpgradeMerge:
         override_bytes = self._prepare(roots, project, templates, specs, self.ENGINE_TAIL_TEMPLATE, header=False)
         upgrade, probe = build_upgrade(roots, templates, specs, answers="y\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS

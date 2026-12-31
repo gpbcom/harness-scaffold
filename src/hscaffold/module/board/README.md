@@ -50,6 +50,11 @@ It never names a tool: it reaches the Git host through `GitHostAdapter` ([`host.
 which `AdapterLookup` builds from `harness.yaml`, and reads the local repository through `BranchRepository`. The
 project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/adapter/pm/tool.py)) is not used yet.
 
+The host calls are awaited. The publication of a branch, the branch verdicts, the prune, the release, the view link and
+the filing of an issue are coroutines that the flow awaits on the host adapter's coroutine methods, with no thread in
+between, so that the host's HTTP client runs on the event loop of the command (`asyncio.run`). A claim of a ticket
+awaits the host for the verified account; the board tool, which is not the host, is still called from a thread.
+
 ### What is built: the branch verdicts, the prune, the release and the board creation
 
 | Ticket | Built | Where | Specification |
@@ -85,10 +90,10 @@ come.
 | Need | Built today | Where |
 | --- | --- | --- |
 | Create items, link them, move them between columns, close them | `create_item`, `link`, `move_item`, `close_item`, `columns`, `check_columns` of the 21 operations of `ProjectToolAdapter`, on seven registered adapters, the "no tool" one included | [`adapter/pm/`](../../extension/adapter/pm/README.md) |
-| Claim a card | `assign`, `unassign` and `find_account` of the same interface | [`adapter/pm/tool.py`](../../extension/adapter/pm/tool.py) |
-| Open a pull request once, label it, turn automerge on | `open_pull_request`, `ensure_label`, `label_pull_request`, `enable_automerge` of `GitHostAdapter`, which also guards the long-lived branches | [`adapter/git/`](../../extension/adapter/git/README.md) |
-| Branch verdicts | `list_branches`, used by the survey | [`adapter/git/host.py`](../../extension/adapter/git/host.py) |
-| Release and issue forms | `create_release` and `start_workflow` (reserved to a person), `issue_form_files`, `create_issue` | [`adapter/git/host.py`](../../extension/adapter/git/host.py) |
+| Claim a card | `assign`, `unassign` and `find_account` of the same interface, called from a thread, since the board tool is not the host | [`adapter/pm/tool.py`](../../extension/adapter/pm/tool.py) |
+| Open a pull request once, label it, turn automerge on | `open_pull_request`, `ensure_label`, `label_pull_request`, `enable_automerge` of `GitHostAdapter` (awaited), which also guards the long-lived branches | [`adapter/git/`](../../extension/adapter/git/README.md) |
+| Branch verdicts | `list_branches` (awaited), used by the survey | [`adapter/git/host.py`](../../extension/adapter/git/host.py) |
+| Release and issue forms | `create_release` and `start_workflow` (reserved to a person), `issue_form_files`, `create_issue` (awaited) | [`adapter/git/host.py`](../../extension/adapter/git/host.py) |
 
 ## 💼 Business logic
 

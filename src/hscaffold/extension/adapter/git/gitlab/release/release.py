@@ -94,7 +94,7 @@ class GitLabRelease:
         self.logger.debug("Loaded the package registry from %s.", config.path)
         return self.registry
 
-    def _upload_and_link(self, tag: str, asset: Path) -> None:
+    async def _upload_and_link(self, tag: str, asset: Path) -> None:
         """Upload one file to the package registry, and link it to the release.
 
         Args:
@@ -106,8 +106,8 @@ class GitLabRelease:
         registry = self._package_registry()
         folder = f"/packages/{quote(registry.kind, safe='')}/{quote(registry.package, safe='')}/{version}"
         url = self.api.api_address + self.api.project_path(operation, f"{folder}/{quote(asset.name, safe='')}")
-        self.api.upload(operation, "PUT", url, self.UPLOAD_CONTENT_TYPE, asset.read_bytes())
-        self.api.post(
+        await self.api.upload(operation, "PUT", url, self.UPLOAD_CONTENT_TYPE, asset.read_bytes())
+        await self.api.post(
             operation,
             self._release_path(operation, tag, "/assets/links"),
             {"name": asset.name, "url": url, "link_type": "package"},
@@ -118,7 +118,7 @@ class GitLabRelease:
     # Publicly Exposed Methods #
     ############################
 
-    def create(self, tag: str, notes: str) -> None:
+    async def create(self, tag: str, notes: str) -> None:
         """Create the release of a tag, unless it exists.
 
         Args:
@@ -130,9 +130,9 @@ class GitLabRelease:
         """
         operation = "create_release"
         try:
-            self.api.get(operation, self._release_path(operation, tag))
+            await self.api.get(operation, self._release_path(operation, tag))
         except SEGitHostNotFoundError:
-            self.api.post(
+            await self.api.post(
                 operation,
                 self.api.project_path(operation, "/releases"),
                 {"tag_name": tag, "description": notes},
@@ -141,7 +141,7 @@ class GitLabRelease:
             return
         self.logger.debug("The release %s exists already.", tag)
 
-    def names(self, tag: str) -> List[str]:
+    async def names(self, tag: str) -> List[str]:
         """List the names of the asset links of a release.
 
         Args:
@@ -152,7 +152,7 @@ class GitLabRelease:
         """
         operation = "release_assets"
         try:
-            links = self.api.get_all(operation, self._release_path(operation, tag, "/assets/links"))
+            links = await self.api.get_all(operation, self._release_path(operation, tag, "/assets/links"))
         except SEGitHostNotFoundError:
             self.logger.debug("GitLab has no release %s.", tag)
             return []
@@ -160,7 +160,7 @@ class GitLabRelease:
         self.logger.debug("The release %s has %d links.", tag, len(found))
         return found
 
-    def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
+    async def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
         """Upload each file that has no link yet, and link it to the release.
 
         Args:
@@ -176,7 +176,7 @@ class GitLabRelease:
         Notes:
             - A refused file does not stop the others.
         """
-        linked = set(self.names(tag))
+        linked = set(await self.names(tag))
         refused: List[str] = []
         for asset in assets:
             if asset.name in linked:
@@ -184,7 +184,7 @@ class GitLabRelease:
                 continue
             self._package_registry()
             try:
-                self._upload_and_link(tag, asset)
+                await self._upload_and_link(tag, asset)
             except SEGitHostRefusedError:
                 self.logger.warning("GitLab refused the file %s of the release %s.", asset.name, tag)
                 refused.append(asset.name)
@@ -198,7 +198,7 @@ class GitLabRelease:
             instead=f"Attach {named} to the release {tag} by hand.",
         )
 
-    def secret_exists(self, name: str) -> bool:
+    async def secret_exists(self, name: str) -> bool:
         """Say whether the project holds a CI/CD variable of a name.
 
         Args:
@@ -209,7 +209,7 @@ class GitLabRelease:
         """
         operation = "secret_exists"
         try:
-            self.api.get(operation, self.api.project_path(operation, f"/variables/{quote(name, safe='')}"))
+            await self.api.get(operation, self.api.project_path(operation, f"/variables/{quote(name, safe='')}"))
         except SEGitHostNotFoundError:
             self.logger.debug("GitLab has no variable %s.", name)
             return False

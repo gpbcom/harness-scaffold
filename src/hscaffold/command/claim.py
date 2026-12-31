@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, List, Optional
 
@@ -82,7 +83,7 @@ class ClaimCommand(LifecycleCommand):
         """
         self.logger.debug("Claim %s, take over %s.", tickets, take_over)
         roots = self._roots()
-        code = TicketClaim(roots.project, roots.home, self.lookup).take(tickets, take_over)
+        code = asyncio.run(TicketClaim(roots.project, roots.home, self.lookup).take(tickets, take_over))
         self._leave(ctx, code)
 
     def handover(
@@ -100,7 +101,7 @@ class ClaimCommand(LifecycleCommand):
         """
         self.logger.debug("Hand %s over to %s.", ticket, to)
         roots = self._roots()
-        code = TicketClaim(roots.project, roots.home, self.lookup).hand_over(ticket, to)
+        code = asyncio.run(TicketClaim(roots.project, roots.home, self.lookup).hand_over(ticket, to))
         self._leave(ctx, code)
 
     def release(
@@ -116,7 +117,7 @@ class ClaimCommand(LifecycleCommand):
         """
         self.logger.debug("Release %s.", ticket)
         roots = self._roots()
-        code = TicketClaim(roots.project, roots.home, self.lookup).release(ticket)
+        code = asyncio.run(TicketClaim(roots.project, roots.home, self.lookup).release(ticket))
         self._leave(ctx, code)
 
     def idle(self, ctx: typer.Context) -> None:

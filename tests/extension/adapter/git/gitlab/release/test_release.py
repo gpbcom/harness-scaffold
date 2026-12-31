@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import ClassVar, Iterator, List
 
@@ -55,7 +56,7 @@ class TestGitLabRelease:
     ) -> None:
         server.add_release(self.TAG, "The notes.")
 
-        release.attach(self.TAG, assets[:1])
+        asyncio.run(release.attach(self.TAG, assets[:1]))
 
         section = GitLabPackageRegistry.model_validate(AppConfigFile().section(GitLabPackageRegistry.SECTION))
         assert f"/{section.package}/1.2.0/" in server.links[self.TAG][0]["url"]
@@ -64,14 +65,14 @@ class TestGitLabRelease:
     def test_a_missing_release_is_created_with_its_notes(
         self, server: StandInGitLabApi, release: GitLabRelease
     ) -> None:
-        release.create(self.TAG, "The notes.")
+        asyncio.run(release.create(self.TAG, "The notes."))
 
         assert server.releases == {self.TAG: "The notes."}
 
     def test_an_existing_release_is_kept_unchanged(self, server: StandInGitLabApi, release: GitLabRelease) -> None:
         server.add_release(self.TAG, "The first notes.", ["tool.whl"])
 
-        release.create(self.TAG, "Other notes.")
+        asyncio.run(release.create(self.TAG, "Other notes."))
 
         assert server.releases == {self.TAG: "The first notes."}
         assert server.sent("POST") == []
@@ -83,7 +84,7 @@ class TestGitLabRelease:
     ) -> None:
         server.add_release(tag, "The notes.")
 
-        degradation = release.attach(tag, assets)
+        degradation = asyncio.run(release.attach(tag, assets))
 
         assert degradation is None
         assert server.packages == {f"release/{version}/{file.name}": file.read_bytes() for file in assets}
@@ -97,7 +98,7 @@ class TestGitLabRelease:
     ) -> None:
         server.add_release(self.TAG, "The notes.")
 
-        release.attach(self.TAG, assets[:1])
+        asyncio.run(release.attach(self.TAG, assets[:1]))
 
         uploads = [request for request in server.requests if request[0] == "PUT"]
         assert [(token, kind) for _, _, token, kind, _ in uploads] == [(self.TOKEN, "application/octet-stream")]
@@ -107,7 +108,7 @@ class TestGitLabRelease:
     ) -> None:
         server.add_release(self.TAG, "The notes.", [assets[0].name])
 
-        degradation = release.attach(self.TAG, assets)
+        degradation = asyncio.run(release.attach(self.TAG, assets))
 
         assert degradation is None
         assert server.sent("PUT") == [f"{self.PROJECT}/packages/generic/release/1.2.0/{assets[1].name}"]
@@ -119,7 +120,7 @@ class TestGitLabRelease:
     ) -> None:
         server.add_release(self.TAG, "The notes.", [file.name for file in assets])
 
-        assert release.attach(self.TAG, assets) is None
+        assert asyncio.run(release.attach(self.TAG, assets)) is None
 
         assert server.sent("PUT") == []
         assert server.sent("POST") == []
@@ -131,7 +132,7 @@ class TestGitLabRelease:
         server.add_release(self.TAG, "The notes.")
         getattr(server, refused).add(assets[0].name)
 
-        degradation = release.attach(self.TAG, assets)
+        degradation = asyncio.run(release.attach(self.TAG, assets))
 
         assert degradation is not None
         assert degradation.operation == "create_release"
@@ -145,7 +146,7 @@ class TestGitLabRelease:
         server.add_release(self.TAG, "The notes.")
         server.refused_uploads.update(file.name for file in assets)
 
-        degradation = release.attach(self.TAG, assets)
+        degradation = asyncio.run(release.attach(self.TAG, assets))
 
         assert degradation is not None
         assert all(file.name in degradation.reason and file.name in degradation.instead for file in assets)
@@ -155,10 +156,10 @@ class TestGitLabRelease:
     def test_the_names_of_the_links_are_sorted(self, server: StandInGitLabApi, release: GitLabRelease) -> None:
         server.add_release(self.TAG, "The notes.", ["zeta.zip", "alpha.zip", "mid.zip"])
 
-        assert release.names(self.TAG) == ["alpha.zip", "mid.zip", "zeta.zip"]
+        assert asyncio.run(release.names(self.TAG)) == ["alpha.zip", "mid.zip", "zeta.zip"]
 
     def test_a_missing_release_has_no_names(self, release: GitLabRelease) -> None:
-        assert release.names(self.TAG) == []
+        assert asyncio.run(release.names(self.TAG)) == []
 
     @pytest.mark.parametrize(("name", "found"), [("PYPI_TOKEN", True), ("NPM_TOKEN", False)])
     def test_a_secret_exists_only_when_gitlab_has_the_variable(
@@ -166,14 +167,14 @@ class TestGitLabRelease:
     ) -> None:
         server.variables.add("PYPI_TOKEN")
 
-        assert release.secret_exists(name) is found
+        assert asyncio.run(release.secret_exists(name)) is found
 
     def test_a_person_creates_the_release_with_its_files_through_the_adapter(
         self, server: StandInGitLabApi, assets: List[Path], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         adapter = self._adapter(server, GitCaller.PERSON, monkeypatch)
 
-        degradation = adapter.create_release(self.TAG, "The notes.", assets)
+        degradation = asyncio.run(adapter.create_release(self.TAG, "The notes.", assets))
 
         assert degradation is None
         assert server.releases == {self.TAG: "The notes."}
@@ -186,9 +187,9 @@ class TestGitLabRelease:
         server.variables.add("PYPI_TOKEN")
         adapter = self._adapter(server, GitCaller.PERSON, monkeypatch)
 
-        assert adapter.release_assets(self.TAG) == ["a.zip", "b.zip"]
-        assert adapter.secret_exists("PYPI_TOKEN") is True
-        assert adapter.secret_exists("NPM_TOKEN") is False
+        assert asyncio.run(adapter.release_assets(self.TAG)) == ["a.zip", "b.zip"]
+        assert asyncio.run(adapter.secret_exists("PYPI_TOKEN")) is True
+        assert asyncio.run(adapter.secret_exists("NPM_TOKEN")) is False
 
     def test_an_agent_is_refused_the_release(
         self, server: StandInGitLabApi, assets: List[Path], monkeypatch: pytest.MonkeyPatch
@@ -196,6 +197,6 @@ class TestGitLabRelease:
         adapter = self._adapter(server, GitCaller.AGENT, monkeypatch)
 
         with pytest.raises(SEGitHostReservedError):
-            adapter.create_release(self.TAG, "The notes.", assets)
+            asyncio.run(adapter.create_release(self.TAG, "The notes.", assets))
 
         assert server.requests == []

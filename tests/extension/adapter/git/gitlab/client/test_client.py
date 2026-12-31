@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 import logging
 import socket
@@ -53,42 +54,42 @@ class TestGitLabApi:
         assert "Set git.repository in harness.yaml, such as group/project." in raised.value.action
 
     def test_get_reads_the_json_without_a_query(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        assert api.get("read", PROJECT) == {"id": 1, "path_with_namespace": "hscaffold/demo"}
+        assert asyncio.run(api.get("read", PROJECT)) == {"id": 1, "path_with_namespace": "hscaffold/demo"}
         assert recorded.received == ["GET /api/v4/projects/hscaffold%2Fdemo"]
 
     def test_get_sends_the_query_after_a_question_mark(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
         query = {"state": "opened", "target_branch": "develop"}
-        assert api.get("list", f"{PROJECT}/merge_requests", query) == [{"iid": 5}]
+        assert asyncio.run(api.get("list", f"{PROJECT}/merge_requests", query)) == [{"iid": 5}]
         assert recorded.unmatched == []
 
     def test_an_empty_query_adds_no_question_mark(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        api.get("read", PROJECT, {})
+        asyncio.run(api.get("read", PROJECT, {}))
         assert recorded.received == ["GET /api/v4/projects/hscaffold%2Fdemo"]
 
     def test_post_sends_a_json_body(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
         body: Dict[str, JsonValue] = {"title": "Add a thing", "source_branch": "feature/x"}
-        assert api.post("open", f"{PROJECT}/merge_requests", body) == {"iid": 6, "title": "Add a thing"}
+        assert asyncio.run(api.post("open", f"{PROJECT}/merge_requests", body)) == {"iid": 6, "title": "Add a thing"}
         assert [json.loads(item) for item in recorded.bodies] == [body]
 
     def test_put_sends_a_json_body(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
         body: Dict[str, JsonValue] = {"state_event": "close"}
-        assert api.put("close", f"{PROJECT}/merge_requests/6", body) == {"iid": 6, "state": "closed"}
+        assert asyncio.run(api.put("close", f"{PROJECT}/merge_requests/6", body)) == {"iid": 6, "state": "closed"}
         assert [json.loads(item) for item in recorded.bodies] == [body]
         assert recorded.received == ["PUT /api/v4/projects/hscaffold%2Fdemo/merge_requests/6"]
 
     def test_delete_gives_nothing(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        api.delete("delete-branch", f"{PROJECT}/repository/branches/old")
+        asyncio.run(api.delete("delete-branch", f"{PROJECT}/repository/branches/old"))
         assert recorded.received == ["DELETE /api/v4/projects/hscaffold%2Fdemo/repository/branches/old"]
 
     def test_get_all_follows_the_next_page_header(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        pipelines = api.get_all("list", f"{PROJECT}/pipelines", {"ref": "main"})
+        pipelines = asyncio.run(api.get_all("list", f"{PROJECT}/pipelines", {"ref": "main"}))
         assert pipelines == [{"id": 1}, {"id": 2}, {"id": 3}]
         assert len(recorded.received) == 2
         assert recorded.unmatched == []
 
     def test_the_token_is_sent_only_in_the_header(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        api.get("read", PROJECT)
-        api.post("open", f"{PROJECT}/merge_requests", {"title": "Add a thing"})
+        asyncio.run(api.get("read", PROJECT))
+        asyncio.run(api.post("open", f"{PROJECT}/merge_requests", {"title": "Add a thing"}))
         assert recorded.tokens == [TOKEN, TOKEN]
         assert all(TOKEN not in line for line in recorded.received)
 
@@ -96,16 +97,16 @@ class TestGitLabApi:
         self, recorded: RecordedGitLab, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HSCAFFOLD_GITLAB_TOKEN", TOKEN)
-        GitLabApi(recorded.url, "hscaffold/demo").get("read", PROJECT)
+        asyncio.run(GitLabApi(recorded.url, "hscaffold/demo").get("read", PROJECT))
         assert recorded.tokens == [TOKEN]
 
     def test_a_rate_limited_call_is_retried_then_succeeds(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
-        assert api.get("read", "/limited") == {"ok": True}
+        assert asyncio.run(api.get("read", "/limited")) == {"ok": True}
         assert recorded.received == ["GET /api/v4/limited", "GET /api/v4/limited"]
 
     def test_a_rate_limited_call_fails_after_the_retries(self, api: GitLabApi, recorded: RecordedGitLab) -> None:
         with pytest.raises(SEGitHostRateLimitedError) as raised:
-            api.get("read", "/throttled")
+            asyncio.run(api.get("read", "/throttled"))
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "read"
         assert len(recorded.received) == GitLabApi.RETRIES_MAX + 1
@@ -129,25 +130,25 @@ class TestGitLabApi:
     def test_a_status_gives_its_error(self, failing_api: GitLabApi, path: str, error: Type[SEGitHostError]) -> None:
         query = {"secret": "query-value"} if path.endswith("404") else None
         with pytest.raises(error) as raised:
-            failing_api.get("fetch", path, query)
+            asyncio.run(failing_api.get("fetch", path, query))
         assert type(raised.value) is error
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "fetch"
 
     def test_a_not_found_quotes_the_path_without_its_query(self, failing_api: GitLabApi) -> None:
         with pytest.raises(SEGitHostNotFoundError) as raised:
-            failing_api.get("fetch", "/failure/404", {"secret": "query-value"})
+            asyncio.run(failing_api.get("fetch", "/failure/404", {"secret": "query-value"}))
         assert "/failure/404" in raised.value.cause
         assert "query-value" not in raised.value.cause
 
     def test_a_401_asks_for_the_credential(self, failing_api: GitLabApi) -> None:
         with pytest.raises(SEGitHostUnauthorizedError) as raised:
-            failing_api.get("fetch", "/failure/401")
+            asyncio.run(failing_api.get("fetch", "/failure/401"))
         assert raised.value.action == ACTION
 
     def test_an_insufficient_scope_names_the_scope(self, failing_api: GitLabApi) -> None:
         with pytest.raises(SEGitHostUnauthorizedError) as raised:
-            failing_api.get("fetch", "/failure/scope")
+            asyncio.run(failing_api.get("fetch", "/failure/scope"))
         assert "gitlab" in raised.value.cause
         assert "fetch" in raised.value.cause
         assert "read_repository" in raised.value.cause
@@ -155,7 +156,7 @@ class TestGitLabApi:
 
     def test_an_insufficient_scope_defaults_to_api(self, failing_api: GitLabApi) -> None:
         with pytest.raises(SEGitHostUnauthorizedError) as raised:
-            failing_api.get("fetch", "/failure/scope-default")
+            asyncio.run(failing_api.get("fetch", "/failure/scope-default"))
         assert "api" in raised.value.cause
         assert "api" in raised.value.action
 
@@ -172,14 +173,14 @@ class TestGitLabApi:
     )
     def test_a_refusal_quotes_the_reason_of_the_host(self, failing_api: GitLabApi, path: str, reason: str) -> None:
         with pytest.raises(SEGitHostRefusedError) as raised:
-            failing_api.get("fetch", path)
+            asyncio.run(failing_api.get("fetch", path))
         assert reason in raised.value.cause
 
     def test_a_server_error_names_the_site_and_the_operation(
         self, failing_api: GitLabApi, failing: RecordedGitLab
     ) -> None:
         with pytest.raises(SEGitHostUnreachableError) as raised:
-            failing_api.get("fetch", "/failure/500")
+            asyncio.run(failing_api.get("fetch", "/failure/500"))
         assert failing.url in raised.value.cause
         assert "fetch" in raised.value.cause
 
@@ -189,7 +190,7 @@ class TestGitLabApi:
             port = closed.getsockname()[1]
         api = GitLabApi(f"http://127.0.0.1:{port}", "hscaffold/demo", store)
         with pytest.raises(SEGitHostUnreachableError) as raised:
-            api.get("read", PROJECT)
+            asyncio.run(api.get("read", PROJECT))
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "read"
         assert f"http://127.0.0.1:{port}" in raised.value.cause
@@ -198,7 +199,7 @@ class TestGitLabApi:
         store = CredentialStore(environment={}, backend=StandInKeyring())
         api = GitLabApi(recorded.url, "hscaffold/demo", store)
         with pytest.raises(SEGitHostUnauthorizedError) as raised:
-            api.get("read", PROJECT)
+            asyncio.run(api.get("read", PROJECT))
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "read"
         assert "gitlab" in raised.value.cause
@@ -211,7 +212,7 @@ class TestGitLabApi:
         store = CredentialStore(environment={}, backend=StandInKeyring(failing=True))
         api = GitLabApi(recorded.url, "hscaffold/demo", store)
         with pytest.raises(SEGitHostUnauthorizedError) as raised:
-            api.get("read", PROJECT)
+            asyncio.run(api.get("read", PROJECT))
         assert "HSCAFFOLD_GITLAB_TOKEN" in raised.value.cause
         assert raised.value.__cause__ is not None
 
@@ -223,14 +224,14 @@ class TestGitLabApi:
     ) -> None:
         caplog.set_level(logging.DEBUG)
         with pytest.raises(SEGitHostError) as raised:
-            failing_api.get("fetch", path)
+            asyncio.run(failing_api.get("fetch", path))
         assert TOKEN not in str(raised.value)
         assert TOKEN not in repr(raised.value)
         assert TOKEN not in caplog.text
         assert TOKEN not in repr(failing_api)
 
     def test_the_token_never_appears_in_the_repr_of_the_client(self, api: GitLabApi) -> None:
-        api.get("read", PROJECT)
+        asyncio.run(api.get("read", PROJECT))
         assert TOKEN not in repr(api)
         assert TOKEN not in str(api)
 

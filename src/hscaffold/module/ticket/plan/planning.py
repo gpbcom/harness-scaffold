@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
@@ -282,7 +281,7 @@ class TicketPlanning(TicketFlow):
         row = Roadmap(self.root).find(identifier)
         folder = self.folder(identifier)
         self.logger.debug("Checking the assignee off the event loop.")
-        await asyncio.to_thread(self.assignee.require, identifier)
+        await self.assignee.require(identifier)
         if not (folder / self.TICKET_FILE).is_file():
             self.logger.info("%s has no page, opening it first.", identifier)
             await TicketOpening(self.root, self.console, self.adapter).open_ticket(identifier)

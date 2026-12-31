@@ -185,10 +185,10 @@ sequenceDiagram
 
     Caller->>Look: git_host(config, caller)
     Look-->>Caller: the adapter named by git.host, built on config.git
-    Caller->>Base: merge_pull_request(7)
+    Caller->>Base: await merge_pull_request(7)
     Base->>Base: check_caller, an agent is refused here
-    Base->>Ad: _merge_pull_request(7)
-    Ad->>Cl: request(operation, method, path)
+    Base->>Ad: await _merge_pull_request(7)
+    Ad->>Cl: await request(operation, method, path)
     Cl->>Cl: read the token once, send, retry a rate limit
     Cl->>Host: HTTPS with a bearer token
     Host-->>Cl: JSON, or an error status
@@ -196,15 +196,20 @@ sequenceDiagram
     Ad-->>Caller: PullRequest, or a Degradation
 ```
 
+Every operation that calls the host or Git is a coroutine. The engine awaits the operation, the adapter awaits its
+client or its `GitCommand`, and nothing blocks while the network answers. The describing and guard methods stay
+synchronous, since they call nothing.
+
 1. **The adapter is found.** `AdapterLookup.git_host` reads `git.host`, asks the registry for the class of the
    `hscaffold.git_hosts` group, checks it is a `GitHostAdapter` subclass, and builds it with the Git configuration and the
    caller. A class that is not one raises `SERegistryContractError`.
 2. **The guard runs first.** A reserved operation calls `check_caller`, and a branch operation calls `check_branch`,
    both in the base class and both logging at `ERROR` before they raise `SEGitHostReservedError`.
-3. **The adapter does its part.** It sends its host's requests through its client, reads the answers into the engine's
+3. **The adapter does its part.** It awaits its host's requests through its client, reads the answers into the engine's
    models, and returns the model or a degradation. GitHub, GitLab and Bitbucket each split the code into the adapter, a
    `client/` and a `reader/`. Plain Git has a `repository/` that runs Git itself.
-4. **The client carries the plumbing.** `GitHostClient` sends `Authorization: Bearer <token>` and `User-Agent: hscaffold`,
+4. **The client carries the plumbing.** The `request`, `upload` and `user` calls of `GitHostClient` are coroutines, and
+   `GitHostClient` sends `Authorization: Bearer <token>` and `User-Agent: hscaffold`,
    treats status 401 as a refused token, 404 as a missing resource, 5xx as an unreachable host and any other non-2xx as a
    refusal, and refuses a next page outside the API address, so the token is never sent elsewhere. The base
    [`HttpClient`](../http/client.py) reads the token at the first call, waits and retries on a rate limit (3 retries, 30
@@ -212,6 +217,8 @@ sequenceDiagram
 5. **Failures are errors of one family.** `SEGitHostUnauthorizedError`, `SEGitHostNotFoundError`,
    `SEGitHostRefusedError`, `SEGitHostRateLimitedError`, `SEGitHostUnreachableError` and `SEGitHostReservedError`, each with a
    cause and an action.
+6. **Git runs through `GitCommand`.** The plain repository, and the lease push of every host, await `GitCommand` of
+   `core/git/`, which starts `git` with asyncio, never through a shell.
 
 ## 🕸️ Code graph
 

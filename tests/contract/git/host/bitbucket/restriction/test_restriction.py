@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List
 
 # Third-party imports
@@ -28,7 +29,7 @@ class TestBitbucketRestriction:
     ) -> None:
         serve("branch-restriction")
         host = RecordedBitbucketHost(git_config)
-        rules = host.read_branch_protection("main")
+        rules = asyncio.run(host.read_branch_protection("main"))
         assert isinstance(rules, BranchProtection)
         assert rules.required_approvals == 2
         assert rules.force_push_allowed is False
@@ -44,7 +45,7 @@ class TestBitbucketRestriction:
     ) -> None:
         serve("branch-restriction")
         host = RecordedBitbucketHost(git_config)
-        rules = host.read_branch_protection("develop")
+        rules = asyncio.run(host.read_branch_protection("develop"))
         assert isinstance(rules, BranchProtection)
         assert rules.force_push_allowed is True
         assert rules.notes == []
@@ -54,7 +55,7 @@ class TestBitbucketRestriction:
     ) -> None:
         serve("branch-restriction-forbidden")
         host = RecordedBitbucketHost(git_config)
-        answer = host.read_branch_protection("main")
+        answer = asyncio.run(host.read_branch_protection("main"))
         assert isinstance(answer, Degradation)
         assert answer.operation == "read_branch_protection"
 
@@ -64,7 +65,7 @@ class TestBitbucketRestriction:
         server = serve("branch-restriction")
         host = RecordedBitbucketHost(git_config, GitCaller.PERSON)
         rules = BranchProtection(branch="release", required_approvals=2, required_checks=["unit"])
-        assert host.set_branch_protection("release", rules) is None
+        assert asyncio.run(host.set_branch_protection("release", rules)) is None
         writes = self._writes(server)
         assert [request["method"] for request in writes] == ["PUT", "POST", "POST"]
         assert writes[0]["path"] == f"{RESTRICTIONS}/7"
@@ -92,7 +93,7 @@ class TestBitbucketRestriction:
         serve("branch-restriction")
         host = RecordedBitbucketHost(git_config, GitCaller.PERSON)
         rules = BranchProtection(branch="release", required_approvals=2, signed_commits=True)
-        answer = host.set_branch_protection("release", rules)
+        answer = asyncio.run(host.set_branch_protection("release", rules))
         assert isinstance(answer, Degradation)
         assert answer.operation == "set_branch_protection"
 
@@ -102,5 +103,5 @@ class TestBitbucketRestriction:
         server = serve("branch-restriction")
         host = RecordedBitbucketHost(git_config)
         with pytest.raises(SEGitHostReservedError):
-            host.set_branch_protection("release", BranchProtection(branch="release", required_approvals=1))
+            asyncio.run(host.set_branch_protection("release", BranchProtection(branch="release", required_approvals=1)))
         assert server.received == []

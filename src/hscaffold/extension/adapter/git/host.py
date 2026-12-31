@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import os
 from abc import ABC, abstractmethod
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Union
+from typing import Awaitable, Callable, ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Union
 
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
@@ -68,6 +67,7 @@ class GitHostAdapter(ABC):
 
     Notes:
         - **An agent is refused a reserved operation, and nobody may push to or delete a long-lived branch.**
+        - Every operation that calls the host or Git is a coroutine; describing and checking are not.
         - An operation the host cannot do returns a ``Degradation`` and never raises for that.
         - **A push with a lease never rewrites the history of the remote branch, nor opens a long-lived one.**
         - ``review_comments``, ``reply_to_comment`` and the push with a lease are optional: each degrades until an
@@ -76,7 +76,7 @@ class GitHostAdapter(ABC):
         - An adapter imports the engine's interfaces, never another adapter.
     """
 
-    INTERFACE_VERSION: ClassVar[str] = "1"
+    INTERFACE_VERSION: ClassVar[str] = "2"
     ID: ClassVar[str]
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]]
     OPERATIONS: ClassVar[Tuple[str, ...]] = (
@@ -136,7 +136,7 @@ class GitHostAdapter(ABC):
     }
     CONTRACT: ClassVar[RegistryContract] = RegistryContract(
         kind=RegistryKind.GIT_HOST,
-        interface_versions=["1"],
+        interface_versions=["2"],
         operations=list(OPERATIONS),
     )
     DISPLAY_NAME: ClassVar[str] = ""
@@ -169,79 +169,6 @@ class GitHostAdapter(ABC):
     # Internal Helpers Methods #
     ############################
 
-    def _ci_account(self) -> Optional[GitAccount]:
-        """Find the person who started the CI run, verified by the host.
-
-        Returns:
-            Optional[GitAccount]: The actor's account when the host knows it as a person, else ``None``.
-        """
-        actor = self.ci_actor()
-        if actor is None:
-            self.logger.debug("There is no CI actor to verify.")
-            return None
-        found = self.find_account(actor)
-        if isinstance(found, GitAccount) and found.kind == GitAccountKind.PERSON:
-            self.logger.debug("The host verified the actor of the CI run.")
-            return found
-        self.logger.debug("The host gave no person for the actor of the CI run.")
-        return None
-
-    def _verified_account(self, read: Callable[[], GitAccount]) -> GitAccount:
-        """Give the person behind the credential, or the verified actor of a CI run.
-
-        Args:
-            read (Callable[[], GitAccount]): Reads the account the credential belongs to.
-
-        Returns:
-            GitAccount: The credential's account, or the verified actor when that is an automation or unreadable.
-
-        Raises:
-            SEGitHostRefusedError: When the credential is refused and no actor can stand in.
-            SEGitHostUnauthorizedError: When the credential is refused and no actor can stand in.
-        """
-        try:
-            account = read()
-        except (SEGitHostRefusedError, SEGitHostUnauthorizedError):
-            actor = self._ci_account()
-            if actor is None:
-                self.logger.error("The credential cannot read its account and no CI actor can stand in.")
-                raise
-            self.logger.info("The credential cannot read its account: the actor of the CI run stands in.")
-            return actor
-        if account.kind == GitAccountKind.AUTOMATION:
-            actor = self._ci_account()
-            if actor is not None:
-                self.logger.info("The credential is an automation: the actor of the CI run stands in.")
-                return actor
-        return account
-
-    def _run_git(self, folder: Path, arguments: List[str]) -> GitCommand:
-        """Run one Git invocation in a folder and return it, finished.
-
-        Args:
-            folder (Path): The repository folder.
-            arguments (List[str]): The arguments given to Git.
-
-        Returns:
-            GitCommand: The command, with its ``exit_code``, ``stdout`` and ``stderr`` read.
-
-        Raises:
-            SEGitHostUnreachableError: If Git cannot start or times out.
-        """
-        self.logger.debug("Running git %s in %s.", arguments[0], folder)
-        command = GitCommandFactory(self.GIT_EXECUTABLE, arguments, folder, self.GIT_TIMEOUT_S).create()
-        try:
-            asyncio.run(command.execute())
-        except SEGitError as error:
-            self.logger.error("Git %s did not finish for %s.", arguments[0], self.ID)
-            raise SEGitHostUnreachableError(
-                self.ID,
-                "push_branch",
-                "Git could not run or took too long.",
-                "Check that Git is installed and that the remote answers, then push again.",
-            ) from error
-        return command
-
     def _check_git(self, command: GitCommand, branch: str) -> None:
         """Raise the refusal when a Git invocation exited non-zero.
 
@@ -263,99 +190,6 @@ class GitHostAdapter(ABC):
             "push_branch",
             f"Git refused to push {branch}: {last}.",
             "Fix what Git reports, then push again.",
-        )
-
-    def _check_lease(self, folder: Path, branch: str, lease: str) -> None:
-        """Refuse a push that would not build on the commit the lease names.
-
-        Args:
-            folder (Path): The repository folder.
-            branch (str): The local branch to push.
-            lease (str): The commit the remote branch was at when it was read.
-
-        Raises:
-            SEGitHostRefusedError: If the lease is not an ancestor of the branch, or Git cannot tell.
-            SEGitHostUnreachableError: If Git cannot start or times out.
-        """
-        ancestor = self._run_git(folder, ["merge-base", "--is-ancestor", lease, branch])
-        if ancestor.exit_code != 0:
-            self.logger.error("Git %s exited with %s for branch %s.", "merge-base", ancestor.exit_code, branch)
-            raise SEGitHostRefusedError(
-                self.ID,
-                "push_branch",
-                f"The push would rewrite the history of the remote branch {branch}: nothing is pushed.",
-                "Build on the commit read from the remote, then push again.",
-            )
-        self.logger.debug("Branch %s builds on the commit of the lease.", branch)
-
-    def _push_leased(self, folder: Path, branch: str, lease: str) -> None:
-        """Push one branch only if the remote one is still at the commit the lease names.
-
-        Args:
-            folder (Path): The repository folder.
-            branch (str): The local branch to push.
-            lease (str): The commit the remote branch was at when it was read.
-
-        Raises:
-            SEGitHostRefusedError: If the push would rewrite the history, or Git refuses it.
-            SEGitHostUnreachableError: If Git cannot start or times out.
-        """
-        self._check_lease(folder, branch, lease)
-        option = f"--force-with-lease=refs/heads/{branch}:{lease}"
-        pushed = self._run_git(folder, ["push", option, "--set-upstream", self.GIT_REMOTE, branch])
-        if pushed.exit_code != 0:
-            self.logger.error("Git %s exited with %s for branch %s.", "push", pushed.exit_code, branch)
-            raise SEGitHostRefusedError(
-                self.ID,
-                "push_branch",
-                f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
-                "Read the branch again, then push again.",
-            )
-
-    def _push_with_git(self, folder: Path, branch: str, lease: Optional[str] = None) -> GitBranch:
-        """Push one branch of a folder to the remote with its upstream through Git, and read its commit.
-
-        Args:
-            folder (Path): The repository folder.
-            branch (str): The local branch to push.
-            lease (Optional[str]): The commit the remote branch must still be at, no condition when ``None``.
-
-        Returns:
-            GitBranch: The branch with the commit it points to.
-
-        Raises:
-            SEGitHostRefusedError: If the push or the read of the commit exits non-zero, or the push with a lease
-                would rewrite the history.
-            SEGitHostUnreachableError: If Git cannot start or times out.
-
-        Notes:
-            - **It never judges whether a branch is long-lived**: ``push_branch`` refuses that before it.
-        """
-        if lease is None:
-            pushed = self._run_git(folder, ["push", "--set-upstream", self.GIT_REMOTE, branch])
-            self._check_git(pushed, branch)
-        else:
-            self._push_leased(folder, branch, lease)
-        read = self._run_git(folder, ["rev-parse", branch])
-        self._check_git(read, branch)
-        commit = read.stdout.decode("utf-8", errors="replace").strip()
-        self.logger.info("Pushed %s at %s to %s.", branch, commit, self.GIT_REMOTE)
-        return GitBranch(name=branch, commit=commit)
-
-    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
-        """Push one branch with a lease. Called once the guard passes, and overridden by the adapters that can.
-
-        Args:
-            branch (str): The branch to push.
-            lease (str): The commit the remote branch must still be at.
-
-        Returns:
-            Union[GitBranch, Degradation]: The pushed branch, or the degradation, which by default pushes nothing.
-        """
-        return self.degrade(
-            "push_branch",
-            f"The adapter {self.ID} cannot push with a lease.",
-            "Nothing is pushed: push once the remote branch is checked.",
         )
 
     def _in_utc(self, moment: datetime) -> datetime:
@@ -390,8 +224,182 @@ class GitHostAdapter(ABC):
         self.logger.debug("Kept %d of %d review comments.", len(kept), len(comments))
         return sorted(kept, key=lambda comment: (self._in_utc(comment.posted_at), comment.id))
 
+    def _host_name(self) -> str:
+        """Name the host in a message to a person.
+
+        Returns:
+            str: ``DISPLAY_NAME``, or ``ID`` when it is empty.
+        """
+        return self.DISPLAY_NAME or self.ID
+
+    async def _ci_account(self) -> Optional[GitAccount]:
+        """Find the person who started the CI run, verified by the host.
+
+        Returns:
+            Optional[GitAccount]: The actor's account when the host knows it as a person, else ``None``.
+        """
+        actor = self.ci_actor()
+        if actor is None:
+            self.logger.debug("There is no CI actor to verify.")
+            return None
+        found = await self.find_account(actor)
+        if isinstance(found, GitAccount) and found.kind == GitAccountKind.PERSON:
+            self.logger.debug("The host verified the actor of the CI run.")
+            return found
+        self.logger.debug("The host gave no person for the actor of the CI run.")
+        return None
+
+    async def _verified_account(self, read: Callable[[], Awaitable[GitAccount]]) -> GitAccount:
+        """Give the person behind the credential, or the verified actor of a CI run.
+
+        Args:
+            read (Callable[[], Awaitable[GitAccount]]): Reads the account the credential belongs to.
+
+        Returns:
+            GitAccount: The credential's account, or the verified actor when that is an automation or unreadable.
+
+        Raises:
+            SEGitHostRefusedError: When the credential is refused and no actor can stand in.
+            SEGitHostUnauthorizedError: When the credential is refused and no actor can stand in.
+        """
+        try:
+            account = await read()
+        except (SEGitHostRefusedError, SEGitHostUnauthorizedError):
+            actor = await self._ci_account()
+            if actor is None:
+                self.logger.error("The credential cannot read its account and no CI actor can stand in.")
+                raise
+            self.logger.info("The credential cannot read its account: the actor of the CI run stands in.")
+            return actor
+        if account.kind == GitAccountKind.AUTOMATION:
+            actor = await self._ci_account()
+            if actor is not None:
+                self.logger.info("The credential is an automation: the actor of the CI run stands in.")
+                return actor
+        return account
+
+    async def _run_git(self, folder: Path, arguments: List[str]) -> GitCommand:
+        """Run one Git invocation in a folder and return it, finished.
+
+        Args:
+            folder (Path): The repository folder.
+            arguments (List[str]): The arguments given to Git.
+
+        Returns:
+            GitCommand: The command, with its ``exit_code``, ``stdout`` and ``stderr`` read.
+
+        Raises:
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        self.logger.debug("Running git %s in %s.", arguments[0], folder)
+        command = GitCommandFactory(self.GIT_EXECUTABLE, arguments, folder, self.GIT_TIMEOUT_S).create()
+        try:
+            await command.execute()
+        except SEGitError as error:
+            self.logger.error("Git %s did not finish for %s.", arguments[0], self.ID)
+            raise SEGitHostUnreachableError(
+                self.ID,
+                "push_branch",
+                "Git could not run or took too long.",
+                "Check that Git is installed and that the remote answers, then push again.",
+            ) from error
+        return command
+
+    async def _check_lease(self, folder: Path, branch: str, lease: str) -> None:
+        """Refuse a push that would not build on the commit the lease names.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+            lease (str): The commit the remote branch was at when it was read.
+
+        Raises:
+            SEGitHostRefusedError: If the lease is not an ancestor of the branch, or Git cannot tell.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        ancestor = await self._run_git(folder, ["merge-base", "--is-ancestor", lease, branch])
+        if ancestor.exit_code != 0:
+            self.logger.error("Git %s exited with %s for branch %s.", "merge-base", ancestor.exit_code, branch)
+            raise SEGitHostRefusedError(
+                self.ID,
+                "push_branch",
+                f"The push would rewrite the history of the remote branch {branch}: nothing is pushed.",
+                "Build on the commit read from the remote, then push again.",
+            )
+        self.logger.debug("Branch %s builds on the commit of the lease.", branch)
+
+    async def _push_leased(self, folder: Path, branch: str, lease: str) -> None:
+        """Push one branch only if the remote one is still at the commit the lease names.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+            lease (str): The commit the remote branch was at when it was read.
+
+        Raises:
+            SEGitHostRefusedError: If the push would rewrite the history, or Git refuses it.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        await self._check_lease(folder, branch, lease)
+        option = f"--force-with-lease=refs/heads/{branch}:{lease}"
+        pushed = await self._run_git(folder, ["push", option, "--set-upstream", self.GIT_REMOTE, branch])
+        if pushed.exit_code != 0:
+            self.logger.error("Git %s exited with %s for branch %s.", "push", pushed.exit_code, branch)
+            raise SEGitHostRefusedError(
+                self.ID,
+                "push_branch",
+                f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
+                "Read the branch again, then push again.",
+            )
+
+    async def _push_with_git(self, folder: Path, branch: str, lease: Optional[str] = None) -> GitBranch:
+        """Push one branch of a folder to the remote with its upstream through Git, and read its commit.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+            lease (Optional[str]): The commit the remote branch must still be at, no condition when ``None``.
+
+        Returns:
+            GitBranch: The branch with the commit it points to.
+
+        Raises:
+            SEGitHostRefusedError: If the push or the read of the commit exits non-zero, or the push with a lease
+                would rewrite the history.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+
+        Notes:
+            - **It never judges whether a branch is long-lived**: ``push_branch`` refuses that before it.
+        """
+        if lease is None:
+            pushed = await self._run_git(folder, ["push", "--set-upstream", self.GIT_REMOTE, branch])
+            self._check_git(pushed, branch)
+        else:
+            await self._push_leased(folder, branch, lease)
+        read = await self._run_git(folder, ["rev-parse", branch])
+        self._check_git(read, branch)
+        commit = read.stdout.decode("utf-8", errors="replace").strip()
+        self.logger.info("Pushed %s at %s to %s.", branch, commit, self.GIT_REMOTE)
+        return GitBranch(name=branch, commit=commit)
+
+    async def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Push one branch with a lease. Called once the guard passes, and overridden by the adapters that can.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch, or the degradation, which by default pushes nothing.
+        """
+        return self.degrade(
+            "push_branch",
+            f"The adapter {self.ID} cannot push with a lease.",
+            "Nothing is pushed: push once the remote branch is checked.",
+        )
+
     @abstractmethod
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         """Push one branch. Called once the guard passes.
 
         Args:
@@ -402,7 +410,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch. Called once the guard passes.
 
         Args:
@@ -413,7 +421,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Merge one pull request. Called once the guard passes.
 
         Args:
@@ -424,7 +432,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Set the protection of one branch. Called once the guard passes.
 
         Args:
@@ -436,7 +444,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         """Start one workflow. Called once the guard passes.
 
         Args:
@@ -449,7 +457,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         """Create one release. Called once the guard passes.
 
         Args:
@@ -460,15 +468,7 @@ class GitHostAdapter(ABC):
             Optional[Degradation]: ``None`` when done, or the degradation.
         """
 
-    def _host_name(self) -> str:
-        """Name the host in a message to a person.
-
-        Returns:
-            str: ``DISPLAY_NAME``, or ``ID`` when it is empty.
-        """
-        return self.DISPLAY_NAME or self.ID
-
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         """Attach files to one release. Called once the guard passes and there is a file to attach.
 
         Args:
@@ -620,7 +620,26 @@ class GitHostAdapter(ABC):
         self.logger.warning("Adapter %s degrades %s: %s", self.ID, operation, reason)
         return Degradation(operation=operation, reason=reason, instead=instead, off=off)
 
-    def push_branch(self, branch: str, lease: Optional[str] = None) -> Union[GitBranch, Degradation]:
+    @abstractmethod
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        """Give the issue form files the host reads.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The files, or the degradation.
+        """
+
+    @abstractmethod
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        """Give the pipeline files the host runs.
+
+        Args:
+            config (HarnessConfig): The harness configuration.
+
+        Returns:
+            Union[List[PipelineFile], Degradation]: The files, or the degradation.
+        """
+
+    async def push_branch(self, branch: str, lease: Optional[str] = None) -> Union[GitBranch, Degradation]:
         """Push one branch.
 
         Args:
@@ -636,11 +655,13 @@ class GitHostAdapter(ABC):
         self.check_branch("push_branch", branch)
         if lease is None:
             self.logger.debug("Adapter %s runs %s.", self.ID, "push_branch")
-            return self._push_branch(branch)
+            return await self._push_branch(branch)
         self.logger.debug("Adapter %s runs %s with a lease.", self.ID, "push_branch")
-        return self._push_branch_with_lease(branch, lease.strip())
+        return await self._push_branch_with_lease(branch, lease.strip())
 
-    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+    async def review_comments(
+        self, number: int, since: Optional[datetime] = None
+    ) -> Union[List[ReviewComment], Degradation]:
         """List the comments of a pull request.
 
         Args:
@@ -656,7 +677,9 @@ class GitHostAdapter(ABC):
             "A person reads the comments on the host.",
         )
 
-    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+    async def reply_to_comment(
+        self, number: int, comment: ReviewComment, body: str
+    ) -> Union[ReviewComment, Degradation]:
         """Answer one comment of a pull request.
 
         Args:
@@ -677,7 +700,7 @@ class GitHostAdapter(ABC):
             "A person answers on the host.",
         )
 
-    def delete_branch(self, name: str) -> Optional[Degradation]:
+    async def delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch.
 
         Args:
@@ -691,9 +714,9 @@ class GitHostAdapter(ABC):
         """
         self.check_branch("delete_branch", name)
         self.logger.debug("Adapter %s runs %s.", self.ID, "delete_branch")
-        return self._delete_branch(name)
+        return await self._delete_branch(name)
 
-    def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Merge one pull request.
 
         Args:
@@ -707,9 +730,9 @@ class GitHostAdapter(ABC):
         """
         self.check_caller("merge_pull_request")
         self.logger.debug("Adapter %s runs %s.", self.ID, "merge_pull_request")
-        return self._merge_pull_request(number)
+        return await self._merge_pull_request(number)
 
-    def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Set the protection of one branch.
 
         Args:
@@ -724,9 +747,9 @@ class GitHostAdapter(ABC):
         """
         self.check_caller("set_branch_protection")
         self.logger.debug("Adapter %s runs %s.", self.ID, "set_branch_protection")
-        return self._set_branch_protection(branch, rules)
+        return await self._set_branch_protection(branch, rules)
 
-    def start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         """Start one workflow.
 
         Args:
@@ -742,9 +765,11 @@ class GitHostAdapter(ABC):
         """
         self.check_caller("start_workflow")
         self.logger.debug("Adapter %s runs %s.", self.ID, "start_workflow")
-        return self._start_workflow(name, ref, inputs)
+        return await self._start_workflow(name, ref, inputs)
 
-    def create_release(self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None) -> Optional[Degradation]:
+    async def create_release(
+        self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None
+    ) -> Optional[Degradation]:
         """Create one release, and attach its files.
 
         Args:
@@ -763,14 +788,14 @@ class GitHostAdapter(ABC):
         """
         self.check_caller("create_release")
         self.logger.debug("Adapter %s runs %s.", self.ID, "create_release")
-        created = self._create_release(tag, notes)
+        created = await self._create_release(tag, notes)
         if not assets:
             self.logger.debug("Adapter %s has no file to attach.", self.ID)
             return created
-        attached = self._attach_assets(tag, list(assets))
+        attached = await self._attach_assets(tag, list(assets))
         return created or attached
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         """List the files attached to the host's release of a tag.
 
         Args:
@@ -785,7 +810,7 @@ class GitHostAdapter(ABC):
             f"Check the files of the release {tag} on the host.",
         )
 
-    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+    async def secret_exists(self, name: str) -> Union[bool, Degradation]:
         """Say whether the host's CI holds a secret or variable of a name.
 
         Args:
@@ -804,7 +829,7 @@ class GitHostAdapter(ABC):
         )
 
     @abstractmethod
-    def check_access(self) -> Union[GitAccess, Degradation]:
+    async def check_access(self) -> Union[GitAccess, Degradation]:
         """Check the access the credentials give.
 
         Returns:
@@ -815,7 +840,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def current_account(self) -> Union[GitAccount, Degradation]:
+    async def current_account(self) -> Union[GitAccount, Degradation]:
         """Give the account the credentials belong to.
 
         Returns:
@@ -826,7 +851,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Find an account by its handle.
 
         Args:
@@ -840,7 +865,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
         """List the branches of the repository.
 
         Returns:
@@ -848,7 +873,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         """Find the pull request of a branch.
 
         Args:
@@ -859,7 +884,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def open_pull_request(
+    async def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
     ) -> Union[PullRequest, Degradation]:
         """Open a pull request, or give the first one of the branch.
@@ -879,7 +904,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Read one pull request.
 
         Args:
@@ -893,7 +918,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
         """List the pull requests in one state.
 
         Args:
@@ -907,7 +932,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         """Create a label when it is missing.
 
         Args:
@@ -922,7 +947,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
         """Put a label on a pull request.
 
         Args:
@@ -937,7 +962,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
         """Turn automerge on for a pull request.
 
         Args:
@@ -948,7 +973,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
         """Read the checks of a reference.
 
         Args:
@@ -959,7 +984,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         """Read the protection of a branch.
 
         Args:
@@ -970,7 +995,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         """List the approvals of a pull request.
 
         Args:
@@ -981,7 +1006,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def milestones(self) -> Union[List[str], Degradation]:
+    async def milestones(self) -> Union[List[str], Degradation]:
         """List the open milestones.
 
         Returns:
@@ -989,7 +1014,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Close a milestone.
 
         Args:
@@ -1000,7 +1025,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
         """Create an issue.
 
         Args:
@@ -1013,26 +1038,7 @@ class GitHostAdapter(ABC):
         """
 
     @abstractmethod
-    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
-        """Give the issue form files the host reads.
-
-        Returns:
-            Union[List[PipelineFile], Degradation]: The files, or the degradation.
-        """
-
-    @abstractmethod
-    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        """Give the pipeline files the host runs.
-
-        Args:
-            config (HarnessConfig): The harness configuration.
-
-        Returns:
-            Union[List[PipelineFile], Degradation]: The files, or the degradation.
-        """
-
-    @abstractmethod
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Read the current state of a workflow run.
 
         Args:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from datetime import UTC, datetime
 from typing import Callable, ClassVar, List, Optional, Union
@@ -21,7 +22,7 @@ class TestBitbucketComment:
     COMMENTS: ClassVar[str] = "/repositories/acme/demo/pullrequests/1/comments"
 
     def _read(self, host: RecordedBitbucketHost, since: Optional[datetime] = None) -> List[ReviewComment]:
-        comments = host.review_comments(1, since)
+        comments = asyncio.run(host.review_comments(1, since))
         assert isinstance(comments, list)
         return comments
 
@@ -140,7 +141,9 @@ class TestBitbucketComment:
     ) -> None:
         server = serve("comment")
 
-        posted = self._posted(RecordedBitbucketHost(git_config).reply_to_comment(1, self._answered(), "Fixed."))
+        posted = self._posted(
+            asyncio.run(RecordedBitbucketHost(git_config).reply_to_comment(1, self._answered(), "Fixed."))
+        )
 
         assert [(call["method"], call["path"], call["body"]) for call in server.received] == [
             ("POST", self.COMMENTS, {"content": {"raw": "Fixed."}, "parent": {"id": 102}})
@@ -152,7 +155,7 @@ class TestBitbucketComment:
     ) -> None:
         server = serve("comment")
 
-        RecordedBitbucketHost(git_config).reply_to_comment(1, self._answered(), "Fixed.")
+        asyncio.run(RecordedBitbucketHost(git_config).reply_to_comment(1, self._answered(), "Fixed."))
 
         assert not [call for call in server.received if str(call["path"]).endswith("/resolve")]
         assert [call["method"] for call in server.received] == ["POST"]
@@ -164,7 +167,7 @@ class TestBitbucketComment:
         host = RecordedBitbucketHost(git_config)
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            host.reply_to_comment(2, self._answered(), "Fixed.")
+            asyncio.run(host.reply_to_comment(2, self._answered(), "Fixed."))
 
         assert raised.value.adapter_id == "bitbucket"
         assert len(server.received) == 1
@@ -179,10 +182,10 @@ class TestBitbucketComment:
         server = serve("comment")
         host = RecordedBitbucketHost(git_config)
         comments = self._read(host)
-        posted = self._posted(host.reply_to_comment(1, self._answered(), "Fixed."))
+        posted = self._posted(asyncio.run(host.reply_to_comment(1, self._answered(), "Fixed.")))
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            host.reply_to_comment(2, self._answered(), "Fixed.")
+            asyncio.run(host.reply_to_comment(2, self._answered(), "Fixed."))
 
         headers = server.received[0]["headers"]
         assert isinstance(headers, dict)

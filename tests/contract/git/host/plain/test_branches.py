@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import Callable
@@ -25,7 +26,7 @@ class TestPlainGitBranches:
         git(clone, "switch", "--create", "local-only")
         commit(clone, "never pushed")
 
-        branches = make_adapter(clone).list_branches()
+        branches = asyncio.run(make_adapter(clone).list_branches())
 
         assert not isinstance(branches, Degradation)
         assert [branch.name for branch in branches] == ["develop", "main"]
@@ -42,7 +43,7 @@ class TestPlainGitBranches:
         git(lonely, "switch", "--create", "feature/one")
         commit(lonely, "work on one")
 
-        branches = make_adapter(lonely).list_branches()
+        branches = asyncio.run(make_adapter(lonely).list_branches())
 
         assert not isinstance(branches, Degradation)
         assert [branch.name for branch in branches] == ["feature/one", "main"]
@@ -62,7 +63,7 @@ class TestPlainGitBranches:
         git(clone, "remote", "set-url", "origin", str(tmp_path / "missing.git"))
         caplog.set_level(logging.DEBUG)
 
-        branches = make_adapter(clone).list_branches()
+        branches = asyncio.run(make_adapter(clone).list_branches())
 
         assert not isinstance(branches, Degradation)
         assert [branch.name for branch in branches] == ["develop", "local-only", "main"]
@@ -79,10 +80,10 @@ class TestPlainGitBranches:
         git(clone, "switch", "--create", "feature/one")
         commit(clone, "work on one")
         adapter = make_adapter(clone)
-        adapter.push_branch("feature/one")
+        asyncio.run(adapter.push_branch("feature/one"))
         assert "feature/one" in git(bare, "branch", "--list", "feature/one")
 
-        answer = adapter.delete_branch("feature/one")
+        answer = asyncio.run(adapter.delete_branch("feature/one"))
 
         assert answer is None
         assert git(bare, "branch", "--list", "feature/one") == ""
@@ -90,7 +91,7 @@ class TestPlainGitBranches:
     def test_delete_branch_with_no_remote_degrades(
         self, make_adapter: Callable[..., PlainGitAdapter], lonely: Path
     ) -> None:
-        answer = make_adapter(lonely).delete_branch("feature/one")
+        answer = asyncio.run(make_adapter(lonely).delete_branch("feature/one"))
 
         assert isinstance(answer, Degradation)
         assert answer.operation == "delete_branch"

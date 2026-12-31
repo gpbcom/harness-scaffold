@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
-from typing import Tuple
+from typing import List, Tuple
 
 # Third-party imports
 import pytest
@@ -22,41 +23,41 @@ class TestPlainRepository:
     def test_the_remote_is_origin_when_it_is_listed(self, pair: Pair) -> None:
         git(pair.clone, "remote", "add", "alpha", str(pair.origin))
 
-        assert PlainRepository(pair.clone).remote() == "origin"
+        assert asyncio.run(PlainRepository(pair.clone).remote()) == "origin"
 
     def test_the_remote_is_the_first_name_in_sorted_order_when_origin_is_missing(self, pair: Pair) -> None:
         git(pair.clone, "remote", "rename", "origin", "zeta")
         git(pair.clone, "remote", "add", "beta", str(pair.origin))
 
-        assert PlainRepository(pair.clone).remote() == "beta"
+        assert asyncio.run(PlainRepository(pair.clone).remote()) == "beta"
 
     def test_there_is_no_remote_in_a_repository_without_one(self, lonely: Path) -> None:
-        assert PlainRepository(lonely).remote() is None
+        assert asyncio.run(PlainRepository(lonely).remote()) is None
 
     def test_the_remote_of_a_folder_that_is_no_repository_is_not_found(self, not_a_repository: Path) -> None:
         with pytest.raises(SEGitHostNotFoundError) as caught:
-            PlainRepository(not_a_repository).remote()
+            asyncio.run(PlainRepository(not_a_repository).remote())
 
         assert caught.value.operation == "remote"
 
     @pytest.mark.parametrize("name", ["main", "develop", "origin/main", "origin/develop"])
     def test_a_known_ref_exists(self, pair: Pair, name: str) -> None:
-        assert PlainRepository(pair.clone).has_ref(name) is True
+        assert asyncio.run(PlainRepository(pair.clone).has_ref(name)) is True
 
     def test_an_unknown_ref_does_not_exist(self, pair: Pair) -> None:
-        assert PlainRepository(pair.clone).has_ref("origin/nothing") is False
+        assert asyncio.run(PlainRepository(pair.clone).has_ref("origin/nothing")) is False
 
     def test_the_commit_of_a_ref_is_its_full_hash(self, pair: Pair) -> None:
         expected = git(pair.clone, "rev-parse", "main")
 
-        found = PlainRepository(pair.clone).commit_of("main")
+        found = asyncio.run(PlainRepository(pair.clone).commit_of("main"))
 
         assert found == expected
         assert len(found) == len(expected) >= 40
 
     def test_the_commit_of_an_unknown_ref_is_not_found(self, pair: Pair) -> None:
         with pytest.raises(SEGitHostNotFoundError) as caught:
-            PlainRepository(pair.clone).commit_of("nothing")
+            asyncio.run(PlainRepository(pair.clone).commit_of("nothing"))
 
         assert caught.value.operation == "commit_of"
 
@@ -64,7 +65,7 @@ class TestPlainRepository:
         git(pair.clone, "branch", "alpha")
         commit = git(pair.clone, "rev-parse", "main")
 
-        found = PlainRepository(pair.clone).branches()
+        found = asyncio.run(PlainRepository(pair.clone).branches())
 
         assert found == [
             GitBranch(name="alpha", commit=commit),
@@ -76,7 +77,7 @@ class TestPlainRepository:
         commit = git(pair.clone, "rev-parse", "main")
         git(pair.clone, "branch", "local-only")
 
-        found = PlainRepository(pair.clone).branches("origin")
+        found = asyncio.run(PlainRepository(pair.clone).branches("origin"))
 
         assert found == [GitBranch(name="develop", commit=commit), GitBranch(name="main", commit=commit)]
 
@@ -84,7 +85,7 @@ class TestPlainRepository:
         git(pair.clone, "remote", "set-url", "origin", str(tmp_path / "missing-folder"))
 
         with pytest.raises(SEGitHostUnreachableError) as caught:
-            PlainRepository(pair.clone).branches("origin")
+            asyncio.run(PlainRepository(pair.clone).branches("origin"))
 
         assert caught.value.operation == "list_branches"
 
@@ -93,7 +94,7 @@ class TestPlainRepository:
         git(pair.clone, "commit", "-q", "--allow-empty", "-m", "work")
         commit = git(pair.clone, "rev-parse", "HEAD")
 
-        pushed = PlainRepository(pair.clone).push("feature/x", "origin")
+        pushed = asyncio.run(PlainRepository(pair.clone).push("feature/x", "origin"))
 
         assert pushed == GitBranch(name="feature/x", commit=commit)
         assert git(pair.origin, "--git-dir", str(pair.origin), "rev-parse", "feature/x") == commit
@@ -107,7 +108,7 @@ class TestPlainRepository:
         git(pair.clone, "commit", "-q", "--allow-empty", "-m", "other work")
 
         with pytest.raises(SEGitHostRefusedError) as caught:
-            PlainRepository(pair.clone).push("feature/x", "origin")
+            asyncio.run(PlainRepository(pair.clone).push("feature/x", "origin"))
 
         assert caught.value.adapter_id == "plain"
         assert caught.value.operation == "push_branch"
@@ -116,7 +117,7 @@ class TestPlainRepository:
     def test_a_delete_removes_the_branch_from_the_bare_repository(self, pair: Pair) -> None:
         git(pair.clone, "push", "-q", "origin", "develop:feature/x")
 
-        PlainRepository(pair.clone).delete("feature/x", "origin")
+        asyncio.run(PlainRepository(pair.clone).delete("feature/x", "origin"))
 
         heads = git(pair.origin, "--git-dir", str(pair.origin), "branch", "--list")
         assert "feature/x" not in heads
@@ -124,10 +125,25 @@ class TestPlainRepository:
 
     def test_deleting_a_branch_the_remote_does_not_have_is_refused(self, pair: Pair) -> None:
         with pytest.raises(SEGitHostRefusedError) as caught:
-            PlainRepository(pair.clone).delete("nothing", "origin")
+            asyncio.run(PlainRepository(pair.clone).delete("nothing", "origin"))
 
         assert caught.value.adapter_id == "plain"
         assert caught.value.operation == "delete_branch"
+
+    def test_push_and_branches_run_inside_an_already_running_event_loop(self, pair: Pair) -> None:
+        git(pair.clone, "switch", "-q", "-c", "feature/x")
+        git(pair.clone, "commit", "-q", "--allow-empty", "-m", "work")
+        commit = git(pair.clone, "rev-parse", "HEAD")
+
+        async def push_then_list() -> Tuple[GitBranch, List[GitBranch]]:
+            repository = PlainRepository(pair.clone)
+            pushed = await repository.push("feature/x", "origin")
+            return pushed, await repository.branches("origin")
+
+        pushed, listed = asyncio.run(push_then_list())
+
+        assert pushed == GitBranch(name="feature/x", commit=commit)
+        assert pushed in listed
 
     @pytest.mark.parametrize(
         "spelling",
@@ -139,7 +155,7 @@ class TestPlainRepository:
         before = git(pair.origin, "--git-dir", str(pair.origin), "for-each-ref", "refs/heads")
 
         with pytest.raises(SEGitHostRefusedError):
-            PlainRepository(pair.clone).push(spelling, "origin")
+            asyncio.run(PlainRepository(pair.clone).push(spelling, "origin"))
 
         assert git(pair.origin, "--git-dir", str(pair.origin), "for-each-ref", "refs/heads") == before
 
@@ -150,7 +166,7 @@ class TestPlainRepository:
         before = git(pair.origin, "--git-dir", str(pair.origin), "for-each-ref", "refs/heads")
 
         with pytest.raises(SEGitHostRefusedError):
-            PlainRepository(pair.clone).delete(spelling, "origin")
+            asyncio.run(PlainRepository(pair.clone).delete(spelling, "origin"))
 
         assert git(pair.origin, "--git-dir", str(pair.origin), "for-each-ref", "refs/heads") == before
 
@@ -158,7 +174,7 @@ class TestPlainRepository:
         git(pair.clone, "switch", "-q", "-c", "feature/x", "develop")
         git(pair.clone, "commit", "-q", "--allow-empty", "-m", "work")
 
-        assert PlainRepository(pair.clone).is_ancestor("feature/x", "develop") is False
+        assert asyncio.run(PlainRepository(pair.clone).is_ancestor("feature/x", "develop")) is False
 
     @pytest.mark.parametrize("merge_flag", ["--no-ff", "--ff"])
     def test_a_branch_is_an_ancestor_of_develop_once_it_is_merged(self, pair: Pair, merge_flag: str) -> None:
@@ -167,11 +183,11 @@ class TestPlainRepository:
         git(pair.clone, "switch", "-q", "develop")
         git(pair.clone, "merge", "-q", merge_flag, "-m", "merge", "feature/x")
 
-        assert PlainRepository(pair.clone).is_ancestor("feature/x", "develop") is True
+        assert asyncio.run(PlainRepository(pair.clone).is_ancestor("feature/x", "develop")) is True
 
     def test_the_ancestry_of_an_unknown_ref_is_not_found(self, pair: Pair) -> None:
         with pytest.raises(SEGitHostNotFoundError) as caught:
-            PlainRepository(pair.clone).is_ancestor("nothing", "develop")
+            asyncio.run(PlainRepository(pair.clone).is_ancestor("nothing", "develop"))
 
         assert caught.value.operation == "is_merged"
 
@@ -193,4 +209,4 @@ class TestPlainRepository:
         repository = PlainRepository(pair.clone, executable="no-such-git-xyz")
 
         with pytest.raises(SEGitHostUnreachableError):
-            getattr(repository, method)(*arguments)
+            asyncio.run(getattr(repository, method)(*arguments))

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List
 
 # Third-party imports
@@ -37,7 +38,7 @@ class TestGitHubPullRequestOpening:
     ) -> None:
         exchanges = self.new_pull_exchanges(pull_json) + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         body = posts(replay.requests, "/pulls")[0]["body"]
         assert isinstance(result, PullRequest)
         assert body == {"head": "feature/x", "base": "develop", "title": "A title", "body": "A body", "draft": False}
@@ -52,7 +53,7 @@ class TestGitHubPullRequestOpening:
     ) -> None:
         exchanges = self.new_pull_exchanges(pull_json) + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert isinstance(result, PullRequest)
         assert "automerge" in result.labels
         assert posts(replay.requests, "/issues/7/labels")[0]["body"] == {"labels": ["automerge"]}
@@ -70,7 +71,7 @@ class TestGitHubPullRequestOpening:
         ]
         exchanges = self.new_pull_exchanges(pull_json) + missing + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert posts(replay.requests, "/labels")[0]["body"] == {"name": "automerge", "color": "0e8a16"}
 
     def test_the_configured_automerge_label_is_used(
@@ -82,7 +83,7 @@ class TestGitHubPullRequestOpening:
     ) -> None:
         exchanges = self.new_pull_exchanges(pull_json) + labelling(label="ship-it") + quiet_checks()
         adapter, replay = host_for(exchanges, label="ship-it")
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert isinstance(result, PullRequest)
         assert "ship-it" in result.labels
         assert posts(replay.requests, "/issues/7/labels")[0]["body"] == {"labels": ["ship-it"]}
@@ -106,8 +107,8 @@ class TestGitHubPullRequestOpening:
         ]
         exchanges = self.new_pull_exchanges(pull_json) + open_again + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        first = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
-        second = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        first = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
+        second = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert isinstance(first, PullRequest)
         assert isinstance(second, PullRequest)
         assert len(posts(replay.requests, "/pulls")) == 1
@@ -122,7 +123,7 @@ class TestGitHubPullRequestOpening:
     ) -> None:
         exchanges = self.new_pull_exchanges(pull_json) + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         search = next(r for r in replay.requests if r["method"] == "GET" and r["path"] == f"{REPO}/pulls")
         assert search["query"] == {"state": "open", "head": "octo:feature/x"}
 
@@ -137,7 +138,7 @@ class TestGitHubPullRequestOpening:
             {"method": "GET", "path": f"{REPO}/pulls", "query": {"state": "open"}, "status": 200, "body": [pull_json()]}
         ]
         adapter, replay = host_for(existing + labelling() + quiet_checks())
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert isinstance(result, PullRequest)
         assert posts(replay.requests, "/pulls") == []
         assert posts(replay.requests, "/issues/7/labels")[0]["body"] == {"labels": ["automerge"]}
@@ -151,7 +152,7 @@ class TestGitHubPullRequestOpening:
     ) -> None:
         exchanges = self.new_pull_exchanges(pull_json, draft=True) + labelling() + quiet_checks()
         adapter, replay = host_for(exchanges)
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body", draft=True)
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body", draft=True))
         assert isinstance(result, PullRequest)
         assert result.draft is True
         assert "automerge" not in result.labels
@@ -171,7 +172,7 @@ class TestGitHubPullRequestOpening:
         ]
         adapter, _ = host_for(exchanges)
         with pytest.raises(SEGitHostRefusedError, match="Validation Failed") as raised:
-            adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+            asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert raised.value.adapter_id == "github"
 
     @pytest.mark.parametrize(
@@ -194,7 +195,7 @@ class TestGitHubPullRequestOpening:
             {"method": "GET", "path": f"{REPO}/pulls/7", "status": 200, "body": pull_json(**kwargs)}
         ]
         adapter, _ = host_for(read + quiet_checks())
-        result = adapter.get_pull_request(7)
+        result = asyncio.run(adapter.get_pull_request(7))
         assert isinstance(result, PullRequest)
         assert (result.number, result.head, result.base, result.state) == (7, "feature/x", "develop", state)
 
@@ -204,7 +205,7 @@ class TestGitHubPullRequestOpening:
         ]
         adapter, _ = host_for(missing)
         with pytest.raises(SEGitHostNotFoundError):
-            adapter.get_pull_request(99)
+            asyncio.run(adapter.get_pull_request(99))
 
     @pytest.mark.parametrize(
         ("state", "query", "numbers"),
@@ -245,7 +246,7 @@ class TestGitHubPullRequestOpening:
             },
         ]
         adapter, replay = host_for(listing + quiet_checks(numbers=(1, 2, 3)))
-        result = adapter.list_pull_requests(state)
+        result = asyncio.run(adapter.list_pull_requests(state))
         assert isinstance(result, list)
         assert [pull.number for pull in result] == numbers
         assert all(pull.state == state for pull in result)

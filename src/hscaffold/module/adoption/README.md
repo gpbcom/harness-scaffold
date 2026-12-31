@@ -593,7 +593,7 @@ reason.
 | [`CiRuleReader`](pipeline/ci/ci.py) | The jobs of the CI files, read as text by the reader of the Git host that claims each file | A job that runs a check passes before a merge. A job that runs no check, and calls nothing, gives no rule | The CI file and the job's lines, with an excerpt of the command | `CI job <name>: <command>`, the command masked |
 | [`HookRuleReader`](pipeline/hook/hook.py) | The pre-commit configuration and the files of the Git hook folders, read as UTF-8 and never run | A hook of the project runs before a commit | The hook's file and line | The hook's name |
 | [`CodeOwnerRuleReader`](pipeline/owner/owner.py) | The lines of the code owners files | A path has its owners, who must review a change to it | The file and the line of the pattern | The code owners file, with its pattern |
-| [`ProtectionRuleReader`](pipeline/protection/protection.py) | The branch protection of `main` and `develop`, from the Git host adapter | A setting of the branch refuses a merge that breaks it. A force push is refused only with a required check or approval, since a forbidden force push alone is the default | The host, named as the source's reader | The setting of the host |
+| [`ProtectionRuleReader`](pipeline/protection/protection.py) | The branch protection of `main` and `develop`, from the Git host adapter. `read(branches)` is a coroutine: the step awaits it directly, with no thread, since the host's read is awaited | A setting of the branch refuses a merge that breaks it. A force push is refused only with a required check or approval, since a forbidden force push alone is the default | The host, named as the source's reader | The setting of the host |
 
 Four points of the pipeline need explaining to a reviewer:
 

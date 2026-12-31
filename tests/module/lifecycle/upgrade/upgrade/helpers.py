@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
@@ -93,7 +94,7 @@ def build_upgrade(
 
 def install(roots: ScopeRoots, templates: Path, specs: Sequence[FileSpec]) -> None:
     upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
-    upgrade.upgrade()
+    asyncio.run(upgrade.upgrade())
 
 
 def snapshot(root: Path) -> Dict[str, Tuple[Optional[bytes], int]]:

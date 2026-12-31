@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -74,5 +75,5 @@ class UninstallCommand(LifecycleCommand):
         self.logger.debug(
             "Uninstall, scope %s, dry run %s, yes %s, purge %s.", scope, dry_run, assume_yes, purge_overrides
         )
-        code = Uninstall(self._roots(), scope, dry_run, assume_yes, purge_overrides).uninstall()
+        code = asyncio.run(Uninstall(self._roots(), scope, dry_run, assume_yes, purge_overrides).uninstall())
         self._leave(ctx, code)

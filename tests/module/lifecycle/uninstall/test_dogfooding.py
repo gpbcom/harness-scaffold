@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Callable
 
 import pytest
@@ -24,7 +25,7 @@ class TestUninstallDogfooding:
         name_project(installed, "harness-scaffold")
         before = snapshot(installed.project)
         with pytest.raises(SELifecycleDogfoodingOff) as raised:
-            Uninstall(installed, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall()
+            asyncio.run(Uninstall(installed, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall())
         assert SELifecycleDogfoodingOff.EXIT_CODE == ExitCode.FAILURE
         assert "harness-scaffold" in raised.value.cause
         assert "dogfooding" in raised.value.cause
@@ -34,6 +35,8 @@ class TestUninstallDogfooding:
         self, installed: ScopeRoots, console_for: Callable[..., TerminalConsole]
     ) -> None:
         name_project(installed, "acme-api")
-        result = Uninstall(installed, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall()
+        result = asyncio.run(
+            Uninstall(installed, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall()
+        )
         assert result == ExitCode.SUCCESS
         assert not (installed.project / "CLAUDE.md").exists()

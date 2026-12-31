@@ -179,22 +179,6 @@ class TicketGroupRun(AsyncRunnable):
         """
         return any(reasons == [StartRule.LIMIT_REASON] for reasons in self.held.values())
 
-    def _claim(self, ticket_ids: Sequence[str], config: HarnessConfig, limit: LimitGate) -> None:
-        """Claim the tickets, then build the start rule with its assignee condition when none was given.
-
-        Args:
-            ticket_ids (Sequence[str]): The tickets to claim.
-            config (HarnessConfig): The configuration of the harness.
-            limit (LimitGate): The limit gate of the start rule.
-        """
-        assignee = self.assignee if self.assignee else TicketAssignee(self.root, self.console)
-        self.assignee = assignee
-        self.own = assignee.ensure(ticket_ids)
-        self.logger.info("The person starting holds %d of %d tickets.", len(self.own), len(ticket_ids))
-        if self.rule is None:
-            condition = StartAssignee(self.own, assignee.active())
-            self.rule = StartRule(self.root, config, limit, assignee=condition)
-
     def _report_held(self) -> None:
         """Print one line for each held ticket."""
         for ticket_id, reasons in self.held.items():
@@ -315,6 +299,22 @@ class TicketGroupRun(AsyncRunnable):
                 self.logger.info("The ticket %s waits for the pilots.", row.id)
                 self.held[row.id] = [reason]
         return [row for row in ready if row.id in pilots]
+
+    async def _claim(self, ticket_ids: Sequence[str], config: HarnessConfig, limit: LimitGate) -> None:
+        """Claim the tickets, then build the start rule with its assignee condition when none was given.
+
+        Args:
+            ticket_ids (Sequence[str]): The tickets to claim.
+            config (HarnessConfig): The configuration of the harness.
+            limit (LimitGate): The limit gate of the start rule.
+        """
+        assignee = self.assignee if self.assignee else TicketAssignee(self.root, self.console)
+        self.assignee = assignee
+        self.own = await assignee.ensure(ticket_ids)
+        self.logger.info("The person starting holds %d of %d tickets.", len(self.own), len(ticket_ids))
+        if self.rule is None:
+            condition = StartAssignee(self.own, assignee.active())
+            self.rule = StartRule(self.root, config, limit, assignee=condition)
 
     async def _overrides(self, rule: StartRule, row: RoadmapTicketRow, verdict: StartVerdict) -> bool:
         """Force a held ticket when asked to, else hold it with its reasons.
@@ -549,8 +549,8 @@ class TicketGroupRun(AsyncRunnable):
             ticket_id = self.refs[0].strip()
             config = group.harness()
             self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-            self.logger.debug("Claiming the ticket off the event loop.")
-            await asyncio.to_thread(self._claim, [ticket_id], config, self.limit)
+            self.logger.debug("Claiming the ticket.")
+            await self._claim([ticket_id], config, self.limit)
             self.rows = group.members(self.refs)
             self.single = TicketRunFactory(self.root, ticket_id, self.console, self.adapter, limit=self.limit).create()
             return
@@ -559,8 +559,8 @@ class TicketGroupRun(AsyncRunnable):
         self.rows = await group.resolve(self.refs)
         self.left_out = list(group.left_out)
         self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-        self.logger.debug("Claiming the group off the event loop.")
-        await asyncio.to_thread(self._claim, [row.id for row in self.rows], config, self.limit)
+        self.logger.debug("Claiming the group.")
+        await self._claim([row.id for row in self.rows], config, self.limit)
         self.logger.info("The group holds %d tickets to judge.", len(self.rows))
 
     async def run(self) -> None:

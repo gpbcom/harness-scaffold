@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, ClassVar, Dict, List
 
@@ -30,7 +31,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/user", headers={"X-OAuth-Scopes": "repo, workflow"}, body=self.ME)])
 
-        access = adapter(server.site).check_access()
+        access = asyncio.run(adapter(server.site).check_access())
 
         assert isinstance(access, GitAccess)
         assert access.account.login == "octocat"
@@ -46,7 +47,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/user", body=self.ME)])
 
-        access = adapter(server.site).check_access()
+        access = asyncio.run(adapter(server.site).check_access())
 
         assert isinstance(access, GitAccess)
         assert access.scopes == []
@@ -60,7 +61,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/user", body=self.ME)])
 
-        adapter(server.site).check_access()
+        asyncio.run(adapter(server.site).check_access())
 
         assert server.requests[0]["method"] == "GET"
         assert server.requests[0]["path"] == "/api/v3/user"
@@ -76,6 +77,7 @@ class TestGitHubAccess:
         description = adapter(server.site).describe()
 
         assert description.id == "github"
+        assert description.interface_version == "2"
         assert set(description.capabilities) == set(GitHostCapability)
         assert GitHostCapability.PIPELINE in GitHubAdapter.CAPABILITIES
         assert server.requests == []
@@ -88,7 +90,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/user", body=self.ME)])
 
-        account = adapter(server.site).current_account()
+        account = asyncio.run(adapter(server.site).current_account())
 
         assert isinstance(account, GitAccount)
         assert account.login == "octocat"
@@ -101,7 +103,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/users/hubot", body={"login": "hubot", "type": "User"})])
 
-        account = adapter(server.site).find_account("hubot")
+        account = asyncio.run(adapter(server.site).find_account("hubot"))
 
         assert isinstance(account, GitAccount)
         assert account.login == "hubot"
@@ -114,7 +116,7 @@ class TestGitHubAccess:
     ) -> None:
         server = replay([exchange("GET", "/users/ghost", status=404, body={"message": "Not Found"})])
 
-        assert adapter(server.site).find_account("ghost") is None
+        assert asyncio.run(adapter(server.site).find_account("ghost")) is None
 
     def test_a_missing_token_is_refused_with_the_ways_to_provide_one_and_no_request(
         self,
@@ -128,7 +130,7 @@ class TestGitHubAccess:
         host = adapter(server.site, store=store)
 
         with caplog.at_level(logging.DEBUG), pytest.raises(SEGitHostUnauthorizedError) as caught:
-            host.check_access()
+            asyncio.run(host.check_access())
 
         text = str(caught.value)
         assert caught.value.adapter_id == "github"
@@ -151,7 +153,7 @@ class TestGitHubAccess:
         host = adapter(server.site)
 
         with caplog.at_level(logging.DEBUG), pytest.raises(SEGitHostUnauthorizedError) as caught:
-            host.check_access()
+            asyncio.run(host.check_access())
 
         text = str(caught.value)
         assert caught.value.adapter_id == "github"

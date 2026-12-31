@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List, Tuple
 
 # Third-party imports
@@ -21,7 +22,7 @@ class TestGitHubClientGraphql:
         client, server = connect(
             [{"method": "POST", "path": "/api/graphql", "status": 200, "body": {"data": {"repository": {"id": "R1"}}}}]
         )
-        assert client.graphql("read", QUERY, {"owner": "octo"}) == {"repository": {"id": "R1"}}
+        assert asyncio.run(client.graphql("read", QUERY, {"owner": "octo"})) == {"repository": {"id": "R1"}}
         assert server.requests[0]["method"] == "POST"
         assert server.requests[0]["path"] == "/api/graphql"
         assert server.requests[0]["body"] == {"query": QUERY, "variables": {"owner": "octo"}}
@@ -38,7 +39,7 @@ class TestGitHubClientGraphql:
             ]
         )
         with pytest.raises(SEGitHostRefusedError) as caught:
-            client.graphql("read", QUERY, {"owner": "octo"})
+            asyncio.run(client.graphql("read", QUERY, {"owner": "octo"}))
         assert "Could not resolve." in str(caught.value)
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == "read"

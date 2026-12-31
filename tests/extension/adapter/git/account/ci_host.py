@@ -42,16 +42,16 @@ class CiHost(StandInHost):
         self.reads = 0
         self.lookups: List[str] = []
 
-    def _read(self) -> GitAccount:
+    async def _read(self) -> GitAccount:
         self.reads += 1
         if isinstance(self.credential, SEGitHostError):
             raise self.credential
         return self.credential
 
-    def current_account(self) -> Union[GitAccount, Degradation]:
-        return self._verified_account(self._read)
+    async def current_account(self) -> Union[GitAccount, Degradation]:
+        return await self._verified_account(self._read)
 
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         self.lookups.append(handle)
         found = self.known.get(handle)
         if isinstance(found, SEGitHostError):

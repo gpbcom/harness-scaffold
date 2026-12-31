@@ -30,6 +30,6 @@ class RecordingGitHost(FakeGitHost):
         self.created: List[Tuple[str, str]] = []
         self.answer = answer
 
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         self.created.append((tag, notes))
         return self.answer

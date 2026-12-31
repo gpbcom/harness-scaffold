@@ -108,7 +108,9 @@ What the base class does, in the order a request runs:
 Every failure is built by `_unsupported`, which logs at `ERROR` and returns the error to raise. **The token, the headers and
 the address of a request are never logged or put in an error**, since an address may hold a token.
 
-**`GitHostClient`** adds the REST conventions of the Git hosts. Its constructor takes `address` (named in errors) and
+**`GitHostClient`** is awaited by the Git host adapters: its `request`, `upload` and `user` are coroutines, and the adapter
+awaits each call. The synchronous `_send` stays the entry of the AI and project tools. It adds the REST conventions of
+the Git hosts. Its constructor takes `address` (named in errors) and
 `api_address`. It sends `Accept: application/json`, `Authorization: Bearer <token>` and `User-Agent: hscaffold`.
 
 | Method | Does |
@@ -190,7 +192,8 @@ flowchart TD
    `agents-md`, which it builds itself as the common layer.
 3. **The common layer leaves the full adapters' paths.** When `agents-md` is among the tools of a scope, `_leave_to_full`
    gives it the paths the full adapters of that scope write, so it never writes a file they own.
-4. **The module calls the interface.** It never imports an adapter.
+4. **The module awaits the interface.** The Git host operations are coroutines that it awaits, and it never imports an
+   adapter.
 5. **The adapter reaches its service.** Over HTTPS through a client on `HttpClient`, with Git for a push, through the
    tool's own process for an AI adapter, which uses none of `http/`, or through a browser for a capture driver, which uses
    none of `http/` either.

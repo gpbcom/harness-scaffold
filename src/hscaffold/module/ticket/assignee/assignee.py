@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime
 from functools import partial
 from logging import Logger, getLogger
@@ -66,6 +67,7 @@ class TicketAssignee(TicketFlow):
 
     Notes:
         - It is not a runnable and starts no process.
+        - Only the Git host is awaited: the project tool and the questions run in a thread.
         - The assignee is read and set only through the project-management adapter, else in the ticket's page.
         - **``git config`` is never read**, and no email, token or typed answer is logged.
         - **An automation account never claims**, since only a person's verified account does.
@@ -355,6 +357,42 @@ class TicketAssignee(TicketFlow):
         self.assigned.append(ticket_id)
         self.logger.info("Claimed %s for the person %s.", ticket_id, me.id)
 
+    def _settle(
+        self,
+        ticket_ids: Sequence[str],
+        config: HarnessConfig,
+        team: TeamConfig,
+        me: TeamPerson,
+        verification: ClaimVerification,
+    ) -> List[str]:
+        """Read the assignee of each ticket, leave those of others and claim the unassigned ones.
+
+        Args:
+            ticket_ids (Sequence[str]): The IDs of the tickets.
+            config (HarnessConfig): The configuration.
+            team (TeamConfig): The team.
+            me (TeamPerson): The verified person.
+            verification (ClaimVerification): How the person was verified.
+
+        Returns:
+            List[str]: The tickets the person holds, in the order given.
+
+        Notes:
+            - **It runs in a thread**, since some project tools start an event loop of their own.
+        """
+        items = ClaimItem(self.lookup.project_tool(config), BoardFile(self.root))
+        free: Dict[str, Optional[BoardItem]] = {}
+        held: Dict[str, str] = {}
+        for ticket_id in dict.fromkeys(ticket_ids):
+            self._read(ticket_id, me, team, items, free, held)
+        self._leave(held)
+        if free:
+            self._confirm(list(free), me, team)
+        for ticket_id, item in free.items():
+            self._claim(ticket_id, item, me, verification, items)
+        self.logger.info("Claimed %d tickets and kept %d.", len(self.assigned), len(self.kept))
+        return [ticket_id for ticket_id in ticket_ids if ticket_id in self.kept or ticket_id in self.assigned]
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -367,7 +405,24 @@ class TicketAssignee(TicketFlow):
         """
         return self.harness().team is not None
 
-    def ensure(self, ticket_ids: Sequence[str]) -> List[str]:
+    def write_line(self, ticket_id: str) -> None:
+        """Write the assignee line that a claim left to the page of the ticket, once the page is there.
+
+        Args:
+            ticket_id (str): The ID of the ticket.
+
+        Notes:
+            - Nothing is asked. A ticket with no line to write, or with no page yet, is left as it is.
+        """
+        login = self.unwritten.get(ticket_id)
+        if login is None or not (self.folder(ticket_id) / TicketAssigneePage.FILE_NAME).is_file():
+            self.logger.debug("No assignee line of %s can be written now.", ticket_id)
+            return
+        self._page(ticket_id).write(login)
+        del self.unwritten[ticket_id]
+        self.logger.info("Wrote the assignee line of %s.", ticket_id)
+
+    async def ensure(self, ticket_ids: Sequence[str]) -> List[str]:
         """Make sure the verified person holds the tickets, claiming the unassigned ones.
 
         Args:
@@ -394,44 +449,16 @@ class TicketAssignee(TicketFlow):
             self.logger.warning("There is no team section, so no ticket is claimed.")
             return list(ticket_ids)
         try:
-            me, verification = self._claimant(team, config).verified()
+            me, verification = await self._claimant(team, config).verified()
         except (SEClaimAccountUnverified, SEClaimPersonUnknown) as error:
             self.logger.error("The person who claims is not verified: %s.", type(error).__name__)
             raise SETicketAssigneeUnverified(
                 "The person who claims cannot be verified as an active person of the team.",
                 "Run `hscaffold whoami --set <id>` to state who you are.",
             ) from error
-        items = ClaimItem(self.lookup.project_tool(config), BoardFile(self.root))
-        free: Dict[str, Optional[BoardItem]] = {}
-        held: Dict[str, str] = {}
-        for ticket_id in dict.fromkeys(ticket_ids):
-            self._read(ticket_id, me, team, items, free, held)
-        self._leave(held)
-        if free:
-            self._confirm(list(free), me, team)
-        for ticket_id, item in free.items():
-            self._claim(ticket_id, item, me, verification, items)
-        self.logger.info("Claimed %d tickets and kept %d.", len(self.assigned), len(self.kept))
-        return [ticket_id for ticket_id in ticket_ids if ticket_id in self.kept or ticket_id in self.assigned]
+        return await asyncio.to_thread(self._settle, ticket_ids, config, team, me, verification)
 
-    def write_line(self, ticket_id: str) -> None:
-        """Write the assignee line that a claim left to the page of the ticket, once the page is there.
-
-        Args:
-            ticket_id (str): The ID of the ticket.
-
-        Notes:
-            - Nothing is asked. A ticket with no line to write, or with no page yet, is left as it is.
-        """
-        login = self.unwritten.get(ticket_id)
-        if login is None or not (self.folder(ticket_id) / TicketAssigneePage.FILE_NAME).is_file():
-            self.logger.debug("No assignee line of %s can be written now.", ticket_id)
-            return
-        self._page(ticket_id).write(login)
-        del self.unwritten[ticket_id]
-        self.logger.info("Wrote the assignee line of %s.", ticket_id)
-
-    def require(self, ticket_id: str) -> None:
+    async def require(self, ticket_id: str) -> None:
         """Make sure the verified person holds one ticket.
 
         Args:
@@ -440,7 +467,7 @@ class TicketAssignee(TicketFlow):
         Raises:
             SETicketAssigneeHeld: When the ticket is someone else's.
         """
-        if ticket_id not in self.ensure([ticket_id]):
+        if ticket_id not in await self.ensure([ticket_id]):
             holder = self.others.get(ticket_id, "another person")
             self.logger.error("The ticket %s is held by someone else.", ticket_id)
             raise SETicketAssigneeHeld(

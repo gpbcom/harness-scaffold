@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import List
@@ -36,7 +37,7 @@ class TestAsset:
     ) -> None:
         host = RecordingGitHost(git_config, GitCaller.AGENT)
         with pytest.raises(SEGitHostReservedError):
-            host.create_release("v1.0.0", "notes", self.ASSETS)
+            asyncio.run(host.create_release("v1.0.0", "notes", self.ASSETS))
         assert host.created == []
         assert self._warnings(caplog) == []
 
@@ -46,7 +47,7 @@ class TestAsset:
         self, git_config: GitConfig, assets: List[Path], answer: Degradation, caplog: pytest.LogCaptureFixture
     ) -> None:
         host = RecordingGitHost(git_config, answer=answer)
-        assert host.create_release("v1.0.0", "notes", assets) is answer
+        assert asyncio.run(host.create_release("v1.0.0", "notes", assets)) is answer
         assert host.created == [("v1.0.0", "notes")]
         assert self._warnings(caplog) == []
 
@@ -54,24 +55,24 @@ class TestAsset:
         self, git_config: GitConfig, caplog: pytest.LogCaptureFixture
     ) -> None:
         host = RecordingGitHost(git_config)
-        assert host.create_release("v1.0.0", "notes", self.ASSETS) == self.FILES_BY_HAND
+        assert asyncio.run(host.create_release("v1.0.0", "notes", self.ASSETS)) == self.FILES_BY_HAND
         assert host.created == [("v1.0.0", "notes")]
         assert len(self._warnings(caplog)) == 1
 
     def test_the_files_may_be_given_as_any_sequence(self, git_config: GitConfig) -> None:
         host = RecordingGitHost(git_config)
-        assert host.create_release("v1.0.0", "notes", assets=tuple(self.ASSETS)) == self.FILES_BY_HAND
+        assert asyncio.run(host.create_release("v1.0.0", "notes", assets=tuple(self.ASSETS))) == self.FILES_BY_HAND
 
     def test_the_release_degradation_is_returned_before_the_attachment_one(
         self, git_config: GitConfig, caplog: pytest.LogCaptureFixture
     ) -> None:
         host = RecordingGitHost(git_config, answer=self.NO_RELEASE)
-        assert host.create_release("v1.0.0", "notes", self.ASSETS) is self.NO_RELEASE
+        assert asyncio.run(host.create_release("v1.0.0", "notes", self.ASSETS)) is self.NO_RELEASE
         assert len(self._warnings(caplog)) == 1
 
     def test_listing_the_files_of_a_release_degrades_by_default(self, git_config: GitConfig) -> None:
         host = RecordingGitHost(git_config, GitCaller.AGENT)
-        assert host.release_assets("v1.0.0") == Degradation(
+        assert asyncio.run(host.release_assets("v1.0.0")) == Degradation(
             operation="release_assets",
             reason="fake lists no file of a release.",
             instead="Check the files of the release v1.0.0 on the host.",
@@ -79,7 +80,7 @@ class TestAsset:
 
     def test_an_agent_may_ask_for_a_secret_and_the_answer_degrades_by_default(self, git_config: GitConfig) -> None:
         host = RecordingGitHost(git_config, GitCaller.AGENT)
-        assert host.secret_exists("PYPI_TOKEN") == Degradation(
+        assert asyncio.run(host.secret_exists("PYPI_TOKEN")) == Degradation(
             operation="secret_exists",
             reason="fake cannot say whether the secret PYPI_TOKEN exists.",
             instead="Check that the secret PYPI_TOKEN exists on the host.",
@@ -103,7 +104,7 @@ class TestAsset:
             "release_assets": lambda: host.release_assets("v1.0.0"),
             "secret_exists": lambda: host.secret_exists("PYPI_TOKEN"),
         }
-        degradation = calls[operation]()
+        degradation = asyncio.run(calls[operation]())
         assert isinstance(degradation, Degradation)
         assert degradation.reason == reason
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -75,7 +76,7 @@ class OwnCommand(LifecycleCommand):
             path (str): Path of the file.
         """
         self.logger.debug("Own add, path %s.", path)
-        code = OwnFlow(self._roots()).add(path)
+        code = asyncio.run(OwnFlow(self._roots()).add(path))
         self._leave(ctx, code)
 
     def remove(
@@ -90,5 +91,5 @@ class OwnCommand(LifecycleCommand):
             path (str): Path of the file.
         """
         self.logger.debug("Own remove, path %s.", path)
-        code = OwnFlow(self._roots()).remove(path)
+        code = asyncio.run(OwnFlow(self._roots()).remove(path))
         self._leave(ctx, code)

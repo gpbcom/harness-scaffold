@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import List, Optional
 
@@ -41,7 +42,7 @@ class TestUpgradeWrite:
     ) -> None:
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
@@ -56,7 +57,7 @@ class TestUpgradeWrite:
     ) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, answers="n\n", assume_yes=True)
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert Upgrade.WRITE_QUESTION not in probe.output.getvalue()
         assert probe.in_stream().read() == "n\n"
@@ -66,7 +67,7 @@ class TestUpgradeWrite:
     ) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, interactive=False, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert Upgrade.WRITE_QUESTION not in probe.output.getvalue()
@@ -75,7 +76,7 @@ class TestUpgradeWrite:
     def test_yes_prints_what_it_wrote(self, roots: ScopeRoots, templates: Path, specs: List[FileSpec]) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert "Written: 3 files." in probe.output.getvalue()
 
@@ -87,7 +88,7 @@ class TestUpgradeWrite:
         instructions_before = snapshot(project)[INSTRUCTIONS_PATH]
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (project / AGENT_PATH).read_bytes() == NEWER_AGENT_TEXT
@@ -102,7 +103,7 @@ class TestUpgradeWrite:
         before = snapshot(project)[".hscaffold/overrides/" + INSTRUCTIONS_PATH]
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert (project / INSTRUCTIONS_PATH).read_bytes() == OVERRIDE_TEXT
         assert snapshot(project)[".hscaffold/overrides/" + INSTRUCTIONS_PATH] == before
@@ -117,7 +118,7 @@ class TestUpgradeWrite:
         write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert (project / AGENT_PATH).read_bytes() == OVERRIDE_TEXT
         assert override.read_bytes() == OVERRIDE_TEXT
@@ -130,7 +131,7 @@ class TestUpgradeWrite:
         before = ManifestFile().read(project)
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         after = ManifestFile().read(project)
         assert code == ExitCode.FAILURE
@@ -147,7 +148,7 @@ class TestUpgradeWrite:
         (project / "notes.txt").write_bytes(b"mine\n")
         upgrade, _ = build_upgrade(roots, templates, [specs[0]], assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         manifest = ManifestFile().read(project)
         assert code == ExitCode.SUCCESS
@@ -165,7 +166,7 @@ class TestUpgradeWrite:
         (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.FAILURE
         assert (project / INSTRUCTIONS_PATH).read_bytes() == HAND_EDITED
@@ -177,7 +178,7 @@ class TestUpgradeWrite:
         before = snapshot(project)
         upgrade, _ = build_upgrade(roots, templates, specs, scope=AiToolScope.GLOBAL, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert snapshot(project) == before
@@ -191,7 +192,7 @@ class TestUpgradeWrite:
         before = (snapshot(project), snapshot(home))
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -207,7 +208,7 @@ class TestUpgradeWrite:
         )
         upgrade, probe = build_upgrade(roots, templates, [agent_spec()], assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert Upgrade.NO_TOOL in probe.output.getvalue()
@@ -225,7 +226,7 @@ class TestUpgradeWrite:
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
         with pytest.raises(SELifecycleConfigRefused) as raised:
-            upgrade.upgrade()
+            asyncio.run(upgrade.upgrade())
 
         assert raised.value.exit_code == ExitCode.USAGE
         assert "harness.yaml" in raised.value.cause
@@ -241,7 +242,7 @@ class TestUpgradeWrite:
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
         with pytest.raises(SELifecycleManifestUnreadable) as raised:
-            upgrade.upgrade()
+            asyncio.run(upgrade.upgrade())
 
         assert "hscaffold doctor" in raised.value.action
         assert snapshot(project) == before
@@ -254,6 +255,6 @@ class TestUpgradeWrite:
         upgrade, _ = build_upgrade(roots, templates, specs, assume_yes=True)
 
         with pytest.raises(SETemplateVariableMissing):
-            upgrade.upgrade()
+            asyncio.run(upgrade.upgrade())
 
         assert (snapshot(project), snapshot(home)) == before

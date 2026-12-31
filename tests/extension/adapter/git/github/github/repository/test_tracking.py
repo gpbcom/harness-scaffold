@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import inspect
 from pathlib import Path
 from typing import Callable, ClassVar, Dict, List
@@ -45,7 +46,7 @@ class TestGitHubTracking:
         ]
         server = replay([exchange("GET", f"{self.REPO}/pulls/7/reviews", body=reviews)])
 
-        found = adapter(server.site).approvals(7)
+        found = asyncio.run(adapter(server.site).approvals(7))
 
         assert isinstance(found, list)
         assert all(isinstance(approval, Approval) for approval in found)
@@ -60,7 +61,7 @@ class TestGitHubTracking:
         body: List[JsonValue] = [{"number": 3, "title": "v1"}, {"number": 4, "title": "v2"}]
         server = replay([exchange("GET", f"{self.REPO}/milestones", body=body)])
 
-        found = adapter(server.site).milestones()
+        found = asyncio.run(adapter(server.site).milestones())
 
         assert found == ["v1", "v2"]
         query = server.requests[0]["query"]
@@ -82,7 +83,7 @@ class TestGitHubTracking:
             ]
         )
 
-        done = adapter(server.site).close_milestone("v2")
+        done = asyncio.run(adapter(server.site).close_milestone("v2"))
 
         assert done is None
         assert calls(server)[-1] == f"PATCH {self.REPO}/milestones/4"
@@ -98,7 +99,7 @@ class TestGitHubTracking:
         server = replay([exchange("GET", f"{self.REPO}/milestones", body=[{"number": 3, "title": "v1"}])])
 
         with pytest.raises(SEGitHostNotFoundError) as caught:
-            adapter(server.site).close_milestone("v9")
+            asyncio.run(adapter(server.site).close_milestone("v9"))
 
         assert caught.value.adapter_id == "github"
         assert all(not call.startswith("PATCH") for call in calls(server))
@@ -112,7 +113,7 @@ class TestGitHubTracking:
         reply: Dict[str, JsonValue] = {"number": 12, "html_url": "http://example.test/octo/demo/issues/12"}
         server = replay([exchange("POST", f"{self.REPO}/issues", status=201, body=reply)])
 
-        created = adapter(server.site).create_issue("A bug", "It breaks.", ["bug"])
+        created = asyncio.run(adapter(server.site).create_issue("A bug", "It breaks.", ["bug"]))
 
         assert isinstance(created, GitIssue)
         assert created.number == 12
@@ -175,7 +176,7 @@ class TestGitHubTracking:
             ]
         )
 
-        run = adapter(server.site, GitCaller.PERSON).start_workflow("ci.yml", "fix-typo", {"mode": "full"})
+        run = asyncio.run(adapter(server.site, GitCaller.PERSON).start_workflow("ci.yml", "fix-typo", {"mode": "full"}))
 
         assert isinstance(run, WorkflowRun)
         assert run.id == "99"
@@ -207,7 +208,7 @@ class TestGitHubTracking:
         )
 
         with pytest.raises(SEGitHostNotFoundError):
-            adapter(server.site, GitCaller.PERSON).start_workflow("none.yml", "fix-typo", {})
+            asyncio.run(adapter(server.site, GitCaller.PERSON).start_workflow("none.yml", "fix-typo", {}))
 
     def test_follow_run_reads_the_state_of_the_run(
         self,
@@ -223,7 +224,7 @@ class TestGitHubTracking:
         }
         server = replay([exchange("GET", f"{self.REPO}/actions/runs/99", body=body)])
 
-        run = adapter(server.site).follow_run(WorkflowRun(id="99", workflow="ci.yml"))
+        run = asyncio.run(adapter(server.site).follow_run(WorkflowRun(id="99", workflow="ci.yml")))
 
         assert isinstance(run, WorkflowRun)
         assert run.id == "99"
@@ -238,7 +239,7 @@ class TestGitHubTracking:
         server = replay([exchange("GET", f"{self.REPO}/actions/runs/404", status=404, body={"message": "Not Found"})])
 
         with pytest.raises(SEGitHostNotFoundError):
-            adapter(server.site).follow_run(WorkflowRun(id="404", workflow="ci.yml"))
+            asyncio.run(adapter(server.site).follow_run(WorkflowRun(id="404", workflow="ci.yml")))
 
     def test_a_person_creates_a_release_with_the_tag_and_the_notes(
         self,
@@ -254,7 +255,7 @@ class TestGitHubTracking:
             ]
         )
 
-        done = adapter(server.site, GitCaller.PERSON).create_release("v1.0.0", "First release.")
+        done = asyncio.run(adapter(server.site, GitCaller.PERSON).create_release("v1.0.0", "First release."))
 
         assert done is None
         assert calls(server) == [f"GET {self.REPO}/releases/tags/v1.0.0", f"POST {self.REPO}/releases"]

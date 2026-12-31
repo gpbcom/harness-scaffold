@@ -72,20 +72,26 @@ class StandInHost(GitHostAdapter):
     def _off(self, operation: str) -> Degradation:
         return Degradation(operation=operation, reason="The stand-in does not do it.", instead="Do it by hand.")
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        return self._off("issue_form_files")
+
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        return [PipelineFile(path=self.PIPELINE_PATH, template="ci.yml")]
+
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         return self._off("push_branch")
 
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         return self._off("delete_branch")
 
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         self.merged.append(number)
         return self._off("merge_pull_request")
 
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         return self._off("set_branch_protection")
 
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         if self.refusal == "refused":
             raise SEGitHostRefusedError(self.ID, "start_workflow", "The host refuses the workflow.", "Check it.")
         if self.refusal == "not-found":
@@ -99,87 +105,81 @@ class StandInHost(GitHostAdapter):
         self.started.append((name, ref, dict(inputs)))
         return WorkflowRun(id="42", workflow=name, address=self.RUN_ADDRESS)
 
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         self.tagged.append(tag)
         return None
 
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         self.attached.setdefault(tag, []).extend(assets)
         return None
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         return sorted(path.name for path in self.attached.get(tag, []))
 
-    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+    async def secret_exists(self, name: str) -> Union[bool, Degradation]:
         self.asked.append(name)
         if self.secrets_unknown:
             return self._off("secret_exists")
         return name not in self.missing
 
-    def check_access(self) -> Union[GitAccess, Degradation]:
+    async def check_access(self) -> Union[GitAccess, Degradation]:
         if self.credential_missing:
             raise SECredentialMissingError("No credential is stored.", "Create one.")
         if self.unauthorized:
             raise SEGitHostUnauthorizedError(self.ID, "check_access", "The credential is refused.", "Create one.")
         return GitAccess(account=GitAccount(login="ana"))
 
-    def current_account(self) -> Union[GitAccount, Degradation]:
+    async def current_account(self) -> Union[GitAccount, Degradation]:
         return GitAccount(login="ana")
 
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         return None
 
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
         return self._off("list_branches")
 
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         return None
 
-    def open_pull_request(
+    async def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
     ) -> Union[PullRequest, Degradation]:
         return self._off("open_pull_request")
 
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         return self._off("get_pull_request")
 
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
         return self._off("list_pull_requests")
 
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         return None
 
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
         return None
 
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
         return None
 
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
         return self._off("check_status")
 
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         return self._off("read_branch_protection")
 
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         return self._off("approvals")
 
-    def milestones(self) -> Union[List[str], Degradation]:
+    async def milestones(self) -> Union[List[str], Degradation]:
         return self._off("milestones")
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         return None
 
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
         return self._off("create_issue")
 
-    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
-        return self._off("issue_form_files")
-
-    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        return [PipelineFile(path=self.PIPELINE_PATH, template="ci.yml")]
-
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         self.followed.append(run.id)
         state = CheckState.PENDING if len(self.followed) <= self.pending_polls else self.final
         return WorkflowRun(id=run.id, workflow=run.workflow, state=state, address=self.RUN_ADDRESS)

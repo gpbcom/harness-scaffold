@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Dict, List
+from typing import Callable, Coroutine, Dict, List, Optional, Sequence, Union
 
 # Third-party imports
 import pytest
+from pydantic import BaseModel
 
 # First-party imports
 from hscaffold.extension.adapter.git.host import GitHostAdapter
@@ -23,7 +25,10 @@ from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 LOGGER = "hscaffold.extension.adapter.git.plain.plain"
 
-Call = Callable[[PlainGitAdapter, HarnessConfig], object]
+Call = Callable[
+    [PlainGitAdapter, HarnessConfig],
+    Coroutine[None, None, Optional[Union[BaseModel, Sequence[BaseModel], Sequence[str], bool]]],
+]
 
 HOSTING_CALLS: Dict[str, Call] = {
     "check_access": lambda adapter, harness: adapter.check_access(),
@@ -52,8 +57,8 @@ HOSTING_CALLS: Dict[str, Call] = {
     "milestones": lambda adapter, harness: adapter.milestones(),
     "close_milestone": lambda adapter, harness: adapter.close_milestone("v1"),
     "create_issue": lambda adapter, harness: adapter.create_issue("Title", "Body", ["bug"]),
-    "issue_form_files": lambda adapter, harness: adapter.issue_form_files(),
-    "pipeline_files": lambda adapter, harness: adapter.pipeline_files(harness),
+    "issue_form_files": lambda adapter, harness: asyncio.sleep(0, result=adapter.issue_form_files()),
+    "pipeline_files": lambda adapter, harness: asyncio.sleep(0, result=adapter.pipeline_files(harness)),
     "start_workflow": lambda adapter, harness: adapter.start_workflow("ci", "develop", {}),
     "follow_run": lambda adapter, harness: adapter.follow_run(WorkflowRun(id="1", workflow="ci")),
     "create_release": lambda adapter, harness: adapter.create_release("v1.0.0", "Notes"),
@@ -91,7 +96,7 @@ class TestPlainGitAdapter:
     def test_it_describes_itself_as_plain_with_no_capability(self, adapter: PlainGitAdapter) -> None:
         description = adapter.describe()
         assert description.id == "plain"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert description.capabilities == []
 
     def test_it_is_a_git_host_adapter(self, adapter: PlainGitAdapter) -> None:
@@ -112,7 +117,7 @@ class TestPlainGitAdapter:
     def test_every_hosting_call_returns_an_off_degradation(
         self, adapter: PlainGitAdapter, harness_config: HarnessConfig, operation: str
     ) -> None:
-        answer = HOSTING_CALLS[operation](adapter, harness_config)
+        answer = asyncio.run(HOSTING_CALLS[operation](adapter, harness_config))
         assert isinstance(answer, Degradation)
         assert answer.off is True
         assert answer.operation == operation
@@ -122,7 +127,7 @@ class TestPlainGitAdapter:
     def test_the_reason_holds_the_feature_name(
         self, adapter: PlainGitAdapter, harness_config: HarnessConfig, operation: str
     ) -> None:
-        answer = HOSTING_CALLS[operation](adapter, harness_config)
+        answer = asyncio.run(HOSTING_CALLS[operation](adapter, harness_config))
         assert isinstance(answer, Degradation)
         expected = adapter.feature(operation)
         capability = [
@@ -147,9 +152,9 @@ class TestPlainGitAdapter:
     ) -> None:
         with caplog.at_level(logging.DEBUG, logger=LOGGER):
             for _ in range(3):
-                adapter.enable_automerge(1)
+                asyncio.run(adapter.enable_automerge(1))
             for _ in range(2):
-                adapter.label_pull_request(1, "automerge")
+                asyncio.run(adapter.label_pull_request(1, "automerge"))
         records = [record for record in caplog.records if record.name == LOGGER]
         infos = [record for record in records if record.levelno == logging.INFO]
         assert len(infos) == 2
@@ -159,16 +164,16 @@ class TestPlainGitAdapter:
         assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
 
     def test_reported_features_holds_the_features_met(self, adapter: PlainGitAdapter) -> None:
-        adapter.enable_automerge(1)
-        adapter.label_pull_request(1, "automerge")
-        adapter.milestones()
+        asyncio.run(adapter.enable_automerge(1))
+        asyncio.run(adapter.label_pull_request(1, "automerge"))
+        asyncio.run(adapter.milestones())
         assert adapter.reported_features == {"automerge", "labels", "milestones"}
 
     @pytest.mark.parametrize("operation", ["open_pull_request", "find_pull_request"])
     def test_pull_request_calls_give_the_merge_instructions_as_instead(
         self, adapter: PlainGitAdapter, harness_config: HarnessConfig, operation: str
     ) -> None:
-        answer = HOSTING_CALLS[operation](adapter, harness_config)
+        answer = asyncio.run(HOSTING_CALLS[operation](adapter, harness_config))
         assert isinstance(answer, Degradation)
         assert answer.instead == adapter.merge_instructions("feature/x")
 
@@ -188,7 +193,7 @@ class TestPlainGitAdapter:
     def test_file_operations_give_no_file_only_an_off_degradation(
         self, adapter: PlainGitAdapter, harness_config: HarnessConfig, operation: str
     ) -> None:
-        answer = HOSTING_CALLS[operation](adapter, harness_config)
+        answer = asyncio.run(HOSTING_CALLS[operation](adapter, harness_config))
         assert not isinstance(answer, List)
         assert isinstance(answer, Degradation)
         assert answer.off is True
@@ -199,7 +204,7 @@ class TestPlainGitAdapter:
     ) -> None:
         adapter = PlainGitAdapter(GitConfig.model_validate({"host": "plain"}), GitCaller.AGENT, root=tmp_path)
         with pytest.raises(SEGitHostReservedError):
-            HOSTING_CALLS[operation](adapter, harness_config)
+            asyncio.run(HOSTING_CALLS[operation](adapter, harness_config))
 
     @pytest.mark.parametrize("branch", ["main", "develop"])
     @pytest.mark.parametrize("method", ["push_branch", "delete_branch"])
@@ -208,4 +213,4 @@ class TestPlainGitAdapter:
             GitConfig.model_validate({"host": "plain"}), root=tmp_path / "missing", executable="no-such-git"
         )
         with pytest.raises(SEGitHostReservedError):
-            getattr(adapter, method)(branch)
+            asyncio.run(getattr(adapter, method)(branch))

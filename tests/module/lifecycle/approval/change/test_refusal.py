@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -33,13 +34,15 @@ class TestChangeSetRefusal:
         console = console_for()
         approval = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, console=console)
         with pytest.raises(SELifecycleDogfoodingOff):
-            approval.apply(rule_set())
+            asyncio.run(approval.apply(rule_set()))
         assert output_of(console) == ""
         assert files_of(root) == before
 
     def test_another_project_is_not_affected(self, tmp_path: Path) -> None:
         root = a_project_named(tmp_path, "acme-api")
         console = console_for()
-        code = ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, console=console).apply(rule_set())
+        code = asyncio.run(
+            ChangeSetApproval(root, ENGINE_VERSION, COMMAND, assume_yes=True, console=console).apply(rule_set())
+        )
         assert code == ExitCode.SUCCESS
         assert (root / ".githooks" / "pre-commit").is_file()

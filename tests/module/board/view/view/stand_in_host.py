@@ -29,13 +29,13 @@ class PullRequestHost(StandInHost):
         address = self.ADDRESS.format(number=number)
         self.pulls[branch] = PullRequest(number=number, address=address, head=branch, base="develop")
 
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         if self.unreachable:
             self.calls.append("find_pull_request")
             cause = "The host cannot be reached."
             raise SEGitHostUnreachableError(self.ID, "find_pull_request", cause, "Try again later.")
-        return super().find_pull_request(branch)
+        return await super().find_pull_request(branch)
 
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
         self.calls.append("check_status")
         return [CheckRun(name=f"check-{number}", state=CheckState.FAILURE) for number in range(self.failed_checks)]

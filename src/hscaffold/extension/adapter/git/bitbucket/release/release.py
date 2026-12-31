@@ -40,7 +40,7 @@ class BitbucketDownloads:
     # Internal Helpers Methods #
     ############################
 
-    def _listed(self, operation: str, suffix: str, key: str) -> List[str]:
+    async def _listed(self, operation: str, suffix: str, key: str) -> List[str]:
         """Read one value of each entry of a list of the repository.
 
         Args:
@@ -51,12 +51,12 @@ class BitbucketDownloads:
         Returns:
             List[str]: The values, in the order of the pages.
         """
-        entries = self.api.pages(operation, self.api.repository_path(operation, suffix))
+        entries = await self.api.pages(operation, self.api.repository_path(operation, suffix))
         found = [entry.get(key) for entry in entries if isinstance(entry, dict)]
         self.logger.debug("Read %d entries for %s.", len(found), operation)
         return [value for value in found if isinstance(value, str)]
 
-    def _upload(self, url: str, asset: Path) -> None:
+    async def _upload(self, url: str, asset: Path) -> None:
         """Upload one file as the one part of a multipart body.
 
         Args:
@@ -77,24 +77,24 @@ class BitbucketDownloads:
             "Content-Type: application/octet-stream\r\n\r\n"
         )
         body = head.encode("utf-8") + content + f"\r\n--{boundary}--\r\n".encode("ascii")
-        self.api.upload("create_release", "POST", url, f"multipart/form-data; boundary={boundary}", body)
+        await self.api.upload("create_release", "POST", url, f"multipart/form-data; boundary={boundary}", body)
         self.logger.info("Uploaded the file %s to the Downloads.", asset.name)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def names(self) -> List[str]:
+    async def names(self) -> List[str]:
         """Name the files in the Downloads of the repository.
 
         Returns:
             List[str]: The file names, sorted.
         """
-        names = sorted(self._listed("release_assets", "downloads", "name"))
+        names = sorted(await self._listed("release_assets", "downloads", "name"))
         self.logger.info("Listed %d files of the Downloads.", len(names))
         return names
 
-    def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
+    async def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
         """Upload to the Downloads each file that is not already there.
 
         Args:
@@ -107,7 +107,7 @@ class BitbucketDownloads:
         Notes:
             - Bitbucket replaces a file of the same name, so a name already there is never sent again.
         """
-        present = set(self.names())
+        present = set(await self.names())
         url = self.api.api_address + self.api.repository_path("create_release", "downloads")
         refused: List[str] = []
         for asset in assets:
@@ -115,7 +115,7 @@ class BitbucketDownloads:
                 self.logger.debug("The file %s is already in the Downloads.", asset.name)
                 continue
             try:
-                self._upload(url, asset)
+                await self._upload(url, asset)
             except SEGitHostRefusedError:
                 self.logger.warning("Bitbucket refused the file %s of the release %s.", asset.name, tag)
                 refused.append(asset.name)
@@ -132,7 +132,7 @@ class BitbucketDownloads:
             instead=f"Upload {names} to the Downloads of the repository by hand.",
         )
 
-    def secret_exists(self, name: str) -> bool:
+    async def secret_exists(self, name: str) -> bool:
         """Say whether the repository has a pipeline variable of a name.
 
         Args:
@@ -141,6 +141,6 @@ class BitbucketDownloads:
         Returns:
             bool: Whether a variable has that key. Its value is never read.
         """
-        found = name in self._listed("secret_exists", "pipelines_config/variables", "key")
+        found = name in await self._listed("secret_exists", "pipelines_config/variables", "key")
         self.logger.info("Looked for the pipeline variable %s: found %s.", name, found)
         return found

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -55,7 +56,7 @@ class TestGitHubLease:
         git(other, "push", "-q", "origin", "feature/x")
         self._commit(pair.clone, "ours")
         with pytest.raises(SEGitHostRefusedError) as raised:
-            GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease)
+            asyncio.run(GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease))
         assert "moved" in raised.value.cause
         assert self._remote_commit(pair) == moved
 
@@ -63,7 +64,7 @@ class TestGitHubLease:
         lease = self._remote_commit(pair)
         self._commit(pair.clone, "second")
         head = self._commit(pair.clone, "third")
-        branch = GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease)
+        branch = asyncio.run(GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease))
         assert branch == GitBranch(name="feature/x", commit=head)
         assert self._remote_commit(pair) == head
 
@@ -76,7 +77,7 @@ class TestGitHubLease:
         git(pair.clone, "reset", "-q", "--hard", first)
         self._commit(pair.clone, "rebased")
         with pytest.raises(SEGitHostRefusedError) as raised:
-            GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease)
+            asyncio.run(GitHubAdapter(git_config, folder=pair.clone).push_branch("feature/x", lease))
         assert "rewrite" in raised.value.cause
         assert self._remote_commit(pair) == lease
 
@@ -87,5 +88,5 @@ class TestGitHubLease:
         lease = self._remote_commit(pair)
         git(pair.clone, "branch", branch)
         with pytest.raises(SEGitHostReservedError):
-            GitHubAdapter(git_config, folder=pair.clone).push_branch(branch, lease)
+            asyncio.run(GitHubAdapter(git_config, folder=pair.clone).push_branch(branch, lease))
         assert git(pair.origin, "for-each-ref", "--format=%(refname)") == "refs/heads/feature/x"

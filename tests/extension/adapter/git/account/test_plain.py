@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Union
@@ -72,7 +73,7 @@ class TestPlainAccount:
     ) -> None:
         self.write_harness(clone, people)
 
-        answer = self.adapter(clone, settings).current_account()
+        answer = asyncio.run(self.adapter(clone, settings).current_account())
 
         assert isinstance(answer, Degradation)
         assert answer.off is True
@@ -86,7 +87,7 @@ class TestPlainAccount:
         self.write_harness(clone, people)
         settings.record_me("ana")
 
-        answer = self.adapter(clone, settings).current_account()
+        answer = asyncio.run(self.adapter(clone, settings).current_account())
 
         assert answer == ANA
         self.check_no_git_identity(answer)
@@ -96,11 +97,11 @@ class TestPlainAccount:
     ) -> None:
         self.write_harness(clone, people)
         adapter = self.adapter(clone, settings)
-        before = adapter.current_account()
+        before = asyncio.run(adapter.current_account())
         settings.record_me("ana")
 
         assert isinstance(before, Degradation)
-        assert adapter.current_account() == ANA
+        assert asyncio.run(adapter.current_account()) == ANA
 
     @pytest.mark.parametrize("person", ["nobody", "bob"])
     def test_an_unknown_id_or_a_person_who_left_gives_the_degradation(
@@ -109,7 +110,7 @@ class TestPlainAccount:
         self.write_harness(clone, people)
         settings.record_me(person)
 
-        answer = self.adapter(clone, settings).current_account()
+        answer = asyncio.run(self.adapter(clone, settings).current_account())
 
         assert isinstance(answer, Degradation)
         assert answer.off is True
@@ -124,7 +125,7 @@ class TestPlainAccount:
             (clone / "harness.yaml").write_text(content, encoding="utf-8")
         settings.record_me("ana")
 
-        answer = self.adapter(clone, settings).current_account()
+        answer = asyncio.run(self.adapter(clone, settings).current_account())
 
         assert isinstance(answer, Degradation)
         assert answer.off is True
@@ -141,7 +142,7 @@ class TestPlainAccount:
         settings.path().parent.mkdir(parents=True, exist_ok=True)
         settings.path().write_text("team: [unclosed", encoding="utf-8")
 
-        answer = self.adapter(clone, settings).current_account()
+        answer = asyncio.run(self.adapter(clone, settings).current_account())
 
         assert isinstance(answer, Degradation)
         assert answer.off is True

@@ -77,7 +77,7 @@ class Identity:
         """
         return GitHostCapability.ACCOUNTS not in self.adapter.CAPABILITIES
 
-    def resolve(self) -> Tuple[Optional[GitAccount], Optional[TeamPerson]]:
+    async def resolve(self) -> Tuple[Optional[GitAccount], Optional[TeamPerson]]:
         """Resolve the account and the person of the user.
 
         Returns:
@@ -90,7 +90,7 @@ class Identity:
         if self.self_stated():
             self.logger.debug("The host has no accounts, so the personal settings decide.")
             return None, self._stated()
-        account = self.adapter.current_account()
+        account = await self.adapter.current_account()
         if isinstance(account, Degradation):
             self.logger.warning("The host cannot tell the account of the credential.")
             return None, None

@@ -1,9 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import tomllib
-from concurrent.futures import ThreadPoolExecutor
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional
@@ -73,7 +71,7 @@ class OwnRepositoryGuard:
         name = project.get("name") if isinstance(project, dict) else None
         return name if isinstance(name, str) else None
 
-    def _origin_url(self, root: Path) -> Optional[str]:
+    async def _origin_url(self, root: Path) -> Optional[str]:
         """Ask Git for the address of the origin remote.
 
         Args:
@@ -86,8 +84,7 @@ class OwnRepositoryGuard:
             self.executable, ["remote", "get-url", self.REMOTE], root, self.GIT_TIMEOUT_S
         ).create()
         try:
-            with ThreadPoolExecutor(max_workers=1) as pool:
-                pool.submit(asyncio.run, command.execute()).result()
+            await command.execute()
         except SEGitError as error:
             self.logger.debug("Git could not give the origin: %s.", type(error).__name__)
             return None
@@ -99,28 +96,6 @@ class OwnRepositoryGuard:
     ############################
     # Publicly Exposed Methods #
     ############################
-
-    def is_own(self, root: Path) -> bool:
-        """Tell whether a folder is the engine's own repository.
-
-        Args:
-            root (Path): The folder.
-
-        Returns:
-            bool: ``True`` when the project is named after the engine and its origin, if any, is too.
-        """
-        if self._project_name(root) != self.PROJECT_NAME:
-            self.logger.debug("The folder is not named after the engine.")
-            return False
-        url = self._origin_url(root)
-        if url is None:
-            self.logger.debug("No origin to compare: the name alone decides.")
-            return True
-        segments = [part for part in url.replace(":", "/").split("/") if part]
-        last = segments[-1].lower().removesuffix(".git") if segments else ""
-        own = last == self.PROJECT_NAME
-        self.logger.debug("The origin %s the engine.", "is" if own else "is not")
-        return own
 
     def dogfooding_on(self, root: Path) -> bool:
         """Tell whether ``harness.yaml`` sets ``dogfooding`` to true.
@@ -144,7 +119,29 @@ class OwnRepositoryGuard:
         self.logger.debug("Dogfooding is %s.", "on" if on else "off")
         return on
 
-    def check(self, root: Path) -> None:
+    async def is_own(self, root: Path) -> bool:
+        """Tell whether a folder is the engine's own repository.
+
+        Args:
+            root (Path): The folder.
+
+        Returns:
+            bool: ``True`` when the project is named after the engine and its origin, if any, is too.
+        """
+        if self._project_name(root) != self.PROJECT_NAME:
+            self.logger.debug("The folder is not named after the engine.")
+            return False
+        url = await self._origin_url(root)
+        if url is None:
+            self.logger.debug("No origin to compare: the name alone decides.")
+            return True
+        segments = [part for part in url.replace(":", "/").split("/") if part]
+        last = segments[-1].lower().removesuffix(".git") if segments else ""
+        own = last == self.PROJECT_NAME
+        self.logger.debug("The origin %s the engine.", "is" if own else "is not")
+        return own
+
+    async def check(self, root: Path) -> None:
         """Refuse the engine's own repository while dogfooding is off.
 
         Args:
@@ -153,7 +150,7 @@ class OwnRepositoryGuard:
         Raises:
             SELifecycleDogfoodingOff: If the folder is the engine's own and ``dogfooding`` is not true.
         """
-        if self.is_own(root) and not self.dogfooding_on(root):
+        if await self.is_own(root) and not self.dogfooding_on(root):
             self.logger.error("Refused %s: the engine's own repository with dogfooding off.", root)
             raise SELifecycleDogfoodingOff(
                 f"The folder {root} is the {self.PROJECT_NAME} repository and dogfooding is off.",

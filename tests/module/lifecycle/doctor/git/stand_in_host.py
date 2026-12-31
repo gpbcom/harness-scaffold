@@ -80,86 +80,86 @@ class StandInHost(GitHostAdapter):
         }
         return type("ScenarioStandInHost", (StandInHost,), {"OUTCOME": outcomes[name]})
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
-        raise NotImplementedError
-
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        raise NotImplementedError
-
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
-        raise NotImplementedError
-
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def check_access(self) -> Union[GitAccess, Degradation]:
-        if isinstance(self.outcome, SEGitHostError):
-            raise self.outcome
-        if self.outcome is None:
-            raise NotImplementedError
-        return self.outcome
-
-    def current_account(self) -> Union[GitAccount, Degradation]:
-        raise NotImplementedError
-
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
-        raise NotImplementedError
-
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
-        raise NotImplementedError
-
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
-        raise NotImplementedError
-
-    def open_pull_request(
-        self, branch: str, base: str, title: str, body: str, draft: bool = False
-    ) -> Union[PullRequest, Degradation]:
-        raise NotImplementedError
-
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        raise NotImplementedError
-
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
-        raise NotImplementedError
-
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
-        raise NotImplementedError
-
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
-        raise NotImplementedError
-
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
-        raise NotImplementedError
-
-    def milestones(self) -> Union[List[str], Degradation]:
-        raise NotImplementedError
-
-    def close_milestone(self, name: str) -> Optional[Degradation]:
-        raise NotImplementedError
-
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
-        raise NotImplementedError
-
     def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
         raise NotImplementedError
 
     def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
         raise NotImplementedError
 
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        raise NotImplementedError
+
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        raise NotImplementedError
+
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        raise NotImplementedError
+
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def check_access(self) -> Union[GitAccess, Degradation]:
+        if isinstance(self.outcome, SEGitHostError):
+            raise self.outcome
+        if self.outcome is None:
+            raise NotImplementedError
+        return self.outcome
+
+    async def current_account(self) -> Union[GitAccount, Degradation]:
+        raise NotImplementedError
+
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        raise NotImplementedError
+
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        raise NotImplementedError
+
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        raise NotImplementedError
+
+    async def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        raise NotImplementedError
+
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        raise NotImplementedError
+
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        raise NotImplementedError
+
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        raise NotImplementedError
+
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        raise NotImplementedError
+
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        raise NotImplementedError
+
+    async def milestones(self) -> Union[List[str], Degradation]:
+        raise NotImplementedError
+
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
+        raise NotImplementedError
+
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        raise NotImplementedError
+
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         raise NotImplementedError

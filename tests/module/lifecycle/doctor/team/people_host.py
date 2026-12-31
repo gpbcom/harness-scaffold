@@ -64,7 +64,7 @@ class PeopleHost(StandInHost):
             instead="Say who you are with hscaffold whoami --set.",
         )
 
-    def check_access(self) -> Union[GitAccess, Degradation]:
+    async def check_access(self) -> Union[GitAccess, Degradation]:
         self.calls.append("check_access")
         if isinstance(self.CURRENT, SEGitHostError):
             raise self.CURRENT
@@ -72,7 +72,7 @@ class PeopleHost(StandInHost):
         needed = ["repo", "workflow"]
         return GitAccess(account=account, scopes=needed, needed_scopes=needed)
 
-    def current_account(self) -> Union[GitAccount, Degradation]:
+    async def current_account(self) -> Union[GitAccount, Degradation]:
         self.calls.append("current_account")
         if GitHostCapability.ACCOUNTS not in self.CAPABILITIES:
             return self._no_accounts("current_account")
@@ -82,7 +82,7 @@ class PeopleHost(StandInHost):
             return self._no_accounts("current_account")
         return self.CURRENT
 
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         self.calls.append(f"find_account:{handle}")
         if GitHostCapability.ACCOUNTS not in self.CAPABILITIES:
             return self._no_accounts("find_account")

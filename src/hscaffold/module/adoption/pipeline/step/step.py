@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from importlib import import_module
 from inspect import getmembers, isclass
 from logging import Logger, getLogger
@@ -168,8 +167,8 @@ class PipelineStep(AdoptStep):
         hook_rules, hook_gaps = HookRuleReader(self.state.root, numbering).read(scan.hooks)
         owner_rules, owner_gaps = CodeOwnerRuleReader(self.state.root, numbering).read(scan.code_owners)
         protection = self._protection(numbering, readers, scan.host)
-        self.logger.debug("Reading the branch protection off the event loop.")
-        protection_rules, protection_gaps = await asyncio.to_thread(protection.read, self.BRANCHES)
+        self.logger.debug("Reading the branch protection.")
+        protection_rules, protection_gaps = await protection.read(self.BRANCHES)
         found: List[ExtractedRule] = [*ci_rules, *hook_rules, *owner_rules, *protection_rules]
         gaps = [*ci_gaps, *hook_gaps, *owner_gaps, *protection_gaps]
         self.state.rules = RuleJoin().join(self.state.rules, found)

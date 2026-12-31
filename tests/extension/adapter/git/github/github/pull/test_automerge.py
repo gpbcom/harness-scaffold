@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 from typing import Callable, Dict, List
 
@@ -45,7 +46,7 @@ class TestGitHubAutomerge:
             self.graphql(200, {"data": {"enablePullRequestAutoMerge": {"pullRequest": {"number": 7}}}}),
         ]
         adapter, replay = host_for(exchanges)
-        assert adapter.enable_automerge(7) is None
+        assert asyncio.run(adapter.enable_automerge(7)) is None
         sent = self.graphql_requests(replay.requests)
         assert len(sent) == 1
         text = json.dumps(sent[0]["body"])
@@ -70,7 +71,7 @@ class TestGitHubAutomerge:
             self.graphql(200, {"data": {"enablePullRequestAutoMerge": {"pullRequest": {"number": 7}}}}),
         ]
         adapter, replay = host_for(exchanges)
-        adapter.enable_automerge(7)
+        asyncio.run(adapter.enable_automerge(7))
         assert method in json.dumps(self.graphql_requests(replay.requests)[0]["body"])
 
     def test_a_graphql_error_gives_a_degradation(
@@ -82,7 +83,7 @@ class TestGitHubAutomerge:
             self.graphql(200, {"data": None, "errors": [{"message": "Pull request is in clean status"}]}),
         ]
         adapter, _ = host_for(exchanges)
-        result = adapter.enable_automerge(7)
+        result = asyncio.run(adapter.enable_automerge(7))
         assert isinstance(result, Degradation)
         assert result.operation == "enable_automerge"
 
@@ -90,7 +91,7 @@ class TestGitHubAutomerge:
         self, host_for: HostFactory, labelling: Callable[..., List[Exchange]]
     ) -> None:
         adapter, replay = host_for([self.repository(False), *labelling()])
-        result = adapter.enable_automerge(7)
+        result = asyncio.run(adapter.enable_automerge(7))
         labelled = [r for r in replay.requests if r["method"] == "POST" and r["path"] == f"{REPO}/issues/7/labels"]
         assert isinstance(result, Degradation)
         assert result.operation == "enable_automerge"

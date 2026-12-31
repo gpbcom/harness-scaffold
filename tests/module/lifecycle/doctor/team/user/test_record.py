@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
@@ -14,7 +15,7 @@ from tests.module.lifecycle.doctor.team.people_host import PeopleHost
 class TestTeamUserRecord:
     def test_the_matched_person_is_recorded_as_team_me_once(self, tmp_path: Path) -> None:
         check, _, settings, _ = a_check(tmp_path, PeopleHost.build(ACCOUNTS, current=a_login("ana-martin")))
-        check.checks()
+        asyncio.run(check.checks())
         assert check.person is not None
         assert check.person.id == "ana"
         assert check.record() is True
@@ -31,13 +32,13 @@ class TestTeamUserRecord:
     def test_a_team_me_already_set_is_kept(self, tmp_path: Path) -> None:
         check, _, settings, _ = a_check(tmp_path, PeopleHost.build(ACCOUNTS, current=a_login("ana-martin")))
         settings.record_me("ben")
-        check.checks()
+        asyncio.run(check.checks())
         assert check.record() is False
         assert settings.read().team.me == "ben"
 
     def test_nothing_is_recorded_when_no_person_matched(self, tmp_path: Path) -> None:
         check, _, settings, _ = a_check(tmp_path, PeopleHost.build(ACCOUNTS, current=a_login("stranger")))
-        check.checks()
+        asyncio.run(check.checks())
         assert check.person is None
         assert check.record() is False
         assert settings.read().team.me is None
@@ -50,7 +51,7 @@ class TestTeamUserRecord:
         self, tmp_path: Path, caplog: pytest.LogCaptureFixture
     ) -> None:
         check, _, settings, _ = a_check(tmp_path, PeopleHost.build(ACCOUNTS, current=a_login("ana-martin")))
-        check.checks()
+        asyncio.run(check.checks())
         folder = settings.path().parent
         folder.mkdir(parents=True, exist_ok=True)
         folder.chmod(0o500)

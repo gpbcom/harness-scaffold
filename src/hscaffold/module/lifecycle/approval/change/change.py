@@ -133,7 +133,7 @@ class ChangeSetApproval:
             changes=listed,
         )
 
-    def apply(self, changes: RequiredChangeSet) -> ExitCode:
+    async def apply(self, changes: RequiredChangeSet) -> ExitCode:
         """Show the change set and write it once the person confirms.
 
         Args:
@@ -146,7 +146,7 @@ class ChangeSetApproval:
             SELifecycleDogfoodingOff: If the root is the engine's own repository with dogfooding off.
             SEGenerationFileUnwritable: If a file cannot be written.
         """
-        self.guard.check(self.root)
+        await self.guard.check(self.root)
         preview = self.preview(changes)
         self.screen.display(preview)
         if self.dry_run or preview.is_up_to_date:

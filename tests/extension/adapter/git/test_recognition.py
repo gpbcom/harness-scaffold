@@ -126,6 +126,6 @@ class TestGitHostRecognition:
         assert "claims_remote" not in GitHostAdapter.OPERATIONS
         assert "ci_files" not in GitHostAdapter.OPERATIONS
         assert GitHostAdapter.CONTRACT.operations == list(GitHostAdapter.OPERATIONS)
-        assert GitHostAdapter.CONTRACT.interface_versions == ["1"]
-        assert GitHostAdapter.INTERFACE_VERSION == "1"
+        assert GitHostAdapter.CONTRACT.interface_versions == ["2"]
+        assert GitHostAdapter.INTERFACE_VERSION == "2"
         assert GitHostCapability.PIPELINE in GitHubAdapter.CAPABILITIES

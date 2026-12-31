@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -45,7 +46,7 @@ class TestUpgradeDogfooding:
             roots, templates, [instructions_spec(), agent_spec()], assume_yes=assume_yes, dry_run=dry_run
         )
         with pytest.raises(SELifecycleDogfoodingOff) as raised:
-            upgrade.upgrade()
+            asyncio.run(upgrade.upgrade())
         assert SELifecycleDogfoodingOff.EXIT_CODE == ExitCode.FAILURE
         assert str(roots.project) in raised.value.cause
         assert "harness-scaffold" in raised.value.cause
@@ -60,7 +61,7 @@ class TestUpgradeDogfooding:
             roots, templates, [instructions_spec(), agent_spec()], scope=AiToolScope.GLOBAL, assume_yes=True
         )
         try:
-            upgrade.upgrade()
+            asyncio.run(upgrade.upgrade())
         except SELifecycleDogfoodingOff:
             pytest.fail("The global scope must not be refused as the engine's own repository.")
         except Exception:  # noqa: BLE001
@@ -71,5 +72,5 @@ class TestUpgradeDogfooding:
         templates = tmp_path / "templates"
         write_templates(templates)
         upgrade, _ = build_upgrade(roots, templates, [instructions_spec(), agent_spec()], assume_yes=True)
-        assert upgrade.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(upgrade.upgrade()) == ExitCode.SUCCESS
         assert (roots.project / "CLAUDE.md").is_file()

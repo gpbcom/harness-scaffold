@@ -110,7 +110,7 @@ class BitbucketApi(GitHostClient):
         self.logger.debug("Built the repository path for %s.", operation)
         return f"{path}/{suffix}" if suffix else path
 
-    def pages(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
+    async def pages(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
         """Read a list, following the ``next`` address of each page.
 
         Args:
@@ -124,7 +124,7 @@ class BitbucketApi(GitHostClient):
         values: List[JsonValue] = []
         url: Optional[str] = self._url(path, query)
         while url:
-            page, _ = self._call(operation, "GET", url)
+            page, _ = await self._call(operation, "GET", url)
             url = None
             if isinstance(page, dict):
                 found = page.get("values")

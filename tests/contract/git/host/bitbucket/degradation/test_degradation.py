@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime
 from typing import Callable
 
@@ -24,17 +25,17 @@ from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbuck
 
 class TestBitbucketDegradation:
     CASES = [
-        ("push_branch", lambda host, harness: host.push_branch("feature")),
-        ("ensure_label", lambda host, harness: host.ensure_label("automerge", "ffffff")),
-        ("label_pull_request", lambda host, harness: host.label_pull_request(1, "automerge")),
-        ("enable_automerge", lambda host, harness: host.enable_automerge(1)),
-        ("milestones", lambda host, harness: host.milestones()),
-        ("close_milestone", lambda host, harness: host.close_milestone("v1")),
-        ("create_issue", lambda host, harness: host.create_issue("t", "b", [])),
+        ("push_branch", lambda host, harness: asyncio.run(host.push_branch("feature"))),
+        ("ensure_label", lambda host, harness: asyncio.run(host.ensure_label("automerge", "ffffff"))),
+        ("label_pull_request", lambda host, harness: asyncio.run(host.label_pull_request(1, "automerge"))),
+        ("enable_automerge", lambda host, harness: asyncio.run(host.enable_automerge(1))),
+        ("milestones", lambda host, harness: asyncio.run(host.milestones())),
+        ("close_milestone", lambda host, harness: asyncio.run(host.close_milestone("v1"))),
+        ("create_issue", lambda host, harness: asyncio.run(host.create_issue("t", "b", []))),
         ("issue_form_files", lambda host, harness: host.issue_form_files()),
-        ("start_workflow", lambda host, harness: host.start_workflow("ci", "feature", {})),
-        ("follow_run", lambda host, harness: host.follow_run(WorkflowRun(id="1", workflow="ci"))),
-        ("create_release", lambda host, harness: host.create_release("v1", "notes")),
+        ("start_workflow", lambda host, harness: asyncio.run(host.start_workflow("ci", "feature", {}))),
+        ("follow_run", lambda host, harness: asyncio.run(host.follow_run(WorkflowRun(id="1", workflow="ci")))),
+        ("create_release", lambda host, harness: asyncio.run(host.create_release("v1", "notes"))),
     ]
 
     def build(self, git_config: GitConfig, caller: GitCaller) -> BitbucketAdapter:
@@ -68,13 +69,13 @@ class TestBitbucketDegradation:
         assert result.off is False
 
     def test_automerge_names_the_mechanism_left(self, git_config: GitConfig) -> None:
-        result = self.build(git_config, GitCaller.PERSON).enable_automerge(1)
+        result = asyncio.run(self.build(git_config, GitCaller.PERSON).enable_automerge(1))
         assert isinstance(result, Degradation)
         assert "pipeline" in result.instead
         assert "person" in result.instead
 
     def test_a_label_degradation_says_pull_requests_have_no_label(self, git_config: GitConfig) -> None:
-        result = self.build(git_config, GitCaller.PERSON).label_pull_request(1, "automerge")
+        result = asyncio.run(self.build(git_config, GitCaller.PERSON).label_pull_request(1, "automerge"))
         assert isinstance(result, Degradation)
         assert "label" in result.reason
 
@@ -84,9 +85,9 @@ class TestBitbucketDegradation:
     ) -> None:
         host = self.build(git_config, GitCaller.AGENT)
         calls = {
-            "create_release": lambda: host.create_release("v1", "notes"),
-            "start_workflow": lambda: host.start_workflow("ci", "feature", {}),
-            "merge_pull_request": lambda: host.merge_pull_request(1),
+            "create_release": lambda: asyncio.run(host.create_release("v1", "notes")),
+            "start_workflow": lambda: asyncio.run(host.start_workflow("ci", "feature", {})),
+            "merge_pull_request": lambda: asyncio.run(host.merge_pull_request(1)),
         }
         with pytest.raises(SEGitHostReservedError):
             calls[operation]()
@@ -105,5 +106,5 @@ class TestBitbucketDegradation:
         comment = ReviewComment(
             id="102", author="ada", thread="101", posted_at=datetime(2025, 3, 1, 10, 30, tzinfo=UTC)
         )
-        assert isinstance(host.review_comments(1), list)
-        assert isinstance(host.reply_to_comment(1, comment, "Fixed."), ReviewComment)
+        assert isinstance(asyncio.run(host.review_comments(1)), list)
+        assert isinstance(asyncio.run(host.reply_to_comment(1, comment, "Fixed.")), ReviewComment)

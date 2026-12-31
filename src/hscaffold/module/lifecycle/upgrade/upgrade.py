@@ -751,7 +751,7 @@ class Upgrade(LifecycleFlow):
             self.logger.info("Saved the base of %s.", path)
         return saved
 
-    def upgrade(self) -> ExitCode:
+    async def upgrade(self) -> ExitCode:
         """Upgrade the managed files of every scope of the configured tools.
 
         Returns:
@@ -766,7 +766,7 @@ class Upgrade(LifecycleFlow):
             SEOwnClashUnmovable: When a clashing file of the team cannot be handled.
         """
         if self.scope != AiToolScope.GLOBAL:
-            self.guard.check(self.roots.project)
+            await self.guard.check(self.roots.project)
         config = self._load_config()
         scopes = self.lookup.scopes(config, self.scope)
         if not scopes:

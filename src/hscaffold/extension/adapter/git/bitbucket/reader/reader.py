@@ -227,21 +227,6 @@ class BitbucketReader:
         self.logger.debug("Mapped pull request %d.", pull.number)
         return pull
 
-    def _pulls(self, operation: str, query: Dict[str, str]) -> List[PullRequest]:
-        """List the pull requests that a query selects.
-
-        Args:
-            operation (str): The operation that asks.
-            query (Dict[str, str]): The query of the host.
-
-        Returns:
-            List[PullRequest]: The pull requests, in the host's order.
-        """
-        path = self.api.repository_path(operation, "pullrequests")
-        found = [self._pull(raw) for raw in self.api.pages(operation, path, query)]
-        self.logger.debug("Listed %d pull requests for %s.", len(found), operation)
-        return found
-
     def _root(self, identifier: str, parents: Dict[str, str]) -> str:
         """Find the root of the parent chain of a comment.
 
@@ -351,7 +336,22 @@ class BitbucketReader:
         """
         return str(status.get(field) or "")
 
-    def _latest(self, operation: str, path: str) -> List[CheckRun]:
+    async def _pulls(self, operation: str, query: Dict[str, str]) -> List[PullRequest]:
+        """List the pull requests that a query selects.
+
+        Args:
+            operation (str): The operation that asks.
+            query (Dict[str, str]): The query of the host.
+
+        Returns:
+            List[PullRequest]: The pull requests, in the host's order.
+        """
+        path = self.api.repository_path(operation, "pullrequests")
+        found = [self._pull(raw) for raw in await self.api.pages(operation, path, query)]
+        self.logger.debug("Listed %d pull requests for %s.", len(found), operation)
+        return found
+
+    async def _latest(self, operation: str, path: str) -> List[CheckRun]:
         """Read every page of statuses and keep the latest one of each build key.
 
         Args:
@@ -362,7 +362,7 @@ class BitbucketReader:
             List[CheckRun]: One check per build key, sorted by name.
         """
         latest: Dict[str, Dict[str, JsonValue]] = {}
-        for item in self.api.pages(operation, path):
+        for item in await self.api.pages(operation, path):
             if not isinstance(item, dict):
                 continue
             key = self._field(item, "key")
@@ -381,7 +381,7 @@ class BitbucketReader:
         self.logger.debug("Kept %d latest statuses for %s.", len(runs), operation)
         return sorted(runs, key=lambda run: run.name)
 
-    def _restrictions_of(self, operation: str, branch: str) -> List[Dict[str, JsonValue]]:
+    async def _restrictions_of(self, operation: str, branch: str) -> List[Dict[str, JsonValue]]:
         """Read the restrictions of one pattern.
 
         Args:
@@ -391,14 +391,14 @@ class BitbucketReader:
         Returns:
             List[Dict[str, JsonValue]]: The restrictions of the pattern, in the host's order.
         """
-        values = self.api.pages(
+        values = await self.api.pages(
             operation, self.api.repository_path(operation, "branch-restrictions"), {"pattern": branch}
         )
         found = [value for value in values if isinstance(value, dict)]
         self.logger.debug("Found %d restrictions of %s.", len(found), branch)
         return found
 
-    def _write_restriction(
+    async def _write_restriction(
         self,
         branch: str,
         kind: str,
@@ -420,27 +420,27 @@ class BitbucketReader:
         identifiers = [item.get("id") for item in existing if item.get("kind") == kind]
         path = self.api.repository_path(operation, "branch-restrictions")
         if identifiers:
-            self.api.request(operation, "PUT", f"{path}/{identifiers[0]}", body=body)
+            await self.api.request(operation, "PUT", f"{path}/{identifiers[0]}", body=body)
             self.logger.info("Updated the %s restriction of %s.", kind, branch)
         else:
-            self.api.request(operation, "POST", path, body=body)
+            await self.api.request(operation, "POST", path, body=body)
             self.logger.info("Created the %s restriction of %s.", kind, branch)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def me(self) -> GitAccount:
+    async def me(self) -> GitAccount:
         """Read the account behind the token.
 
         Returns:
             GitAccount: The current account.
         """
-        account = self._account(self.api.request("current_account", "GET", "/user"))
+        account = self._account(await self.api.request("current_account", "GET", "/user"))
         self.logger.info("Read the current Bitbucket account.")
         return account
 
-    def look_up(self, handle: str) -> Optional[GitAccount]:
+    async def look_up(self, handle: str) -> Optional[GitAccount]:
         """Look an account up by its handle.
 
         Args:
@@ -450,7 +450,7 @@ class BitbucketReader:
             Optional[GitAccount]: The account, ``None`` when Bitbucket does not know it.
         """
         try:
-            raw = self.api.request("find_account", "GET", f"/users/{quote(handle, safe='')}")
+            raw = await self.api.request("find_account", "GET", f"/users/{quote(handle, safe='')}")
         except SEGitHostNotFoundError:
             self.logger.debug("No Bitbucket account for the handle asked.")
             return None
@@ -458,18 +458,18 @@ class BitbucketReader:
         self.logger.info("Found a Bitbucket account.")
         return account
 
-    def access(self) -> GitAccess:
+    async def access(self) -> GitAccess:
         """Check the account and the scopes of the token.
 
         Returns:
             GitAccess: The account, the scopes the token holds and the scopes needed.
         """
-        raw, scopes = self.api.user("check_access")
+        raw, scopes = await self.api.user("check_access")
         access = GitAccess(account=self._account(raw), scopes=scopes, needed_scopes=list(self.NEEDED_SCOPES))
         self.logger.info("Checked the Bitbucket access, %d scopes held.", len(scopes))
         return access
 
-    def branches(self) -> List[GitBranch]:
+    async def branches(self) -> List[GitBranch]:
         """List every branch of the repository.
 
         Returns:
@@ -477,7 +477,7 @@ class BitbucketReader:
         """
         path = self.api.repository_path(self.OPERATION_LIST, "refs/branches")
         found: List[GitBranch] = []
-        for value in self.api.pages(self.OPERATION_LIST, path):
+        for value in await self.api.pages(self.OPERATION_LIST, path):
             if not isinstance(value, dict):
                 self.logger.warning("Skipped a branch that is not an object.")
                 continue
@@ -491,17 +491,17 @@ class BitbucketReader:
         self.logger.info("Listed %d branches.", len(found))
         return found
 
-    def remove_branch(self, name: str) -> None:
+    async def remove_branch(self, name: str) -> None:
         """Delete one branch.
 
         Args:
             name (str): The name of the branch.
         """
         path = self.api.repository_path(self.OPERATION_DELETE, f"refs/branches/{quote(name, safe='/')}")
-        self.api.request(self.OPERATION_DELETE, "DELETE", path)
+        await self.api.request(self.OPERATION_DELETE, "DELETE", path)
         self.logger.info("Deleted the branch %s.", name)
 
-    def find_open_pull_request(self, branch: str) -> Optional[PullRequest]:
+    async def find_open_pull_request(self, branch: str) -> Optional[PullRequest]:
         """Find the open pull request of a branch.
 
         Args:
@@ -511,11 +511,13 @@ class BitbucketReader:
             Optional[PullRequest]: The first open pull request of the branch, ``None`` when there is none.
         """
         query = {"q": f'source.branch.name="{branch}" AND state="OPEN"'}
-        found = self._pulls("find_pull_request", query)
+        found = await self._pulls("find_pull_request", query)
         self.logger.debug("Found %d open pull requests of %s.", len(found), branch)
         return found[0] if found else None
 
-    def open_pull_request(self, branch: str, base: str, title: str, body: str, draft: bool = False) -> PullRequest:
+    async def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> PullRequest:
         """Open a pull request, unless the branch has one open.
 
         Args:
@@ -528,7 +530,7 @@ class BitbucketReader:
         Returns:
             PullRequest: The open pull request of the branch, the new one when there was none.
         """
-        existing = self.find_open_pull_request(branch)
+        existing = await self.find_open_pull_request(branch)
         if existing is not None:
             self.logger.info("Pull request %d is already open for %s.", existing.number, branch)
             return existing
@@ -540,11 +542,11 @@ class BitbucketReader:
             "destination": {"branch": {"name": base}},
             "draft": draft,
         }
-        created = self._pull(self.api.request("open_pull_request", "POST", path, body=payload))
+        created = self._pull(await self.api.request("open_pull_request", "POST", path, body=payload))
         self.logger.info("Opened pull request %d for %s.", created.number, branch)
         return created
 
-    def read_pull_request(self, number: int) -> PullRequest:
+    async def read_pull_request(self, number: int) -> PullRequest:
         """Read one pull request.
 
         Args:
@@ -554,11 +556,11 @@ class BitbucketReader:
             PullRequest: The pull request.
         """
         path = self.api.repository_path("get_pull_request", f"pullrequests/{number}")
-        pull = self._pull(self.api.request("get_pull_request", "GET", path))
+        pull = self._pull(await self.api.request("get_pull_request", "GET", path))
         self.logger.debug("Read pull request %d.", number)
         return pull
 
-    def pull_requests_in_state(self, state: PullRequestState) -> List[PullRequest]:
+    async def pull_requests_in_state(self, state: PullRequestState) -> List[PullRequest]:
         """List the pull requests in a state.
 
         Args:
@@ -567,11 +569,11 @@ class BitbucketReader:
         Returns:
             List[PullRequest]: The pull requests in that state.
         """
-        found = self._pulls("list_pull_requests", {"state": self.PULL_STATES[state]})
+        found = await self._pulls("list_pull_requests", {"state": self.PULL_STATES[state]})
         self.logger.debug("Listed %d pull requests in state %s.", len(found), state.value)
         return found
 
-    def approvals_of(self, number: int) -> List[Approval]:
+    async def approvals_of(self, number: int) -> List[Approval]:
         """List the approvals of a pull request.
 
         Args:
@@ -581,11 +583,11 @@ class BitbucketReader:
             List[Approval]: One approval for each participant who approved.
         """
         path = self.api.repository_path("approvals", f"pullrequests/{number}")
-        approvals = self._approvals(self.api.request("approvals", "GET", path))
+        approvals = self._approvals(await self.api.request("approvals", "GET", path))
         self.logger.debug("Read %d approvals of pull request %d.", len(approvals), number)
         return approvals
 
-    def merge_pull_request(self, number: int) -> PullRequest:
+    async def merge_pull_request(self, number: int) -> PullRequest:
         """Merge a pull request.
 
         Args:
@@ -595,11 +597,11 @@ class BitbucketReader:
             PullRequest: The pull request, merged.
         """
         path = self.api.repository_path("merge_pull_request", f"pullrequests/{number}/merge")
-        merged = self._pull(self.api.request("merge_pull_request", "POST", path))
+        merged = self._pull(await self.api.request("merge_pull_request", "POST", path))
         self.logger.info("Merged pull request %d.", number)
         return merged
 
-    def checks_of_ref(self, ref: str) -> List[CheckRun]:
+    async def checks_of_ref(self, ref: str) -> List[CheckRun]:
         """Read the checks of a branch, or of a commit when the ref is no branch.
 
         Args:
@@ -612,18 +614,18 @@ class BitbucketReader:
         repository = self.api.repository_path(operation, "")
         commit = ref
         try:
-            branch = self.api.request(operation, "GET", f"{repository}/refs/branches/{ref}")
+            branch = await self.api.request(operation, "GET", f"{repository}/refs/branches/{ref}")
             target = branch.get("target") if isinstance(branch, dict) else None
             hash_value = target.get("hash") if isinstance(target, dict) else None
             if isinstance(hash_value, str) and hash_value:
                 commit = hash_value
         except SEGitHostNotFoundError:
             self.logger.debug("%s is no branch, so it is read as a commit hash.", ref)
-        runs = self._latest(operation, f"{repository}/commit/{commit}/statuses")
+        runs = await self._latest(operation, f"{repository}/commit/{commit}/statuses")
         self.logger.info("Read %d checks of %s.", len(runs), ref)
         return runs
 
-    def checks_of_pull_request(self, number: int) -> List[CheckRun]:
+    async def checks_of_pull_request(self, number: int) -> List[CheckRun]:
         """Read the checks of a pull request.
 
         Args:
@@ -634,11 +636,11 @@ class BitbucketReader:
         """
         operation = "get_pull_request"
         repository = self.api.repository_path(operation, "")
-        runs = self._latest(operation, f"{repository}/pullrequests/{number}/statuses")
+        runs = await self._latest(operation, f"{repository}/pullrequests/{number}/statuses")
         self.logger.info("Read %d checks of pull request %d.", len(runs), number)
         return runs
 
-    def read_protection(self, branch: str) -> BranchProtection:
+    async def read_protection(self, branch: str) -> BranchProtection:
         """Read the protection of a branch from its restrictions.
 
         Args:
@@ -650,7 +652,7 @@ class BitbucketReader:
         approvals = 0
         force_push_allowed = True
         notes: List[str] = []
-        for item in self._restrictions_of("read_branch_protection", branch):
+        for item in await self._restrictions_of("read_branch_protection", branch):
             kind = str(item.get("kind"))
             value = item.get("value")
             if kind == self.KIND_APPROVALS:
@@ -668,23 +670,23 @@ class BitbucketReader:
             notes=notes,
         )
 
-    def write_protection(self, branch: str, rules: BranchProtection) -> None:
+    async def write_protection(self, branch: str, rules: BranchProtection) -> None:
         """Write the protection of a branch as restrictions, without creating any twice.
 
         Args:
             branch (str): The branch pattern.
             rules (BranchProtection): The protection to write.
         """
-        existing = self._restrictions_of("set_branch_protection", branch)
+        existing = await self._restrictions_of("set_branch_protection", branch)
         if rules.required_approvals > 0:
-            self._write_restriction(branch, self.KIND_APPROVALS, rules.required_approvals, existing)
+            await self._write_restriction(branch, self.KIND_APPROVALS, rules.required_approvals, existing)
         if rules.required_checks:
-            self._write_restriction(branch, self.KIND_BUILDS, len(rules.required_checks), existing)
+            await self._write_restriction(branch, self.KIND_BUILDS, len(rules.required_checks), existing)
         if not rules.force_push_allowed:
-            self._write_restriction(branch, self.KIND_FORCE, None, existing)
+            await self._write_restriction(branch, self.KIND_FORCE, None, existing)
         self.logger.info("Wrote the restrictions of %s.", branch)
 
-    def comments_of(self, number: int) -> List[ReviewComment]:
+    async def comments_of(self, number: int) -> List[ReviewComment]:
         """List the comments of a pull request, without the deleted ones.
 
         Args:
@@ -695,7 +697,7 @@ class BitbucketReader:
         """
         operation = self.OPERATION_COMMENTS
         path = self.api.repository_path(operation, f"pullrequests/{number}/comments")
-        values = [value for value in self.api.pages(operation, path) if isinstance(value, dict)]
+        values = [value for value in await self.api.pages(operation, path) if isinstance(value, dict)]
         parents: Dict[str, str] = {}
         for value in values:
             parent = self._child(value.get("parent"), "id")
@@ -709,7 +711,7 @@ class BitbucketReader:
         self.logger.info("Read %d comments of pull request %d.", len(comments), number)
         return comments
 
-    def reply(self, number: int, comment: ReviewComment, body: str) -> ReviewComment:
+    async def reply(self, number: int, comment: ReviewComment, body: str) -> ReviewComment:
         """Answer a comment in its thread, which is never resolved.
 
         Args:
@@ -728,7 +730,7 @@ class BitbucketReader:
         path = self.api.repository_path(operation, f"pullrequests/{number}/comments")
         payload: JsonValue = {"content": {"raw": body}, "parent": {"id": int(comment.id)}}
         try:
-            raw = self.api.request(operation, "POST", path, body=payload)
+            raw = await self.api.request(operation, "POST", path, body=payload)
         except SEGitHostUnauthorizedError as error:
             if self.FORBIDDEN_MARK not in error.cause:
                 self.logger.error("Bitbucket refused the token when answering a comment of pull request %d.", number)

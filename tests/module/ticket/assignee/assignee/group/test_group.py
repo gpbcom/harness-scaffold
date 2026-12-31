@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import List, Optional, Union
 
@@ -63,7 +64,7 @@ class TestTicketAssigneeGroup:
         monkeypatch.setattr(tool, "read_item", recorded_read_item)
         monkeypatch.setattr(terminal, "read", recorded_question)
 
-        assignee(root, home, host, tool, terminal).ensure(["T5.01", "T5.02", "T5.03"])
+        asyncio.run(assignee(root, home, host, tool, terminal).ensure(["T5.01", "T5.02", "T5.03"]))
 
         assert {"item-1", "item-2", "item-3"} <= set(events[: events.index("question")])
 
@@ -73,7 +74,7 @@ class TestTicketAssigneeGroup:
         terminal = console(["y", "y"])
         claimer = assignee(root, home, host, tool, terminal)
 
-        result = claimer.ensure(["T5.02", "T5.03", "T5.01"])
+        result = asyncio.run(claimer.ensure(["T5.02", "T5.03", "T5.01"]))
 
         output = printed(terminal)
         assert result == ["T5.02", "T5.01"]
@@ -88,7 +89,7 @@ class TestTicketAssigneeGroup:
         terminal = console(["y", "y"])
         claimer = assignee(root, home, host, tool, terminal)
 
-        claimer.ensure(["T5.01", "T5.02", "T5.03"])
+        asyncio.run(claimer.ensure(["T5.01", "T5.02", "T5.03"]))
 
         assert claimer.others == {"T5.03": "ben"}
         assert TicketAssignee.LEFT_LINE.format(ticket="T5.03", holder="ben") in printed(terminal)
@@ -100,7 +101,7 @@ class TestTicketAssigneeGroup:
         tool = StandInTool(items={"item-1": "ana", "item-2": None}, accounts=["ana", "ben"])
         terminal = console(["y"])
 
-        result = assignee(root, home, host, tool, terminal).ensure(["T5.01", "T5.02"])
+        result = asyncio.run(assignee(root, home, host, tool, terminal).ensure(["T5.01", "T5.02"]))
 
         output = printed(terminal)
         assert result == ["T5.01", "T5.02"]
@@ -114,7 +115,7 @@ class TestTicketAssigneeGroup:
         claimer = assignee(root, home, host, tool, console(["n"]))
 
         with pytest.raises(SETicketAssigneeDeclined):
-            claimer.ensure(["T5.01", "T5.02"])
+            asyncio.run(claimer.ensure(["T5.01", "T5.02"]))
 
         assert tool.assigns == []
         assert ClaimFile(root).read().claims == []
@@ -125,7 +126,7 @@ class TestTicketAssigneeGroup:
         claimer = assignee(root, home, host, tool, console([], interactive=False))
 
         with pytest.raises(SETicketAssigneeUnattended):
-            claimer.ensure(["T5.01", "T5.02"])
+            asyncio.run(claimer.ensure(["T5.01", "T5.02"]))
 
         assert tool.assigns == []
         assert ClaimFile(root).read().claims == []

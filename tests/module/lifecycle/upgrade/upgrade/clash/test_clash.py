@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import List, Tuple
 
@@ -78,7 +79,7 @@ class TestUpgradeClash:
             lookup=FixedLookup({"claude-code": adapter}, templates),
             console=TerminalConsole(probe=probe),
         )
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
         return code, " ".join(probe.output.getvalue().split())
 
     def team_paths(self, project: Path) -> List[str]:

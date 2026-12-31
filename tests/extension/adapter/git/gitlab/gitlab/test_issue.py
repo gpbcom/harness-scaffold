@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, List
 
@@ -27,7 +28,7 @@ class TestGitLabAdapterIssues:
     ) -> None:
         server = serve("issue")
 
-        issue = adapter(server).create_issue("A bug", "It breaks.", ["bug", "ui"])
+        issue = asyncio.run(adapter(server).create_issue("A bug", "It breaks.", ["bug", "ui"]))
 
         assert isinstance(issue, GitIssue)
         assert issue.number == 12
@@ -95,7 +96,7 @@ class TestGitLabAdapterIssues:
     ) -> None:
         server = serve("issue")
 
-        assert adapter(server).milestones() == ["v1", "v2"]
+        assert asyncio.run(adapter(server).milestones()) == ["v1", "v2"]
 
     def test_a_milestone_is_closed_by_its_title(
         self,
@@ -107,7 +108,7 @@ class TestGitLabAdapterIssues:
     ) -> None:
         server = serve("issue")
 
-        done = adapter(server).close_milestone("v1")
+        done = asyncio.run(adapter(server).close_milestone("v1"))
 
         assert done is None
         assert f"PUT {project}/milestones/3" in paths(server)
@@ -122,7 +123,7 @@ class TestGitLabAdapterIssues:
         server = serve("issue")
 
         with pytest.raises(SEGitHostNotFoundError):
-            adapter(server).close_milestone("nope")
+            asyncio.run(adapter(server).close_milestone("nope"))
 
         assert not any(entry.startswith("PUT ") for entry in paths(server))
 
@@ -133,7 +134,7 @@ class TestGitLabAdapterIssues:
     ) -> None:
         server = serve("issue")
 
-        found = adapter(server).read_branch_protection("develop")
+        found = asyncio.run(adapter(server).read_branch_protection("develop"))
 
         assert isinstance(found, BranchProtection)
         assert found.required_approvals == 0

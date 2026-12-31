@@ -156,7 +156,7 @@ class GitLabApi(GitHostClient):
         self.logger.debug("Building the project path for %s.", operation)
         return "/projects/" + quote(self.repository, safe="") + path
 
-    def get(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> JsonValue:
+    async def get(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> JsonValue:
         """Read one resource.
 
         Args:
@@ -167,9 +167,9 @@ class GitLabApi(GitHostClient):
         Returns:
             JsonValue: The parsed answer, ``None`` when it is empty.
         """
-        return self.request(operation, "GET", path, query)
+        return await self.request(operation, "GET", path, query)
 
-    def post(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
+    async def post(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
         """Create one resource.
 
         Args:
@@ -180,9 +180,9 @@ class GitLabApi(GitHostClient):
         Returns:
             JsonValue: The parsed answer, ``None`` when it is empty.
         """
-        return self.request(operation, "POST", path, None, body)
+        return await self.request(operation, "POST", path, None, body)
 
-    def put(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
+    async def put(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
         """Update one resource.
 
         Args:
@@ -193,9 +193,9 @@ class GitLabApi(GitHostClient):
         Returns:
             JsonValue: The parsed answer, ``None`` when it is empty.
         """
-        return self.request(operation, "PUT", path, None, body)
+        return await self.request(operation, "PUT", path, None, body)
 
-    def patch(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
+    async def patch(self, operation: str, path: str, body: Dict[str, JsonValue]) -> JsonValue:
         """Change part of one resource.
 
         Args:
@@ -206,18 +206,18 @@ class GitLabApi(GitHostClient):
         Returns:
             JsonValue: The parsed answer, ``None`` when it is empty.
         """
-        return self.request(operation, "PATCH", path, None, body)
+        return await self.request(operation, "PATCH", path, None, body)
 
-    def delete(self, operation: str, path: str) -> None:
+    async def delete(self, operation: str, path: str) -> None:
         """Delete one resource.
 
         Args:
             operation (str): The operation that calls.
             path (str): The path below the address of the API, starting with ``/``.
         """
-        self.request(operation, "DELETE", path)
+        await self.request(operation, "DELETE", path)
 
-    def get_all(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
+    async def get_all(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
         """Read a list, page after page, until ``X-Next-Page`` is absent or empty.
 
         Args:
@@ -232,7 +232,7 @@ class GitLabApi(GitHostClient):
         page = "1"
         while page:
             asked = {**(query or {}), "per_page": str(self.PAGE_SIZE_ITEMS), "page": page}
-            decoded, headers = self._call(operation, "GET", self._url(path, asked))
+            decoded, headers = await self._call(operation, "GET", self._url(path, asked))
             if isinstance(decoded, list):
                 items.extend(decoded)
             page = headers.get("x-next-page", "").strip()

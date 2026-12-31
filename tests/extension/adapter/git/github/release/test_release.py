@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable, Iterator, List
 
@@ -57,7 +58,7 @@ class TestGitHubRelease:
     def test_a_missing_release_is_created_with_its_tag_and_notes(
         self, release: GitHubRelease, api: GitHubStandInApi
     ) -> None:
-        release.create("v1.0.0", "The notes.")
+        asyncio.run(release.create("v1.0.0", "The notes."))
 
         created = api.releases["v1.0.0"]
         assert (created["tag_name"], created["name"], created["body"]) == ("v1.0.0", "v1.0.0", "The notes.")
@@ -67,7 +68,7 @@ class TestGitHubRelease:
     ) -> None:
         api.add_release("v1.0.0", "The first notes.", {"kept.zip": b"kept"})
 
-        release.create("v1.0.0", "Other notes.")
+        asyncio.run(release.create("v1.0.0", "Other notes."))
 
         assert api.posted() == []
         assert api.releases["v1.0.0"]["body"] == "The first notes."
@@ -76,17 +77,17 @@ class TestGitHubRelease:
     def test_the_names_of_the_assets_are_sorted(self, release: GitHubRelease, api: GitHubStandInApi) -> None:
         api.add_release("v1.0.0", "Notes.", {"zeta": b"z", "alpha": b"a", "mid": b"m"})
 
-        assert release.names("v1.0.0") == ["alpha", "mid", "zeta"]
+        assert asyncio.run(release.names("v1.0.0")) == ["alpha", "mid", "zeta"]
 
     def test_a_missing_release_has_no_asset_names(self, release: GitHubRelease) -> None:
-        assert release.names("v9.9.9") == []
+        assert asyncio.run(release.names("v9.9.9")) == []
 
     def test_every_file_is_uploaded_with_its_bytes_in_the_order_given(
         self, release: GitHubRelease, api: GitHubStandInApi, files: List[Path]
     ) -> None:
         api.add_release("v1.0.0", "Notes.")
 
-        assert release.attach("v1.0.0", files) is None
+        assert asyncio.run(release.attach("v1.0.0", files)) is None
 
         assert api.uploads == [path.name for path in files]
         assert api.content_types == [GitHubRelease.UPLOAD_CONTENT_TYPE] * len(files)
@@ -100,8 +101,8 @@ class TestGitHubRelease:
     ) -> None:
         api.add_release("v1.0.0", "Notes.", {files[1].name: b"already there"})
 
-        assert release.attach("v1.0.0", files) is None
-        assert release.attach("v1.0.0", files) is None
+        assert asyncio.run(release.attach("v1.0.0", files)) is None
+        assert asyncio.run(release.attach("v1.0.0", files)) is None
 
         assert api.uploads == [files[0].name, files[2].name]
         assert api.assets["v1.0.0"][files[1].name] == b"already there"
@@ -112,7 +113,7 @@ class TestGitHubRelease:
         api.add_release("v1.0.0", "Notes.")
         api.refused.add(files[0].name)
 
-        outcome = release.attach("v1.0.0", files)
+        outcome = asyncio.run(release.attach("v1.0.0", files))
 
         assert api.uploads == [path.name for path in files]
         assert sorted(api.assets["v1.0.0"]) == sorted(path.name for path in files[1:])
@@ -128,7 +129,7 @@ class TestGitHubRelease:
         api.add_release("v1.0.0", "Notes.")
         api.refused.update({files[0].name, files[2].name})
 
-        outcome = release.attach("v1.0.0", files)
+        outcome = asyncio.run(release.attach("v1.0.0", files))
 
         assert outcome is not None
         for text in (outcome.reason, outcome.instead):
@@ -142,12 +143,12 @@ class TestGitHubRelease:
     ) -> None:
         api.secrets.add("PYPI_TOKEN")
 
-        assert release.secret_exists(name) is expected
+        assert asyncio.run(release.secret_exists(name)) is expected
 
     def test_the_adapter_creates_the_release_and_attaches_the_files_for_a_person(
         self, adapter: Callable[[GitCaller], GitHubAdapter], api: GitHubStandInApi, files: List[Path]
     ) -> None:
-        assert adapter(GitCaller.PERSON).create_release("v1.0.0", "The notes.", files) is None
+        assert asyncio.run(adapter(GitCaller.PERSON).create_release("v1.0.0", "The notes.", files)) is None
 
         assert api.releases["v1.0.0"]["body"] == "The notes."
         assert api.assets["v1.0.0"] == {path.name: path.read_bytes() for path in files}
@@ -156,7 +157,7 @@ class TestGitHubRelease:
         self, adapter: Callable[[GitCaller], GitHubAdapter], api: GitHubStandInApi, files: List[Path]
     ) -> None:
         with pytest.raises(SEGitHostReservedError):
-            adapter(GitCaller.AGENT).create_release("v1.0.0", "The notes.", files)
+            asyncio.run(adapter(GitCaller.AGENT).create_release("v1.0.0", "The notes.", files))
 
         assert api.requests == []
 
@@ -165,7 +166,7 @@ class TestGitHubRelease:
     ) -> None:
         api.add_release("v1.0.0", "Notes.", {"b.zip": b"b", "a.zip": b"a"})
 
-        assert adapter(GitCaller.AGENT).release_assets("v1.0.0") == ["a.zip", "b.zip"]
+        assert asyncio.run(adapter(GitCaller.AGENT).release_assets("v1.0.0")) == ["a.zip", "b.zip"]
 
     @pytest.mark.parametrize(("name", "expected"), [("PYPI_TOKEN", True), ("NPM_TOKEN", False)])
     def test_the_adapter_says_whether_a_secret_exists(
@@ -173,4 +174,4 @@ class TestGitHubRelease:
     ) -> None:
         api.secrets.add("PYPI_TOKEN")
 
-        assert adapter(GitCaller.AGENT).secret_exists(name) is expected
+        assert asyncio.run(adapter(GitCaller.AGENT).secret_exists(name)) is expected

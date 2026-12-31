@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -20,7 +21,7 @@ class TestUninstallRefusals:
     ) -> None:
         before = snapshot(installed.project)
         with pytest.raises(SELifecycleScopeMissing) as raised:
-            Uninstall(installed, None, assume_yes=True, console=console_for()).uninstall()
+            asyncio.run(Uninstall(installed, None, assume_yes=True, console=console_for()).uninstall())
         assert "project" in raised.value.cause
         assert "global" in raised.value.cause
         assert "--scope" in raised.value.action
@@ -33,7 +34,7 @@ class TestUninstallRefusals:
         self, roots: ScopeRoots, console_for: Callable[..., TerminalConsole]
     ) -> None:
         with pytest.raises(SELifecycleScopeMissing) as raised:
-            Uninstall(roots, None, console=console_for()).uninstall()
+            asyncio.run(Uninstall(roots, None, console=console_for()).uninstall())
         assert "No scope is installed." in raised.value.cause
 
     def test_a_manifest_entry_that_leaves_the_root_through_a_link_is_refused_and_nothing_is_removed(
@@ -48,7 +49,7 @@ class TestUninstallRefusals:
         before = snapshot(roots.project)
         outside_before = snapshot(outside)
         with pytest.raises(SELifecyclePathOutsideScope) as raised:
-            Uninstall(roots, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall()
+            asyncio.run(Uninstall(roots, AiToolScope.PROJECT, assume_yes=True, console=console_for()).uninstall())
         assert "victim.md" in raised.value.cause
         assert (outside / "victim.md").is_file()
         assert snapshot(outside) == outside_before

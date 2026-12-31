@@ -223,4 +223,4 @@ class TestFinishPublish:
         assert request is not None
         assert host.merge_attempts == []
         with pytest.raises(SEGitHostReservedError):
-            host.merge_pull_request(request.number)
+            asyncio.run(host.merge_pull_request(request.number))

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, List
 
 # First-party imports
@@ -30,7 +31,7 @@ class TestGitLabAdapterAccess:
     ) -> None:
         server = serve("access")
 
-        access = adapter(server).check_access()
+        access = asyncio.run(adapter(server).check_access())
 
         assert isinstance(access, GitAccess)
         assert access.account.login == "alice"
@@ -46,9 +47,9 @@ class TestGitLabAdapterAccess:
     ) -> None:
         server = serve("access")
         gitlab = adapter(server)
-        assert isinstance(gitlab.check_access(), GitAccess)
+        assert isinstance(asyncio.run(gitlab.check_access()), GitAccess)
 
-        done = gitlab.check_access()
+        done = asyncio.run(gitlab.check_access())
 
         assert isinstance(done, Degradation)
         assert done.operation == "check_access"
@@ -62,7 +63,7 @@ class TestGitLabAdapterAccess:
     ) -> None:
         server = serve("access")
 
-        account = adapter(server).current_account()
+        account = asyncio.run(adapter(server).current_account())
 
         assert isinstance(account, GitAccount)
         assert account.login == "alice"
@@ -74,7 +75,7 @@ class TestGitLabAdapterAccess:
     ) -> None:
         server = serve("access")
 
-        account = adapter(server).find_account("bob")
+        account = asyncio.run(adapter(server).find_account("bob"))
 
         assert isinstance(account, GitAccount)
         assert account.login == "bob"
@@ -86,4 +87,4 @@ class TestGitLabAdapterAccess:
     ) -> None:
         server = serve("access")
 
-        assert adapter(server).find_account("nobody") is None
+        assert asyncio.run(adapter(server).find_account("nobody")) is None

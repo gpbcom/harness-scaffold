@@ -79,14 +79,15 @@ remote, and the adapter names its CI file, `bitbucket-pipelines.yml` at the root
 ## ⚙️ How it works
 
 `BitbucketAdapter` composes one client and one reader. `BitbucketApi` makes the HTTP calls and maps their failures, and
-`BitbucketReader` asks it for what an operation needs and reads the answers.
+`BitbucketReader` asks it for what an operation needs and reads the answers. Every operation that calls Bitbucket is a
+coroutine: the engine awaits it, and the adapter awaits each request of `BitbucketApi`.
 
 ```mermaid
 flowchart LR
     engine[Engine] --> adapter[BitbucketAdapter]
-    adapter --> api[BitbucketApi]
+    adapter -->|await| api[BitbucketApi]
     adapter --> reader[BitbucketReader]
-    reader --> api
+    reader -->|await| api
     api --> bitbucket[(Bitbucket Cloud API 2.0)]
     adapter -. degraded operation .-> degradation[Degradation, no call]
 ```

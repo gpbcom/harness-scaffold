@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable
 
 # First-party imports
@@ -18,7 +19,7 @@ class TestBitbucketAccess:
         self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
     ) -> None:
         serve("access")
-        access = RecordedBitbucketHost(git_config).check_access()
+        access = asyncio.run(RecordedBitbucketHost(git_config).check_access())
         assert isinstance(access, GitAccess)
         assert access.account.login == "ada"
         assert access.scopes == ["account", "pullrequest:write", "repository:write"]
@@ -31,8 +32,8 @@ class TestBitbucketAccess:
     ) -> None:
         serve("access")
         host = RecordedBitbucketHost(git_config)
-        host.check_access()
-        access = host.check_access()
+        asyncio.run(host.check_access())
+        access = asyncio.run(host.check_access())
         assert isinstance(access, GitAccess)
         assert access.scopes == []
         assert access.missing_scopes == ["account", "pullrequest:write", "repository:admin", "repository:write"]
@@ -41,7 +42,7 @@ class TestBitbucketAccess:
         self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
     ) -> None:
         server = serve("access")
-        RecordedBitbucketHost(git_config).check_access()
+        asyncio.run(RecordedBitbucketHost(git_config).check_access())
         received = server.received[0]["headers"]
         assert isinstance(received, dict)
         headers = {str(key).lower(): value for key, value in received.items()}
@@ -51,7 +52,7 @@ class TestBitbucketAccess:
         self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
     ) -> None:
         serve("access")
-        account = RecordedBitbucketHost(git_config).current_account()
+        account = asyncio.run(RecordedBitbucketHost(git_config).current_account())
         assert isinstance(account, GitAccount)
         assert account.login == "ada"
         assert account.display_name == "Ada Lovelace"
@@ -61,7 +62,7 @@ class TestBitbucketAccess:
         self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
     ) -> None:
         serve("access")
-        account = RecordedBitbucketHost(git_config).find_account("bot")
+        account = asyncio.run(RecordedBitbucketHost(git_config).find_account("bot"))
         assert isinstance(account, GitAccount)
         assert account.kind == GitAccountKind.AUTOMATION
 
@@ -69,4 +70,4 @@ class TestBitbucketAccess:
         self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
     ) -> None:
         serve("access")
-        assert RecordedBitbucketHost(git_config).find_account("ghost") is None
+        assert asyncio.run(RecordedBitbucketHost(git_config).find_account("ghost")) is None

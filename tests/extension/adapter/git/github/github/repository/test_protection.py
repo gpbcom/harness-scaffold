@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List
 
 # Third-party imports
@@ -29,7 +30,7 @@ class TestGitHubBranchProtection:
         }
         server = replay([exchange("GET", "/repos/octo/demo/branches/develop/protection", body=body)])
 
-        found = adapter(server.site).read_branch_protection("develop")
+        found = asyncio.run(adapter(server.site).read_branch_protection("develop"))
 
         assert isinstance(found, BranchProtection)
         assert found.branch == "develop"
@@ -54,7 +55,7 @@ class TestGitHubBranchProtection:
             ]
         )
 
-        found = adapter(server.site).read_branch_protection("develop")
+        found = asyncio.run(adapter(server.site).read_branch_protection("develop"))
 
         assert isinstance(found, BranchProtection)
         assert found.branch == "develop"
@@ -77,7 +78,7 @@ class TestGitHubBranchProtection:
             ]
         )
 
-        found = adapter(server.site).read_branch_protection("develop")
+        found = asyncio.run(adapter(server.site).read_branch_protection("develop"))
 
         assert isinstance(found, Degradation)
         assert found.operation == "read_branch_protection"
@@ -119,7 +120,7 @@ class TestGitHubBranchProtection:
     ) -> None:
         server = replay([exchange("PUT", "/repos/octo/demo/branches/develop/protection", body={"url": "http://x"})])
 
-        done = adapter(server.site, GitCaller.PERSON).set_branch_protection("develop", rules)
+        done = asyncio.run(adapter(server.site, GitCaller.PERSON).set_branch_protection("develop", rules))
 
         assert done is None
         assert calls(server) == ["PUT /repos/octo/demo/branches/develop/protection"]
@@ -142,7 +143,7 @@ class TestGitHubBranchProtection:
         )
         rules = BranchProtection(branch="develop", signed_commits=True)
 
-        done = adapter(server.site, GitCaller.PERSON).set_branch_protection("develop", rules)
+        done = asyncio.run(adapter(server.site, GitCaller.PERSON).set_branch_protection("develop", rules))
 
         assert done is None
         assert calls(server) == [

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime, tzinfo
 from typing import Optional
 
@@ -33,7 +34,7 @@ class TestDefaultLease:
     def test_a_push_with_a_lease_degrades_push_branch_and_pushes_nothing(self, git_config: GitConfig) -> None:
         adapter = LimitedGitHost(git_config)
 
-        result = adapter.push_branch("feature/x", "c0ffee")
+        result = asyncio.run(adapter.push_branch("feature/x", "c0ffee"))
 
         assert isinstance(result, Degradation)
         assert result.operation == "push_branch"
@@ -43,7 +44,7 @@ class TestDefaultLease:
     def test_a_push_without_a_lease_still_pushes(self, git_config: GitConfig) -> None:
         adapter = LimitedGitHost(git_config)
 
-        adapter.push_branch("feature/x")
+        asyncio.run(adapter.push_branch("feature/x"))
 
         assert list(adapter.branches) == ["feature/x"]
 
@@ -53,7 +54,7 @@ class TestDefaultLease:
         self, caller: GitCaller, branch: str, git_config: GitConfig
     ) -> None:
         with pytest.raises(SEGitHostReservedError) as caught:
-            LimitedGitHost(git_config, caller).push_branch(branch, "c0ffee")
+            asyncio.run(LimitedGitHost(git_config, caller).push_branch(branch, "c0ffee"))
 
         assert caught.value.operation == "push_branch"
 
@@ -61,7 +62,7 @@ class TestDefaultLease:
     def test_review_comments_degrade_by_default_and_raise_nothing(
         self, since: Optional[datetime], git_config: GitConfig
     ) -> None:
-        result = LimitedGitHost(git_config).review_comments(1, since)
+        result = asyncio.run(LimitedGitHost(git_config).review_comments(1, since))
 
         assert isinstance(result, Degradation)
         assert result.operation == "review_comments"
@@ -69,7 +70,7 @@ class TestDefaultLease:
     def test_reply_to_comment_degrades_by_default_and_raises_nothing(self, git_config: GitConfig) -> None:
         comment = self._comment("1", self._moment(1))
 
-        result = LimitedGitHost(git_config).reply_to_comment(1, comment, "Done.")
+        result = asyncio.run(LimitedGitHost(git_config).reply_to_comment(1, comment, "Done."))
 
         assert isinstance(result, Degradation)
         assert result.operation == "reply_to_comment"

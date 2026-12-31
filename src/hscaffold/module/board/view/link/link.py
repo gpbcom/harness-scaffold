@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
@@ -139,14 +138,14 @@ class TicketLinkReader:
         Raises:
             SEGitHostError: If the host cannot be read.
         """
-        found = await asyncio.to_thread(host.find_pull_request, branch)
+        found = await host.find_pull_request(branch)
         if found is None:
             self.logger.debug("The branch %s has no pull request.", branch)
             return BoardLink(branch=branch, worktree=worktree)
         if isinstance(found, Degradation):
             self.logger.debug("The pull request of %s cannot be read.", branch)
             return BoardLink(branch=branch, worktree=worktree, cell=PullRequestCell.UNKNOWN)
-        checks = await asyncio.to_thread(host.check_status, found.head)
+        checks = await host.check_status(found.head)
         failed = 0
         if not isinstance(checks, Degradation):
             failed = sum(1 for check in checks if check.state == CheckState.FAILURE)

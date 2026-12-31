@@ -13,7 +13,7 @@ class IncompleteGitHost:
         guarded = (*GitHostAdapter.RESERVED_OPERATIONS, *GitHostAdapter.LONG_LIVED_OPERATIONS)
         names = [*GitHostAdapter.OPERATIONS, *(f"_{name}" for name in guarded), "CAPABILITIES"]
         missing = {operation, f"_{operation}"}
-        body = {"INTERFACE_VERSION": "1", "ID": FakeGitHost.ID}
+        body = {"INTERFACE_VERSION": GitHostAdapter.INTERFACE_VERSION, "ID": FakeGitHost.ID}
         for name in names:
             if name not in missing:
                 body[name] = getattr(FakeGitHost, name)

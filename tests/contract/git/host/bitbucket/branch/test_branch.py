@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, List
 
 # Third-party imports
@@ -23,7 +24,7 @@ class TestBitbucketBranch:
         server = serve("branch")
         host = RecordedBitbucketHost(git_config)
 
-        branches = host.list_branches()
+        branches = asyncio.run(host.list_branches())
 
         assert branches == [
             GitBranch(name="main", commit="1" * 40),
@@ -39,7 +40,7 @@ class TestBitbucketBranch:
         server = serve("branch")
         host = RecordedBitbucketHost(git_config, GitCaller.PERSON)
 
-        result = host.delete_branch("feature/a")
+        result = asyncio.run(host.delete_branch("feature/a"))
 
         assert result is None
         deletes: List[str] = [str(request["path"]) for request in server.received if request["method"] == "DELETE"]
@@ -58,7 +59,7 @@ class TestBitbucketBranch:
         host = RecordedBitbucketHost(git_config, caller)
 
         with pytest.raises(SEGitHostReservedError):
-            host.delete_branch(name)
+            asyncio.run(host.delete_branch(name))
 
         assert server.received == []
 
@@ -69,11 +70,11 @@ class TestBitbucketBranch:
         server = serve("branch")
         host = RecordedBitbucketHost(git_config, caller)
 
-        result = host.push_branch("feature/a", "2" * 40)
+        result = asyncio.run(host.push_branch("feature/a", "2" * 40))
 
         assert isinstance(result, Degradation)
         assert result.operation == "push_branch"
-        assert result == host.push_branch("feature/a")
+        assert result == asyncio.run(host.push_branch("feature/a"))
         assert server.received == []
 
     @pytest.mark.parametrize("caller", [GitCaller.AGENT, GitCaller.PERSON])
@@ -89,6 +90,6 @@ class TestBitbucketBranch:
         host = RecordedBitbucketHost(git_config, caller)
 
         with pytest.raises(SEGitHostReservedError):
-            host.push_branch(name, "1" * 40)
+            asyncio.run(host.push_branch(name, "1" * 40))
 
         assert server.received == []

@@ -57,11 +57,17 @@ class FakeGitHost(GitHostAdapter):
         self.issue_count = 0
         self.comments: Dict[int, List[ReviewComment]] = {}
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
+        return [PipelineFile(path=".fake/issue-form.yaml", template="fake-issue-form.yaml.tpl")]
+
+    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
+        return [PipelineFile(path=".fake/ci.yaml", template="fake-ci.yaml.tpl")]
+
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         self.branches[branch] = GitBranch(name=branch, commit="c0ffee")
         return self.branches[branch]
 
-    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
         stored = self.branches.get(branch)
         if stored is None or stored.commit != lease:
             raise SEGitHostRefusedError(
@@ -70,13 +76,13 @@ class FakeGitHost(GitHostAdapter):
                 f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
                 "Read the branch again.",
             )
-        return self._push_branch(branch)
+        return await self._push_branch(branch)
 
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         self.branches.pop(name, None)
         return None
 
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         known = self.pulls.get(number)
         if known is None:
             known = PullRequest(
@@ -85,41 +91,41 @@ class FakeGitHost(GitHostAdapter):
         self.pulls[number] = known.model_copy(update={"state": PullRequestState.MERGED})
         return self.pulls[number]
 
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         self.protections[branch] = rules
         return None
 
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         run = WorkflowRun(id=str(len(self.runs) + 1), workflow=name)
         self.runs[run.id] = run
         return run
 
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         self.releases.append(tag)
         return None
 
-    def check_access(self) -> Union[GitAccess, Degradation]:
+    async def check_access(self) -> Union[GitAccess, Degradation]:
         return GitAccess(account=GitAccount(login="fake-person"), scopes=["repo"], needed_scopes=["repo"])
 
-    def current_account(self) -> Union[GitAccount, Degradation]:
+    async def current_account(self) -> Union[GitAccount, Degradation]:
         return GitAccount(login="fake-person")
 
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         return GitAccount(login=handle) if handle == "fake-person" else None
 
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
         return list(self.branches.values())
 
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
         for pull in self.pulls.values():
             if pull.head == branch and pull.state == PullRequestState.OPEN:
                 return pull
         return None
 
-    def open_pull_request(
+    async def open_pull_request(
         self, branch: str, base: str, title: str, body: str, draft: bool = False
     ) -> Union[PullRequest, Degradation]:
-        existing = self.find_pull_request(branch)
+        existing = await self.find_pull_request(branch)
         if existing is not None:
             return existing
         if branch == base:
@@ -133,45 +139,49 @@ class FakeGitHost(GitHostAdapter):
         self.pulls[number] = pull
         return pull
 
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         if number not in self.pulls:
             raise SEGitHostNotFoundError(
                 self.ID, "get_pull_request", f"No pull request numbered {number}.", "Use a number that exists."
             )
         return self.pulls[number]
 
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
         return [pull for pull in self.pulls.values() if pull.state == state]
 
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         self.labels[name] = colour
         return None
 
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
-        pull = self.get_pull_request(number)
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        pull = await self.get_pull_request(number)
         if isinstance(pull, Degradation):
             return pull
         self.pulls[number] = pull.model_copy(update={"labels": [*pull.labels, label]})
         return None
 
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
         self.automerge.append(number)
         return None
 
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
         return [CheckRun(name="fake-check", state=CheckState.SUCCESS)]
 
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         return self.protections.get(branch, BranchProtection(branch=branch))
 
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         moment = datetime(2026, 1, 1, tzinfo=UTC)
         return [Approval(account=GitAccount(login="fake-person"), approved_at=moment)]
 
-    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+    async def review_comments(
+        self, number: int, since: Optional[datetime] = None
+    ) -> Union[List[ReviewComment], Degradation]:
         return self._comments_since(self.comments.get(number, []), since)
 
-    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+    async def reply_to_comment(
+        self, number: int, comment: ReviewComment, body: str
+    ) -> Union[ReviewComment, Degradation]:
         known = self.comments.get(number, [])
         if all(other.thread != comment.thread for other in known):
             raise SEGitHostRefusedError(
@@ -190,23 +200,17 @@ class FakeGitHost(GitHostAdapter):
         self.comments[number] = [*known, answer]
         return answer
 
-    def milestones(self) -> Union[List[str], Degradation]:
+    async def milestones(self) -> Union[List[str], Degradation]:
         return ["v1"]
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         return None
 
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
         self.issue_count += 1
         return GitIssue(number=self.issue_count, address=f"https://fake.example/issues/{self.issue_count}")
 
-    def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
-        return [PipelineFile(path=".fake/issue-form.yaml", template="fake-issue-form.yaml.tpl")]
-
-    def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
-        return [PipelineFile(path=".fake/ci.yaml", template="fake-ci.yaml.tpl")]
-
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         if run.id not in self.runs:
             raise SEGitHostNotFoundError(
                 self.ID, "follow_run", f"No workflow run {run.id!r}.", "Follow a run that was started."

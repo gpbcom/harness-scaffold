@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import Iterator, List
@@ -93,7 +94,7 @@ class TestGitLabToken:
         )
         host = GitLabApi(gitlab_stand_in.url, GitLabStandIn.PROJECT, store)
         issues.request("read-user", "GET", "/user", GitLabUser)
-        host.user("read-user")
+        asyncio.run(host.user("read-user"))
         assert len(gitlab_stand_in.tokens) >= 2
         assert set(gitlab_stand_in.tokens) == {GitLabStandIn.TOKEN}
 

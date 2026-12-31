@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -27,7 +28,7 @@ class TestPlainLease:
         git(clone, "switch", "--create", "feature/one")
         commit(clone, "first work")
         head = commit(clone, "second work")
-        make_adapter(clone).push_branch("feature/one")
+        asyncio.run(make_adapter(clone).push_branch("feature/one"))
         return head
 
     def test_a_matching_lease_pushes_the_new_commits(
@@ -41,7 +42,7 @@ class TestPlainLease:
     ) -> None:
         head = commit(clone, "a fix")
 
-        pushed = make_adapter(clone).push_branch("feature/one", lease=published)
+        pushed = asyncio.run(make_adapter(clone).push_branch("feature/one", lease=published))
 
         assert pushed == GitBranch(name="feature/one", commit=head)
         assert git(bare, "rev-parse", "refs/heads/feature/one") == head
@@ -64,7 +65,7 @@ class TestPlainLease:
         commit(clone, "a fix")
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            make_adapter(clone).push_branch("feature/one", lease=published)
+            asyncio.run(make_adapter(clone).push_branch("feature/one", lease=published))
 
         assert raised.value.adapter_id == "plain"
         assert raised.value.operation == "push_branch"
@@ -84,7 +85,7 @@ class TestPlainLease:
         commit(clone, "other work")
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            make_adapter(clone).push_branch("feature/one", lease=published)
+            asyncio.run(make_adapter(clone).push_branch("feature/one", lease=published))
 
         assert raised.value.operation == "push_branch"
         assert "rewrite" in raised.value.cause
@@ -101,14 +102,14 @@ class TestPlainLease:
         head = commit(lonely, "work on one")
         adapter = make_adapter(lonely)
 
-        answer = adapter.push_branch("feature/one", lease=head)
+        answer = asyncio.run(adapter.push_branch("feature/one", lease=head))
 
         assert isinstance(answer, Degradation)
         assert answer.operation == "push_branch"
         assert answer.reason == PlainGitAdapter.NO_REMOTE
         assert answer.instead == PlainGitAdapter.ADD_REMOTE
         assert answer.off is False
-        assert answer == adapter.push_branch("feature/one")
+        assert answer == asyncio.run(adapter.push_branch("feature/one"))
 
     @pytest.mark.parametrize("branch", ["main", "develop"])
     def test_a_long_lived_branch_is_refused_even_with_a_matching_lease(
@@ -125,6 +126,6 @@ class TestPlainLease:
         commit(clone, "work on a long-lived branch")
 
         with pytest.raises(SEGitHostReservedError):
-            make_adapter(clone).push_branch(branch, lease=published)
+            asyncio.run(make_adapter(clone).push_branch(branch, lease=published))
 
         assert git(bare, "rev-parse", f"refs/heads/{branch}") == published

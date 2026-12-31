@@ -25,7 +25,7 @@ class StandInHost(PlainGitAdapter):
         self.outcome = outcome
         self.asked = 0
 
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
         self.asked += 1
         if isinstance(self.outcome, SEGitHostError):
             raise self.outcome

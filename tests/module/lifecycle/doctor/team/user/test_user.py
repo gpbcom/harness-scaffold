@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import List
 
@@ -14,7 +15,7 @@ from tests.module.lifecycle.doctor.team.people_host import PeopleHost
 
 
 def _you(check: TeamCheck) -> List[DoctorCheck]:
-    return of_subject(check.checks(), "you")
+    return of_subject(asyncio.run(check.checks()), "you")
 
 
 class TestTeamUser:
@@ -105,5 +106,5 @@ class TestTeamUser:
         check, _, _, _ = a_check(
             tmp_path, PeopleHost.build(ACCOUNTS, current=a_login("ana-martin")), team_yaml(release="release-manager")
         )
-        subjects = [line.subject for line in check.checks()]
+        subjects = [line.subject for line in asyncio.run(check.checks())]
         assert subjects == ["ana", "ben", "team.approvers.release", "you"]

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
@@ -387,125 +386,6 @@ class Doctor(LifecycleFlow):
             for path in common
         ]
 
-    def _git_host_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
-        """Check the credential of the Git host and its scopes, through the adapter only.
-
-        Args:
-            config (HarnessConfig): The configuration.
-
-        Returns:
-            List[DoctorCheck]: The lines of the Git host section, with no credential value in them.
-        """
-        section = CheckSection.GIT_HOST
-        host = config.git.host.value
-        try:
-            adapter = self.lookup.git_host(config)
-        except SERegistryError as error:
-            self.logger.warning("The Git host %s cannot be loaded: %s.", host, type(error).__name__)
-            return [
-                DoctorCheck(
-                    section=section, status=CheckStatus.WARN, subject=host, detail=error.cause, fix=error.action
-                )
-            ]
-        try:
-            access = adapter.check_access()
-        except SEGitHostUnauthorizedError as error:
-            self.logger.warning("The Git host %s refused the credential: %s.", host, type(error).__name__)
-            return [
-                DoctorCheck(
-                    section=section, status=CheckStatus.FAIL, subject=host, detail=error.cause, fix=error.action
-                )
-            ]
-        except SEGitHostError as error:
-            self.logger.warning("The Git host %s cannot be read: %s.", host, type(error).__name__)
-            return [
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.INFO,
-                    subject=host,
-                    detail=f"not read: {error.cause}",
-                    fix=error.action,
-                )
-            ]
-        if isinstance(access, Degradation):
-            self.logger.info("The scopes of the Git host %s are not read.", host)
-            return [
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.INFO,
-                    subject=host,
-                    detail=f"not read: {access.reason} {access.instead}",
-                )
-            ]
-        if not access.scopes and access.needed_scopes:
-            self.logger.info("The host %s reports no scopes, as a fine-grained token does.", host)
-            return [
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.INFO,
-                    subject=host,
-                    detail=f"not read: the token reports no scopes, give it {', '.join(access.needed_scopes)}",
-                )
-            ]
-        checks: List[DoctorCheck] = []
-        missing = access.missing_scopes
-        excess = [scope for scope in access.scopes if scope not in access.needed_scopes]
-        if missing:
-            self.logger.warning("The credential of the Git host %s lacks %d scopes.", host, len(missing))
-            checks.append(
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.WARN,
-                    subject=host,
-                    detail=f"missing scopes: {', '.join(missing)}",
-                    fix="Run: hscaffold credentials set",
-                )
-            )
-        else:
-            checks.append(
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.OK,
-                    subject=host,
-                    detail=f"account {access.account.login}, every needed scope held",
-                )
-            )
-        if excess:
-            self.logger.debug("The credential of the Git host %s holds %d more scopes than needed.", host, len(excess))
-            checks.append(
-                DoctorCheck(
-                    section=section,
-                    status=CheckStatus.INFO,
-                    subject=host,
-                    detail=f"scopes in excess: {', '.join(excess)}",
-                )
-            )
-        return checks
-
-    def _team_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
-        """Check the people of the team, through the adapter of the Git host only.
-
-        Args:
-            config (HarnessConfig): The configuration.
-
-        Returns:
-            List[DoctorCheck]: The lines of the Team section, none when the adapter cannot be loaded.
-        """
-        if config.team is None:
-            self.logger.debug("The configuration has no team.")
-            return []
-        try:
-            adapter = self.lookup.git_host(config)
-        except SERegistryError as error:
-            self.logger.warning(
-                "The Team section is left out, as the Git host is not loaded: %s.", type(error).__name__
-            )
-            return []
-        self.team_check = TeamCheck(
-            self._config_path(), config.team, adapter, PersonalSettingsFile(home=self.roots.home)
-        )
-        return self.team_check.checks()
-
     def _pack_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
         """Report the commands the language packs lack, without ever raising.
 
@@ -660,6 +540,125 @@ class Doctor(LifecycleFlow):
                 )
         return checks
 
+    async def _git_host_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
+        """Check the credential of the Git host and its scopes, through the adapter only.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[DoctorCheck]: The lines of the Git host section, with no credential value in them.
+        """
+        section = CheckSection.GIT_HOST
+        host = config.git.host.value
+        try:
+            adapter = self.lookup.git_host(config)
+        except SERegistryError as error:
+            self.logger.warning("The Git host %s cannot be loaded: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section, status=CheckStatus.WARN, subject=host, detail=error.cause, fix=error.action
+                )
+            ]
+        try:
+            access = await adapter.check_access()
+        except SEGitHostUnauthorizedError as error:
+            self.logger.warning("The Git host %s refused the credential: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section, status=CheckStatus.FAIL, subject=host, detail=error.cause, fix=error.action
+                )
+            ]
+        except SEGitHostError as error:
+            self.logger.warning("The Git host %s cannot be read: %s.", host, type(error).__name__)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: {error.cause}",
+                    fix=error.action,
+                )
+            ]
+        if isinstance(access, Degradation):
+            self.logger.info("The scopes of the Git host %s are not read.", host)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: {access.reason} {access.instead}",
+                )
+            ]
+        if not access.scopes and access.needed_scopes:
+            self.logger.info("The host %s reports no scopes, as a fine-grained token does.", host)
+            return [
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"not read: the token reports no scopes, give it {', '.join(access.needed_scopes)}",
+                )
+            ]
+        checks: List[DoctorCheck] = []
+        missing = access.missing_scopes
+        excess = [scope for scope in access.scopes if scope not in access.needed_scopes]
+        if missing:
+            self.logger.warning("The credential of the Git host %s lacks %d scopes.", host, len(missing))
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.WARN,
+                    subject=host,
+                    detail=f"missing scopes: {', '.join(missing)}",
+                    fix="Run: hscaffold credentials set",
+                )
+            )
+        else:
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.OK,
+                    subject=host,
+                    detail=f"account {access.account.login}, every needed scope held",
+                )
+            )
+        if excess:
+            self.logger.debug("The credential of the Git host %s holds %d more scopes than needed.", host, len(excess))
+            checks.append(
+                DoctorCheck(
+                    section=section,
+                    status=CheckStatus.INFO,
+                    subject=host,
+                    detail=f"scopes in excess: {', '.join(excess)}",
+                )
+            )
+        return checks
+
+    async def _team_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
+        """Check the people of the team, through the adapter of the Git host only.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[DoctorCheck]: The lines of the Team section, none when the adapter cannot be loaded.
+        """
+        if config.team is None:
+            self.logger.debug("The configuration has no team.")
+            return []
+        try:
+            adapter = self.lookup.git_host(config)
+        except SERegistryError as error:
+            self.logger.warning(
+                "The Team section is left out, as the Git host is not loaded: %s.", type(error).__name__
+            )
+            return []
+        self.team_check = TeamCheck(
+            self._config_path(), config.team, adapter, PersonalSettingsFile(home=self.roots.home)
+        )
+        return await self.team_check.checks()
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -747,9 +746,9 @@ class Doctor(LifecycleFlow):
         if not self.drift_only:
             checks.extend(self._mcp_checks())
         if self.git_host and not self.drift_only and config is not None:
-            self.logger.debug("Checking the Git host and the team off the event loop.")
-            checks.extend(await asyncio.to_thread(self._git_host_checks, config))
-            checks.extend(await asyncio.to_thread(self._team_checks, config))
+            self.logger.debug("Checking the Git host and the team.")
+            checks.extend(await self._git_host_checks(config))
+            checks.extend(await self._team_checks(config))
         if not self.drift_only and config is not None and config.gui is not None and config.gui.is_declared:
             checks.extend(CaptureCheck(config.gui, self.capture).checks())
         for scope, manifest in installed.items():

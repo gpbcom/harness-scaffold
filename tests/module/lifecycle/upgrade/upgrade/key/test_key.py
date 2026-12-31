@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tomllib
 from pathlib import Path
@@ -76,7 +77,7 @@ class TestUpgradeKeyManaged:
         write_config_template(templates, NEWER_CONFIG_TEMPLATE)
 
         first, _ = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        assert first.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(first.upgrade()) == ExitCode.SUCCESS
 
         text = config.read_text(encoding="utf-8")
         data = tomllib.loads(text)
@@ -90,7 +91,7 @@ class TestUpgradeKeyManaged:
         before = snapshot(project)
 
         second, _ = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        assert second.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(second.upgrade()) == ExitCode.SUCCESS
         assert snapshot(project) == before
 
     def test_a_team_value_on_a_harness_key_gets_the_harness_value_back(
@@ -105,7 +106,7 @@ class TestUpgradeKeyManaged:
         config.write_text(edited, encoding="utf-8")
 
         upgrade, _ = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         data = tomllib.loads(config.read_text(encoding="utf-8"))
         assert data["sandbox_mode"] == "workspace-write"
@@ -124,7 +125,7 @@ class TestUpgradeKeyManaged:
         write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
 
         first, probe = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        assert first.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(first.upgrade()) == ExitCode.SUCCESS
 
         lines = switch_lines(probe.output.getvalue())
         assert len(lines) == 1
@@ -135,7 +136,7 @@ class TestUpgradeKeyManaged:
         assert [entry["keys"] != [] for entry in manifest["files"] if entry["path"] == CONFIG_PATH] == [True]
 
         second, again = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        second.upgrade()
+        asyncio.run(second.upgrade())
         assert switch_lines(again.output.getvalue()) == []
 
     def test_an_empty_harness_part_shows_no_switch_on_its_upgrade(
@@ -154,7 +155,7 @@ class TestUpgradeKeyManaged:
         write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
 
         upgrade, probe = build_upgrade(roots, templates, all_specs, assume_yes=True)
-        assert upgrade.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(upgrade.upgrade()) == ExitCode.SUCCESS
 
         assert switch_lines(probe.output.getvalue()) == []
         manifest = json.loads((project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
@@ -170,7 +171,7 @@ class TestUpgradeKeyManaged:
         before = snapshot(project)
 
         upgrade, probe = build_upgrade(roots, templates, all_specs, dry_run=True)
-        assert upgrade.upgrade() == ExitCode.SUCCESS
+        assert asyncio.run(upgrade.upgrade()) == ExitCode.SUCCESS
 
         lines = switch_lines(probe.output.getvalue())
         assert len(lines) == 1

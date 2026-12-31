@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import ClassVar, Dict, List
 
@@ -56,7 +57,7 @@ ai-tools:
     def _own(self, project: Path) -> None:
         roots = ScopeRoots(project=project, home=project / "home")
         console = TerminalConsole(probe=TtyProbe(answers="y\n"))
-        assert OwnFlow(roots, console=console).add(self.SKILL) == ExitCode.SUCCESS
+        assert asyncio.run(OwnFlow(roots, console=console).add(self.SKILL)) == ExitCode.SUCCESS
 
     def test_the_own_command_is_a_lifecycle_command(self) -> None:
         assert isinstance(OwnCommand(), LifecycleCommand)

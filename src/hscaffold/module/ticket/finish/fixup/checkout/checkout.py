@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional
@@ -31,7 +30,6 @@ class FixupCheckout:
         logger (Logger): The logger of the checkout.
 
     Notes:
-        - Every host call runs in a thread, since some adapters start an event loop of their own.
         - **Nothing here creates a worktree, commits or pushes.**
     """
 
@@ -205,7 +203,7 @@ class FixupCheckout:
         await self.git.call(["fetch", "--prune", self.REMOTE], checkout)
         await self._check_branch(checkout)
         branch = self.branch()
-        found = await asyncio.to_thread(self.host.find_pull_request, branch)
+        found = await self.host.find_pull_request(branch)
         if isinstance(found, Degradation):
             self.logger.warning("The pull request of %s cannot be checked: %s", branch, found.reason)
             return None

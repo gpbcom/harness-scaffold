@@ -86,6 +86,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
   `next` naming the plan change: a task that owns the file, or a brief that no longer needs it, approved by the person
   and recorded in 📝 Events with `progress.py event` before `/ticket-run <ID>` again (TKT-11).
+- **A file inside the ticket's areas is given once more before the run stops** (L-213): a retry that is blocked again
+  only by the file `adopt` gave it, inside the areas, gets a ➕ event, is told that the file is its own, and runs once
+  more, within the wave's bound. A file of another task is still sent to its owner (TKT-4). A file outside the areas
+  that blocks again stops the run as before (TKT-11).
+- **A file inside the areas brings its README** (L-213): see TKT-11.
 - **A guard test is never given to a fixer, nor changed by one** (L-113). A file of `tests/convention/`, or a test of
   `tests/` that walks the whole source tree (a path from `__file__` to `src/hscaffold` itself and a walk of a folder,
   recognised by `GuardTests`, never listed by hand), that no task of the plan owns is refused by `adopt` with `guard`
@@ -296,3 +301,7 @@ reaches its owner first, when owners blocked by each other are not merged once b
 `deadlocked()` of the workflow reads `deadlock-cases.json` otherwise than `agent_state.py`
 (`tests/harness/progress/live/test_agent_state.py`), or when a fixer sent another task's request is not told that the
 pinned interface wins (L-175).
+`tests/harness/workflows/area/test_area_files.py` fails when a task blocked again by a file inside the areas that
+`adopt` gave it is not retried once more, is retried a third time, or when a file outside the areas is given twice; and
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py` when a file inside the areas leaves its
+README without an owner.

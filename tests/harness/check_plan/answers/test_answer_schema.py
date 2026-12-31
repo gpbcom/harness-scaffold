@@ -32,6 +32,7 @@ class TestAnswerSchema:
                     "brief": "Write the tests first.",
                     "done_when": "The tests load.",
                     "interface": "",
+                    "changes": [],
                 },
                 {
                     "id": "K02",
@@ -42,6 +43,7 @@ class TestAnswerSchema:
                     "brief": "Write the check.",
                     "done_when": "The tests pass.",
                     "interface": "class PlannerAnswer",
+                    "changes": [],
                 },
             ],
             "assumptions": ["Python 3.13."],
@@ -137,6 +139,15 @@ class TestAnswerSchema:
     def test_a_dependency_that_is_not_a_task_id_is_refused(self) -> None:
         problems = PlannerAnswer().problems(self.with_value("tasks[0].depends_on", ["first"]))
         assert any(problem.startswith("tasks[0].depends_on[0]: ") for problem in problems)
+
+    def test_a_task_that_answers_no_changes_field_is_refused(self) -> None:
+        answer = self.good_answer()
+        tasks = answer["tasks"]
+        assert isinstance(tasks, list)
+        first = tasks[0]
+        assert isinstance(first, dict)
+        del first["changes"]
+        assert any("changes" in problem for problem in PlannerAnswer().problems(answer))
 
     def test_an_empty_interface_is_accepted(self) -> None:
         assert PlannerAnswer().problems(self.with_value("tasks[0].interface", "")) == []

@@ -220,8 +220,9 @@ const PLAN_SCHEMA = {
           brief: { type: 'string', minLength: 1, pattern: NOT_BLANK },
           done_when: { type: 'string', minLength: 1, pattern: NOT_BLANK },
           interface: { type: 'string' },
+          changes: { type: 'array', items: { type: 'string', minLength: 1, pattern: NOT_BLANK } },
         },
-        required: ['id', 'title', 'agent', 'depends_on', 'files', 'brief', 'done_when', 'interface'],
+        required: ['id', 'title', 'agent', 'depends_on', 'files', 'brief', 'done_when', 'interface', 'changes'],
       },
     },
     assumptions: { type: 'array', items: { type: 'string', minLength: 1, pattern: NOT_BLANK } },
@@ -307,7 +308,9 @@ const PLAN_RULES =
   `Name every folder of a files entry below src/hscaffold/ and tests/ with one singular word, and nest folders for several words: git/host, never git_hosts or windows (folder-names, L-150). ` +
   `In interface, pin for each test-writer task and for the implementer task its tests are for the same interface: module paths, classes, ` +
   `method signatures and exceptions, so that the tests and the code meet (LV-P0-03); leave it empty for a task that creates no module. ` +
-  `A worker reads only its own brief, so write every interface in full: never "same text as K03" or another pointer to a task's interface.`
+  `A worker reads only its own brief, so write every interface in full: never "same text as K03" or another pointer to a task's interface. ` +
+  `In changes, list each public name of a file the task owns that its callers must follow (renamed, moved, removed, another signature or made a coroutine), as package.module.Name or package.module.Class.method, ` +
+  `and give every file that imports it an owner task (TKT-4); leave it empty otherwise.`
 let plan = await agent(
   `Plan ticket ${ID} from docs/tickets/${ID}/TICKET.md as a task graph for parallel worker agents. ` +
   (factsReady
@@ -378,6 +381,7 @@ async function checkWritten(row, label) {
     { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status planned`, when: ['plan'] },
     { name: 'refs', command: `python3 .claude/scripts/tickets/ticket_refs.py check --ticket ${ID}` },
     { name: 'view', command: `python3 .claude/scripts/tickets/plan.py check --ticket ${ID}` },
+    { name: 'warnings', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID} --warnings`, when: ['plan'] },
   ], { label })
 }
 // TKT-11: a checkout whose progress.py has no event command yet exits non-zero, and the scribe writes the row instead.
@@ -424,6 +428,10 @@ const writtenChecks = round.checks
 for (const n of ['timings', 'board']) {
   if (writtenChecks && writtenChecks[n].exit_code !== null && writtenChecks[n].exit_code !== 0) log(`${n} step exited ${writtenChecks[n].exit_code}: ${writtenChecks[n].output.join(' | ')}`)
 }
+// TKT-4: an importer outside the ticket's areas refuses nothing: its warnings go to the person with the plan.
+const warned = writtenChecks && writtenChecks.warnings
+const importerWarnings = warned && warned.exit_code === 0 ? warned.output.map(l => String(l).trim()).filter(Boolean) : []
+if (importerWarnings.length) log(`Files outside the ticket's areas import a changed name: ${importerWarnings.join(' | ')}`)
 const problems = [
   ...(writtenChecks
     ? ['sync', 'refs', 'view'].flatMap(n => { const v = verdictOf(writtenChecks[n], { exit: 0, quiet: n !== 'sync' }); return v.passed ? [] : (v.problems.length ? v.problems : [`${n} check exited ${v.exit_code}`]) })
@@ -452,6 +460,7 @@ const result = {
   planCheck,
   plannerFacts: factsReady ? FACTS : 'not written',
   checks: problems.length ? problems : 'passed',
+  importerWarnings,
   assumptions: [...ticket.assumptions, ...plan.assumptions],
   next: `Review docs/tickets/${ID}/PLAN.md, change its status to "**Plan:** 🟢 Approved", then run /ticket-run ${ID}: it runs in the main checkout on feature/tickets, beside the other running tickets (TKT-16)`,
 }

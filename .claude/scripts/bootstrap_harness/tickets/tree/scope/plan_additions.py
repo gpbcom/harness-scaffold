@@ -35,6 +35,8 @@ class PlanAdditions:
           from it, so that ``check_plan.py``, ``plan.py check``, the start rule's file lock and the owners of the fix
           rounds see the path as the task's. **The status line is never touched**: the person's approval (TKT-3)
           covers a path under the folders the task already owns.
+        - A file ``adopt`` gives is also listed under the task's ``adopted``, so that ``check_plan.py`` asks no pinned
+          interface for it.
         - **A path the task already lists is not added again, nor its event written** (TKT-23): integrating the same
           hand-off twice changes nothing the second time.
         - A plan whose view cannot be rendered keeps its json block changed and its view as it was, with a note in
@@ -99,6 +101,9 @@ class PlanAdditions:
             if not isinstance(files, list) or name in files:
                 continue
             files.append(name)
+            if event == self.ADOPTED and item is not None:
+                given = item.get("adopted")
+                item["adopted"] = [*(given if isinstance(given, list) else []), name]
             recorded.append({"task": task, "file": name, "agent": str(item.get("agent") or "") if item else ""})
         if not recorded:
             self.logger.debug("The plan of %s already lists every path added.", ticket)

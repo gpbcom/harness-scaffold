@@ -36,6 +36,7 @@ ANSWER: JsonTypes.Object = {
             "brief": "Write the tests.",
             "done_when": "They fail.",
             "interface": "",
+            "changes": [],
         },
         {
             "id": "K02",
@@ -46,6 +47,7 @@ ANSWER: JsonTypes.Object = {
             "brief": "Write the code.",
             "done_when": "They pass.",
             "interface": "class Thing: def run(self) -> None",
+            "changes": [],
         },
     ],
 }

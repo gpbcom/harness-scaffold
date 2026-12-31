@@ -11,6 +11,7 @@ from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.plan_checker import PlanChecker
+from bootstrap_harness.tickets.tree.adoption.adoption_reach import AdoptionReach
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
@@ -33,6 +34,7 @@ class TicketIntegrator:
         homes (TicketHomes): Finds the tickets' homes.
         derived (DerivedFiles): The files that belong to no ticket, written again after the hand-offs.
         scope (TaskScope): Judges the files of a hand-off that its task does not list.
+        reach (AdoptionReach): What a file given inside the ticket's areas brings with it.
         additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
         checker (PlanChecker): Checks the plan before and after files are given to a task, as ``check_plan.py`` does.
         tracker (TicketTracker): Records the files ``adopt`` gives to a task as the ticket's own.
@@ -109,6 +111,7 @@ class TicketIntegrator:
         self.homes = homes if homes else TicketHomes(self.git)
         self.derived = derived if derived else DerivedFiles()
         self.scope = scope if scope else TaskScope(self.git, self.states)
+        self.reach = AdoptionReach()
         self.additions = additions if additions else PlanAdditions(self.states)
         self.checker = PlanChecker()
         self.clean = CleanTrees()
@@ -418,6 +421,36 @@ class TicketIntegrator:
         }
         return result, 1 if conflicts else 0
 
+    def _give(
+        self,
+        top: Path,
+        ticket: str,
+        added: Dict[str, str],
+        state: JsonTypes.Object,
+        current: List[str],
+    ) -> Tuple[List[Dict[str, str]], List[JsonTypes.Value]]:
+        """Track the files given, write them in ``PLAN.md`` and keep the definitions of the integrated tasks current.
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            added (Dict[str, str]): Each file given, with its task.
+            state (JsonTypes.Object): The ticket's state.
+            current (List[str]): The integrated tasks whose definition was current before.
+
+        Returns:
+            Tuple[List[Dict[str, str]], List[JsonTypes.Value]]: The files written to the plan, and those tracked.
+        """
+        own = [name for name in sorted(added) if self.tracker.names_a_file(top, name)]
+        tracked = self.tracker.track(top, ticket, own).get("added") if own else []
+        adopted = self.additions.record(top, ticket, added, PlanAdditions.ADOPTED)
+        followed = [entry["task"] for entry in adopted if entry["task"] in current]
+        if followed:
+            self.states.definitions.record(self.states.plan_file(top, ticket, state), state, followed)
+            self.states.save_state(top, ticket, state)
+        self.logger.debug("Gave %d files of %s.", len(adopted), ticket)
+        return adopted, list(tracked) if isinstance(tracked, list) else []
+
     def adopt(
         self, top: Path, ticket: str, task: str, paths: List[str], present_only: bool = False
     ) -> JsonTypes.Object:
@@ -449,6 +482,9 @@ class TicketIntegrator:
                 nothing is given.
 
         Notes:
+            - **A file given inside the ticket's areas brings its README** (TKT-19): when the adoption leaves a README
+              with no owner, it is given to a doc-writer of the plan, or to the task, and listed under ``adopted``.
+              The files inside the areas are listed under ``in_areas``.
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
             - **Each path is read as the repository names it, before anything else** (TKT-19, T9.15): an absolute path
@@ -493,16 +529,18 @@ class TicketIntegrator:
         verdict = self.scope.adopt(top, ticket, task, asked)
         plan = top / self.states.ticket_folder(ticket) / "PLAN.md"
         before = self.checker.check_plan(plan, 1)
-        own = [name for name in sorted(verdict.added) if self.tracker.names_a_file(top, name)]
-        tracked = self.tracker.track(top, ticket, own).get("added") if own else []
         state = self.states.load_state(top, ticket)
         current = self._current_definitions(top, ticket, state)
-        adopted = self.additions.record(top, ticket, verdict.added, PlanAdditions.ADOPTED)
-        followed = [entry["task"] for entry in adopted if entry["task"] in current]
-        if followed:
-            self.states.definitions.record(self.states.plan_file(top, ticket, state), state, followed)
-            self.states.save_state(top, ticket, state)
+        adopted, tracked = self._give(top, ticket, verdict.added, state, current)
         problems = [problem for problem in self.checker.check_plan(plan, 1) if problem not in before]
+        inside = self.reach.inside(top, ticket, verdict.added)
+        readmes = self.reach.readmes(problems) if inside and len(inside) == len(verdict.added) else []
+        if readmes:
+            writer = self.reach.writer(self.scope.plan_tasks(top, ticket), task)
+            more = self.scope.adopt(top, ticket, writer, readmes)
+            given, owned = self._give(top, ticket, more.added, state, current)
+            adopted, tracked = adopted + given, tracked + owned
+            problems = [problem for problem in self.checker.check_plan(plan, 1) if problem not in before]
         for problem in problems:
             self.logger.warning("The plan of %s has a new problem after the adoption: %s", ticket, problem)
         refused: List[JsonTypes.Value] = [
@@ -520,7 +558,8 @@ class TicketIntegrator:
         self.logger.info("Gave %d files to %s of %s, %d refused.", len(adopted), task, ticket, len(refused))
         return {
             "adopted": [dict(entry) for entry in adopted],
-            "tracked": list(tracked) if isinstance(tracked, list) else [],
+            "tracked": list(tracked),
+            "in_areas": list(inside),
             "refused": refused,
             "derived": list(derived),
             "problems": list(problems),

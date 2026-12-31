@@ -141,3 +141,11 @@ class TestPlannerFacts:
         result = self.run(self.repository(tmp_path), *args)
         assert result.returncode == 2
         assert "usage" in result.stderr
+
+    def test_the_importers_of_the_names_of_the_areas_are_listed(self, tmp_path: Path) -> None:
+        main = self.repository(tmp_path)
+        self.write(main, "tests/demo/test_thing.py", "from hscaffold.demo.thing import Thing\n")
+        result = self.run(main, "--ticket", TICKET, "--stdout")
+        assert result.returncode == 0, result.stderr
+        assert "## 📥 Importers of the public names of the ticket's areas" in result.stdout
+        assert f"- `hscaffold.demo.thing.Thing` (`{AREA}/thing.py`): `tests/demo/test_thing.py`" in result.stdout

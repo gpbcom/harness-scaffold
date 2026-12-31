@@ -5,14 +5,16 @@ import json
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.importer.plan_importers import PlanImporters
 from bootstrap_harness.plans.plan_folder_names import PlanFolderNames
 from bootstrap_harness.plans.plan_graph import PlanGraph
 from bootstrap_harness.plans.plan_interfaces import PlanInterfaces
 from bootstrap_harness.plans.plan_shared_files import PlanSharedFiles
+from bootstrap_harness.plans.wait.plan_stale_waits import PlanStaleWaits
 from bootstrap_harness.tickets.ticket_screens import TicketScreens
 
 
@@ -28,6 +30,8 @@ class PlanChecker:
         folders (PlanFolderNames): Checks the folders of the tasks' files against the ``folder-names`` rule.
         interfaces (PlanInterfaces): Checks the pinned interfaces.
         shared (PlanSharedFiles): Checks the owners of the shared files: READMEs, graphs and lock files.
+        importers (PlanImporters): Checks the owners of the files that import a changed name.
+        waits (PlanStaleWaits): Checks that no brief waits for a ticket already done.
         screens (TicketScreens): Reads the screens of the plan's ticket.
         logger (Logger): Logger instance.
 
@@ -52,6 +56,8 @@ class PlanChecker:
         self.folders = PlanFolderNames()
         self.interfaces = PlanInterfaces()
         self.shared = PlanSharedFiles()
+        self.importers = PlanImporters()
+        self.waits = PlanStaleWaits()
         self.screens = TicketScreens()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -89,6 +95,23 @@ class PlanChecker:
             f"no {PlanGraph.TEST_AGENT} task writes the Playwright tests of {', '.join(screens)} in "
             "frontend/<app>/e2e/: the ticket lists them under 'Screens touched' (TKT-21)."
         ]
+
+    def _tasks(self, path: Path) -> List[JsonTypes.Object]:
+        """Return the tasks of a plan's json block.
+
+        Args:
+            path (Path): The ``PLAN.md``.
+
+        Returns:
+            List[JsonTypes.Object]: The tasks, none when the plan is missing or its block cannot be read.
+        """
+        blocks = self.JSON_BLOCK.findall(path.read_text(encoding="utf-8")) if path.is_file() else []
+        try:
+            data = json.loads(blocks[0]) if len(blocks) == 1 else []
+        except json.JSONDecodeError as error:
+            self.logger.debug("The json block of %s does not parse: %s.", path, type(error).__name__)
+            data = []
+        return [task for task in data if isinstance(task, dict)] if isinstance(data, list) else []
 
     ############################
     # Publicly Exposed Methods #
@@ -133,5 +156,32 @@ class PlanChecker:
         problems.extend(self._check_screens(path, data))
         problems.extend(self.interfaces.check_interfaces(data))
         problems.extend(self.shared.check_shared_files(path.parents[3], data))
+        problems.extend(self.importers.check_importers(path.parents[3], path.parent.name, data).problems)
+        problems.extend(self.waits.check_waits(path.parents[3], path.parent.name, data))
         self.logger.info("Checked the plan %s: %d problems.", path, len(problems))
         return problems
+
+    def importer_warnings(self, path: Path) -> List[str]:
+        """Return the importers outside the ticket's areas that no task owns, which refuse nothing.
+
+        Args:
+            path (Path): The ``PLAN.md``.
+
+        Returns:
+            List[str]: One warning per file and name, none for a plan that cannot be read.
+        """
+        tasks = self._tasks(path)
+        return self.importers.check_importers(path.parents[3], path.parent.name, tasks).warnings
+
+    def stale_waits(self, path: Path, only: Set[str]) -> List[str]:
+        """Return the briefs of some tasks that still wait for a ticket already done.
+
+        Args:
+            path (Path): The ``PLAN.md``.
+            only (Set[str]): The task IDs, such as those of the wave about to run. Every task when empty.
+
+        Returns:
+            List[str]: One problem per task and ticket.
+        """
+        self.logger.debug("Stale waits of %s for %d tasks.", path, len(only))
+        return self.waits.check_waits(path.parents[3], path.parent.name, self._tasks(path), only or None)

@@ -37,7 +37,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 
 ## 👣 Main flow
 
-1. The engine reads the `Push` line and runs the checks again if the code changed since the last pass ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
+1. The engine reads the `Push` line and runs the checks again if the ticket's own files or the checks' own code changed since the last pass, and otherwise checks the merge, the documents and the conventions only ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md), [REQ-T06-32](../../../03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md)).
 2. It checks that every file to commit is one of the ticket's own files, those of the tasks and the ticket's folder.
 3. It rebuilds the ticket's changes on top of the current main development branch (`origin/develop`), regenerating the generated files, then makes one commit on the work branch with only those files. The message is the ticket ID and title. The result is still one commit, now on a base that includes what was merged meanwhile.
 4. It pushes the branch and opens the pull request through the Git host adapter ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)), with the ticket's description and the `automerge` label where the host has it.

@@ -142,6 +142,29 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/workflows/ticket-run.js` | `hscaffold.module.ticket.plan.document.document.TicketPlanFile` | `tests/e2e/parity/run/test_wave.py` | `TestWaveParity.test_an_approved_plan_runs_to_the_person_s_code_review_with_nothing_committed` | carried |  |  |
 | script | `.github/scripts/releases/close_done.py` | `hscaffold.module.board.sync.sync.BoardSync` | `tests/e2e/parity/git/test_release.py` | `TestReleaseParity.test_the_merged_work_closes_its_tickets_epics_phase_and_milestone_once` | carried |  |  |
 
+## Speed-ups still to build
+
+Five speed-ups of the ticket flow, decided by the owner
+([D67](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)), are built in the engine by the tickets
+below. Each keeps every quality gate. They have no row in the table above, which lists only what the bootstrap harness
+holds and names a test for each row.
+
+- The push run reuses the passing verdict of the ticket's own tree: T9.72,
+  [REQ-T06-32](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md),
+  beside `TKT-6` and `TKT-18`.
+- The queues of a run are measured: T9.73,
+  [REQ-T06-33](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md), beside `TKT-10` and
+  `TKT-35`.
+- Only what a fix changed is verified between full runs: T9.74,
+  [REQ-T06-34](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md),
+  beside `TKT-6`.
+- A plan owns every file its tasks need: T9.75,
+  [REQ-T06-35](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md), beside `TKT-4`
+  and `TKT-19`.
+- The test job of a generated pipeline is split into shards: T9.76,
+  [REQ-T03-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md),
+  beside `TKT-15`.
+
 ## The rows that fail today
 
 Each row below is in the state `failing`: its test is marked `xfail`, and the engine lacks what the test asks for.

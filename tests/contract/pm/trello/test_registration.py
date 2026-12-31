@@ -37,6 +37,9 @@ class TestTrelloRegistration:
         assert "trello" in registry.names(RegistryKind.PM_TOOL)
         assert registry.get(RegistryKind.PM_TOOL, "trello") is TrelloAdapter
 
+    def test_the_adapter_declares_interface_version_two(self) -> None:
+        assert TrelloAdapter.INTERFACE_VERSION == "2"
+
     def test_a_trello_config_gives_a_trello_adapter_on_the_named_board(self) -> None:
         adapter = AdapterLookup().project_tool(self._config())
 

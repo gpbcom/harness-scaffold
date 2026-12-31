@@ -151,49 +151,16 @@ class LinearAdapter(ProjectToolAdapter):
             return ""
         return self.project.project
 
-    def _team_states(self, operation: str) -> List[LinearState]:
-        """Return the states of the team, in the API's order.
+    def _address(self, team: LinearTeam) -> str:
+        """Return the address of the board of a team.
 
         Args:
-            operation (str): The operation that asks.
+            team (LinearTeam): The team, looked up with the URL key of its organisation.
 
         Returns:
-            List[LinearState]: The states.
+            str: The address.
         """
-        states = self._team(operation).states.nodes
-        self.logger.debug("The team has %d states.", len(states))
-        return states
-
-    def _state_id(self, operation: str, name: str) -> str:
-        """Return the id of the team state of a name.
-
-        Args:
-            operation (str): The operation that asks.
-            name (str): The name of the state.
-
-        Returns:
-            str: The id, empty when the team has no state of that name.
-        """
-        for state in self._team_states(operation):
-            if state.name == name:
-                return state.id
-        self.logger.debug("The team has no state named %r.", name)
-        return ""
-
-    def _node(self, operation: str, tool_id: str) -> LinearIssue:
-        """Read one issue.
-
-        Args:
-            operation (str): The operation that asks.
-            tool_id (str): The id of the issue.
-
-        Returns:
-            LinearIssue: The issue.
-        """
-        self.logger.debug("Reading the issue %s.", tool_id)
-        return self.client.execute(
-            operation, "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id}, LinearIssueAnswer
-        ).issue
+        return self.BOARD_URL.format(url_key=self.url_key, key=team.key)
 
     def _issue_of(self, operation: str, payload: LinearIssuePayload) -> LinearIssue:
         """Return the issue a mutation wrote.
@@ -242,7 +209,65 @@ class LinearAdapter(ProjectToolAdapter):
             )
         return item
 
-    def _update(self, operation: str, tool_id: str, fields: Dict[str, JsonValue]) -> BoardItem:
+    def _next_cursor(self, info: LinearPageInfo) -> Optional[str]:
+        """Return the cursor of the next page of a connection.
+
+        Args:
+            info (LinearPageInfo): The page information of the connection.
+
+        Returns:
+            Optional[str]: The cursor, ``None`` when this was the last page.
+        """
+        if not info.has_next_page or not info.end_cursor:
+            self.logger.debug("The connection has no next page.")
+            return None
+        return info.end_cursor
+
+    async def _team_states(self, operation: str) -> List[LinearState]:
+        """Return the states of the team, in the API's order.
+
+        Args:
+            operation (str): The operation that asks.
+
+        Returns:
+            List[LinearState]: The states.
+        """
+        states = (await self._team(operation)).states.nodes
+        self.logger.debug("The team has %d states.", len(states))
+        return states
+
+    async def _state_id(self, operation: str, name: str) -> str:
+        """Return the id of the team state of a name.
+
+        Args:
+            operation (str): The operation that asks.
+            name (str): The name of the state.
+
+        Returns:
+            str: The id, empty when the team has no state of that name.
+        """
+        for state in await self._team_states(operation):
+            if state.name == name:
+                return state.id
+        self.logger.debug("The team has no state named %r.", name)
+        return ""
+
+    async def _node(self, operation: str, tool_id: str) -> LinearIssue:
+        """Read one issue.
+
+        Args:
+            operation (str): The operation that asks.
+            tool_id (str): The id of the issue.
+
+        Returns:
+            LinearIssue: The issue.
+        """
+        self.logger.debug("Reading the issue %s.", tool_id)
+        return (
+            await self.client.execute(operation, "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id}, LinearIssueAnswer)
+        ).issue
+
+    async def _update(self, operation: str, tool_id: str, fields: Dict[str, JsonValue]) -> BoardItem:
         """Send one ``IssueUpdate`` and read its answer.
 
         Args:
@@ -254,7 +279,7 @@ class LinearAdapter(ProjectToolAdapter):
             BoardItem: The updated item.
         """
         self.logger.debug("Updating the issue %s for %s.", tool_id, operation)
-        answer = self.client.execute(
+        answer = await self.client.execute(
             operation,
             "IssueUpdate",
             LinearGraphqlClient.ISSUE_UPDATE,
@@ -263,7 +288,7 @@ class LinearAdapter(ProjectToolAdapter):
         )
         return self._item(operation, self._issue_of(operation, answer.issue_update))
 
-    def _label_ids(self, operation: str, names: List[str]) -> List[str]:
+    async def _label_ids(self, operation: str, names: List[str]) -> List[str]:
         """Return the ids of labels, creating the ones the team lacks.
 
         Args:
@@ -276,12 +301,12 @@ class LinearAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When Linear returns no label for a creation.
         """
-        team = self._team(operation)
+        team = await self._team(operation)
         ids: List[str] = []
         for name in names:
             if name not in self.labels:
                 variables: Dict[str, JsonValue] = {"input": {"teamId": team.id, "name": name}}
-                answer = self.client.execute(
+                answer = await self.client.execute(
                     operation,
                     "IssueLabelCreate",
                     LinearGraphqlClient.ISSUE_LABEL_CREATE,
@@ -301,7 +326,7 @@ class LinearAdapter(ProjectToolAdapter):
             ids.append(self.labels[name])
         return ids
 
-    def _projects(self, operation: str) -> List[LinearProject]:
+    async def _projects(self, operation: str) -> List[LinearProject]:
         """Read the projects of the workspace.
 
         Args:
@@ -314,8 +339,10 @@ class LinearAdapter(ProjectToolAdapter):
         projects: List[LinearProject] = []
         cursor: Optional[str] = None
         while True:
-            page = self.client.execute(
-                operation, "Projects", LinearGraphqlClient.PROJECTS, {"after": cursor}, LinearProjectsAnswer
+            page = (
+                await self.client.execute(
+                    operation, "Projects", LinearGraphqlClient.PROJECTS, {"after": cursor}, LinearProjectsAnswer
+                )
             ).projects
             projects.extend(page.nodes)
             cursor = self._next_cursor(page.page_info)
@@ -323,21 +350,7 @@ class LinearAdapter(ProjectToolAdapter):
                 break
         return projects
 
-    def _next_cursor(self, info: LinearPageInfo) -> Optional[str]:
-        """Return the cursor of the next page of a connection.
-
-        Args:
-            info (LinearPageInfo): The page information of the connection.
-
-        Returns:
-            Optional[str]: The cursor, ``None`` when this was the last page.
-        """
-        if not info.has_next_page or not info.end_cursor:
-            self.logger.debug("The connection has no next page.")
-            return None
-        return info.end_cursor
-
-    def _team_labels(self, operation: str, team: LinearTeam) -> List[LinearLabel]:
+    async def _team_labels(self, operation: str, team: LinearTeam) -> List[LinearLabel]:
         """Read every label of a team, following the pages after the first.
 
         Args:
@@ -351,8 +364,10 @@ class LinearAdapter(ProjectToolAdapter):
         cursor = self._next_cursor(team.labels.page_info)
         while cursor is not None:
             variables: Dict[str, JsonValue] = {"id": team.id, "after": cursor}
-            holder = self.client.execute(
-                operation, "TeamLabels", LinearGraphqlClient.TEAM_LABELS, variables, LinearTeamLabelsAnswer
+            holder = (
+                await self.client.execute(
+                    operation, "TeamLabels", LinearGraphqlClient.TEAM_LABELS, variables, LinearTeamLabelsAnswer
+                )
             ).team
             if holder is None:
                 self.logger.debug("Linear answers no team, so the labels end here.")
@@ -362,7 +377,7 @@ class LinearAdapter(ProjectToolAdapter):
         self.logger.debug("Read %d labels of the team.", len(labels))
         return labels
 
-    def _issues(self, operation: str) -> List[LinearIssue]:
+    async def _issues(self, operation: str) -> List[LinearIssue]:
         """Read every page of the issues of the team.
 
         Args:
@@ -371,13 +386,15 @@ class LinearAdapter(ProjectToolAdapter):
         Returns:
             List[LinearIssue]: The issues.
         """
-        team_id = self._team(operation).id
+        team_id = (await self._team(operation)).id
         issues: List[LinearIssue] = []
         cursor: Optional[str] = None
         while True:
             variables: Dict[str, JsonValue] = {"teamId": team_id, "after": cursor}
-            page = self.client.execute(
-                operation, "Issues", LinearGraphqlClient.ISSUES, variables, LinearIssuesAnswer
+            page = (
+                await self.client.execute(
+                    operation, "Issues", LinearGraphqlClient.ISSUES, variables, LinearIssuesAnswer
+                )
             ).issues
             issues.extend(page.nodes)
             cursor = self._next_cursor(page.page_info)
@@ -386,7 +403,7 @@ class LinearAdapter(ProjectToolAdapter):
         self.logger.debug("Read %d issues of the team.", len(issues))
         return issues
 
-    def _project_id(self, operation: str, milestone: Optional[str]) -> str:
+    async def _project_id(self, operation: str, milestone: Optional[str]) -> str:
         """Return the id of the Linear project a milestone names.
 
         Args:
@@ -399,7 +416,7 @@ class LinearAdapter(ProjectToolAdapter):
         if not milestone:
             return ""
         try:
-            projects = self._projects(operation)
+            projects = await self._projects(operation)
         except SEProjectToolRefusedError:
             self.logger.debug("Projects are refused, so the milestone is no project.")
             return ""
@@ -409,7 +426,7 @@ class LinearAdapter(ProjectToolAdapter):
         self.logger.debug("No Linear project is named %r.", milestone)
         return ""
 
-    def _team(self, operation: str) -> LinearTeam:
+    async def _team(self, operation: str) -> LinearTeam:
         """Look the team of the project up, once per adapter.
 
         Args:
@@ -431,7 +448,7 @@ class LinearAdapter(ProjectToolAdapter):
                 "No team key is set in project-management.project",
                 "Set project-management.project in harness.yaml to the key of the Linear team.",
             )
-        answer = self.client.execute(operation, "Team", LinearGraphqlClient.TEAM, {"key": key}, LinearTeamAnswer)
+        answer = await self.client.execute(operation, "Team", LinearGraphqlClient.TEAM, {"key": key}, LinearTeamAnswer)
         teams = answer.teams.nodes
         if not teams:
             raise self._unsupported(
@@ -442,11 +459,11 @@ class LinearAdapter(ProjectToolAdapter):
             )
         self.team = teams[0]
         self.url_key = answer.organization.url_key
-        self.labels = {label.name: label.id for label in self._team_labels(operation, self.team)}
+        self.labels = {label.name: label.id for label in await self._team_labels(operation, self.team)}
         self.logger.debug("Looked the team %s up.", key)
         return self.team
 
-    def _users(self) -> List[LinearUser]:
+    async def _users(self) -> List[LinearUser]:
         """Read every page of the users of the workspace.
 
         Returns:
@@ -455,8 +472,10 @@ class LinearAdapter(ProjectToolAdapter):
         users: List[LinearUser] = []
         cursor: Optional[str] = None
         while True:
-            page = self.client.execute(
-                "find_account", "Users", LinearGraphqlClient.USERS, {"after": cursor}, LinearUsersAnswer
+            page = (
+                await self.client.execute(
+                    "find_account", "Users", LinearGraphqlClient.USERS, {"after": cursor}, LinearUsersAnswer
+                )
             ).users
             users.extend(page.nodes)
             cursor = self._next_cursor(page.page_info)
@@ -469,7 +488,22 @@ class LinearAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    def board_url(self) -> Optional[str]:
+        """Return the address of the board, with no call to Linear.
+
+        Returns:
+            Optional[str]: The address, ``None`` when no team key is set or the team is not looked up yet.
+
+        Notes:
+            - The URL key of the organisation is known only with the team, so ``ensure_project``, or any other
+              operation that looks the team up, comes first.
+        """
+        self.logger.debug("Reading the address of the board.")
+        if not self._configured_key() or self.team is None:
+            return None
+        return self._address(self.team)
+
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is no state of the team.
 
         Args:
@@ -478,7 +512,7 @@ class LinearAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose column is missing, empty when all exist.
         """
-        names = [state.name for state in self._team_states("check_columns")]
+        names = [state.name for state in await self._team_states("check_columns")]
         missing: List[TicketState] = []
         for state in ColumnMapping.STATES:
             column = mapping.column_for(state)
@@ -487,18 +521,7 @@ class LinearAdapter(ProjectToolAdapter):
                 missing.append(state)
         return missing
 
-    def board_url(self) -> Optional[str]:
-        """Return the address of the board.
-
-        Returns:
-            Optional[str]: The address, ``None`` when no team key is set.
-        """
-        self.logger.debug("Reading the address of the board.")
-        if not self._configured_key():
-            return None
-        return self.ensure_project().url
-
-    def ensure_project(self) -> ProjectBoard:
+    async def ensure_project(self) -> ProjectBoard:
         """Find the team of the project.
 
         Returns:
@@ -508,19 +531,18 @@ class LinearAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: When no team key is set, or no team has it.
         """
         self.logger.debug("Looking the board up.")
-        team = self._team("ensure_project")
-        url = self.BOARD_URL.format(url_key=self.url_key, key=team.key)
-        return ProjectBoard(tool_id=team.id, name=team.name, url=url)
+        team = await self._team("ensure_project")
+        return ProjectBoard(tool_id=team.id, name=team.name, url=self._address(team))
 
-    def columns(self) -> List[str]:
+    async def columns(self) -> List[str]:
         """List the names of the states of the team.
 
         Returns:
             List[str]: The names, in the API's order.
         """
-        return [state.name for state in self._team_states("columns")]
+        return [state.name for state in await self._team_states("columns")]
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -542,28 +564,28 @@ class LinearAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item, the existing one when there is one.
         """
-        for existing in self.list_items():
+        for existing in await self.list_items():
             if existing.roadmap_id == roadmap_id:
                 self.logger.debug("Item %s exists already.", roadmap_id)
                 return existing
         linear_title = title if title.startswith(roadmap_id) else f"{roadmap_id} {title}"
         fields: Dict[str, JsonValue] = {
-            "teamId": self._team("create_item").id,
+            "teamId": (await self._team("create_item")).id,
             "title": linear_title,
             "description": body,
-            "labelIds": list(self._label_ids("create_item", labels)),
+            "labelIds": list(await self._label_ids("create_item", labels)),
         }
-        project_id = self._project_id("create_item", milestone)
+        project_id = await self._project_id("create_item", milestone)
         if project_id:
             fields["projectId"] = project_id
-        answer = self.client.execute(
+        answer = await self.client.execute(
             "create_item", "IssueCreate", LinearGraphqlClient.ISSUE_CREATE, {"input": fields}, LinearIssueCreateAnswer
         )
         item = self._item("create_item", self._issue_of("create_item", answer.issue_create))
         self.logger.info("Created the issue %s.", roadmap_id)
         return item
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> BoardItem:
+    async def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> BoardItem:
         """Update one issue, keeping its labels and its assignee.
 
         Args:
@@ -576,15 +598,15 @@ class LinearAdapter(ProjectToolAdapter):
             BoardItem: The item.
         """
         self.logger.debug("Updating the item %s.", tool_id)
-        node = self._node("update_item", tool_id)
+        node = await self._node("update_item", tool_id)
         current = [label.id for label in node.labels.nodes]
         roadmap_id = self.reader.roadmap_id(node.title)
         linear_title = title if roadmap_id is None or title.startswith(roadmap_id) else f"{roadmap_id} {title}"
-        wanted = [label_id for label_id in self._label_ids("update_item", labels) if label_id not in current]
+        wanted = [label_id for label_id in await self._label_ids("update_item", labels) if label_id not in current]
         fields: Dict[str, JsonValue] = {"title": linear_title, "description": body, "labelIds": list(current + wanted)}
-        return self._update("update_item", tool_id, fields)
+        return await self._update("update_item", tool_id, fields)
 
-    def read_item(self, tool_id: str) -> BoardItem:
+    async def read_item(self, tool_id: str) -> BoardItem:
         """Read one issue.
 
         Args:
@@ -593,19 +615,19 @@ class LinearAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item.
         """
-        return self._item("read_item", self._node("read_item", tool_id))
+        return self._item("read_item", await self._node("read_item", tool_id))
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the issues of the team that open with a roadmap ID.
 
         Returns:
             List[BoardItem]: The items.
         """
         self.logger.debug("Listing the items.")
-        items = [self.reader.read(node) for node in self._issues("list_items")]
+        items = [self.reader.read(node) for node in await self._issues("list_items")]
         return [item for item in items if item is not None]
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> ItemLink:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> ItemLink:
         """Link two issues, as a parent or as a blocking relation.
 
         Args:
@@ -621,11 +643,11 @@ class LinearAdapter(ProjectToolAdapter):
             return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=self.SELF_LINK, exact=False)
         match kind:
             case LinkKind.PARENT:
-                self._update("link", from_id, {"parentId": to_id})
+                await self._update("link", from_id, {"parentId": to_id})
                 tool_link = self.PARENT_LINK
             case LinkKind.BLOCKED_BY:
                 fields: Dict[str, JsonValue] = {"issueId": to_id, "relatedIssueId": from_id, "type": self.BLOCKS_LINK}
-                self.client.execute(
+                await self.client.execute(
                     "link",
                     "IssueRelationCreate",
                     LinearGraphqlClient.ISSUE_RELATION_CREATE,
@@ -636,7 +658,7 @@ class LinearAdapter(ProjectToolAdapter):
         self.logger.info("Linked %s to %s as %s.", from_id, to_id, tool_link)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=tool_link, exact=True)
 
-    def move_item(self, tool_id: str, state: TicketState) -> BoardItem:
+    async def move_item(self, tool_id: str, state: TicketState) -> BoardItem:
         """Move one issue to the Linear state of a ticket state, keeping the assignee.
 
         Args:
@@ -659,7 +681,7 @@ class LinearAdapter(ProjectToolAdapter):
                 "Set the columns of the ticket states in harness.yaml.",
             )
         column = self.mapping.column_for(state)
-        state_id = self._state_id("move_item", column)
+        state_id = await self._state_id("move_item", column)
         if not state_id:
             raise self._unsupported(
                 SEProjectToolColumnError,
@@ -668,19 +690,19 @@ class LinearAdapter(ProjectToolAdapter):
                 "Create the state in Linear, or map the state to another column.",
             )
         try:
-            self._update("move_item", tool_id, {"stateId": state_id})
+            await self._update("move_item", tool_id, {"stateId": state_id})
         except SEProjectToolRefusedError as error:
-            current = self._node("move_item", tool_id).state.name
-            names = ", ".join(item.name for item in self._team_states("move_item"))
+            current = (await self._node("move_item", tool_id)).state.name
+            names = ", ".join(item.name for item in await self._team_states("move_item"))
             raise self._unsupported(
                 SEProjectToolTransitionError,
                 "move_item",
                 f"Linear forbids the move from {current!r} to {column!r}. The states of the team are {names}",
                 "Move the issue through the states its workflow allows.",
             ) from error
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def close_item(self, tool_id: str) -> BoardItem:
+    async def close_item(self, tool_id: str) -> BoardItem:
         """Close one issue, keeping the assignee.
 
         Args:
@@ -693,9 +715,9 @@ class LinearAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: When the team has no state to close an issue with.
         """
         self.logger.debug("Closing the item %s.", tool_id)
-        state_id = self._state_id("close_item", self.mapping.done) if self.mapping is not None else ""
+        state_id = await self._state_id("close_item", self.mapping.done) if self.mapping is not None else ""
         if not state_id:
-            completed = [state for state in self._team_states("close_item") if state.type == "completed"]
+            completed = [state for state in await self._team_states("close_item") if state.type == "completed"]
             state_id = completed[0].id if completed else ""
         if not state_id:
             raise self._unsupported(
@@ -704,9 +726,9 @@ class LinearAdapter(ProjectToolAdapter):
                 "The team has no state of type completed",
                 "Add a completed state to the Linear team.",
             )
-        return self._update("close_item", tool_id, {"stateId": state_id})
+        return await self._update("close_item", tool_id, {"stateId": state_id})
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create the Linear project of a phase unless it exists.
 
         Args:
@@ -716,12 +738,12 @@ class LinearAdapter(ProjectToolAdapter):
             Optional[Degradation]: ``None`` when done, a degradation when Linear refuses projects.
         """
         try:
-            if any(project.name == name for project in self._projects("ensure_milestone")):
+            if any(project.name == name for project in await self._projects("ensure_milestone")):
                 self.logger.debug("The Linear project %s exists already.", name)
                 return None
-            team_id = self._team("ensure_milestone").id
+            team_id = (await self._team("ensure_milestone")).id
             variables: Dict[str, JsonValue] = {"input": {"name": name, "teamIds": [team_id]}}
-            self.client.execute(
+            await self.client.execute(
                 "ensure_milestone",
                 "ProjectCreate",
                 LinearGraphqlClient.PROJECT_CREATE,
@@ -729,7 +751,7 @@ class LinearAdapter(ProjectToolAdapter):
                 LinearProjectCreateAnswer,
             )
         except SEProjectToolRefusedError:
-            self.ensure_labels([name])
+            await self.ensure_labels([name])
             return self._degrade(
                 "ensure_milestone",
                 "Linear refused the project, so the phase is kept as a label",
@@ -738,7 +760,7 @@ class LinearAdapter(ProjectToolAdapter):
         self.logger.info("Created the phase %s as a Linear project.", name)
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Complete the Linear project of a phase.
 
         Args:
@@ -748,13 +770,13 @@ class LinearAdapter(ProjectToolAdapter):
             Optional[Degradation]: ``None`` when done, a degradation when there is no such project.
         """
         try:
-            for project in self._projects("close_milestone"):
+            for project in await self._projects("close_milestone"):
                 if project.name == name:
                     variables: Dict[str, JsonValue] = {
                         "id": project.id,
                         "input": {"state": "completed"},
                     }
-                    self.client.execute(
+                    await self.client.execute(
                         "close_milestone",
                         "ProjectUpdate",
                         LinearGraphqlClient.PROJECT_UPDATE,
@@ -771,7 +793,7 @@ class LinearAdapter(ProjectToolAdapter):
             "Close the phase by hand.",
         )
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels the team lacks.
 
         Args:
@@ -781,10 +803,10 @@ class LinearAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as Linear has labels.
         """
         self.logger.debug("Ensuring %d labels.", len(labels))
-        self._label_ids("ensure_labels", labels)
+        await self._label_ids("ensure_labels", labels)
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> BoardItem:
+    async def assign(self, tool_id: str, account: ToolAccount) -> BoardItem:
         """Assign one issue to an account, unless another account holds it.
 
         Args:
@@ -797,7 +819,7 @@ class LinearAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolClaimedError: When another account holds the issue.
         """
-        item = self.read_item(tool_id)
+        item = await self.read_item(tool_id)
         holder = item.assignee
         if holder is not None and holder.id == account.id:
             self.logger.debug("Item %s is held by the account already.", tool_id)
@@ -809,9 +831,9 @@ class LinearAdapter(ProjectToolAdapter):
                 f"The issue is held by {holder.display_name} ({holder.id})",
                 "Ask the holder to release it first.",
             )
-        return self._update("assign", tool_id, {"assigneeId": account.id})
+        return await self._update("assign", tool_id, {"assigneeId": account.id})
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee of one issue.
 
         Args:
@@ -821,10 +843,10 @@ class LinearAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as Linear has assignees.
         """
         self.logger.debug("Removing the assignee of %s.", tool_id)
-        self._update("unassign", tool_id, {"assigneeId": None})
+        await self._update("unassign", tool_id, {"assigneeId": None})
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the active user of a handle.
 
         Args:
@@ -834,14 +856,14 @@ class LinearAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when there is none.
         """
         wanted = handle.casefold()
-        for user in self._users():
+        for user in await self._users():
             known = {user.display_name, user.email, user.email.split("@")[0]}
             if user.active and wanted in {name.casefold() for name in known if name}:
                 return ToolAccount(id=user.id, display_name=user.name, handle=handle)
         self.logger.warning("No active Linear user matches the handle %s.", handle)
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one issue.
 
         Args:
@@ -851,15 +873,15 @@ class LinearAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``, as Linear has labels.
         """
-        labels = self._node("remove_label", tool_id).labels.nodes
+        labels = (await self._node("remove_label", tool_id)).labels.nodes
         kept = [node.id for node in labels if node.name != label]
         if len(kept) == len(labels):
             self.logger.debug("Item %s has no label %s.", tool_id, label)
             return None
-        self._update("remove_label", tool_id, {"labelIds": list(kept)})
+        await self._update("remove_label", tool_id, {"labelIds": list(kept)})
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one issue, where one fingerprint gives one issue.
@@ -875,15 +897,15 @@ class LinearAdapter(ProjectToolAdapter):
             Union[FiledIssue, Degradation]: The issue, the existing one when the fingerprint is known.
         """
         marker = self.FINGERPRINT_MARKER.format(fingerprint=fingerprint)
-        node = next((issue for issue in self._issues("file_issue") if marker in (issue.description or "")), None)
+        node = next((issue for issue in await self._issues("file_issue") if marker in (issue.description or "")), None)
         if node is None:
             fields: Dict[str, JsonValue] = {
-                "teamId": self._team("file_issue").id,
+                "teamId": (await self._team("file_issue")).id,
                 "title": title,
                 "description": f"{body}\n\n{marker}",
-                "labelIds": list(self._label_ids("file_issue", labels)),
+                "labelIds": list(await self._label_ids("file_issue", labels)),
             }
-            answer = self.client.execute(
+            answer = await self.client.execute(
                 "file_issue",
                 "IssueCreate",
                 LinearGraphqlClient.ISSUE_CREATE,
@@ -899,16 +921,16 @@ class LinearAdapter(ProjectToolAdapter):
             kind=kind,
         )
 
-    def check_access(self) -> AccessCheck:
+    async def check_access(self) -> AccessCheck:
         """Check the account of the token, and that the team answers.
 
         Returns:
             AccessCheck: The account, with the permissions granted and needed.
         """
         self.logger.debug("Checking the access of the token.")
-        viewer = self.client.execute(
-            "check_access", "Viewer", LinearGraphqlClient.VIEWER, {}, LinearViewerAnswer
+        viewer = (
+            await self.client.execute("check_access", "Viewer", LinearGraphqlClient.VIEWER, {}, LinearViewerAnswer)
         ).viewer
-        self._team("check_access")
+        await self._team("check_access")
         account = ToolAccount(id=viewer.id, display_name=viewer.name)
         return AccessCheck(account=account, granted=list(self.NEEDED_PERMISSIONS), needed=list(self.NEEDED_PERMISSIONS))

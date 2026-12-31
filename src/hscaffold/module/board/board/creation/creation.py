@@ -196,7 +196,9 @@ class BoardCreation(BoardFlow):
             self.logger.debug("A dry run would update %d items.", len(changed))
             self.console.line(LineKind.INFORMATION, self.DRY_RUN_UPDATE_LINE.format(updated=len(changed)))
 
-    def _link(self, adapter: ProjectToolAdapter, kind: LinkKind, from_id: Optional[str], to_id: Optional[str]) -> None:
+    async def _link(
+        self, adapter: ProjectToolAdapter, kind: LinkKind, from_id: Optional[str], to_id: Optional[str]
+    ) -> None:
         """Link two items and count the link.
 
         Args:
@@ -208,14 +210,14 @@ class BoardCreation(BoardFlow):
         if from_id is None or to_id is None:
             self.logger.debug("A %s link is skipped as an end has no tool id.", kind.value)
             return
-        outcome = adapter.link(kind, from_id, to_id)
+        outcome = await adapter.link(kind, from_id, to_id)
         if isinstance(outcome, Degradation):
             self._warn(outcome)
             return
         self.linked += 1
         self.logger.debug("Linked %s to %s as %s.", from_id, to_id, kind.value)
 
-    def _create(
+    async def _create(
         self, adapter: ProjectToolAdapter, register: BoardRegister, record: BoardRecord
     ) -> Union[BoardRegister, SEProjectToolError]:
         """Create one item and its links, and add it to the register.
@@ -232,23 +234,23 @@ class BoardCreation(BoardFlow):
         milestone = record.milestone if milestones else None
         try:
             if milestones and record.kind == BoardItemKind.PHASE:
-                degraded = adapter.ensure_milestone(record.roadmap_id)
+                degraded = await adapter.ensure_milestone(record.roadmap_id)
                 if degraded is not None:
                     self._warn(degraded)
             title = f"{record.roadmap_id} {record.title}"
-            item = adapter.create_item(record.kind, record.roadmap_id, title, self._body(record), [], milestone)
+            item = await adapter.create_item(record.kind, record.roadmap_id, title, self._body(record), [], milestone)
             if isinstance(item, Degradation):
                 return SEProjectToolRefusedError(item.adapter, item.operation, item.reason, item.instead)
             if record.parent:
                 parent = register.find(record.parent)
-                self._link(adapter, LinkKind.PARENT, item.tool_id, parent.tool_id if parent else None)
+                await self._link(adapter, LinkKind.PARENT, item.tool_id, parent.tool_id if parent else None)
             for prerequisite in record.blocked_by:
                 blocker = register.find(prerequisite)
                 if blocker is not None:
-                    self._link(adapter, LinkKind.BLOCKED_BY, item.tool_id, blocker.tool_id)
+                    await self._link(adapter, LinkKind.BLOCKED_BY, item.tool_id, blocker.tool_id)
             for waiting in register.items:
                 if record.roadmap_id in waiting.blocked_by:
-                    self._link(adapter, LinkKind.BLOCKED_BY, waiting.tool_id, item.tool_id)
+                    await self._link(adapter, LinkKind.BLOCKED_BY, waiting.tool_id, item.tool_id)
         except SEProjectToolError as error:
             return error
         added = register.added(record.model_copy(update={"tool_id": item.tool_id, "url": item.url}))
@@ -257,7 +259,7 @@ class BoardCreation(BoardFlow):
         self.logger.info("Created %s as %s.", record.roadmap_id, item.tool_id)
         return added
 
-    def _update(
+    async def _update(
         self, adapter: ProjectToolAdapter, register: BoardRegister, record: BoardRecord
     ) -> Union[BoardRegister, SEProjectToolError]:
         """Update one registered item and link its new prerequisites.
@@ -280,14 +282,14 @@ class BoardCreation(BoardFlow):
             return register
         try:
             title = f"{record.roadmap_id} {record.title}"
-            item = adapter.update_item(registered.tool_id, title, self._body(record), [])
+            item = await adapter.update_item(registered.tool_id, title, self._body(record), [])
             if isinstance(item, Degradation):
                 self._warn(item)
                 return register
             for prerequisite in record.blocked_by:
                 blocker = register.find(prerequisite)
                 if prerequisite not in registered.blocked_by and blocker is not None:
-                    self._link(adapter, LinkKind.BLOCKED_BY, registered.tool_id, blocker.tool_id)
+                    await self._link(adapter, LinkKind.BLOCKED_BY, registered.tool_id, blocker.tool_id)
         except SEProjectToolError as error:
             return error
         replaced = register.replaced(record.model_copy(update={"tool_id": registered.tool_id, "url": registered.url}))
@@ -300,7 +302,7 @@ class BoardCreation(BoardFlow):
     # Publicly Exposed Methods #
     ############################
 
-    def create(self) -> ExitCode:
+    async def create(self) -> ExitCode:
         """Create the board items the board lacks and update those whose pages changed.
 
         Returns:
@@ -328,7 +330,7 @@ class BoardCreation(BoardFlow):
             self.adapter = AdapterLookup().project_tool(config)
         adapter = self.adapter
         try:
-            adapter.check_access()
+            await adapter.check_access()
         except SEProjectToolUnauthorizedError as error:
             self.logger.error("The %s tool refused the credential.", adapter.ID)
             raise SEBoardCreationToolRefused(
@@ -345,18 +347,18 @@ class BoardCreation(BoardFlow):
             self._preview(missing, self._changed(register, records))
             return ExitCode.SUCCESS
         try:
-            started = adapter.ensure_project()
+            started = await adapter.ensure_project()
         except SEProjectToolError as error:
             self._fail(adapter, error)
         if isinstance(started, Degradation):
             self._warn(started)
         for record in missing:
-            outcome = self._create(adapter, register, record)
+            outcome = await self._create(adapter, register, record)
             if isinstance(outcome, SEProjectToolError):
                 self._fail(adapter, outcome)
             register = outcome
         for record in self._changed(register, records):
-            outcome = self._update(adapter, register, record)
+            outcome = await self._update(adapter, register, record)
             if isinstance(outcome, SEProjectToolError):
                 self._fail(adapter, outcome)
             register = outcome

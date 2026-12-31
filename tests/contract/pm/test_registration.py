@@ -50,4 +50,30 @@ class TestPmAdapterRegistration:
         with pytest.raises(SERegistryContractError) as caught:
             self._registry(site).get(RegistryKind.PM_TOOL, "no-assign")
 
-        assert "assign" in str(caught.value)
+        assert "'assign'" in str(caught.value)
+
+    def test_a_version_two_adapter_is_accepted(
+        self, site: Path, install_package: Callable[[str], ThrowAwayPackage]
+    ) -> None:
+        target = "tests.contract.pm.fake.tool:FakePmToolAdapter"
+        install_package("fake-pm-two").declare(RegistryKind.PM_TOOL.group, "fake", target).install()
+
+        assert self._registry(site).check(RegistryKind.PM_TOOL, "fake") == "2"
+
+    def test_an_adapter_declaring_version_one_is_refused(
+        self, site: Path, install_package: Callable[[str], ThrowAwayPackage]
+    ) -> None:
+        module = f"{site.name}_version_one"
+        source = (
+            "from tests.contract.pm.fake.tool import FakePmToolAdapter\n"
+            "class Adapter(FakePmToolAdapter):\n"
+            '    INTERFACE_VERSION = "1"\n'
+        )
+        package = install_package("version-one-pm").module(module, source)
+        package.declare(RegistryKind.PM_TOOL.group, "version-one", f"{module}:Adapter").install()
+
+        with pytest.raises(SERegistryContractError) as caught:
+            self._registry(site).get(RegistryKind.PM_TOOL, "version-one")
+
+        assert "needs interface version '1'" in str(caught.value)
+        assert "speaks interface versions 2." in str(caught.value)

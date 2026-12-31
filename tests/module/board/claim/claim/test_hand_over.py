@@ -24,7 +24,7 @@ class TestHandOver:
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         assert asyncio.run(claim_as("ana").hand_over("T9.98", "ben")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ben-pm")
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ben-pm"))
         claims = ClaimFile(project).read().claims
         assert [(claim.person, claim.handed_over_from) for claim in claims] == [("ben", "ana")]
 
@@ -32,10 +32,10 @@ class TestHandOver:
         self, project: Path, tool: StandInTool, claim_as: Callable[..., TicketClaim]
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
-        before = tool.read_item("item-98")
+        before = asyncio.run(tool.read_item("item-98"))
         with pytest.raises(SEClaimNotHolder):
             asyncio.run(claim_as("ben").hand_over("T9.98", "lea"))
-        assert tool.read_item("item-98") == before
+        assert asyncio.run(tool.read_item("item-98")) == before
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     @pytest.mark.parametrize("receiver", ["old", "nobody"])
@@ -43,10 +43,10 @@ class TestHandOver:
         self, project: Path, tool: StandInTool, claim_as: Callable[..., TicketClaim], receiver: str
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
-        before = tool.read_item("item-98")
+        before = asyncio.run(tool.read_item("item-98"))
         with pytest.raises(SEClaimPersonUnknown):
             asyncio.run(claim_as("ana").hand_over("T9.98", receiver))
-        assert tool.read_item("item-98") == before
+        assert asyncio.run(tool.read_item("item-98")) == before
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     def test_a_hand_over_to_oneself_writes_nothing(
@@ -64,10 +64,10 @@ class TestHandOver:
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")
         assert asyncio.run(claim_as("ana").hand_over("T9.98", "ben")) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ben-pm")
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ben-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ben"]
 
-    def test_a_hand_over_completes_with_a_tool_that_runs_its_own_event_loop(
+    def test_a_hand_over_completes_with_a_tool_whose_calls_suspend(
         self, tool: NetworkTool, claim_as: Callable[..., TicketClaim]
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")

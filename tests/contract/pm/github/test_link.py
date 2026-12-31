@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Dict, Iterator, List, Tuple
 
 # Third-party imports
@@ -23,9 +24,11 @@ from tests.contract.pm.github.recording.api import RecordedGitHubApi
 class TestGitHubProjectLink:
     def _create(self, adapter: GitHubProjectAdapter) -> Dict[str, str]:
         ids: Dict[str, str] = {}
-        epic = adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Epic body.", [], None)
-        first = adapter.create_item(BoardItemKind.TICKET, "T1.01", "First", "First body.", ["alpha"], None)
-        second = adapter.create_item(BoardItemKind.TICKET, "T1.02", "Second", "Second body.", ["beta"], None)
+        epic = asyncio.run(adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Epic body.", [], None))
+        first = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "First", "First body.", ["alpha"], None))
+        second = asyncio.run(
+            adapter.create_item(BoardItemKind.TICKET, "T1.02", "Second", "Second body.", ["beta"], None)
+        )
         for item in (epic, first, second):
             assert isinstance(item, BoardItem)
             assert item.tool_id is not None
@@ -41,22 +44,22 @@ class TestGitHubProjectLink:
         ids = self._create(github_adapter)
         recorded_api.operations.clear()
         recorded_api.variables.clear()
-        github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"])
+        asyncio.run(github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"]))
         position = recorded_api.operations.index("AddSubIssue")
         assert recorded_api.variables[position]["issueId"] == ids["E1.1"]
         assert recorded_api.variables[position]["subIssueId"] == ids["T1.01"]
 
     def test_a_parent_link_is_the_sub_issue_of_the_tool(self, github_adapter: GitHubProjectAdapter) -> None:
         ids = self._create(github_adapter)
-        link = github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"])
+        link = asyncio.run(github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"]))
         assert link == ItemLink(
             kind=LinkKind.PARENT, from_id=ids["T1.01"], to_id=ids["E1.1"], tool_link="sub-issue", exact=True
         )
 
     def test_the_linked_ticket_reads_back_its_parent(self, github_adapter: GitHubProjectAdapter) -> None:
         ids = self._create(github_adapter)
-        github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"])
-        item = github_adapter.read_item(ids["T1.01"])
+        asyncio.run(github_adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"]))
+        item = asyncio.run(github_adapter.read_item(ids["T1.01"]))
         assert isinstance(item, BoardItem)
         assert item.parent == "E1.1"
 
@@ -82,7 +85,7 @@ class TestGitHubProjectLink:
             ids = self._create(adapter)
             number = self._issue(api, ids["T1.01"])["number"]
             for _ in range(calls):
-                link = adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"])
+                link = asyncio.run(adapter.link(LinkKind.PARENT, ids["T1.01"], ids["E1.1"]))
             assert link == ItemLink(
                 kind=LinkKind.PARENT, from_id=ids["T1.01"], to_id=ids["E1.1"], tool_link="task-list", exact=False
             )
@@ -92,7 +95,7 @@ class TestGitHubProjectLink:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         ids = self._create(github_adapter)
-        link = github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"])
+        link = asyncio.run(github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"]))
         assert link == ItemLink(
             kind=LinkKind.BLOCKED_BY,
             from_id=ids["T1.02"],
@@ -106,15 +109,15 @@ class TestGitHubProjectLink:
     ) -> None:
         ids = self._create(github_adapter)
         number = self._issue(recorded_api, ids["T1.01"])["number"]
-        github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"])
-        github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"])
+        asyncio.run(github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"]))
+        asyncio.run(github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"]))
         body = str(self._issue(recorded_api, ids["T1.02"])["body"])
         assert body.count(f"Blocked by #{number} T1.01") == 1
 
     def test_the_blocked_ticket_reads_back_its_prerequisite(self, github_adapter: GitHubProjectAdapter) -> None:
         ids = self._create(github_adapter)
-        github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"])
-        item = github_adapter.read_item(ids["T1.02"])
+        asyncio.run(github_adapter.link(LinkKind.BLOCKED_BY, ids["T1.02"], ids["T1.01"]))
+        item = asyncio.run(github_adapter.read_item(ids["T1.02"]))
         assert isinstance(item, BoardItem)
         assert item.blocked_by == ["T1.01"]
 
@@ -141,7 +144,7 @@ class TestGitHubProjectLink:
         recorded_api.seed_assignee(ids[child], "account-a")
         recorded_api.seed_assignee(ids[target], "account-b")
         before: List[Dict[str, JsonValue]] = [self._issue(recorded_api, ids[key]) for key in (child, target)]
-        github_adapter.link(kind, ids[child], ids[target])
+        asyncio.run(github_adapter.link(kind, ids[child], ids[target]))
         after = [self._issue(recorded_api, ids[key]) for key in (child, target)]
         assert [(issue["assignees"], issue["labels"]) for issue in after] == [
             (issue["assignees"], issue["labels"]) for issue in before

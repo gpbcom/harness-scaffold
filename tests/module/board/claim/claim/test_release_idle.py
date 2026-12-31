@@ -30,11 +30,11 @@ class TestReleaseIdle:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         capsys.readouterr()
         later = now + timedelta(days=8)
-        assert claim_as("ben", at=later, idle_days=7).release_idle() == ExitCode.SUCCESS
+        assert asyncio.run(claim_as("ben", at=later, idle_days=7).release_idle()) == ExitCode.SUCCESS
         captured = capsys.readouterr()
         line = next(text for text in (captured.out + captured.err).splitlines() if "ana" in text)
         assert "T9.98" in line
-        assert tool.assignee("item-98") is None
+        assert asyncio.run(tool.assignee("item-98")) is None
         assert ClaimFile(project).read().of("T9.98") is None
 
     def test_a_recent_progress_file_keeps_the_claim(
@@ -47,8 +47,8 @@ class TestReleaseIdle:
         progress.write_text("# Progress\n", encoding="utf-8")
         stamp = (later - timedelta(days=1)).timestamp()
         os.utime(progress, (stamp, stamp))
-        assert claim_as("ben", at=later, idle_days=7).release_idle() == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ana-pm")
+        assert asyncio.run(claim_as("ben", at=later, idle_days=7).release_idle()) == ExitCode.SUCCESS
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ana-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     def test_zero_idle_days_never_releases(
@@ -56,8 +56,8 @@ class TestReleaseIdle:
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         later = now + timedelta(days=400)
-        assert claim_as("ben", at=later, idle_days=0).release_idle() == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ana-pm")
+        assert asyncio.run(claim_as("ben", at=later, idle_days=0).release_idle()) == ExitCode.SUCCESS
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ana-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     @pytest.mark.parametrize("change", [{"column": TicketState.IN_REVIEW}, {"pull_request": "12"}])
@@ -70,11 +70,11 @@ class TestReleaseIdle:
         change: Dict[str, Union[TicketState, str]],
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
-        held = next(item for item in tool.list_items() if item.tool_id == "item-98")
+        held = next(item for item in asyncio.run(tool.list_items()) if item.tool_id == "item-98")
         tool.add_item(held.model_copy(update=change))
         later = now + timedelta(days=30)
-        assert claim_as("ben", at=later, idle_days=7).release_idle() == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ana-pm")
+        assert asyncio.run(claim_as("ben", at=later, idle_days=7).release_idle()) == ExitCode.SUCCESS
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ana-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]
 
     def test_the_released_claimant_claims_it_again(
@@ -82,7 +82,7 @@ class TestReleaseIdle:
     ) -> None:
         asyncio.run(claim_as("ana").take(["T9.98"]))
         later = now + timedelta(days=8)
-        claim_as("ben", at=later, idle_days=7).release_idle()
+        asyncio.run(claim_as("ben", at=later, idle_days=7).release_idle())
         assert asyncio.run(claim_as("ana", at=later).take(["T9.98"])) == ExitCode.SUCCESS
-        assert tool.assignee("item-98") == tool.find_account("ana-pm")
+        assert asyncio.run(tool.assignee("item-98")) == asyncio.run(tool.find_account("ana-pm"))
         assert [claim.person for claim in ClaimFile(project).read().claims] == ["ana"]

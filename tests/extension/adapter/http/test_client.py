@@ -40,7 +40,6 @@ AdapterClient = Type[HttpClient]
 TOKEN = "sample-token-123"
 LIMITED: Answer = (429, {"Retry-After": "0"}, b"")
 LIMITED_WITH_DELAY: Answer = (429, {"Retry-After": "0.2"}, b"")
-PATHS = ["sync", "async"]
 CLIENTS: List[AdapterClient] = [
     GitHubClient,
     GitLabApi,
@@ -81,7 +80,7 @@ class TestHttpClient:
     def test_the_token_is_read_once_and_every_request_is_counted(self, serve: Serve) -> None:
         client, server = serve((200, {}, b"1"), (200, {}, b"2"))
         assert client.token is None
-        assert [client.read(), client.read()] == [1, 2]
+        assert [asyncio.run(client.read()), asyncio.run(client.read())] == [1, 2]
         assert client.token == TOKEN
         assert server.received == [TOKEN, TOKEN]
         assert client.requests_sent == 2
@@ -90,24 +89,40 @@ class TestHttpClient:
         client, server = serve()
         client.store = CredentialStore(environment={}, backend=StandInKeyring(), masks=[])
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            client.read()
+            asyncio.run(client.read())
         assert raised.value.cause == "No linear token in HSCAFFOLD_LINEAR_TOKEN nor in the keyring."
         assert raised.value.action == "Run hscaffold credentials set linear, or set HSCAFFOLD_LINEAR_TOKEN."
         assert server.received == []
 
     def test_a_rate_limit_is_retried_until_the_service_answers(self, serve: Serve) -> None:
         client, _ = serve(LIMITED, LIMITED, (200, {}, b'{"done": true}'))
-        assert client.read() == {"done": True}
+        assert asyncio.run(client.read()) == {"done": True}
         assert client.requests_sent == 3
 
-    def _read(self, client: SampleClient, path: str, operation: str = "read") -> JsonValue:
-        return client.read(operation) if path == "sync" else asyncio.run(client.read_async(operation))
+    def test_a_rate_limited_answer_is_sent_again_after_the_wait_asked_for_or_the_default_one(
+        self, serve: Serve, store: CredentialStore
+    ) -> None:
+        answers = [(429, {"Retry-After": "0.2"}, b""), (429, {}, b""), (200, {}, b"1")]
+        scripted, server = serve(*answers)
+        client = SampleClient(scripted.address, store, retry_wait_s=0.4)
+        assert asyncio.run(client.read()) == 1
+        assert client.requests_sent == len(server.received) == 3
+        assert client.sent_s is not None
+        first, second, third = client.sent_s
+        assert 0.19 <= second - first < 0.9
+        assert 0.39 <= third - second < 1.0
 
-    def test_the_synchronous_send_gives_the_status_the_headers_and_the_body(self, serve: Serve) -> None:
+    def test_a_send_gives_the_status_the_headers_and_the_body(self, serve: Serve) -> None:
         client, server = serve((201, {"X-Sample": "yes"}, b"made"))
-        status, headers, raw = client._send("read", "GET", client.address + "/secret-path", {"Authorization": "a"})
+        status, headers, raw = asyncio.run(
+            client._send_async("read", "GET", client.address + "/secret-path", {"Authorization": "a"})
+        )
         assert (status, headers["x-sample"], raw) == (201, "yes", b"made")
         assert server.received == ["a"]
+
+    def test_the_client_has_no_synchronous_send(self) -> None:
+        assert not hasattr(HttpClient, "_send")
+        assert inspect.iscoroutinefunction(HttpClient._send_async)
 
     def test_the_asynchronous_path_waits_without_blocking_the_other_coroutines(self, serve: Serve) -> None:
         client, _ = serve(LIMITED_WITH_DELAY, LIMITED_WITH_DELAY, (200, {}, b'{"done": true}'))
@@ -117,7 +132,7 @@ class TestHttpClient:
 
             async def read() -> JsonValue:
                 try:
-                    return await client.read_async()
+                    return await client.read()
                 finally:
                     answered.set()
 
@@ -139,11 +154,10 @@ class TestHttpClient:
         assert time.monotonic() - started_s >= 0.35
         assert ticks >= 10
 
-    @pytest.mark.parametrize("path", PATHS)
-    def test_a_rate_limit_that_lasts_ends_after_the_retries(self, serve: Serve, path: str) -> None:
+    def test_a_rate_limit_that_lasts_ends_after_the_retries(self, serve: Serve) -> None:
         client, _ = serve(*[LIMITED] * (SampleClient.RETRIES_MAX + 1))
         with pytest.raises(SEProjectToolRateLimitedError) as raised:
-            self._read(client, path, "list")
+            asyncio.run(client.read("list"))
         assert raised.value.cause == "Sample still rate-limits the calls after 3 retries."
         assert (raised.value.adapter_id, raised.value.operation) == ("sample", "list")
         assert client.requests_sent == SampleClient.RETRIES_MAX + 1
@@ -157,7 +171,7 @@ class TestHttpClient:
         path.write_text(POLICIES, encoding="utf-8")
         client = SampleClient(server_client.address, store, retries_max=retries_max, policies=RetryPolicyFile(path))
         with pytest.raises(SEProjectToolRateLimitedError):
-            client.read()
+            asyncio.run(client.read())
         assert client.requests_sent == sent
         assert len(server.received) == sent
 
@@ -184,7 +198,7 @@ class TestHttpClient:
                         caught.add(part.attr)
         called = {node.func.id for node in nodes if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)}
         assert not [node for node in nodes if isinstance(node, (ast.While, ast.For, ast.AsyncFor))]
-        assert not [name for name in imported if name.split(".")[0] in ("time", "urllib")]
+        assert not [name for name in imported if name.split(".")[0] in ("asyncio", "time", "urllib")]
         assert not [name for name in imported if name == "http.client" or name.startswith("http.client.")]
         assert not [node for node in nodes if isinstance(node, ast.Attribute) and node.attr == "sleep"]
         assert not caught & (forbidden | from_httpx)
@@ -222,30 +236,29 @@ class TestHttpClient:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
         with pytest.raises(SEProjectToolUnreachableError) as raised:
-            SampleClient(f"http://127.0.0.1:{port}", store).read()
+            asyncio.run(SampleClient(f"http://127.0.0.1:{port}", store).read())
         assert raised.value.cause == "Cannot reach Sample for read: ConnectError."
 
     @pytest.mark.parametrize("status", [200, 500])
     def test_an_answer_cut_in_the_middle_is_unreachable(self, serve: Serve, status: int) -> None:
         client, _ = serve((status, {"Content-Length": "100"}, b"half"))
         with pytest.raises(SEProjectToolUnreachableError) as raised:
-            client.read()
+            asyncio.run(client.read())
         assert raised.value.cause == "Cannot reach Sample for read: RemoteProtocolError."
 
     def test_an_empty_answer_is_none_and_one_that_is_not_json_is_refused(self, serve: Serve) -> None:
         client, _ = serve((200, {}, b" \n"), (200, {}, b"<html>"))
-        assert client.read() is None
+        assert asyncio.run(client.read()) is None
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.read()
+            asyncio.run(client.read())
         assert raised.value.cause == "The Sample answer is not JSON."
 
-    @pytest.mark.parametrize("path", PATHS)
     def test_neither_the_token_nor_the_address_is_logged_or_quoted(
-        self, serve: Serve, caplog: pytest.LogCaptureFixture, path: str
+        self, serve: Serve, caplog: pytest.LogCaptureFixture
     ) -> None:
         client, _ = serve(*[LIMITED] * (SampleClient.RETRIES_MAX + 1))
         with caplog.at_level(logging.DEBUG), pytest.raises(SEProjectToolRateLimitedError) as raised:
-            self._read(client, path)
+            asyncio.run(client.read())
         shown = caplog.text + str(raised.value)
         assert TOKEN not in shown
         assert "secret-path" not in shown

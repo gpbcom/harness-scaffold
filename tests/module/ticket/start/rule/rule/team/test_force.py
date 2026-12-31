@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List, Optional
 
@@ -40,7 +41,7 @@ class TestStartRuleTeamForce:
         verdict = judge(rule, a_row())
         assert verdict.reasons == [StartRule.FILE_REASON.format(file="src/a.py", ticket=OTHER_HOLDER)]
         caplog.set_level(logging.DEBUG)
-        assert rule.force(a_row(), verdict) == []
+        assert asyncio.run(rule.force(a_row(), verdict)) == []
         warnings: List[str] = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
         assert all(any(reason in message for message in warnings) for reason in verdict.reasons)
         assert not any("@" in record.getMessage() for record in caplog.records)
@@ -54,7 +55,7 @@ class TestStartRuleTeamForce:
         rule = self.held_by_ana(clones)
         verdict = judge(rule, a_row())
         clones.tool.degraded = {"comment"}
-        assert rule.force(a_row(), verdict) == [StartTeam.UNPUBLISHED_REASON.format(ticket=TICKET)]
+        assert asyncio.run(rule.force(a_row(), verdict)) == [StartTeam.UNPUBLISHED_REASON.format(ticket=TICKET)]
 
     @pytest.mark.parametrize("assignee", [None, StartAssignee([])], ids=["no-assignee", "assignee"])
     def test_without_a_team_the_unforceable_reasons_are_returned(
@@ -66,5 +67,5 @@ class TestStartRuleTeamForce:
             state=StartState.HELD,
             reasons=[StartRule.PREREQUISITE_REASON.format(ticket=OTHER), StartAssignee.REASON.format(ticket=TICKET)],
         )
-        assert rule.force(a_row(), verdict) == rule.unforceable(verdict)
+        assert asyncio.run(rule.force(a_row(), verdict)) == rule.unforceable(verdict)
         assert clones.tool.calls == []

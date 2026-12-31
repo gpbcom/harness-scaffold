@@ -139,63 +139,6 @@ class GitLabIssueClient(ProjectToolClient):
                     break
         return reason if reason.endswith(".") else reason + "."
 
-    def _call(
-        self,
-        operation: str,
-        method: str,
-        path: str,
-        query: Optional[Dict[str, str]],
-        body: Optional[Dict[str, JsonValue]],
-    ) -> Tuple[JsonValue, Dict[str, str]]:
-        """Send one request and return its answer and headers.
-
-        Args:
-            operation (str): The operation the errors name.
-            method (str): The HTTP method.
-            path (str): The path below the API, starting with ``/``.
-            query (Optional[Dict[str, str]]): The query parameters, if any.
-            body (Optional[Dict[str, JsonValue]]): The JSON body, if any.
-
-        Returns:
-            Tuple[JsonValue, Dict[str, str]]: The parsed answer, ``None`` when empty, and the headers.
-
-        Raises:
-            SEProjectToolUnauthorizedError: If the token is missing or refused.
-            SEProjectToolRefusedError: If GitLab refuses the call.
-        """
-        headers = {
-            self.TOKEN_HEADER: self._token(operation),
-            "Content-Type": "application/json",
-            "Accept": "application/json",
-        }
-        data = json.dumps(body).encode("utf-8") if body is not None else None
-        url = self.api_address + path + ("?" + urlencode(query) if query else "")
-        self.logger.debug("GitLab %s for %s.", method, operation)
-        status, answered, raw = self._send(operation, method, url, headers, data)
-        if status < 400:
-            return self._decoded(operation, status, raw), answered
-        if status in (401, 403):
-            raise self._unsupported(
-                SEProjectToolUnauthorizedError,
-                operation,
-                self._text(self.FORBIDDEN_CAUSE, operation, status=status),
-                self._text(self.CREDENTIAL_ACTION, operation),
-            )
-        if status >= 500:
-            raise self._unsupported(
-                self.UNREACHABLE,
-                operation,
-                self._text(self.UNREACHABLE_CAUSE, operation, problem=f"HTTP status {status}"),
-                self._text(self.UNREACHABLE_ACTION, operation),
-            )
-        reason = self._reason(self._loaded(raw), status)
-        raise self._unsupported(
-            SEProjectToolRefusedError,
-            operation,
-            self._text(self.REFUSED_CAUSE, operation, reason=reason),
-            self._text(self.REFUSED_ACTION, operation),
-        )
-
     def _built(self, operation: str, answer: Type[AnswerT], value: JsonValue) -> AnswerT:
         """Build the model of one answer of GitLab.
 
@@ -251,6 +194,63 @@ class GitLabIssueClient(ProjectToolClient):
         self.logger.debug("Built an entry of %s.", operation)
         return built
 
+    async def _call(
+        self,
+        operation: str,
+        method: str,
+        path: str,
+        query: Optional[Dict[str, str]],
+        body: Optional[Dict[str, JsonValue]],
+    ) -> Tuple[JsonValue, Dict[str, str]]:
+        """Send one request and return its answer and headers.
+
+        Args:
+            operation (str): The operation the errors name.
+            method (str): The HTTP method.
+            path (str): The path below the API, starting with ``/``.
+            query (Optional[Dict[str, str]]): The query parameters, if any.
+            body (Optional[Dict[str, JsonValue]]): The JSON body, if any.
+
+        Returns:
+            Tuple[JsonValue, Dict[str, str]]: The parsed answer, ``None`` when empty, and the headers.
+
+        Raises:
+            SEProjectToolUnauthorizedError: If the token is missing or refused.
+            SEProjectToolRefusedError: If GitLab refuses the call.
+        """
+        headers = {
+            self.TOKEN_HEADER: self._token(operation),
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        }
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        url = self.api_address + path + ("?" + urlencode(query) if query else "")
+        self.logger.debug("GitLab %s for %s.", method, operation)
+        status, answered, raw = await self._send_async(operation, method, url, headers, data)
+        if status < 400:
+            return self._decoded(operation, status, raw), answered
+        if status in (401, 403):
+            raise self._unsupported(
+                SEProjectToolUnauthorizedError,
+                operation,
+                self._text(self.FORBIDDEN_CAUSE, operation, status=status),
+                self._text(self.CREDENTIAL_ACTION, operation),
+            )
+        if status >= 500:
+            raise self._unsupported(
+                self.UNREACHABLE,
+                operation,
+                self._text(self.UNREACHABLE_CAUSE, operation, problem=f"HTTP status {status}"),
+                self._text(self.UNREACHABLE_ACTION, operation),
+            )
+        reason = self._reason(self._loaded(raw), status)
+        raise self._unsupported(
+            SEProjectToolRefusedError,
+            operation,
+            self._text(self.REFUSED_CAUSE, operation, reason=reason),
+            self._text(self.REFUSED_ACTION, operation),
+        )
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -302,7 +302,7 @@ class GitLabIssueClient(ProjectToolClient):
         self.logger.debug("Building the issue path for %s.", operation)
         return self.project_path(operation, "/issues/" + tool_id + path)
 
-    def request(
+    async def request(
         self,
         operation: str,
         method: str,
@@ -327,11 +327,11 @@ class GitLabIssueClient(ProjectToolClient):
         Raises:
             SEProjectToolRefusedError: If GitLab refuses the call, or the answer is not one the model accepts.
         """
-        value = self._call(operation, method, path, query, body)[0]
+        value = (await self._call(operation, method, path, query, body))[0]
         self.logger.debug("Reading the answer of %s.", operation)
         return self._built(operation, answer, value)
 
-    def send(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> None:
+    async def send(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> None:
         """Send one request whose answer is not read.
 
         Args:
@@ -340,10 +340,10 @@ class GitLabIssueClient(ProjectToolClient):
             path (str): The path below the API, starting with ``/``.
             body (Optional[Dict[str, JsonValue]]): The JSON body, if any.
         """
-        self._call(operation, method, path, None, body)
+        await self._call(operation, method, path, None, body)
         self.logger.debug("Sent a %s for %s.", method, operation)
 
-    def get_all(
+    async def get_all(
         self, operation: str, path: str, item: Type[AnswerT], query: Optional[Dict[str, str]] = None
     ) -> List[AnswerT]:
         """Read a list, page after page, until ``X-Next-Page`` is absent or empty.
@@ -364,7 +364,7 @@ class GitLabIssueClient(ProjectToolClient):
         page = "1"
         while page:
             asked = {**(query or {}), "per_page": str(self.PAGE_SIZE_ITEMS), "page": page}
-            decoded, headers = self._call(operation, "GET", path, asked, None)
+            decoded, headers = await self._call(operation, "GET", path, asked, None)
             if not isinstance(decoded, list):
                 raise self._unsupported(
                     SEProjectToolRefusedError,
@@ -378,7 +378,7 @@ class GitLabIssueClient(ProjectToolClient):
         self.logger.debug("Read %d items for %s.", len(items), operation)
         return items
 
-    def details(self, operation: str) -> GitLabProject:
+    async def details(self, operation: str) -> GitLabProject:
         """Read the project itself once and keep it.
 
         Args:
@@ -392,7 +392,7 @@ class GitLabIssueClient(ProjectToolClient):
         """
         if self.project_details is not None:
             return self.project_details
-        decoded = self._call(operation, "GET", self.project_path(operation), None, None)[0]
+        decoded = (await self._call(operation, "GET", self.project_path(operation), None, None))[0]
         if not isinstance(decoded, dict):
             raise self._unsupported(
                 SEProjectToolRefusedError,

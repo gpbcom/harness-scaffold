@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, Dict, List, Optional, Union
 
@@ -45,9 +46,9 @@ class TestJiraCredential:
     ) -> None:
         adapter = self._adapter(jira_api, jira_mapping, jira_environment)
 
-        assert adapter.check_access().account is not None
-        assert adapter.columns()
-        assert adapter.ensure_project().name
+        assert asyncio.run(adapter.check_access()).account is not None
+        assert asyncio.run(adapter.columns())
+        assert asyncio.run(adapter.ensure_project()).name
 
     def test_the_constructor_reads_no_credential_and_makes_no_call(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping
@@ -62,7 +63,7 @@ class TestJiraCredential:
         adapter = self._adapter(jira_api, jira_mapping, {}, Keyring())
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            adapter.read_item("HS-1")
+            asyncio.run(adapter.read_item("HS-1"))
 
         assert "jira" in str(caught.value)
         assert "hscaffold credentials set jira" in str(caught.value)
@@ -75,7 +76,7 @@ class TestJiraCredential:
         adapter = self._adapter(jira_api, jira_mapping, {"HSCAFFOLD_JIRA_TOKEN": value}, Keyring())
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            adapter.read_item("HS-1")
+            asyncio.run(adapter.read_item("HS-1"))
 
         assert "hscaffold credentials set jira" in str(caught.value)
         for part in value.split(":"):
@@ -88,14 +89,14 @@ class TestJiraCredential:
         adapter = self._adapter(jira_api, jira_mapping, environment)
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            adapter.read_item("HS-1")
+            asyncio.run(adapter.read_item("HS-1"))
 
         assert "a-token-jira-does-not-know" not in str(caught.value)
 
     def test_check_access_gives_the_bot_and_every_permission_when_all_are_granted(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
     ) -> None:
-        check = self._adapter(jira_api, jira_mapping, jira_environment).check_access()
+        check = asyncio.run(self._adapter(jira_api, jira_mapping, jira_environment).check_access())
 
         assert check.account is not None
         assert check.granted == check.needed == list(JiraAdapter.NEEDED)
@@ -110,7 +111,7 @@ class TestJiraCredential:
         granted = [name for name in JiraAdapter.NEEDED if name != "LINK_ISSUES"]
         api = jira_api_with(granted=granted)
 
-        check = self._adapter(api, jira_mapping, jira_environment).check_access()
+        check = asyncio.run(self._adapter(api, jira_mapping, jira_environment).check_access())
 
         assert check.missing == ["LINK_ISSUES"]
 
@@ -131,13 +132,15 @@ class TestJiraCredential:
         granted = [name for name in JiraAdapter.NEEDED if name != "LINK_ISSUES"]
         api = jira_api_with(workflow="linear", granted=granted)
         adapter = self._adapter(api, jira_mapping, jira_environment)
-        first = self._item(adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Body", [], None))
-        second = self._item(adapter.create_item(BoardItemKind.TICKET, "T1.01", "A ticket", "Body", [], None))
+        first = self._item(asyncio.run(adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Body", [], None)))
+        second = self._item(
+            asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "A ticket", "Body", [], None))
+        )
         assert first.tool_id is not None
         assert second.tool_id is not None
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            adapter.link(LinkKind.BLOCKED_BY, second.tool_id, first.tool_id)
+            asyncio.run(adapter.link(LinkKind.BLOCKED_BY, second.tool_id, first.tool_id))
 
         text = f"{caught.value.message} {caught.value!s}"
         assert "403" in text
@@ -172,35 +175,39 @@ class TestJiraCredential:
         def keep(*models: Optional[BaseModel]) -> None:
             texts.extend(model.model_dump_json() for model in models if model is not None)
 
-        keep(adapter.describe(), adapter.check_access(), adapter.ensure_project())
-        adapter.columns()
-        adapter.check_columns(jira_mapping)
-        adapter.ensure_labels(["area"])
-        parent = self._item(adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Body", ["area"], "v1"))
-        child = self._item(adapter.create_item(BoardItemKind.TICKET, "T1.01", "A ticket", "Body", [], None))
+        keep(adapter.describe(), asyncio.run(adapter.check_access()), asyncio.run(adapter.ensure_project()))
+        asyncio.run(adapter.columns())
+        asyncio.run(adapter.check_columns(jira_mapping))
+        asyncio.run(adapter.ensure_labels(["area"]))
+        parent = self._item(
+            asyncio.run(adapter.create_item(BoardItemKind.EPIC, "E1.1", "An epic", "Body", ["area"], "v1"))
+        )
+        child = self._item(
+            asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T1.01", "A ticket", "Body", [], None))
+        )
         assert parent.tool_id is not None
         assert child.tool_id is not None
-        keep(parent, child, adapter.update_item(child.tool_id, "A ticket", "New body", ["more"]))
-        keep(adapter.read_item(child.tool_id), *adapter.list_items())
-        keep(adapter.link(LinkKind.PARENT, child.tool_id, parent.tool_id))
-        keep(adapter.link(LinkKind.BLOCKED_BY, child.tool_id, parent.tool_id))
-        keep(adapter.move_item(child.tool_id, TicketState.RUNNING))
+        keep(parent, child, asyncio.run(adapter.update_item(child.tool_id, "A ticket", "New body", ["more"])))
+        keep(asyncio.run(adapter.read_item(child.tool_id)), *asyncio.run(adapter.list_items()))
+        keep(asyncio.run(adapter.link(LinkKind.PARENT, child.tool_id, parent.tool_id)))
+        keep(asyncio.run(adapter.link(LinkKind.BLOCKED_BY, child.tool_id, parent.tool_id)))
+        keep(asyncio.run(adapter.move_item(child.tool_id, TicketState.RUNNING)))
         try:
-            keep(adapter.move_item(child.tool_id, TicketState.BACKLOG))
+            keep(asyncio.run(adapter.move_item(child.tool_id, TicketState.BACKLOG)))
         except SEProjectToolError as error:
             texts.append(str(error))
-        keep(adapter.close_item(child.tool_id))
-        adapter.ensure_milestone("v2")
-        adapter.close_milestone("v2")
-        keep(adapter.assign(parent.tool_id, ToolAccount(id="account-a", display_name="Account A")))
-        adapter.unassign(parent.tool_id)
-        keep(adapter.find_account("account-a"))
-        adapter.remove_label(child.tool_id, "more")
-        keep(adapter.file_issue("A bug", "Body", ["bug"], "abc123", FiledIssueKind.BUG))
+        keep(asyncio.run(adapter.close_item(child.tool_id)))
+        asyncio.run(adapter.ensure_milestone("v2"))
+        asyncio.run(adapter.close_milestone("v2"))
+        keep(asyncio.run(adapter.assign(parent.tool_id, ToolAccount(id="account-a", display_name="Account A"))))
+        asyncio.run(adapter.unassign(parent.tool_id))
+        keep(asyncio.run(adapter.find_account("account-a")))
+        asyncio.run(adapter.remove_label(child.tool_id, "more"))
+        keep(asyncio.run(adapter.file_issue("A bug", "Body", ["bug"], "abc123", FiledIssueKind.BUG)))
         adapter.board_url()
         stranger = {"HSCAFFOLD_JIRA_TOKEN": "bot@example.com:not-the-token"}
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            self._adapter(api, jira_mapping, stranger).read_item(child.tool_id)
+            asyncio.run(self._adapter(api, jira_mapping, stranger).read_item(child.tool_id))
         texts.append(str(caught.value))
         texts.extend(record.getMessage() for record in caplog.records)
 

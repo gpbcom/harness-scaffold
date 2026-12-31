@@ -58,7 +58,7 @@ class BoardMove(BoardFlow):
         logger (Logger): Logger instance.
 
     Notes:
-        - A ticket command needs only ``BoardMove(root, console).step(ticket_id, TicketStep.<STEP>)``.
+        - A ticket command needs only ``await BoardMove(root, console).step(ticket_id, TicketStep.<STEP>)``.
         - A move to Done also moves to Ready the tickets it unblocked, their writes paced (BR-F6-07).
         - A move never raises and never stops a run: the outcome says what came of it.
         - **No tracked file is ever written** (BR-F6-02), and no assignee is changed.
@@ -192,7 +192,21 @@ class BoardMove(BoardFlow):
         self.console.line(LineKind.WARNING, line)
         return BoardMoveOutcome.COLUMN_MISSING
 
-    def _send(
+    def _write(self, cache: BoardCache) -> None:
+        """Write the board cache, reporting a failure without stopping the run.
+
+        Args:
+            cache (BoardCache): The cache.
+        """
+        try:
+            self.cache_file.write(cache)
+        except SEBoardMoveCacheUnwritable as error:
+            self.logger.warning("The board cache is not written.")
+            self.console.line(LineKind.WARNING, self.CACHE_LINE.format(cause=error.cause))
+            return
+        self.logger.debug("Kept the board cache.")
+
+    async def _send(
         self,
         adapter: ProjectToolAdapter,
         mapping: ColumnMapping,
@@ -214,10 +228,10 @@ class BoardMove(BoardFlow):
         """
         ticket_id = record.roadmap_id
         try:
-            column = BoardColumn().missing(adapter, mapping, state)
+            column = await BoardColumn().missing(adapter, mapping, state)
             if column is not None:
                 return cache, self._no_column(adapter, ticket_id, state, column)
-            result = adapter.move_item(str(record.tool_id), state)
+            result = await adapter.move_item(str(record.tool_id), state)
         except SEProjectToolColumnError:
             return cache, self._no_column(adapter, ticket_id, state, mapping.column_for(state))
         except SEProjectToolUnauthorizedError:
@@ -238,7 +252,7 @@ class BoardMove(BoardFlow):
         self.logger.info("Moved %s to %s.", ticket_id, state.value)
         return cache.moved(ticket_id, state), BoardMoveOutcome.MOVED
 
-    def _follow(
+    async def _follow(
         self,
         config: HarnessConfig,
         adapter: ProjectToolAdapter,
@@ -260,28 +274,14 @@ class BoardMove(BoardFlow):
         Returns:
             BoardCache: The new cache.
         """
-        cache = ParentMove(adapter, self.console).follow(cache, register, record)
+        cache = await ParentMove(adapter, self.console).follow(cache, register, record)
         if state == TicketState.DONE:
             self.logger.debug("Moving the tickets that waited on %s.", record.roadmap_id)
-            cache = WaitingMove(adapter, self.console, self.pace).unblock(cache, register, record)
+            cache = await WaitingMove(adapter, self.console, self.pace).unblock(cache, register, record)
             if config.board is None or config.board.close_done:
                 self.logger.debug("Closing what %s leaves done.", record.roadmap_id)
-                cache = BoardClosing(adapter, self.console).close(cache, register, record)
+                cache = await BoardClosing(adapter, self.console).close(cache, register, record)
         return cache
-
-    def _write(self, cache: BoardCache) -> None:
-        """Write the board cache, reporting a failure without stopping the run.
-
-        Args:
-            cache (BoardCache): The cache.
-        """
-        try:
-            self.cache_file.write(cache)
-        except SEBoardMoveCacheUnwritable as error:
-            self.logger.warning("The board cache is not written.")
-            self.console.line(LineKind.WARNING, self.CACHE_LINE.format(cause=error.cause))
-            return
-        self.logger.debug("Kept the board cache.")
 
     ############################
     # Publicly Exposed Methods #
@@ -306,7 +306,7 @@ class BoardMove(BoardFlow):
             case TicketStep.MERGED:
                 return TicketState.DONE
 
-    def step(self, ticket_id: str, step: TicketStep) -> BoardMoveOutcome:
+    async def step(self, ticket_id: str, step: TicketStep) -> BoardMoveOutcome:
         """Move the card of a ticket that reached a step.
 
         Args:
@@ -318,9 +318,9 @@ class BoardMove(BoardFlow):
         """
         state = self.state_of(step)
         self.logger.debug("%s reached the step %s.", ticket_id, step.value)
-        return self.move(ticket_id, state)
+        return await self.move(ticket_id, state)
 
-    def move(self, ticket_id: str, state: TicketState) -> BoardMoveOutcome:
+    async def move(self, ticket_id: str, state: TicketState) -> BoardMoveOutcome:
         """Move the card of a ticket to the column of a state, and its epic and phase with it.
 
         Args:
@@ -344,15 +344,15 @@ class BoardMove(BoardFlow):
         register, record = self._record(ticket_id)
         if record is None:
             return BoardMoveOutcome.NO_ITEM
-        cache = PendingReplay(adapter).replay(self.cache_file.read(), register, skip=ticket_id)
+        cache = await PendingReplay(adapter).replay(self.cache_file.read(), register, skip=ticket_id)
         waiting = any(move.roadmap_id == ticket_id for move in cache.pending)
         if cache.state_of(ticket_id) == state and not waiting:
             self.logger.debug("%s is already %s.", ticket_id, state.value)
             self._write(cache)
             return BoardMoveOutcome.UNCHANGED
-        cache, outcome = self._send(adapter, mapping, cache, record, state)
+        cache, outcome = await self._send(adapter, mapping, cache, record, state)
         if outcome in (BoardMoveOutcome.MOVED, BoardMoveOutcome.DEGRADED):
-            cache = self._follow(config, adapter, cache, register, record, state)
+            cache = await self._follow(config, adapter, cache, register, record, state)
         self._write(cache)
         self.logger.info("The move of %s to %s ended as %s.", ticket_id, state.value, outcome.value)
         return outcome

@@ -242,40 +242,6 @@ class GitHubApiClient(ProjectToolClient):
         """
         return "".join(part.capitalize() for part in path.name[: -len(self.QUERY_SUFFIX)].split("-"))
 
-    def _call(self, operation: str, method: str, url: str, body: Optional[Dict[str, JsonValue]]) -> JsonValue:
-        """Send one request, and note the scopes of the token.
-
-        Args:
-            operation (str): The adapter operation.
-            method (str): The HTTP method.
-            url (str): The address.
-            body (Optional[Dict[str, JsonValue]]): The JSON body, None for none.
-
-        Returns:
-            JsonValue: The parsed answer, None when it is empty or is not JSON.
-
-        Raises:
-            SEProjectToolError: When the status is not one of a success.
-        """
-        headers = {
-            "Authorization": f"bearer {self._token(operation)}",
-            "Content-Type": "application/json",
-            "Accept": "application/vnd.github+json",
-            "User-Agent": self.USER_AGENT,
-        }
-        data = json.dumps(body).encode("utf-8") if body is not None else None
-        self.logger.debug("Sending %s for %s.", method, operation)
-        status, answered, raw = self._send(operation, method, url, headers, data)
-        scopes = answered.get("x-oauth-scopes")
-        self.granted_scopes = (
-            [item.strip() for item in scopes.split(",") if item.strip()] if scopes is not None else None
-        )
-        payload = self._loaded(raw)
-        failure = self._status_failure(status, payload)
-        if failure is not None:
-            raise self._unsupported(failure[0], operation, failure[1], failure[2])
-        return payload
-
     def _built(self, operation: str, name: str, answer: Type[ResourceT], value: JsonValue) -> ResourceT:
         """Build the resource of one REST answer object, ignoring the keys its model does not read.
 
@@ -302,6 +268,40 @@ class GitHubApiClient(ProjectToolClient):
             ) from error
         self.logger.debug("Read a %s of %s.", answer.__name__, name)
         return built
+
+    async def _call(self, operation: str, method: str, url: str, body: Optional[Dict[str, JsonValue]]) -> JsonValue:
+        """Send one request, and note the scopes of the token.
+
+        Args:
+            operation (str): The adapter operation.
+            method (str): The HTTP method.
+            url (str): The address.
+            body (Optional[Dict[str, JsonValue]]): The JSON body, None for none.
+
+        Returns:
+            JsonValue: The parsed answer, None when it is empty or is not JSON.
+
+        Raises:
+            SEProjectToolError: When the status is not one of a success.
+        """
+        headers = {
+            "Authorization": f"bearer {self._token(operation)}",
+            "Content-Type": "application/json",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": self.USER_AGENT,
+        }
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        self.logger.debug("Sending %s for %s.", method, operation)
+        status, answered, raw = await self._send_async(operation, method, url, headers, data)
+        scopes = answered.get("x-oauth-scopes")
+        self.granted_scopes = (
+            [item.strip() for item in scopes.split(",") if item.strip()] if scopes is not None else None
+        )
+        payload = self._loaded(raw)
+        failure = self._status_failure(status, payload)
+        if failure is not None:
+            raise self._unsupported(failure[0], operation, failure[1], failure[2])
+        return payload
 
     ############################
     # Publicly Exposed Methods #
@@ -340,7 +340,7 @@ class GitHubApiClient(ProjectToolClient):
         self.logger.debug("Found %d GraphQL documents.", len(names))
         return names
 
-    def graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
+    async def graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
         """Run the GraphQL document of an answer model.
 
         Args:
@@ -360,7 +360,7 @@ class GitHubApiClient(ProjectToolClient):
             "variables": variables,
             "operationName": name,
         }
-        payload = self._call(operation, "POST", self.graphql_url, body)
+        payload = await self._call(operation, "POST", self.graphql_url, body)
         failure = self._graphql_failure(payload)
         data = payload.get("data") if isinstance(payload, dict) else None
         if failure is None and not isinstance(data, dict):
@@ -379,7 +379,7 @@ class GitHubApiClient(ProjectToolClient):
         self.logger.debug("GitHub answered %s.", name)
         return built
 
-    def rest(
+    async def rest(
         self,
         operation: str,
         method: str,
@@ -402,7 +402,7 @@ class GitHubApiClient(ProjectToolClient):
         Raises:
             SEProjectToolRefusedError: When the answer is no JSON object, or the model refuses it.
         """
-        payload = self._call(operation, method, self.address + path, body)
+        payload = await self._call(operation, method, self.address + path, body)
         self.logger.debug("GitHub answered %s %s.", method, path)
         if not isinstance(payload, dict):
             raise self._unsupported(
@@ -413,7 +413,7 @@ class GitHubApiClient(ProjectToolClient):
             )
         return self._built(operation, f"{method} {path}", answer, payload)
 
-    def rest_list(self, operation: str, path: str, answer: Type[ResourceT]) -> List[ResourceT]:
+    async def rest_list(self, operation: str, path: str, answer: Type[ResourceT]) -> List[ResourceT]:
         """Read the resources that one ``GET`` lists.
 
         Args:
@@ -427,7 +427,7 @@ class GitHubApiClient(ProjectToolClient):
         Raises:
             SEProjectToolRefusedError: When the answer is no JSON array of objects, or the model refuses an entry.
         """
-        payload = self._call(operation, "GET", self.address + path, None)
+        payload = await self._call(operation, "GET", self.address + path, None)
         if not isinstance(payload, list) or not all(isinstance(entry, dict) for entry in payload):
             raise self._unsupported(
                 SEProjectToolRefusedError,

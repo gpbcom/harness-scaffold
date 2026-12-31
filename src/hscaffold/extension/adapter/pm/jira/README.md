@@ -117,12 +117,14 @@ operation uses.
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines, and they await the client's `request` method, which awaits `_send_async`, and the reader's calls. `describe` and `board_url` stay synchronous, and so does the parsing of an answer and the error mapping, which send nothing.
+
 ```mermaid
 flowchart LR
     Command[Engine command] --> Adapter[JiraAdapter]
     Adapter --> Store[CredentialStore]
-    Adapter --> Client[JiraClient]
-    Adapter --> Reader[JiraReader]
+    Adapter -- awaits --> Client[JiraClient]
+    Adapter -- awaits --> Reader[JiraReader]
     Client --> Jira[(Jira Cloud REST API v3)]
     Adapter --> Error[SEProjectToolError family]
 ```

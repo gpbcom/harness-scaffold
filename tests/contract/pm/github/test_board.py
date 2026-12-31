@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Dict, List, Tuple
 
 import pytest
@@ -26,11 +27,13 @@ MILESTONE = "P1"
 
 class TestGitHubProjectBoard:
     def _create_roadmap(self, adapter: GitHubProjectAdapter) -> Dict[str, BoardItem]:
-        adapter.ensure_labels(LABELS)
-        adapter.ensure_milestone(MILESTONE)
+        asyncio.run(adapter.ensure_labels(LABELS))
+        asyncio.run(adapter.ensure_milestone(MILESTONE))
         items: Dict[str, BoardItem] = {}
         for kind, roadmap_id, title in ROADMAP:
-            item = adapter.create_item(kind, roadmap_id, title, f"Body of {roadmap_id}.", LABELS, MILESTONE)
+            item = asyncio.run(
+                adapter.create_item(kind, roadmap_id, title, f"Body of {roadmap_id}.", LABELS, MILESTONE)
+            )
             assert isinstance(item, BoardItem)
             items[roadmap_id] = item
         return items
@@ -49,7 +52,7 @@ class TestGitHubProjectBoard:
     def test_ensure_project_creates_one_project_titled_roadmap(
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
-        board = github_adapter.ensure_project()
+        board = asyncio.run(github_adapter.ensure_project())
         assert isinstance(board, ProjectBoard)
         assert board.name == "Roadmap"
         assert board.tool_id == recorded_api.projects()[0]["id"]
@@ -59,8 +62,8 @@ class TestGitHubProjectBoard:
     def test_ensure_project_twice_creates_none_more(
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
-        first = github_adapter.ensure_project()
-        second = github_adapter.ensure_project()
+        first = asyncio.run(github_adapter.ensure_project())
+        second = asyncio.run(github_adapter.ensure_project())
         assert first == second
         assert len(recorded_api.projects()) == 1
 
@@ -72,13 +75,13 @@ class TestGitHubProjectBoard:
         recorded_api: RecordedGitHubApi,
         github_client: GitHubApiClient,
     ) -> None:
-        first = github_adapter.ensure_project()
+        first = asyncio.run(github_adapter.ensure_project())
         other = GitHubProjectAdapter(project=project_config, mapping=column_mapping, client=github_client)
-        assert other.ensure_project() == first
+        assert asyncio.run(other.ensure_project()) == first
         assert len(recorded_api.projects()) == 1
 
     def test_board_url_gives_the_url_of_the_project(self, github_adapter: GitHubProjectAdapter) -> None:
-        board = github_adapter.ensure_project()
+        board = asyncio.run(github_adapter.ensure_project())
         assert isinstance(board, ProjectBoard)
         assert github_adapter.board_url() == board.url
 
@@ -109,7 +112,7 @@ class TestGitHubProjectBoard:
         items = self._create_roadmap(github_adapter)
         tool_id = items[roadmap_id].tool_id
         assert tool_id is not None
-        read = github_adapter.read_item(tool_id)
+        read = asyncio.run(github_adapter.read_item(tool_id))
         assert isinstance(read, BoardItem)
         assert read.roadmap_id == roadmap_id
         assert read.kind == kind
@@ -135,7 +138,9 @@ class TestGitHubProjectBoard:
     def test_a_title_that_starts_with_the_roadmap_id_is_not_prefixed_twice(
         self, github_adapter: GitHubProjectAdapter
     ) -> None:
-        item = github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 Already prefixed", "", [], None)
+        item = asyncio.run(
+            github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "T1.01 Already prefixed", "", [], None)
+        )
         assert isinstance(item, BoardItem)
         assert item.title == "T1.01 Already prefixed"
 
@@ -143,7 +148,7 @@ class TestGitHubProjectBoard:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         seeded = recorded_api.seed_issue("T1.03 Seeded")
-        item = github_adapter.create_item(BoardItemKind.TICKET, "T1.03", "Seeded", "", [], None)
+        item = asyncio.run(github_adapter.create_item(BoardItemKind.TICKET, "T1.03", "Seeded", "", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id == seeded
         assert len(recorded_api.issues()) == 1
@@ -151,7 +156,7 @@ class TestGitHubProjectBoard:
 
     def test_list_items_lists_every_item_once_with_its_roadmap_id(self, github_adapter: GitHubProjectAdapter) -> None:
         self._create_roadmap(github_adapter)
-        listed = github_adapter.list_items()
+        listed = asyncio.run(github_adapter.list_items())
         assert sorted(item.roadmap_id for item in listed) == sorted(roadmap_id for _, roadmap_id, _ in ROADMAP)
 
     def test_update_item_keeps_the_prefix_kind_added_label_and_assignee(
@@ -161,11 +166,11 @@ class TestGitHubProjectBoard:
             "E1.2 Old title", body="Old.\n\n<!-- hscaffold-kind: epic -->", labels=["added-by-a-person"]
         )
         recorded_api.seed_assignee(seeded, "account-a")
-        github_adapter.ensure_labels(LABELS)
-        created = github_adapter.create_item(BoardItemKind.EPIC, "E1.2", "Old title", "Old.", [], None)
+        asyncio.run(github_adapter.ensure_labels(LABELS))
+        created = asyncio.run(github_adapter.create_item(BoardItemKind.EPIC, "E1.2", "Old title", "Old.", [], None))
         assert isinstance(created, BoardItem)
         assert created.tool_id is not None
-        updated = github_adapter.update_item(created.tool_id, "New title", "New body.", LABELS)
+        updated = asyncio.run(github_adapter.update_item(created.tool_id, "New title", "New body.", LABELS))
         assert isinstance(updated, BoardItem)
         assert updated.title.startswith("E1.2 ")
         assert "New title" in updated.title
@@ -184,14 +189,14 @@ class TestGitHubProjectBoard:
         self, github_adapter: GitHubProjectAdapter
     ) -> None:
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            github_adapter.read_item("no-such-issue")
+            asyncio.run(github_adapter.read_item("no-such-issue"))
         assert "github-projects" in str(raised.value) or raised.value.adapter_id == "github-projects"
 
     def test_the_exact_project_is_found_beyond_the_first_page_of_matches(
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         recorded_api.seed_projects([f"Roadmap {index}" for index in range(25)] + ["Roadmap"])
-        board = github_adapter.ensure_project()
+        board = asyncio.run(github_adapter.ensure_project())
         assert isinstance(board, ProjectBoard)
         assert board.tool_id == "project-26"
         assert len(recorded_api.projects()) == 26
@@ -200,7 +205,9 @@ class TestGitHubProjectBoard:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         recorded_api.seed_labels([f"label-{index}" for index in range(120)] + ["Phase:P1"])
-        item = github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "First", "Body.", ["phase:p1"], None)
+        item = asyncio.run(
+            github_adapter.create_item(BoardItemKind.TICKET, "T1.01", "First", "Body.", ["phase:p1"], None)
+        )
         assert isinstance(item, BoardItem)
         assert len(recorded_api.labels()) == 121
 
@@ -208,7 +215,7 @@ class TestGitHubProjectBoard:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         recorded_api.seed_labels([f"label-{index}" for index in range(120)])
-        assert github_adapter.ensure_labels(["label-119", "new"]) is None
+        assert asyncio.run(github_adapter.ensure_labels(["label-119", "new"])) is None
         assert len(recorded_api.labels()) == 121
 
     def test_update_item_keeps_labels_beyond_the_first_hundred(
@@ -216,7 +223,7 @@ class TestGitHubProjectBoard:
     ) -> None:
         recorded_api.seed_labels([f"label-{index}" for index in range(120)])
         issue_id = recorded_api.seed_issue("T1.01 First", "Body.", ["label-110", "added"])
-        item = github_adapter.update_item(issue_id, "First", "New body.", ["label-115"])
+        item = asyncio.run(github_adapter.update_item(issue_id, "First", "New body.", ["label-115"]))
         assert isinstance(item, BoardItem)
         held = recorded_api.issues()[0]["labels"]
         assert isinstance(held, list)
@@ -227,5 +234,5 @@ class TestGitHubProjectBoard:
         self, github_adapter: GitHubProjectAdapter, recorded_api: RecordedGitHubApi
     ) -> None:
         recorded_api.seed_milestones([f"M{index}" for index in range(120)])
-        assert github_adapter.ensure_milestone("M119") is None
+        assert asyncio.run(github_adapter.ensure_milestone("M119")) is None
         assert len(recorded_api.milestones()) == 120

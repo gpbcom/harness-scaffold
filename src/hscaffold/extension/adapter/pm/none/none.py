@@ -88,7 +88,17 @@ class NoToolAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Report that no board has an address.
+
+        Returns:
+            Optional[str]: Always ``None``.
+        """
+        self._no_op("board_url")
+        self.logger.debug("board_url: no board has an address.")
+        return None
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Report that no access can be checked.
 
         Returns:
@@ -96,7 +106,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("check_access")
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Report that no board exists.
 
         Returns:
@@ -104,7 +114,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("ensure_project")
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """Report that no columns exist.
 
         Returns:
@@ -112,7 +122,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("columns")
 
-    def create_item(
+    async def create_item(
         self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]
     ) -> Union[BoardItem, Degradation]:
         """Report that no item is created.
@@ -130,7 +140,9 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("create_item")
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Report that no item is updated.
 
         Args:
@@ -144,7 +156,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("update_item")
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Report that no item is read.
 
         Args:
@@ -155,7 +167,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("read_item")
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Report that no link is made.
 
         Args:
@@ -168,7 +180,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("link")
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Report that no item is moved.
 
         Args:
@@ -180,7 +192,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("move_item")
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Report that no item is closed.
 
         Args:
@@ -191,7 +203,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("close_item")
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Report that no milestone is created.
 
         Args:
@@ -202,7 +214,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("ensure_milestone")
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Report that no milestone is closed.
 
         Args:
@@ -213,7 +225,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("close_milestone")
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Report that no label is created.
 
         Args:
@@ -224,7 +236,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("ensure_labels")
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Report that no item is assigned, and never refuse a claim.
 
         Args:
@@ -236,7 +248,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("assign")
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Report that no item is unassigned.
 
         Args:
@@ -247,7 +259,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("unassign")
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Report that no label is removed.
 
         Args:
@@ -259,7 +271,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("remove_label")
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """Report that no issue is filed.
@@ -276,7 +288,7 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         return self._no_op("file_issue")
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Report that no column is missing.
 
         Args:
@@ -289,7 +301,7 @@ class NoToolAdapter(ProjectToolAdapter):
         self.logger.debug("check_columns: no column is missing.")
         return []
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """Report that no item exists.
 
         Returns:
@@ -299,7 +311,7 @@ class NoToolAdapter(ProjectToolAdapter):
         self.logger.debug("list_items: no item is listed.")
         return []
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Report that no account is found.
 
         Args:
@@ -310,14 +322,4 @@ class NoToolAdapter(ProjectToolAdapter):
         """
         self._no_op("find_account")
         self.logger.debug("find_account: no account is found.")
-        return None
-
-    def board_url(self) -> Optional[str]:
-        """Report that no board has an address.
-
-        Returns:
-            Optional[str]: Always ``None``.
-        """
-        self._no_op("board_url")
-        self.logger.debug("board_url: no board has an address.")
         return None

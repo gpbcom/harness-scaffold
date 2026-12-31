@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, List, Union
 
@@ -32,7 +33,7 @@ from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 class TestNotionFailures:
     @staticmethod
     def _created(adapter: NotionAdapter, roadmap_id: str = "T9.01") -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, roadmap_id, "A title", "A body", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, roadmap_id, "A title", "A body", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
@@ -51,7 +52,7 @@ class TestNotionFailures:
         stand_in.forbidden_moves = {"Backlog": ["Done"]}
 
         with pytest.raises(SEProjectToolTransitionError) as caught:
-            notion_adapter.move_item(tool_id, TicketState.DONE)
+            asyncio.run(notion_adapter.move_item(tool_id, TicketState.DONE))
 
         assert caught.value.operation == "move_item"
         assert caught.value.adapter_id == "notion"
@@ -59,7 +60,7 @@ class TestNotionFailures:
         assert "Backlog" in text
         assert "Done" in text
         assert any(status in text for status in ("Ready", "Planned", "Running", "In review"))
-        item = notion_adapter.read_item(tool_id)
+        item = asyncio.run(notion_adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         assert item.column == TicketState.BACKLOG
 
@@ -71,7 +72,7 @@ class TestNotionFailures:
         adapter = NotionAdapter(project=notion_project, mapping=notion_mapping, client=client)
 
         with pytest.raises(SEProjectToolUnauthorizedError) as caught:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
 
         assert "notion" in str(caught.value)
         assert "hscaffold credentials set notion" in str(caught.value)
@@ -82,14 +83,14 @@ class TestNotionFailures:
         stand_in.rate_limited = 100
 
         with pytest.raises(SEProjectToolRateLimitedError) as caught:
-            notion_adapter.list_items()
+            asyncio.run(notion_adapter.list_items())
 
         assert caught.value.adapter_id == "notion"
         assert len(stand_in.calls) > 1
 
     def test_an_unknown_page_is_refused(self, notion_adapter: NotionAdapter) -> None:
         with pytest.raises(SEProjectToolRefusedError) as caught:
-            notion_adapter.read_item("00000000-0000-4000-8000-0000000000ff")
+            asyncio.run(notion_adapter.read_item("00000000-0000-4000-8000-0000000000ff"))
 
         assert caught.value.operation == "read_item"
 
@@ -101,7 +102,7 @@ class TestNotionFailures:
         adapter = NotionAdapter(project=project, client=client)
 
         with pytest.raises(SEProjectToolRefusedError) as caught:
-            adapter.ensure_project()
+            asyncio.run(adapter.ensure_project())
 
         assert caught.value.operation == "ensure_project"
 
@@ -113,7 +114,7 @@ class TestNotionFailures:
         adapter = NotionAdapter(project=project, client=client)
 
         with pytest.raises(SEProjectToolRefusedError) as caught:
-            adapter.list_items()
+            asyncio.run(adapter.list_items())
 
         assert "project-management.project" in str(caught.value)
 
@@ -133,24 +134,24 @@ class TestNotionFailures:
             PmAdapterContract().check_assignee(notion_adapter)
             tool_id = self._created(notion_adapter, "T9.20")
             for answer in (
-                notion_adapter.check_access(),
-                notion_adapter.ensure_project(),
-                notion_adapter.read_item(tool_id),
-                notion_adapter.link(LinkKind.PARENT, tool_id, tool_id),
-                notion_adapter.file_issue("A bug", "Body", [], "tok", FiledIssueKind.BUG),
-                notion_adapter.find_account("carol"),
+                asyncio.run(notion_adapter.check_access()),
+                asyncio.run(notion_adapter.ensure_project()),
+                asyncio.run(notion_adapter.read_item(tool_id)),
+                asyncio.run(notion_adapter.link(LinkKind.PARENT, tool_id, tool_id)),
+                asyncio.run(notion_adapter.file_issue("A bug", "Body", [], "tok", FiledIssueKind.BUG)),
+                asyncio.run(notion_adapter.find_account("carol")),
             ):
                 if answer is not None:
                     answers.append(answer.model_dump_json())
             stand_in.forbidden_moves = {"Backlog": ["Done"]}
-            self._collect(lambda: notion_adapter.move_item(tool_id, TicketState.DONE), errors)
-            self._collect(lambda: notion_adapter.read_item("00000000-0000-4000-8000-0000000000ff"), errors)
+            self._collect(lambda: asyncio.run(notion_adapter.move_item(tool_id, TicketState.DONE)), errors)
+            self._collect(lambda: asyncio.run(notion_adapter.read_item("00000000-0000-4000-8000-0000000000ff")), errors)
             bare = CredentialStore(environment={}, backend=StandInKeyring(), masks=[])
             client = NotionClient(api_url=stand_in.url, credentials=bare, timeout_s=5)
             unauthorised = NotionAdapter(project=notion_project, mapping=notion_mapping, client=client)
-            self._collect(lambda: unauthorised.check_access(), errors)
+            self._collect(lambda: asyncio.run(unauthorised.check_access()), errors)
             stand_in.rate_limited = 100
-            self._collect(lambda: notion_adapter.list_items(), errors)
+            self._collect(lambda: asyncio.run(notion_adapter.list_items()), errors)
 
         assert len(errors) == 4
         assert all(token not in str(error) for error in errors)

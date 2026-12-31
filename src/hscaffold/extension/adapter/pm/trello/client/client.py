@@ -169,7 +169,7 @@ class TrelloApi(ProjectToolClient):
     # Publicly Exposed Methods #
     ############################
 
-    def request(
+    async def request(
         self,
         method: str,
         path: str,
@@ -207,7 +207,7 @@ class TrelloApi(ProjectToolClient):
             headers["Content-Type"] = "application/x-www-form-urlencoded; charset=utf-8"
         elif encoded:
             url += "?" + encoded
-        status, _, raw = self._send(operation, method, url, headers, data)
+        status, _, raw = await self._send_async(operation, method, url, headers, data)
         if 200 <= status < 300:
             self.logger.info("Trello %s done: %s %d.", operation, method, status)
             return self._decoded(operation, status, raw)
@@ -226,7 +226,7 @@ class TrelloApi(ProjectToolClient):
             "Check the board, the card and the token, then retry.",
         )
 
-    def permissions(self, operation: str) -> List[str]:
+    async def permissions(self, operation: str) -> List[str]:
         """List the permissions the token grants.
 
         Args:
@@ -237,7 +237,7 @@ class TrelloApi(ProjectToolClient):
         """
         _key, token = self._credentials(operation)
         quoted = quote(token, safe="")
-        answer = self.request("GET", f"/tokens/{quoted}", operation, params={"fields": "permissions"})
+        answer = await self.request("GET", f"/tokens/{quoted}", operation, params={"fields": "permissions"})
         granted: Set[str] = set()
         entries = answer.get("permissions") if isinstance(answer, dict) else None
         if isinstance(entries, list):

@@ -335,8 +335,8 @@ class TicketGroupRun(AsyncRunnable):
             if not rule.unforceable(verdict):
                 reasons = [StartRule.LIMIT_REASON]
         elif self.force:
-            self.logger.debug("Forcing the start off the event loop.")
-            refusals = await asyncio.to_thread(rule.force, row, verdict)
+            self.logger.debug("Forcing the start.")
+            refusals = await rule.force(row, verdict)
             if not refusals:
                 self.forced.append(row.id)
                 self.console.line(LineKind.WAITING, self.FORCED_LINE.format(ticket=row.id, count=len(reasons)))

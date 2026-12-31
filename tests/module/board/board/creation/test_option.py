@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -26,7 +27,7 @@ class TestBoardCreationOption:
         root = make_root(tmp_path / "project", "none")
         tool = StandInTool()
 
-        code = BoardCreation(root, console=console, adapter=tool).create()
+        code = asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
 
         assert code == ExitCode.SUCCESS
         assert tool.calls == []
@@ -36,7 +37,7 @@ class TestBoardCreationOption:
     def test_a_dry_run_writes_nothing_and_prints_the_counts_per_kind(
         self, root: Path, tool: StandInTool, console: TerminalConsole, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        code = BoardCreation(root, dry_run=True, console=console, adapter=tool).create()
+        code = asyncio.run(BoardCreation(root, dry_run=True, console=console, adapter=tool).create())
 
         output = " ".join(capsys.readouterr().out.split())
         assert code == ExitCode.SUCCESS

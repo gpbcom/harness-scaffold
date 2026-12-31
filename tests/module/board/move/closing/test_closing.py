@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -22,7 +23,7 @@ class TestBoardClosing:
 
         record = register.find("T1.01")
         assert record is not None
-        result = BoardClosing(tool, console).close(cache, register, record)
+        result = asyncio.run(BoardClosing(tool, console).close(cache, register, record))
 
         assert tool.calls == ["close #4"]
         assert result.is_closed("T1.01")
@@ -36,7 +37,7 @@ class TestBoardClosing:
 
         record = register.find("T1.01")
         assert record is not None
-        result = BoardClosing(tool, console).close(cache, register, record)
+        result = asyncio.run(BoardClosing(tool, console).close(cache, register, record))
 
         assert tool.calls == ["close #4", "close #2"]
         assert result.is_closed("E1.1")
@@ -50,7 +51,7 @@ class TestBoardClosing:
 
         record = register.find("T1.01")
         assert record is not None
-        result = BoardClosing(tool, console).close(cache, register, record)
+        result = asyncio.run(BoardClosing(tool, console).close(cache, register, record))
 
         assert tool.calls == ["close #4", "close #2", "close #1", "close-milestone P1"]
         assert result.is_closed("E1.1")
@@ -65,7 +66,7 @@ class TestBoardClosing:
 
         record = register.find("T1.01")
         assert record is not None
-        result = BoardClosing(tool, console).close(cache, register, record)
+        result = asyncio.run(BoardClosing(tool, console).close(cache, register, record))
 
         lines = capsys.readouterr().out.splitlines()
         assert len(lines) == 1
@@ -83,6 +84,6 @@ class TestBoardClosing:
 
         record = register.find("T1.01")
         assert record is not None
-        BoardClosing(tool, console).close(cache, register, record)
+        asyncio.run(BoardClosing(tool, console).close(cache, register, record))
 
         assert tool.calls == []

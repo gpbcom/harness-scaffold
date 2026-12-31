@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import subprocess
 from logging import getLogger
@@ -100,19 +101,19 @@ class TestBoardSync:
     def test_the_fresh_cache_holds_each_item_and_keeps_the_pending_moves(self, tmp_path: Path) -> None:
         sync = a_sync(ListingTool(listed_items()), a_repository(tmp_path))
 
-        assert sync.sync(an_old_cache()) == fresh_cache()
+        assert asyncio.run(sync.sync(an_old_cache())) == fresh_cache()
 
     def test_the_tool_is_asked_for_its_items_once(self, tmp_path: Path) -> None:
         tool = ListingTool(listed_items())
 
-        a_sync(tool, a_repository(tmp_path)).sync(BoardCache())
+        asyncio.run(a_sync(tool, a_repository(tmp_path)).sync(BoardCache()))
 
         assert tool.listings == 1
 
     def test_the_first_item_of_a_roadmap_id_seen_twice_is_kept(self, tmp_path: Path) -> None:
         tool = ListingTool([an_item("T6.01", TicketState.RUNNING), an_item("T6.01", TicketState.DONE, closed=True)])
 
-        cache = a_sync(tool, a_repository(tmp_path)).sync(BoardCache())
+        cache = asyncio.run(a_sync(tool, a_repository(tmp_path)).sync(BoardCache()))
 
         assert cache is not None
         assert [(entry.roadmap_id, entry.column, entry.closed) for entry in cache.entries] == [
@@ -120,7 +121,7 @@ class TestBoardSync:
         ]
 
     def test_a_tool_with_no_item_empties_the_entries_and_keeps_the_pending_moves(self, tmp_path: Path) -> None:
-        cache = a_sync(ListingTool(), a_repository(tmp_path)).sync(an_old_cache())
+        cache = asyncio.run(a_sync(ListingTool(), a_repository(tmp_path)).sync(an_old_cache()))
 
         assert cache == BoardCache(pending=an_old_cache().pending)
 
@@ -128,7 +129,7 @@ class TestBoardSync:
         cache_file = a_repository(tmp_path)
         cache_file.write(an_old_cache())
 
-        a_sync(ListingTool(listed_items()), cache_file).sync(an_old_cache())
+        asyncio.run(a_sync(ListingTool(listed_items()), cache_file).sync(an_old_cache()))
 
         assert (tmp_path / ".git" / "hscaffold" / "board-items.json").is_file()
         assert BoardCacheFile(tmp_path).read() == fresh_cache()
@@ -137,7 +138,7 @@ class TestBoardSync:
         cache_file = a_repository(tmp_path)
         before = git(tmp_path, "status", "--porcelain", "--untracked-files=all")
 
-        a_sync(ListingTool(listed_items()), cache_file).sync(BoardCache())
+        asyncio.run(a_sync(ListingTool(listed_items()), cache_file).sync(BoardCache()))
 
         assert git(tmp_path, "status", "--porcelain", "--untracked-files=all") == before
 
@@ -160,7 +161,7 @@ class TestBoardSync:
         sync = a_sync(ListingTool(failure=a_failure(error_class)), cache_file)
 
         with caplog.at_level(logging.DEBUG):
-            cache = sync.sync(an_old_cache())
+            cache = asyncio.run(sync.sync(an_old_cache()))
 
         assert cache is None
         assert cache_file.path().read_bytes() == old_bytes
@@ -173,7 +174,7 @@ class TestBoardSync:
         cache_file = a_repository(tmp_path)
         tool = ListingTool(failure=a_failure(SEProjectToolUnreachableError))
 
-        assert a_sync(tool, cache_file).sync(BoardCache()) is None
+        assert asyncio.run(a_sync(tool, cache_file).sync(BoardCache())) is None
         assert not cache_file.path().exists()
 
     def test_an_unwritable_cache_still_gives_the_fresh_cache(
@@ -184,7 +185,7 @@ class TestBoardSync:
         sync = a_sync(ListingTool(listed_items()), cache_file)
 
         with caplog.at_level(logging.DEBUG):
-            cache = sync.sync(an_old_cache())
+            cache = asyncio.run(sync.sync(an_old_cache()))
 
         assert cache == fresh_cache()
         assert len(warnings_of_the_sync(caplog)) == 1
@@ -193,6 +194,6 @@ class TestBoardSync:
         sync = a_sync(ListingTool(listed_items()), a_repository(tmp_path))
 
         with caplog.at_level(logging.DEBUG):
-            sync.sync(an_old_cache())
+            asyncio.run(sync.sync(an_old_cache()))
 
         assert "a-title-never-logged" not in caplog.text

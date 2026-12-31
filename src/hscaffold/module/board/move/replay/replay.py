@@ -34,7 +34,7 @@ class PendingReplay:
     # Internal Helpers Methods #
     ############################
 
-    def _replay_move(self, cache: BoardCache, register: BoardRegister, move: PendingMove) -> BoardCache:
+    async def _replay_move(self, cache: BoardCache, register: BoardRegister, move: PendingMove) -> BoardCache:
         """Replay one pending move.
 
         Args:
@@ -51,7 +51,7 @@ class PendingReplay:
             others = [item for item in cache.pending if item.roadmap_id != move.roadmap_id]
             return BoardCache(entries=cache.entries, pending=others)
         try:
-            self.adapter.move_item(record.tool_id, move.state)
+            await self.adapter.move_item(record.tool_id, move.state)
         except SEProjectToolError as error:
             self.logger.warning("The pending move of %s is kept after %s.", move.roadmap_id, type(error).__name__)
             return cache
@@ -62,7 +62,7 @@ class PendingReplay:
     # Publicly Exposed Methods #
     ############################
 
-    def replay(self, cache: BoardCache, register: BoardRegister, skip: str) -> BoardCache:
+    async def replay(self, cache: BoardCache, register: BoardRegister, skip: str) -> BoardCache:
         """Replay each pending move in order, but that of one item.
 
         Args:
@@ -76,5 +76,5 @@ class PendingReplay:
         moves = [move for move in cache.pending if move.roadmap_id != skip]
         self.logger.debug("Replaying %d pending moves.", len(moves))
         for move in moves:
-            cache = self._replay_move(cache, register, move)
+            cache = await self._replay_move(cache, register, move)
         return cache

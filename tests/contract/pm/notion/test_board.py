@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List, Optional
 
@@ -23,7 +24,7 @@ from tests.contract.pm.notion.server.server import NotionStandIn
 class TestNotionBoard:
     @staticmethod
     def _create(adapter: NotionAdapter, kind: BoardItemKind, roadmap_id: str) -> BoardItem:
-        item = adapter.create_item(kind, roadmap_id, "A title", "A body", [], None)
+        item = asyncio.run(adapter.create_item(kind, roadmap_id, "A title", "A body", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item
@@ -31,7 +32,7 @@ class TestNotionBoard:
     @staticmethod
     def _read(adapter: NotionAdapter, tool_id: Optional[str]) -> BoardItem:
         assert tool_id is not None
-        item = adapter.read_item(tool_id)
+        item = asyncio.run(adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         return item
 
@@ -54,7 +55,7 @@ class TestNotionBoard:
         assert first.kind == kind
         assert first.title.startswith(roadmap_id)
         assert stand_in.calls.count(("POST", "/v1/pages")) == 1
-        assert [item.roadmap_id for item in notion_adapter.list_items()] == [roadmap_id]
+        assert [item.roadmap_id for item in asyncio.run(notion_adapter.list_items())] == [roadmap_id]
 
     def test_a_phase_is_read_back_from_its_id_on_a_database_without_kind(
         self, notion_adapter_without_relation: NotionAdapter
@@ -76,8 +77,8 @@ class TestNotionBoard:
         assert blocker.tool_id
         assert ticket.tool_id
 
-        parent = notion_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id)
-        blocked = notion_adapter.link(LinkKind.BLOCKED_BY, ticket.tool_id, blocker.tool_id)
+        parent = asyncio.run(notion_adapter.link(LinkKind.PARENT, ticket.tool_id, epic.tool_id))
+        blocked = asyncio.run(notion_adapter.link(LinkKind.BLOCKED_BY, ticket.tool_id, blocker.tool_id))
 
         assert parent == ItemLink(
             kind=LinkKind.PARENT, from_id=ticket.tool_id, to_id=epic.tool_id, tool_link="Parent", exact=True
@@ -96,7 +97,7 @@ class TestNotionBoard:
         assert first.tool_id
         assert second.tool_id
 
-        answer = notion_adapter_without_relation.link(LinkKind.PARENT, second.tool_id, first.tool_id)
+        answer = asyncio.run(notion_adapter_without_relation.link(LinkKind.PARENT, second.tool_id, first.tool_id))
 
         assert isinstance(answer, Degradation)
         assert answer.adapter == "notion"
@@ -111,10 +112,10 @@ class TestNotionBoard:
         assert first.tool_id
         assert second.tool_id
 
-        added = notion_adapter_without_relation.add_relation_properties()
-        link = notion_adapter_without_relation.link(LinkKind.PARENT, second.tool_id, first.tool_id)
+        added = asyncio.run(notion_adapter_without_relation.add_relation_properties())
+        link = asyncio.run(notion_adapter_without_relation.link(LinkKind.PARENT, second.tool_id, first.tool_id))
         patches = len(self._patches(stand_in_without_relation))
-        again = notion_adapter_without_relation.add_relation_properties()
+        again = asyncio.run(notion_adapter_without_relation.add_relation_properties())
 
         assert added == ["Parent", "Blocked by"]
         assert isinstance(link, ItemLink)
@@ -128,7 +129,7 @@ class TestNotionBoard:
         created = self._create(notion_adapter, BoardItemKind.TICKET, "T4.14")
         assert created.tool_id
 
-        notion_adapter.move_item(created.tool_id, state)
+        asyncio.run(notion_adapter.move_item(created.tool_id, state))
 
         assert self._read(notion_adapter, created.tool_id).column == state
 
@@ -138,7 +139,9 @@ class TestNotionBoard:
         assert notion_adapter_without_relation.mapping is not None
 
         with caplog.at_level(logging.WARNING):
-            missing = notion_adapter_without_relation.check_columns(notion_adapter_without_relation.mapping)
+            missing = asyncio.run(
+                notion_adapter_without_relation.check_columns(notion_adapter_without_relation.mapping)
+            )
 
         assert missing == [TicketState.IN_REVIEW]
         warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
@@ -151,7 +154,7 @@ class TestNotionBoard:
         assert created.tool_id
 
         with pytest.raises(SEProjectToolColumnError):
-            notion_adapter_without_relation.move_item(created.tool_id, TicketState.IN_REVIEW)
+            asyncio.run(notion_adapter_without_relation.move_item(created.tool_id, TicketState.IN_REVIEW))
 
         assert self._patches(stand_in_without_relation) == []
 
@@ -159,7 +162,7 @@ class TestNotionBoard:
     def test_an_account_is_found_by_name_email_or_local_part_across_the_pages_of_users(
         self, notion_adapter: NotionAdapter, handle: str
     ) -> None:
-        account = notion_adapter.find_account(handle)
+        account = asyncio.run(notion_adapter.find_account(handle))
 
         assert account == ToolAccount(id="c-person-id", display_name="Carol", handle=handle)
 
@@ -167,7 +170,7 @@ class TestNotionBoard:
         self, notion_adapter: NotionAdapter, caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level(logging.WARNING):
-            account = notion_adapter.find_account("nobody")
+            account = asyncio.run(notion_adapter.find_account("nobody"))
 
         assert account is None
         assert any("nobody" in record.getMessage() for record in caplog.records if record.levelno == logging.WARNING)
@@ -177,11 +180,11 @@ class TestNotionBoard:
         assert created.tool_id
         carol = ToolAccount(id="c-person-id", display_name="Carol")
 
-        notion_adapter.assign(created.tool_id, carol)
+        asyncio.run(notion_adapter.assign(created.tool_id, carol))
         assert self._read(notion_adapter, created.tool_id).assignee == carol
-        notion_adapter.move_item(created.tool_id, TicketState.RUNNING)
+        asyncio.run(notion_adapter.move_item(created.tool_id, TicketState.RUNNING))
         assert self._read(notion_adapter, created.tool_id).assignee == carol
-        notion_adapter.close_item(created.tool_id)
+        asyncio.run(notion_adapter.close_item(created.tool_id))
         closed = self._read(notion_adapter, created.tool_id)
 
         assert closed.assignee == carol
@@ -193,17 +196,17 @@ class TestNotionBoard:
         created = self._create(notion_adapter_without_relation, BoardItemKind.TICKET, "T4.14")
         assert created.tool_id
 
-        assigned = notion_adapter_without_relation.assign(
-            created.tool_id, ToolAccount(id="c-person-id", display_name="Carol")
+        assigned = asyncio.run(
+            notion_adapter_without_relation.assign(created.tool_id, ToolAccount(id="c-person-id", display_name="Carol"))
         )
-        unassigned = notion_adapter_without_relation.unassign(created.tool_id)
+        unassigned = asyncio.run(notion_adapter_without_relation.unassign(created.tool_id))
 
         assert isinstance(assigned, Degradation)
         assert isinstance(unassigned, Degradation)
 
     def test_milestones_degrade_because_notion_has_none(self, notion_adapter: NotionAdapter) -> None:
-        ensured = notion_adapter.ensure_milestone("M1")
-        closed = notion_adapter.close_milestone("M1")
+        ensured = asyncio.run(notion_adapter.ensure_milestone("M1"))
+        closed = asyncio.run(notion_adapter.close_milestone("M1"))
 
         assert isinstance(ensured, Degradation)
         assert ensured.operation == "ensure_milestone"
@@ -213,9 +216,9 @@ class TestNotionBoard:
     def test_ensure_labels_adds_only_the_missing_options_and_then_nothing(
         self, stand_in: NotionStandIn, notion_adapter: NotionAdapter
     ) -> None:
-        assert notion_adapter.ensure_labels(["alpha", "beta"]) is None
+        assert asyncio.run(notion_adapter.ensure_labels(["alpha", "beta"])) is None
         patches = len(self._patches(stand_in))
-        assert notion_adapter.ensure_labels(["alpha", "beta"]) is None
+        assert asyncio.run(notion_adapter.ensure_labels(["alpha", "beta"])) is None
 
         assert patches == 1
         assert len(self._patches(stand_in)) == patches
@@ -223,19 +226,21 @@ class TestNotionBoard:
     def test_an_update_keeps_the_label_already_on_the_page_and_adds_the_new_one(
         self, notion_adapter: NotionAdapter
     ) -> None:
-        created = notion_adapter.create_item(BoardItemKind.TICKET, "T4.14", "A title", "A body", ["alpha"], None)
+        created = asyncio.run(
+            notion_adapter.create_item(BoardItemKind.TICKET, "T4.14", "A title", "A body", ["alpha"], None)
+        )
         assert isinstance(created, BoardItem)
         assert created.tool_id
-        notion_adapter.ensure_labels(["beta"])
+        asyncio.run(notion_adapter.ensure_labels(["beta"]))
 
-        notion_adapter.update_item(created.tool_id, "A new title", "A body", ["beta"])
+        asyncio.run(notion_adapter.update_item(created.tool_id, "A new title", "A body", ["beta"]))
         item = self._read(notion_adapter, created.tool_id)
 
         assert item.labels == ["alpha", "beta"]
         assert item.title.startswith("T4.14")
 
     def test_the_access_check_gives_the_bot_with_no_granted_permission(self, notion_adapter: NotionAdapter) -> None:
-        check = notion_adapter.check_access()
+        check = asyncio.run(notion_adapter.check_access())
 
         assert isinstance(check, AccessCheck)
         assert check.account is not None
@@ -244,10 +249,16 @@ class TestNotionBoard:
         assert check.needed == list(NotionAdapter.NEEDED)
 
     def test_the_project_and_the_board_url_are_the_database_name_and_url(self, notion_adapter: NotionAdapter) -> None:
-        board = notion_adapter.ensure_project()
+        board = asyncio.run(notion_adapter.ensure_project())
 
         assert isinstance(board, ProjectBoard)
         assert board.tool_id == NotionStandIn.DATABASE_ID
         assert board.name
         assert board.url
         assert notion_adapter.board_url() == board.url
+
+    def test_the_board_url_sends_no_request_and_is_unknown_before_the_schema_is_read(
+        self, stand_in: NotionStandIn, notion_adapter: NotionAdapter
+    ) -> None:
+        assert notion_adapter.board_url() is None
+        assert stand_in.calls == []

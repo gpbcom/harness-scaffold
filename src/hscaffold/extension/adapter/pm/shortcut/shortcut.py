@@ -57,6 +57,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         reader (ShortcutStoryReader): Reads a story as a board item.
         team (Dict[str, JsonValue]): The group of the project, empty until it is looked up.
         workflow (Dict[str, JsonValue]): The workflow of the team, empty until it is looked up.
+        board_address (Optional[str]): The address of the board, ``None`` until ``ensure_project`` finds it.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -106,6 +107,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         self.reader = ShortcutStoryReader(mapping)
         self.team: Dict[str, JsonValue] = {}
         self.workflow: Dict[str, JsonValue] = {}
+        self.board_address: Optional[str] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -252,78 +254,6 @@ class ShortcutAdapter(ProjectToolAdapter):
             "Give the id of a Shortcut story.",
         )
 
-    def _load(self, operation: str) -> None:
-        """Look up the team of the project and its workflow, once.
-
-        Args:
-            operation (str): The operation that needs them.
-
-        Raises:
-            SEProjectToolRefusedError: If no team is set, it does not exist or it has no workflow.
-        """
-        if self.team:
-            return
-        name = self.project.project.strip() if self.project is not None and self.project.project else ""
-        if not name:
-            self._fail(
-                SEProjectToolRefusedError,
-                operation,
-                "No Shortcut team is set in project-management.project.",
-                "Set project-management.project to the name or mention name of a Shortcut team.",
-            )
-        found: Optional[Dict[str, JsonValue]] = None
-        for group in self._objects(operation, self.client.request(operation, "GET", "/groups")):
-            names = (self._text(group, "mention_name").lower(), self._text(group, "name").lower())
-            if group.get("archived") is not True and name.lower() in names:
-                found = group
-                break
-        if found is None:
-            self._fail(
-                SEProjectToolRefusedError,
-                operation,
-                f"No Shortcut team is named {name!r}.",
-                "Set project-management.project to the name or mention name of a Shortcut team.",
-            )
-        workflow_ids = self._array(operation, found.get("workflow_ids"))
-        workflows = self._objects(operation, self.client.request(operation, "GET", "/workflows"))
-        for workflow in workflows:
-            if workflow_ids and workflow.get("id") == workflow_ids[0]:
-                self.team = found
-                self.workflow = workflow
-                self.logger.debug("Found the Shortcut team %s and its workflow.", name)
-                return
-        self._fail(
-            SEProjectToolRefusedError,
-            operation,
-            f"The Shortcut team {name!r} has no workflow.",
-            "Give the team a workflow in Shortcut.",
-        )
-
-    def _states(self, operation: str) -> List[Dict[str, JsonValue]]:
-        """Return the states of the workflow of the team, by position.
-
-        Args:
-            operation (str): The operation that needs them.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The workflow states.
-        """
-        self.logger.debug("Reading the workflow states for %s.", operation)
-        self._load(operation)
-        states = self._objects(operation, self.workflow.get("states"))
-        return sorted(states, key=self._position)
-
-    def _state_names(self, operation: str) -> Dict[int, str]:
-        """Return the names of the workflow states by id.
-
-        Args:
-            operation (str): The operation that needs them.
-
-        Returns:
-            Dict[int, str]: The names by id.
-        """
-        return self._id_names(self._states(operation))
-
     def _named(self, states: List[Dict[str, JsonValue]], name: str) -> Optional[JsonValue]:
         """Return the id of the workflow state of a name.
 
@@ -339,126 +269,6 @@ class ShortcutAdapter(ProjectToolAdapter):
                 return state.get("id")
         self.logger.debug("No workflow state is named %s.", name)
         return None
-
-    def _start_state(self, operation: str) -> JsonValue:
-        """Return the id of the state a new story starts in.
-
-        Args:
-            operation (str): The operation that needs it.
-
-        Returns:
-            JsonValue: The id of the state named by the backlog column when it exists, else of the first state.
-
-        Raises:
-            SEProjectToolRefusedError: If the workflow has no state.
-        """
-        self.logger.debug("Choosing the state a new story starts in for %s.", operation)
-        states = self._states(operation)
-        if self.mapping is not None:
-            named = self._named(states, self.mapping.backlog)
-            if named is not None:
-                return named
-        if not states:
-            self._fail(
-                SEProjectToolRefusedError,
-                operation,
-                "The workflow of the Shortcut team has no state.",
-                "Give the workflow a state in Shortcut.",
-            )
-        return states[0].get("id")
-
-    def _search(self, operation: str, with_description: bool = False) -> List[Dict[str, JsonValue]]:
-        """Return the stories of the team that are not archived.
-
-        Args:
-            operation (str): The operation that needs them.
-            with_description (bool): Whether the answer must hold each story's description.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The stories.
-        """
-        self.logger.debug("Searching the stories of the team for %s.", operation)
-        self._load(operation)
-        body: Dict[str, JsonValue] = {"group_id": self.team.get("id"), "archived": False}
-        if with_description:
-            body["includes_description"] = True
-        return self._objects(operation, self.client.request(operation, "POST", "/stories/search", body))
-
-    def _members(self, operation: str) -> List[Dict[str, JsonValue]]:
-        """Return the members of the workspace.
-
-        Args:
-            operation (str): The operation that needs them.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The members.
-        """
-        return self._objects(operation, self.client.request(operation, "GET", "/members"))
-
-    def _fetch(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
-        """Read one story.
-
-        Args:
-            operation (str): The operation that needs it.
-            tool_id (str): The id of the story.
-
-        Returns:
-            Dict[str, JsonValue]: The story.
-        """
-        return self._object(operation, self.client.request(operation, "GET", self._story_path(operation, tool_id)))
-
-    def _convert(
-        self, operation: str, entries: List[Dict[str, JsonValue]], stories: List[Dict[str, JsonValue]]
-    ) -> List[BoardItem]:
-        """Read stories as board items, skipping those with no roadmap ID.
-
-        Args:
-            operation (str): The operation that needs them.
-            entries (List[Dict[str, JsonValue]]): The stories to read.
-            stories (List[Dict[str, JsonValue]]): The stories of the team, which name the blockers.
-
-        Returns:
-            List[BoardItem]: The items.
-        """
-        states = self._state_names(operation)
-        members: Dict[str, str] = {}
-        for member in self._members(operation):
-            profile = self._object(operation, member.get("profile"))
-            members[self._text(member, "id")] = self._text(profile, "name")
-        epics = self._id_names(self._objects(operation, self.client.request(operation, "GET", "/epics")))
-        names = self._id_names(stories + entries)
-        items: List[BoardItem] = []
-        for entry in entries:
-            item = self.reader.read(entry, states, members, epics, names)
-            if item is not None:
-                items.append(item)
-        self.logger.debug("Read %d of %d stories as items.", len(items), len(entries))
-        return items
-
-    def _item(self, operation: str, tool_id: str) -> BoardItem:
-        """Read one story as a board item.
-
-        Args:
-            operation (str): The operation that needs it.
-            tool_id (str): The id of the story.
-
-        Returns:
-            BoardItem: The item.
-
-        Raises:
-            SEProjectToolRefusedError: If the story name opens with no roadmap ID.
-        """
-        self.logger.debug("Reading story %s as an item for %s.", tool_id, operation)
-        story = self._fetch(operation, tool_id)
-        items = self._convert(operation, [story], self._search(operation))
-        if not items:
-            self._fail(
-                SEProjectToolRefusedError,
-                operation,
-                f"The Shortcut story {tool_id} has a name that opens with no roadmap ID.",
-                "Name the story after its roadmap ID.",
-            )
-        return items[0]
 
     def _label_names(self, story: Dict[str, JsonValue]) -> List[str]:
         """Return the names of the labels of a story.
@@ -487,7 +297,201 @@ class ShortcutAdapter(ProjectToolAdapter):
         """
         return [{"name": name} for name in names]
 
-    def _objective_of(self, operation: str, name: str) -> Optional[Dict[str, JsonValue]]:
+    async def _load(self, operation: str) -> None:
+        """Look up the team of the project and its workflow, once.
+
+        Args:
+            operation (str): The operation that needs them.
+
+        Raises:
+            SEProjectToolRefusedError: If no team is set, it does not exist or it has no workflow.
+        """
+        if self.team:
+            return
+        name = self.project.project.strip() if self.project is not None and self.project.project else ""
+        if not name:
+            self._fail(
+                SEProjectToolRefusedError,
+                operation,
+                "No Shortcut team is set in project-management.project.",
+                "Set project-management.project to the name or mention name of a Shortcut team.",
+            )
+        found: Optional[Dict[str, JsonValue]] = None
+        for group in self._objects(operation, await self.client.request(operation, "GET", "/groups")):
+            names = (self._text(group, "mention_name").lower(), self._text(group, "name").lower())
+            if group.get("archived") is not True and name.lower() in names:
+                found = group
+                break
+        if found is None:
+            self._fail(
+                SEProjectToolRefusedError,
+                operation,
+                f"No Shortcut team is named {name!r}.",
+                "Set project-management.project to the name or mention name of a Shortcut team.",
+            )
+        workflow_ids = self._array(operation, found.get("workflow_ids"))
+        workflows = self._objects(operation, await self.client.request(operation, "GET", "/workflows"))
+        for workflow in workflows:
+            if workflow_ids and workflow.get("id") == workflow_ids[0]:
+                self.team = found
+                self.workflow = workflow
+                self.logger.debug("Found the Shortcut team %s and its workflow.", name)
+                return
+        self._fail(
+            SEProjectToolRefusedError,
+            operation,
+            f"The Shortcut team {name!r} has no workflow.",
+            "Give the team a workflow in Shortcut.",
+        )
+
+    async def _states(self, operation: str) -> List[Dict[str, JsonValue]]:
+        """Return the states of the workflow of the team, by position.
+
+        Args:
+            operation (str): The operation that needs them.
+
+        Returns:
+            List[Dict[str, JsonValue]]: The workflow states.
+        """
+        self.logger.debug("Reading the workflow states for %s.", operation)
+        await self._load(operation)
+        states = self._objects(operation, self.workflow.get("states"))
+        return sorted(states, key=self._position)
+
+    async def _state_names(self, operation: str) -> Dict[int, str]:
+        """Return the names of the workflow states by id.
+
+        Args:
+            operation (str): The operation that needs them.
+
+        Returns:
+            Dict[int, str]: The names by id.
+        """
+        return self._id_names(await self._states(operation))
+
+    async def _start_state(self, operation: str) -> JsonValue:
+        """Return the id of the state a new story starts in.
+
+        Args:
+            operation (str): The operation that needs it.
+
+        Returns:
+            JsonValue: The id of the state named by the backlog column when it exists, else of the first state.
+
+        Raises:
+            SEProjectToolRefusedError: If the workflow has no state.
+        """
+        self.logger.debug("Choosing the state a new story starts in for %s.", operation)
+        states = await self._states(operation)
+        if self.mapping is not None:
+            named = self._named(states, self.mapping.backlog)
+            if named is not None:
+                return named
+        if not states:
+            self._fail(
+                SEProjectToolRefusedError,
+                operation,
+                "The workflow of the Shortcut team has no state.",
+                "Give the workflow a state in Shortcut.",
+            )
+        return states[0].get("id")
+
+    async def _search(self, operation: str, with_description: bool = False) -> List[Dict[str, JsonValue]]:
+        """Return the stories of the team that are not archived.
+
+        Args:
+            operation (str): The operation that needs them.
+            with_description (bool): Whether the answer must hold each story's description.
+
+        Returns:
+            List[Dict[str, JsonValue]]: The stories.
+        """
+        self.logger.debug("Searching the stories of the team for %s.", operation)
+        await self._load(operation)
+        body: Dict[str, JsonValue] = {"group_id": self.team.get("id"), "archived": False}
+        if with_description:
+            body["includes_description"] = True
+        return self._objects(operation, await self.client.request(operation, "POST", "/stories/search", body))
+
+    async def _members(self, operation: str) -> List[Dict[str, JsonValue]]:
+        """Return the members of the workspace.
+
+        Args:
+            operation (str): The operation that needs them.
+
+        Returns:
+            List[Dict[str, JsonValue]]: The members.
+        """
+        return self._objects(operation, await self.client.request(operation, "GET", "/members"))
+
+    async def _fetch(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
+        """Read one story.
+
+        Args:
+            operation (str): The operation that needs it.
+            tool_id (str): The id of the story.
+
+        Returns:
+            Dict[str, JsonValue]: The story.
+        """
+        return self._object(
+            operation, await self.client.request(operation, "GET", self._story_path(operation, tool_id))
+        )
+
+    async def _convert(
+        self, operation: str, entries: List[Dict[str, JsonValue]], stories: List[Dict[str, JsonValue]]
+    ) -> List[BoardItem]:
+        """Read stories as board items, skipping those with no roadmap ID.
+
+        Args:
+            operation (str): The operation that needs them.
+            entries (List[Dict[str, JsonValue]]): The stories to read.
+            stories (List[Dict[str, JsonValue]]): The stories of the team, which name the blockers.
+
+        Returns:
+            List[BoardItem]: The items.
+        """
+        states = await self._state_names(operation)
+        members: Dict[str, str] = {}
+        for member in await self._members(operation):
+            profile = self._object(operation, member.get("profile"))
+            members[self._text(member, "id")] = self._text(profile, "name")
+        epics = self._id_names(self._objects(operation, await self.client.request(operation, "GET", "/epics")))
+        names = self._id_names(stories + entries)
+        items: List[BoardItem] = []
+        for entry in entries:
+            item = self.reader.read(entry, states, members, epics, names)
+            if item is not None:
+                items.append(item)
+        self.logger.debug("Read %d of %d stories as items.", len(items), len(entries))
+        return items
+
+    async def _item(self, operation: str, tool_id: str) -> BoardItem:
+        """Read one story as a board item.
+
+        Args:
+            operation (str): The operation that needs it.
+            tool_id (str): The id of the story.
+
+        Returns:
+            BoardItem: The item.
+
+        Raises:
+            SEProjectToolRefusedError: If the story name opens with no roadmap ID.
+        """
+        self.logger.debug("Reading story %s as an item for %s.", tool_id, operation)
+        story = await self._fetch(operation, tool_id)
+        items = await self._convert(operation, [story], await self._search(operation))
+        if not items:
+            self._fail(
+                SEProjectToolRefusedError,
+                operation,
+                f"The Shortcut story {tool_id} has a name that opens with no roadmap ID.",
+                "Name the story after its roadmap ID.",
+            )
+        return items[0]
+
+    async def _objective_of(self, operation: str, name: str) -> Optional[Dict[str, JsonValue]]:
         """Find the objective of a name.
 
         Args:
@@ -497,13 +501,13 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             Optional[Dict[str, JsonValue]]: The objective, or ``None``.
         """
-        for objective in self._objects(operation, self.client.request(operation, "GET", "/objectives")):
+        for objective in self._objects(operation, await self.client.request(operation, "GET", "/objectives")):
             if self._text(objective, "name") == name:
                 return objective
         self.logger.debug("No Shortcut objective is named %s.", name)
         return None
 
-    def _objective_ids(self, operation: str, milestone: Optional[str]) -> List[JsonValue]:
+    async def _objective_ids(self, operation: str, milestone: Optional[str]) -> List[JsonValue]:
         """Return the id of the objective of a milestone, when there is one.
 
         Args:
@@ -516,13 +520,13 @@ class ShortcutAdapter(ProjectToolAdapter):
         if milestone is None:
             return []
         try:
-            objective = self._objective_of(operation, milestone)
+            objective = await self._objective_of(operation, milestone)
         except SEProjectToolRefusedError:
             self.logger.debug("Objectives are refused, so the epic carries none.")
             return []
         return [objective.get("id")] if objective is not None else []
 
-    def _epic_id(self, operation: str, name: str, body: str, milestone: Optional[str]) -> JsonValue:
+    async def _epic_id(self, operation: str, name: str, body: str, milestone: Optional[str]) -> JsonValue:
         """Find the Shortcut epic of an epic item, or create it.
 
         Args:
@@ -545,20 +549,20 @@ class ShortcutAdapter(ProjectToolAdapter):
                 f"The Shortcut story name {name!r} opens with no roadmap ID.",
                 "Name the story after its roadmap ID.",
             )
-        for epic in self._objects(operation, self.client.request(operation, "GET", "/epics")):
+        for epic in self._objects(operation, await self.client.request(operation, "GET", "/epics")):
             if self.reader.roadmap_id(self._text(epic, "name")) == roadmap_id:
                 return epic.get("id")
-        self._load(operation)
+        await self._load(operation)
         group_ids: List[JsonValue] = [self.team.get("id")]
         payload: Dict[str, JsonValue] = {"name": name, "description": body, "group_ids": group_ids}
-        objective_ids = self._objective_ids(operation, milestone)
+        objective_ids = await self._objective_ids(operation, milestone)
         if objective_ids:
             payload["objective_ids"] = objective_ids
-        created = self._object(operation, self.client.request(operation, "POST", "/epics", payload))
+        created = self._object(operation, await self.client.request(operation, "POST", "/epics", payload))
         self.logger.info("Created the Shortcut epic of %s.", roadmap_id)
         return created.get("id")
 
-    def _story_body(
+    async def _story_body(
         self, operation: str, name: str, body: str, labels: List[str], story_type: str
     ) -> Dict[str, JsonValue]:
         """Build the body of a new story.
@@ -577,12 +581,12 @@ class ShortcutAdapter(ProjectToolAdapter):
             "name": name,
             "description": body,
             "group_id": self.team.get("id"),
-            "workflow_state_id": self._start_state(operation),
+            "workflow_state_id": await self._start_state(operation),
             "story_type": story_type,
             "labels": self._refs(labels),
         }
 
-    def _state_label(self, operation: str, story: Dict[str, JsonValue]) -> str:
+    async def _state_label(self, operation: str, story: Dict[str, JsonValue]) -> str:
         """Return the name of the workflow state of a story.
 
         Args:
@@ -595,10 +599,10 @@ class ShortcutAdapter(ProjectToolAdapter):
         self.logger.debug("Reading the workflow state of a story for %s.", operation)
         state_id = story.get("workflow_state_id")
         if isinstance(state_id, int) and not isinstance(state_id, bool):
-            return self._state_names(operation).get(state_id, "unknown")
+            return (await self._state_names(operation)).get(state_id, "unknown")
         return "unknown"
 
-    def _link_parent(self, from_id: str, to_id: str) -> ItemLink:
+    async def _link_parent(self, from_id: str, to_id: str) -> ItemLink:
         """Make a parent link, as a Shortcut epic when the parent is an epic item.
 
         Args:
@@ -608,12 +612,12 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             ItemLink: The link.
         """
-        parent = self._fetch("link", to_id)
+        parent = await self._fetch("link", to_id)
         name = self._text(parent, "name")
         roadmap_id = self.reader.roadmap_id(name)
         if roadmap_id is not None and roadmap_id.startswith("E"):
-            epic_id = self._epic_id("link", name, self._text(parent, "description"), None)
-            self.client.request("link", "PUT", self._story_path("link", from_id), {"epic_id": epic_id})
+            epic_id = await self._epic_id("link", name, self._text(parent, "description"), None)
+            await self.client.request("link", "PUT", self._story_path("link", from_id), {"epic_id": epic_id})
             self.logger.info("Put story %s in the epic of %s.", from_id, roadmap_id)
             return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link=self.EPIC_LINK, exact=True)
         body: Dict[str, JsonValue] = {
@@ -621,11 +625,11 @@ class ShortcutAdapter(ProjectToolAdapter):
             "object_id": int(to_id),
             "verb": self.RELATES_LINK,
         }
-        self.client.request("link", "POST", "/story-links", body)
+        await self.client.request("link", "POST", "/story-links", body)
         self.logger.warning("Shortcut has no parent link between stories: %s relates to %s instead.", from_id, to_id)
         return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link=self.RELATES_LINK, exact=False)
 
-    def _link_blocked_by(self, from_id: str, to_id: str) -> ItemLink:
+    async def _link_blocked_by(self, from_id: str, to_id: str) -> ItemLink:
         """Make a blocked-by link, as a ``blocks`` link from the blocker.
 
         Args:
@@ -638,7 +642,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         self._story_path("link", from_id)
         self._story_path("link", to_id)
         body: Dict[str, JsonValue] = {"subject_id": int(to_id), "object_id": int(from_id), "verb": self.BLOCKS_LINK}
-        self.client.request("link", "POST", "/story-links", body)
+        await self.client.request("link", "POST", "/story-links", body)
         self.logger.info("Story %s now blocks story %s.", to_id, from_id)
         return ItemLink(kind=LinkKind.BLOCKED_BY, from_id=from_id, to_id=to_id, tool_link=self.BLOCKS_LINK, exact=True)
 
@@ -646,43 +650,53 @@ class ShortcutAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the board that ``ensure_project`` found, with no call.
+
+        Returns:
+            Optional[str]: The address, ``None`` until ``ensure_project`` has found the team.
+        """
+        self.logger.debug("The board address is known: %s.", self.board_address is not None)
+        return self.board_address
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Check the member the token belongs to, and the team.
 
         Returns:
             Union[AccessCheck, Degradation]: The member, with the permissions granted and needed.
         """
-        member = self._object("check_access", self.client.request("check_access", "GET", "/member"))
-        self._load("check_access")
+        member = self._object("check_access", await self.client.request("check_access", "GET", "/member"))
+        await self._load("check_access")
         account = ToolAccount(id=self._text(member, "id"), display_name=self._text(member, "name"))
         self.logger.info("Checked the access of Shortcut member %s.", account.id)
         return AccessCheck(account=account, granted=list(self.NEEDED_PERMISSIONS), needed=list(self.NEEDED_PERMISSIONS))
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the team as the project board, which is never created.
 
         Returns:
             Union[ProjectBoard, Degradation]: The team and the address of the workspace.
         """
-        member = self._object("ensure_project", self.client.request("ensure_project", "GET", "/member"))
-        self._load("ensure_project")
+        member = self._object("ensure_project", await self.client.request("ensure_project", "GET", "/member"))
+        await self._load("ensure_project")
         workspace = self._object("ensure_project", member.get("workspace2"))
         url = self.BOARD_URL.format(url_slug=self._text(workspace, "url_slug"))
         board = ProjectBoard(tool_id=str(self.team.get("id")), name=self._text(self.team, "name"), url=url)
+        self.board_address = board.url
         self.logger.info("Found the Shortcut team %s.", board.name)
         return board
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the names of the states of the workflow, by position.
 
         Returns:
             Union[List[str], Degradation]: The names.
         """
-        names = [self._text(state, "name") for state in self._states("columns")]
+        names = [self._text(state, "name") for state in await self._states("columns")]
         self.logger.debug("The workflow has %d states.", len(names))
         return names
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is no state of the workflow.
 
         Args:
@@ -691,7 +705,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose column is missing.
         """
-        names = {self._text(state, "name") for state in self._states("check_columns")}
+        names = {self._text(state, "name") for state in await self._states("check_columns")}
         missing: List[TicketState] = []
         for state in ColumnMapping.STATES:
             column = mapping.column_for(state)
@@ -700,7 +714,7 @@ class ShortcutAdapter(ProjectToolAdapter):
                 missing.append(state)
         return missing
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -723,21 +737,23 @@ class ShortcutAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
         name = title if title.startswith(roadmap_id) else f"{roadmap_id} {title}"
-        for existing in self.list_items():
+        for existing in await self.list_items():
             if existing.roadmap_id == roadmap_id:
                 self.logger.info("Found the existing story of %s.", roadmap_id)
                 return existing
-        payload = self._story_body("create_item", name, body, labels, self.ITEM_TYPE)
-        created = self._object("create_item", self.client.request("create_item", "POST", "/stories", payload))
+        payload = await self._story_body("create_item", name, body, labels, self.ITEM_TYPE)
+        created = self._object("create_item", await self.client.request("create_item", "POST", "/stories", payload))
         match kind:
             case BoardItemKind.EPIC:
-                self._epic_id("create_item", name, body, milestone)
+                await self._epic_id("create_item", name, body, milestone)
             case BoardItemKind.PHASE | BoardItemKind.TICKET:
                 self.logger.debug("%s is one story and has no Shortcut epic.", roadmap_id)
         self.logger.info("Created the story of %s.", roadmap_id)
-        return self._item("create_item", str(created.get("id")))
+        return await self._item("create_item", str(created.get("id")))
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update one story, keeping the labels and the owner a person added.
 
         Args:
@@ -749,17 +765,17 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        story = self._fetch("update_item", tool_id)
+        story = await self._fetch("update_item", tool_id)
         names = self._label_names(story)
         merged = names + [label for label in labels if label not in names]
         current = self.reader.roadmap_id(self._text(story, "name"))
         name = title if self.reader.roadmap_id(title) or current is None else f"{current} {title}"
         payload: Dict[str, JsonValue] = {"name": name, "description": body, "labels": self._refs(merged)}
-        self.client.request("update_item", "PUT", self._story_path("update_item", tool_id), payload)
+        await self.client.request("update_item", "PUT", self._story_path("update_item", tool_id), payload)
         self.logger.info("Updated story %s.", tool_id)
-        return self._item("update_item", tool_id)
+        return await self._item("update_item", tool_id)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one story as an item.
 
         Args:
@@ -768,22 +784,22 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        item = self._item("read_item", tool_id)
+        item = await self._item("read_item", tool_id)
         self.logger.debug("Read story %s.", tool_id)
         return item
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the items of the team, leaving out the stories with no roadmap ID.
 
         Returns:
             List[BoardItem]: The items.
         """
-        stories = self._search("list_items")
-        items = self._convert("list_items", stories, stories)
+        stories = await self._search("list_items")
+        items = await self._convert("list_items", stories, stories)
         self.logger.debug("Listed %d items.", len(items))
         return items
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two stories, with the closest equivalent when Shortcut has no such link.
 
         Args:
@@ -799,11 +815,11 @@ class ShortcutAdapter(ProjectToolAdapter):
             return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=self.SELF_LINK, exact=False)
         match kind:
             case LinkKind.PARENT:
-                return self._link_parent(from_id, to_id)
+                return await self._link_parent(from_id, to_id)
             case LinkKind.BLOCKED_BY:
-                return self._link_blocked_by(from_id, to_id)
+                return await self._link_blocked_by(from_id, to_id)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one story to the workflow state of the column of a state.
 
         Args:
@@ -824,7 +840,7 @@ class ShortcutAdapter(ProjectToolAdapter):
                 "Map the columns in harness.yaml.",
             )
         column = self.mapping.column_for(state)
-        states = self._states("move_item")
+        states = await self._states("move_item")
         state_id = self._named(states, column)
         if state_id is None:
             self._fail(
@@ -835,9 +851,9 @@ class ShortcutAdapter(ProjectToolAdapter):
             )
         path = self._story_path("move_item", tool_id)
         try:
-            self.client.request("move_item", "PUT", path, {"workflow_state_id": state_id})
+            await self.client.request("move_item", "PUT", path, {"workflow_state_id": state_id})
         except SEProjectToolRefusedError as error:
-            current = self._state_label("move_item", self._fetch("move_item", tool_id))
+            current = await self._state_label("move_item", await self._fetch("move_item", tool_id))
             names = ", ".join(self._text(entry, "name") for entry in states)
             self.logger.error("Shortcut refused to move story %s from %s to %s.", tool_id, current, column)
             raise self._error(
@@ -847,9 +863,9 @@ class ShortcutAdapter(ProjectToolAdapter):
                 f"Move the story to a state the workflow allows: {names}.",
             ) from error
         self.logger.info("Moved story %s to %s.", tool_id, column)
-        return self._item("move_item", tool_id)
+        return await self._item("move_item", tool_id)
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close one story, keeping its owner.
 
         Args:
@@ -858,7 +874,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item, closed.
         """
-        states = self._states("close_item")
+        states = await self._states("close_item")
         state_id: Optional[JsonValue] = None
         if self.mapping is not None:
             state_id = self._named(states, self.mapping.done)
@@ -872,13 +888,13 @@ class ShortcutAdapter(ProjectToolAdapter):
                     "Give the workflow a state of type done in Shortcut.",
                 )
             state_id = done[0].get("id")
-        self.client.request(
+        await self.client.request(
             "close_item", "PUT", self._story_path("close_item", tool_id), {"workflow_state_id": state_id}
         )
         self.logger.info("Closed story %s.", tool_id)
-        return self._item("close_item", tool_id)
+        return await self._item("close_item", tool_id)
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create the objective of a phase unless it exists, or keep the phase as a label.
 
         Args:
@@ -888,20 +904,20 @@ class ShortcutAdapter(ProjectToolAdapter):
             Optional[Degradation]: ``None`` when done, a degradation when the workspace has no objectives.
         """
         try:
-            if self._objective_of("ensure_milestone", name) is None:
+            if await self._objective_of("ensure_milestone", name) is None:
                 body: Dict[str, JsonValue] = {"name": name, "description": ""}
-                self.client.request("ensure_milestone", "POST", "/objectives", body)
+                await self.client.request("ensure_milestone", "POST", "/objectives", body)
                 self.logger.info("The phase %s is a Shortcut objective.", name)
             return None
         except SEProjectToolRefusedError:
-            self.ensure_labels([name])
+            await self.ensure_labels([name])
             return self._degrade(
                 "ensure_milestone",
                 "The workspace has no objectives and the phase is kept as a label",
                 f"Use the label {name} to group the phase.",
             )
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Set the objective of a phase to done.
 
         Args:
@@ -911,7 +927,7 @@ class ShortcutAdapter(ProjectToolAdapter):
             Optional[Degradation]: ``None`` when done, a degradation when there is no such objective.
         """
         try:
-            objective = self._objective_of("close_milestone", name)
+            objective = await self._objective_of("close_milestone", name)
         except SEProjectToolRefusedError:
             objective = None
         if objective is None:
@@ -921,11 +937,11 @@ class ShortcutAdapter(ProjectToolAdapter):
                 f"Close the phase {name} by hand.",
             )
         path = f"/objectives/{objective.get('id')}"
-        self.client.request("close_milestone", "PUT", path, {"state": "done"})
+        await self.client.request("close_milestone", "PUT", path, {"state": "done"})
         self.logger.info("Closed the objective %s.", name)
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels the workspace lacks.
 
         Args:
@@ -936,16 +952,16 @@ class ShortcutAdapter(ProjectToolAdapter):
         """
         known = {
             self._text(label, "name")
-            for label in self._objects("ensure_labels", self.client.request("ensure_labels", "GET", "/labels"))
+            for label in self._objects("ensure_labels", await self.client.request("ensure_labels", "GET", "/labels"))
         }
         for label in labels:
             if label not in known:
-                self.client.request("ensure_labels", "POST", "/labels", {"name": label})
+                await self.client.request("ensure_labels", "POST", "/labels", {"name": label})
                 known.add(label)
                 self.logger.info("Created the label %s.", label)
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign one story to an account, unless another account holds it.
 
         Args:
@@ -958,13 +974,13 @@ class ShortcutAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolClaimedError: If another account holds the story.
         """
-        story = self._fetch("assign", tool_id)
+        story = await self._fetch("assign", tool_id)
         owners = self._array("assign", story.get("owner_ids"))
         if account.id in owners:
             self.logger.debug("Story %s is held by %s already.", tool_id, account.id)
-            return self._item("assign", tool_id)
+            return await self._item("assign", tool_id)
         if owners:
-            holder = self._item("assign", tool_id).assignee
+            holder = (await self._item("assign", tool_id)).assignee
             holder_name = holder.display_name if holder is not None else "another member"
             self._fail(
                 SEProjectToolClaimedError,
@@ -972,11 +988,11 @@ class ShortcutAdapter(ProjectToolAdapter):
                 f"The story {tool_id} is held by {holder_name} ({owners[0]}).",
                 "Ask the holder to release it.",
             )
-        self.client.request("assign", "PUT", self._story_path("assign", tool_id), {"owner_ids": [account.id]})
+        await self.client.request("assign", "PUT", self._story_path("assign", tool_id), {"owner_ids": [account.id]})
         self.logger.info("Assigned story %s to %s.", tool_id, account.id)
-        return self._item("assign", tool_id)
+        return await self._item("assign", tool_id)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the owners of one story.
 
         Args:
@@ -986,11 +1002,11 @@ class ShortcutAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``.
         """
         owners: List[JsonValue] = []
-        self.client.request("unassign", "PUT", self._story_path("unassign", tool_id), {"owner_ids": owners})
+        await self.client.request("unassign", "PUT", self._story_path("unassign", tool_id), {"owner_ids": owners})
         self.logger.info("Unassigned story %s.", tool_id)
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the active member of a handle, by mention name, email or the local part of the email.
 
         Args:
@@ -1000,7 +1016,7 @@ class ShortcutAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when there is none.
         """
         wanted = handle.strip().lower()
-        for member in self._members("find_account"):
+        for member in await self._members("find_account"):
             profile = self._object("find_account", member.get("profile"))
             if member.get("disabled") is True or profile.get("deactivated") is True:
                 continue
@@ -1012,7 +1028,7 @@ class ShortcutAdapter(ProjectToolAdapter):
         self.logger.warning("No active Shortcut member has the handle %s.", handle)
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one story.
 
         Args:
@@ -1022,18 +1038,18 @@ class ShortcutAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``.
         """
-        names = self._label_names(self._fetch("remove_label", tool_id))
+        names = self._label_names(await self._fetch("remove_label", tool_id))
         if label not in names:
             self.logger.debug("Story %s has no label %s.", tool_id, label)
             return None
         kept = [name for name in names if name != label]
-        self.client.request(
+        await self.client.request(
             "remove_label", "PUT", self._story_path("remove_label", tool_id), {"labels": self._refs(kept)}
         )
         self.logger.info("Removed the label %s from story %s.", label, tool_id)
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one story for an issue, where one fingerprint gives one story.
@@ -1049,7 +1065,7 @@ class ShortcutAdapter(ProjectToolAdapter):
             Union[FiledIssue, Degradation]: The issue, the existing one for a known fingerprint.
         """
         marker = self.FINGERPRINT_MARKER.format(fingerprint=fingerprint)
-        for story in self._search("file_issue", True):
+        for story in await self._search("file_issue", True):
             if marker in self._text(story, "description").splitlines():
                 self.logger.info("Found the story of fingerprint %s.", fingerprint)
                 return FiledIssue(
@@ -1060,21 +1076,9 @@ class ShortcutAdapter(ProjectToolAdapter):
                 story_type = self.BUG_TYPE
             case _:
                 story_type = self.ISSUE_TYPE
-        payload = self._story_body("file_issue", title, body + "\n\n" + marker, labels, story_type)
-        created = self._object("file_issue", self.client.request("file_issue", "POST", "/stories", payload))
+        payload = await self._story_body("file_issue", title, body + "\n\n" + marker, labels, story_type)
+        created = self._object("file_issue", await self.client.request("file_issue", "POST", "/stories", payload))
         self.logger.info("Filed the story of fingerprint %s.", fingerprint)
         return FiledIssue(
             tool_id=str(created.get("id")), url=self._text(created, "app_url"), fingerprint=fingerprint, kind=kind
         )
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the board, with no call when no project is set.
-
-        Returns:
-            Optional[str]: The address, ``None`` when ``project-management.project`` is not set.
-        """
-        if self.project is None or not self.project.project:
-            self.logger.debug("No project is set, so the board has no address.")
-            return None
-        board = self.ensure_project()
-        return board.url if isinstance(board, ProjectBoard) else None

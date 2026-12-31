@@ -76,18 +76,20 @@ What REQ-T04-04 requires, in business terms:
 
 ## ⚙️ How it works
 
+**Interface version 2.** The adapter implements version 2 of [I-T04-01](../../../../../../docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), in which every operation that calls the tool is a coroutine that the caller awaits, with no thread ([D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). The operations of the adapter are coroutines. Its board, its reader and its links await the client's `request`, `send`, `get_all` and `details` methods, which await `_send_async`. `describe` and `board_url` stay synchronous, and so does the parsing of an answer and the error mapping, which send nothing.
+
 ```mermaid
 flowchart LR
     cfg[harness.yaml: project-management.tool, site, project] --> lookup[AdapterLookup.project_tool]
     lookup --> reg[Registry, group hscaffold.pm_tools]
     reg --> adapter[GitLabIssueAdapter]
-    adapter --> board[GitLabIssueBoard]
-    adapter --> reader[GitLabIssueReader]
-    adapter --> links[GitLabIssueLinks]
+    adapter -- awaits --> board[GitLabIssueBoard]
+    adapter -- awaits --> reader[GitLabIssueReader]
+    adapter -- awaits --> links[GitLabIssueLinks]
     board --> client[GitLabIssueClient]
     links --> reader
     links --> client
-    adapter --> client
+    adapter -- awaits --> client
     client --> api[GitLab REST API v4, token of the gitlab credential]
 ```
 

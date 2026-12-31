@@ -32,9 +32,9 @@ class StandInPacedTool(StandInTool):
         prefix = f"move {self.tool_id(roadmap_id)} "
         return [call for call in self.calls if call.startswith(prefix)]
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         if tool_id in self.refused_ids:
             raise SEProjectToolRefusedError(self.ID, "move_item", "The tool refuses the move.", "Move it by hand.")
-        result = super().move_item(tool_id, state)
+        result = await super().move_item(tool_id, state)
         self.move_times_s.append(time.monotonic())
         return result

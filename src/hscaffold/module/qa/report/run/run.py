@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import Dict, Optional, Sequence, cast
@@ -163,8 +162,8 @@ class QaReportRun(AsyncRunnable):
                     known_ids=self.known_ids,
                     dry_run=self.dry_run,
                 )
-                self.logger.debug("Filing the findings off the event loop.")
-                self.summary = await asyncio.to_thread(filing.file, self.findings)
+                self.logger.debug("Filing the findings.")
+                self.summary = await filing.file(self.findings)
                 self.logger.info("Filed %d new items of the run %s.", self.summary.filed_count, self.verdict.run_id)
         report = RunReportFile(self.folder)
         self.text = RunReportText().render(self.verdict, self.summary, report.path().as_posix())

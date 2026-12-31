@@ -211,30 +211,6 @@ class JiraAdapter(ProjectToolAdapter):
         self.reader = JiraReader(site)
         return self.client, self.reader
 
-    def _call(
-        self,
-        operation: str,
-        method: str,
-        path: str,
-        query: Optional[Dict[str, str]] = None,
-        body: Optional[JsonValue] = None,
-    ) -> JsonValue:
-        """Make one Jira call.
-
-        Args:
-            operation (str): The operation that calls.
-            method (str): The HTTP method.
-            path (str): The path below the REST API.
-            query (Optional[Dict[str, str]]): The query parameters, if any.
-            body (Optional[JsonValue]): The JSON body, if any.
-
-        Returns:
-            JsonValue: The decoded answer.
-        """
-        self.logger.debug("Calling Jira for %s.", operation)
-        client, _ = self._connect(operation)
-        return client.request(operation, method, path, query, body, self.PERMISSIONS.get(operation, ()))
-
     def _reader(self, operation: str) -> JiraReader:
         """Return the issue reader.
 
@@ -394,57 +370,6 @@ class JiraAdapter(ProjectToolAdapter):
             )
         return item
 
-    def _issue(self, operation: str, tool_id: str) -> JsonValue:
-        """Read one issue.
-
-        Args:
-            operation (str): The operation that reads it.
-            tool_id (str): The issue key.
-
-        Returns:
-            JsonValue: The issue.
-        """
-        return self._call(operation, "GET", f"/issue/{tool_id}", {"fields": self.FIELDS})
-
-    def _search(self, operation: str, jql: str) -> List[JsonValue]:
-        """Search issues, page by page.
-
-        Args:
-            operation (str): The operation that searches.
-            jql (str): The query.
-
-        Returns:
-            List[JsonValue]: Every issue found.
-        """
-        found: List[JsonValue] = []
-        token: Optional[str] = None
-        while True:
-            query = {"jql": jql, "fields": self.FIELDS, "maxResults": str(self.PAGE_SIZE_ITEMS)}
-            if token is not None:
-                query["nextPageToken"] = token
-            page = self._dict(operation, self._call(operation, "GET", "/search/jql", query))
-            found.extend(self._list(operation, page.get("issues", [])))
-            following = page.get("nextPageToken")
-            if page.get("isLast") is True or not isinstance(following, str):
-                break
-            token = following
-        self.logger.debug("Found %d issues for %s.", len(found), operation)
-        return found
-
-    def _versions(self, operation: str) -> List[Dict[str, JsonValue]]:
-        """List the versions of the project.
-
-        Args:
-            operation (str): The operation that lists them.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The versions.
-        """
-        self.logger.debug("Listing the versions for %s.", operation)
-        key = self._key(operation)
-        entries = self._list(operation, self._call(operation, "GET", f"/project/{key}/versions"))
-        return [entry for entry in entries if isinstance(entry, dict)]
-
     def _document(self, body: str) -> Dict[str, JsonValue]:
         """Build an Atlassian document from a text.
 
@@ -507,7 +432,82 @@ class JiraAdapter(ProjectToolAdapter):
         """
         return value.replace("\\", "\\\\").replace('"', '\\"')
 
-    def _relate(self, operation: str, link_type: str, blocked: str, blocker: str) -> None:
+    async def _call(
+        self,
+        operation: str,
+        method: str,
+        path: str,
+        query: Optional[Dict[str, str]] = None,
+        body: Optional[JsonValue] = None,
+    ) -> JsonValue:
+        """Make one Jira call.
+
+        Args:
+            operation (str): The operation that calls.
+            method (str): The HTTP method.
+            path (str): The path below the REST API.
+            query (Optional[Dict[str, str]]): The query parameters, if any.
+            body (Optional[JsonValue]): The JSON body, if any.
+
+        Returns:
+            JsonValue: The decoded answer.
+        """
+        self.logger.debug("Calling Jira for %s.", operation)
+        client, _ = self._connect(operation)
+        return await client.request(operation, method, path, query, body, self.PERMISSIONS.get(operation, ()))
+
+    async def _issue(self, operation: str, tool_id: str) -> JsonValue:
+        """Read one issue.
+
+        Args:
+            operation (str): The operation that reads it.
+            tool_id (str): The issue key.
+
+        Returns:
+            JsonValue: The issue.
+        """
+        return await self._call(operation, "GET", f"/issue/{tool_id}", {"fields": self.FIELDS})
+
+    async def _search(self, operation: str, jql: str) -> List[JsonValue]:
+        """Search issues, page by page.
+
+        Args:
+            operation (str): The operation that searches.
+            jql (str): The query.
+
+        Returns:
+            List[JsonValue]: Every issue found.
+        """
+        found: List[JsonValue] = []
+        token: Optional[str] = None
+        while True:
+            query = {"jql": jql, "fields": self.FIELDS, "maxResults": str(self.PAGE_SIZE_ITEMS)}
+            if token is not None:
+                query["nextPageToken"] = token
+            page = self._dict(operation, await self._call(operation, "GET", "/search/jql", query))
+            found.extend(self._list(operation, page.get("issues", [])))
+            following = page.get("nextPageToken")
+            if page.get("isLast") is True or not isinstance(following, str):
+                break
+            token = following
+        self.logger.debug("Found %d issues for %s.", len(found), operation)
+        return found
+
+    async def _versions(self, operation: str) -> List[Dict[str, JsonValue]]:
+        """List the versions of the project.
+
+        Args:
+            operation (str): The operation that lists them.
+
+        Returns:
+            List[Dict[str, JsonValue]]: The versions.
+        """
+        self.logger.debug("Listing the versions for %s.", operation)
+        key = self._key(operation)
+        entries = self._list(operation, await self._call(operation, "GET", f"/project/{key}/versions"))
+        return [entry for entry in entries if isinstance(entry, dict)]
+
+    async def _relate(self, operation: str, link_type: str, blocked: str, blocker: str) -> None:
         """Post an issue link.
 
         Args:
@@ -521,10 +521,10 @@ class JiraAdapter(ProjectToolAdapter):
             "inwardIssue": {"key": blocker},
             "outwardIssue": {"key": blocked},
         }
-        self._call(operation, "POST", "/issueLink", None, body)
+        await self._call(operation, "POST", "/issueLink", None, body)
         self.logger.info("Linked %s to %s with %s.", blocked, blocker, link_type)
 
-    def _walk_to(self, operation: str, tool_id: str, state: TicketState) -> BoardItem:
+    async def _walk_to(self, operation: str, tool_id: str, state: TicketState) -> BoardItem:
         """Walk an issue through the workflow to the column of a state.
 
         Args:
@@ -541,20 +541,20 @@ class JiraAdapter(ProjectToolAdapter):
         """
         mapping = self._mapping(operation)
         target = mapping.column_for(state)
-        if target.casefold() not in {name.casefold() for name in self.columns()}:
+        if target.casefold() not in {name.casefold() for name in await self.columns()}:
             raise self._unsupported(
                 SEProjectToolColumnError,
                 operation,
                 f"The state {state.value} maps to the status {target}, which the project does not have.",
                 "Add the status to the workflow or change the column mapping.",
             )
-        current = self._status_of(operation, self._issue(operation, tool_id))
+        current = self._status_of(operation, await self._issue(operation, tool_id))
         reader = self._reader(operation)
         visited = [current]
         for step in range(len(ColumnMapping.STATES)):
             if current.casefold() == target.casefold():
                 break
-            available = reader.transitions(self._call(operation, "GET", f"/issue/{tool_id}/transitions"))
+            available = reader.transitions(await self._call(operation, "GET", f"/issue/{tool_id}/transitions"))
             waypoints = reader.waypoints(mapping, reader.state_of(mapping, current), state)
             chosen = reader.next_transition(available, target, waypoints, visited)
             if chosen is None:
@@ -566,7 +566,7 @@ class JiraAdapter(ProjectToolAdapter):
                     "Move the issue by hand in Jira or change the workflow.",
                 )
             body: JsonValue = {"transition": {"id": chosen[0]}}
-            self._call(operation, "POST", f"/issue/{tool_id}/transitions", None, body)
+            await self._call(operation, "POST", f"/issue/{tool_id}/transitions", None, body)
             self.logger.info("Moved %s from %s to %s (step %d).", tool_id, current, chosen[2], step + 1)
             current = chosen[2]
             visited.append(current)
@@ -577,13 +577,26 @@ class JiraAdapter(ProjectToolAdapter):
                 f"The issue is still in {current} after {len(ColumnMapping.STATES)} transitions towards {target}.",
                 "Move the issue by hand in Jira or change the workflow.",
             )
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> AccessCheck:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the project, without a call.
+
+        Returns:
+            Optional[str]: The address, ``None`` when the site or the project is not set.
+        """
+        site = self.project.site if self.project else None
+        key = self.project.project if self.project else None
+        if not site or not key:
+            self.logger.debug("The site or the project is not set: there is no board address.")
+            return None
+        return f"{site.rstrip('/')}/browse/{key}"
+
+    async def check_access(self) -> AccessCheck:
         """Check what the account in use may do.
 
         Returns:
@@ -592,9 +605,9 @@ class JiraAdapter(ProjectToolAdapter):
         operation = "check_access"
         key = self._key(operation)
         reader = self._reader(operation)
-        myself = self._call(operation, "GET", "/myself")
+        myself = await self._call(operation, "GET", "/myself")
         query = {"projectKey": key, "permissions": ",".join(self.NEEDED)}
-        answer = self._dict(operation, self._call(operation, "GET", "/mypermissions", query))
+        answer = self._dict(operation, await self._call(operation, "GET", "/mypermissions", query))
         permissions = self._dict(operation, answer.get("permissions"))
         granted = sorted(
             name
@@ -604,7 +617,7 @@ class JiraAdapter(ProjectToolAdapter):
         self.logger.info("Checked the access of the Jira account: %d permissions granted.", len(granted))
         return AccessCheck(account=reader.account(myself), granted=granted, needed=list(self.NEEDED))
 
-    def ensure_project(self) -> ProjectBoard:
+    async def ensure_project(self) -> ProjectBoard:
         """Read the project, which is never created.
 
         Returns:
@@ -615,7 +628,7 @@ class JiraAdapter(ProjectToolAdapter):
         """
         operation = "ensure_project"
         key = self._key(operation)
-        project = self._call(operation, "GET", f"/project/{key}")
+        project = await self._call(operation, "GET", f"/project/{key}")
         board = ProjectBoard(
             tool_id=self._text(operation, project, "id"),
             name=self._text(operation, project, "name"),
@@ -624,7 +637,7 @@ class JiraAdapter(ProjectToolAdapter):
         self.logger.info("Found the Jira project %s.", key)
         return board
 
-    def columns(self) -> List[str]:
+    async def columns(self) -> List[str]:
         """List the statuses of the project.
 
         Returns:
@@ -633,7 +646,7 @@ class JiraAdapter(ProjectToolAdapter):
         operation = "columns"
         key = self._key(operation)
         names: List[str] = []
-        for issue_type in self._list(operation, self._call(operation, "GET", f"/project/{key}/statuses")):
+        for issue_type in self._list(operation, await self._call(operation, "GET", f"/project/{key}/statuses")):
             statuses = self._dict(operation, issue_type).get("statuses", [])
             for status in self._list(operation, statuses):
                 name = self._text(operation, status, "name")
@@ -642,7 +655,7 @@ class JiraAdapter(ProjectToolAdapter):
         self.logger.debug("Found %d statuses.", len(names))
         return names
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is not a status of the project.
 
         Args:
@@ -651,7 +664,7 @@ class JiraAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose column is missing.
         """
-        statuses = {name.casefold() for name in self.columns()}
+        statuses = {name.casefold() for name in await self.columns()}
         missing: List[TicketState] = []
         for state in ColumnMapping.STATES:
             column = mapping.column_for(state)
@@ -660,7 +673,7 @@ class JiraAdapter(ProjectToolAdapter):
                 missing.append(state)
         return missing
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -690,14 +703,14 @@ class JiraAdapter(ProjectToolAdapter):
         key = self._key(operation)
         reader = self._reader(operation)
         summary = reader.summary(roadmap_id, title)
-        for existing in self.list_items():
+        for existing in await self.list_items():
             if existing.roadmap_id == roadmap_id:
                 self.logger.info("Found %s already as %s.", roadmap_id, existing.tool_id)
                 return existing
-        project = self._dict(operation, self._call(operation, "GET", f"/project/{key}"))
+        project = self._dict(operation, await self._call(operation, "GET", f"/project/{key}"))
         type_id = reader.issue_type(project.get("issueTypes"), kind)
         if type_id is None and kind == BoardItemKind.PHASE:
-            self.ensure_milestone(summary)
+            await self.ensure_milestone(summary)
             return self._degrade(
                 operation,
                 f"The project {key} has no issue type above an epic",
@@ -711,14 +724,14 @@ class JiraAdapter(ProjectToolAdapter):
                 self.REFUSED_ACTION,
             )
         if milestone is not None:
-            self.ensure_milestone(milestone)
+            await self.ensure_milestone(milestone)
         payload: JsonValue = self._create_body(key, type_id, summary, body, labels, milestone)
-        created = self._call(operation, "POST", "/issue", None, payload)
+        created = await self._call(operation, "POST", "/issue", None, payload)
         new_key = self._text(operation, created, "key")
         self.logger.info("Created %s as %s.", roadmap_id, new_key)
-        return self.read_item(new_key)
+        return await self.read_item(new_key)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> BoardItem:
+    async def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> BoardItem:
         """Update one issue, keeping the labels a person added and never sending the assignee.
 
         Args:
@@ -732,18 +745,18 @@ class JiraAdapter(ProjectToolAdapter):
         """
         operation = "update_item"
         reader = self._reader(operation)
-        current = self._item(operation, self._issue(operation, tool_id))
+        current = self._item(operation, await self._issue(operation, tool_id))
         merged: List[JsonValue] = [*labels, *(label for label in current.labels if label not in labels)]
         fields: JsonValue = {
             "summary": reader.summary(current.roadmap_id, title),
             "description": self._document(body),
             "labels": merged,
         }
-        self._call(operation, "PUT", f"/issue/{tool_id}", None, {"fields": fields})
+        await self._call(operation, "PUT", f"/issue/{tool_id}", None, {"fields": fields})
         self.logger.info("Updated %s.", tool_id)
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def read_item(self, tool_id: str) -> BoardItem:
+    async def read_item(self, tool_id: str) -> BoardItem:
         """Read one issue.
 
         Args:
@@ -752,9 +765,9 @@ class JiraAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item.
         """
-        return self._item("read_item", self._issue("read_item", tool_id))
+        return self._item("read_item", await self._issue("read_item", tool_id))
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the issues of the project that carry a roadmap ID.
 
         Returns:
@@ -763,12 +776,12 @@ class JiraAdapter(ProjectToolAdapter):
         operation = "list_items"
         key = self._key(operation)
         reader = self._reader(operation)
-        issues = self._search(operation, f'project = "{self._quote(key)}" ORDER BY key ASC')
+        issues = await self._search(operation, f'project = "{self._quote(key)}" ORDER BY key ASC')
         items = [item for item in (reader.to_item(issue, self.mapping) for issue in issues) if item is not None]
         self.logger.debug("Listed %d items of %d issues.", len(items), len(issues))
         return items
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> ItemLink:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> ItemLink:
         """Link two issues, with a relates link when Jira refuses the parent.
 
         Args:
@@ -784,18 +797,18 @@ class JiraAdapter(ProjectToolAdapter):
             case LinkKind.PARENT:
                 payload: JsonValue = {"fields": {"parent": {"key": to_id}}}
                 try:
-                    self._call(operation, "PUT", f"/issue/{from_id}", None, payload)
+                    await self._call(operation, "PUT", f"/issue/{from_id}", None, payload)
                 except SEProjectToolRefusedError:
                     self.logger.warning("Jira refused the parent of %s: linking it as related instead.", from_id)
-                    self._relate(operation, "Relates", from_id, to_id)
+                    await self._relate(operation, "Relates", from_id, to_id)
                     return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link="relates to", exact=False)
                 self.logger.info("Set the parent of %s to %s.", from_id, to_id)
                 return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link="parent", exact=True)
             case LinkKind.BLOCKED_BY:
-                self._relate(operation, self._reader(operation).BLOCKS_LINK, from_id, to_id)
+                await self._relate(operation, self._reader(operation).BLOCKS_LINK, from_id, to_id)
                 return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link="is blocked by", exact=True)
 
-    def move_item(self, tool_id: str, state: TicketState) -> BoardItem:
+    async def move_item(self, tool_id: str, state: TicketState) -> BoardItem:
         """Move one issue to the status of a state, through the workflow.
 
         Args:
@@ -805,9 +818,9 @@ class JiraAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item once moved.
         """
-        return self._walk_to("move_item", tool_id, state)
+        return await self._walk_to("move_item", tool_id, state)
 
-    def close_item(self, tool_id: str) -> BoardItem:
+    async def close_item(self, tool_id: str) -> BoardItem:
         """Move one issue to the status of the done state.
 
         Args:
@@ -816,9 +829,9 @@ class JiraAdapter(ProjectToolAdapter):
         Returns:
             BoardItem: The item once closed.
         """
-        return self._walk_to("close_item", tool_id, TicketState.DONE)
+        return await self._walk_to("close_item", tool_id, TicketState.DONE)
 
-    def ensure_milestone(self, name: str) -> None:
+    async def ensure_milestone(self, name: str) -> None:
         """Create a version unless it exists.
 
         Args:
@@ -826,15 +839,15 @@ class JiraAdapter(ProjectToolAdapter):
         """
         operation = "ensure_milestone"
         key = self._key(operation)
-        if any(version.get("name") == name for version in self._versions(operation)):
+        if any(version.get("name") == name for version in await self._versions(operation)):
             self.logger.debug("The version %s exists.", name)
             return
-        project = self._call(operation, "GET", f"/project/{key}")
+        project = await self._call(operation, "GET", f"/project/{key}")
         body: JsonValue = {"name": name, "projectId": int(self._text(operation, project, "id"))}
-        self._call(operation, "POST", "/version", None, body)
+        await self._call(operation, "POST", "/version", None, body)
         self.logger.info("Created the version %s.", name)
 
-    def close_milestone(self, name: str) -> None:
+    async def close_milestone(self, name: str) -> None:
         """Release a version.
 
         Args:
@@ -844,17 +857,17 @@ class JiraAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: If the project has no such version.
         """
         operation = "close_milestone"
-        for version in self._versions(operation):
+        for version in await self._versions(operation):
             if version.get("name") == name:
                 identifier = self._text(operation, version, "id")
-                self._call(operation, "PUT", f"/version/{identifier}", None, {"released": True})
+                await self._call(operation, "PUT", f"/version/{identifier}", None, {"released": True})
                 self.logger.info("Released the version %s.", name)
                 return
         raise self._unsupported(
             SEProjectToolRefusedError, operation, f"The project has no version {name}.", self.REFUSED_ACTION
         )
 
-    def ensure_labels(self, labels: List[str]) -> None:
+    async def ensure_labels(self, labels: List[str]) -> None:
         """Do nothing, as Jira creates a label with its first issue.
 
         Args:
@@ -862,7 +875,7 @@ class JiraAdapter(ProjectToolAdapter):
         """
         self.logger.debug("Jira creates its %d labels with their first issue.", len(labels))
 
-    def assign(self, tool_id: str, account: ToolAccount) -> BoardItem:
+    async def assign(self, tool_id: str, account: ToolAccount) -> BoardItem:
         """Assign one issue to an account.
 
         Args:
@@ -876,27 +889,27 @@ class JiraAdapter(ProjectToolAdapter):
             SEProjectToolClaimedError: If another account holds the issue.
         """
         operation = "assign"
-        issue = self._issue(operation, tool_id)
+        issue = await self._issue(operation, tool_id)
         item = self._item(operation, issue)
         assignee = JiraAssignee()
         holder = assignee.holder(self._dict(operation, issue))
         if assignee.check(operation, tool_id, holder, account):
             self.logger.debug("%s is held by the account already.", tool_id)
             return item
-        self._call(operation, "PUT", f"/issue/{tool_id}/assignee", None, {"accountId": account.id})
+        await self._call(operation, "PUT", f"/issue/{tool_id}/assignee", None, {"accountId": account.id})
         self.logger.info("Assigned %s to %s.", tool_id, account.id)
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def unassign(self, tool_id: str) -> None:
+    async def unassign(self, tool_id: str) -> None:
         """Remove the assignee of one issue.
 
         Args:
             tool_id (str): The issue key.
         """
-        self._call("unassign", "PUT", f"/issue/{tool_id}/assignee", None, {"accountId": None})
+        await self._call("unassign", "PUT", f"/issue/{tool_id}/assignee", None, {"accountId": None})
         self.logger.info("Unassigned %s.", tool_id)
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the Jira account of a handle.
 
         Args:
@@ -907,7 +920,7 @@ class JiraAdapter(ProjectToolAdapter):
         """
         operation = "find_account"
         reader = self._reader(operation)
-        users = self._list(operation, self._call(operation, "GET", "/user/search", {"query": handle}))
+        users = self._list(operation, await self._call(operation, "GET", "/user/search", {"query": handle}))
         for user in users:
             if isinstance(user, dict) and user.get("accountType") == self.ACCOUNT_TYPE:
                 found = reader.account(user)
@@ -917,7 +930,7 @@ class JiraAdapter(ProjectToolAdapter):
         self.logger.debug("No Jira account matches the handle.")
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> None:
+    async def remove_label(self, tool_id: str, label: str) -> None:
         """Remove one label from one issue.
 
         Args:
@@ -925,10 +938,10 @@ class JiraAdapter(ProjectToolAdapter):
             label (str): The label.
         """
         body: JsonValue = {"update": {"labels": [{"remove": label}]}}
-        self._call("remove_label", "PUT", f"/issue/{tool_id}", None, body)
+        await self._call("remove_label", "PUT", f"/issue/{tool_id}", None, body)
         self.logger.info("Removed the label %s from %s.", label, tool_id)
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> FiledIssue:
         """File one issue, where one fingerprint gives one issue.
@@ -951,12 +964,12 @@ class JiraAdapter(ProjectToolAdapter):
         reader = self._reader(operation)
         label = self.FINGERPRINT_LABEL.format(fingerprint=fingerprint)
         jql = f'project = "{self._quote(key)}" AND labels = "{self._quote(label)}"'
-        found = self._search(operation, jql)
+        found = await self._search(operation, jql)
         if found:
             existing = self._text(operation, found[0], "key")
             self.logger.info("Found the fingerprint already as %s.", existing)
             return FiledIssue(tool_id=existing, url=reader.url(existing), fingerprint=fingerprint, kind=kind)
-        project = self._dict(operation, self._call(operation, "GET", f"/project/{key}"))
+        project = self._dict(operation, await self._call(operation, "GET", f"/project/{key}"))
         type_id = reader.bug_type(project.get("issueTypes"))
         if type_id is None:
             raise self._unsupported(
@@ -966,19 +979,6 @@ class JiraAdapter(ProjectToolAdapter):
                 self.REFUSED_ACTION,
             )
         payload: JsonValue = self._create_body(key, type_id, title, body, [*labels, label], None)
-        created = self._text(operation, self._call(operation, "POST", "/issue", None, payload), "key")
+        created = self._text(operation, await self._call(operation, "POST", "/issue", None, payload), "key")
         self.logger.info("Filed the issue %s.", created)
         return FiledIssue(tool_id=created, url=reader.url(created), fingerprint=fingerprint, kind=kind)
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the project, without a call.
-
-        Returns:
-            Optional[str]: The address, ``None`` when the site or the project is not set.
-        """
-        site = self.project.site if self.project else None
-        key = self.project.project if self.project else None
-        if not site or not key:
-            self.logger.debug("The site or the project is not set: there is no board address.")
-            return None
-        return f"{site.rstrip('/')}/browse/{key}"

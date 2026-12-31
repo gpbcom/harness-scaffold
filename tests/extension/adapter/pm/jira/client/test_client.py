@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import base64
 import logging
 import socket
@@ -36,7 +37,7 @@ class TestJiraClient:
         return f"{error.message} {error!s} {error.adapter_id} {error.operation}"
 
     def test_get_myself_returns_the_dict(self, api: RecordedJiraApi) -> None:
-        answer = self._client(api).request("whoami", "GET", "/myself")
+        answer = asyncio.run(self._client(api).request("whoami", "GET", "/myself"))
         assert isinstance(answer, dict)
         assert answer["emailAddress"] == RecordedJiraApi.EMAIL
         assert "accountId" in answer
@@ -54,14 +55,16 @@ class TestJiraClient:
     def test_a_204_answer_returns_none(self, api: RecordedJiraApi) -> None:
         client = self._client(api)
         body: Dict[str, JsonValue] = {"fields": {"summary": "Assign me", "issuetype": {"id": "10003"}}}
-        created = client.request("create", "POST", "/issue", body=body)
+        created = asyncio.run(client.request("create", "POST", "/issue", body=body))
         assert isinstance(created, dict)
-        answer = client.request("assign", "PUT", f"/issue/{created['key']}/assignee", body={"accountId": None})
+        answer = asyncio.run(
+            client.request("assign", "PUT", f"/issue/{created['key']}/assignee", body={"accountId": None})
+        )
         assert answer is None
 
     def test_a_wrong_token_is_unauthorized_and_names_the_credential(self, api: RecordedJiraApi) -> None:
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            self._client(api, token="wrong-token").request("whoami", "GET", "/myself")
+            asyncio.run(self._client(api, token="wrong-token").request("whoami", "GET", "/myself"))
         text = self._text(raised.value)
         assert "jira" in text
         assert "401" in text
@@ -72,7 +75,7 @@ class TestJiraClient:
         api = start_api(granted=[])
         body: Dict[str, JsonValue] = {"fields": {"summary": "Nope"}}
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            self._client(api).request("create_item", "POST", "/issue", body=body, needs=("CREATE_ISSUES",))
+            asyncio.run(self._client(api).request("create_item", "POST", "/issue", body=body, needs=("CREATE_ISSUES",)))
         text = self._text(raised.value)
         assert "403" in text
         assert "CREATE_ISSUES" in text
@@ -80,20 +83,20 @@ class TestJiraClient:
 
     def test_an_unknown_issue_is_refused_with_jiras_reason(self, api: RecordedJiraApi) -> None:
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            self._client(api).request("read", "GET", f"/issue/{RecordedJiraApi.KEY}-9999")
+            asyncio.run(self._client(api).request("read", "GET", f"/issue/{RecordedJiraApi.KEY}-9999"))
         assert "404" in raised.value.message
         assert "Issue does not exist or you do not have permission to see it." in raised.value.message
 
     def test_a_blank_summary_is_refused_with_the_summary_error(self, api: RecordedJiraApi) -> None:
         body: Dict[str, JsonValue] = {"fields": {"summary": "  ", "project": {"key": RecordedJiraApi.KEY}}}
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            self._client(api).request("create", "POST", "/issue", body=body)
+            asyncio.run(self._client(api).request("create", "POST", "/issue", body=body))
         assert "400" in raised.value.message
         assert "You must specify a summary of the issue." in raised.value.message
 
     def test_a_rate_limit_is_waited_for_and_retried(self, start_api: Callable[..., RecordedJiraApi]) -> None:
         api = start_api(rate_limited=2)
-        answer = self._client(api).request("whoami", "GET", "/myself")
+        answer = asyncio.run(self._client(api).request("whoami", "GET", "/myself"))
         assert isinstance(answer, dict)
         assert len(api.requests) == 3
 
@@ -102,14 +105,14 @@ class TestJiraClient:
     ) -> None:
         api = start_api(rate_limited=JiraClient.RETRIES_MAX + 1)
         with pytest.raises(SEProjectToolRateLimitedError):
-            self._client(api).request("whoami", "GET", "/myself")
+            asyncio.run(self._client(api).request("whoami", "GET", "/myself"))
         assert len(api.requests) == JiraClient.RETRIES_MAX + 1
 
     def test_a_closed_port_is_unreachable_and_names_the_host(self) -> None:
         site = self._closed_site()
         client = JiraClient(site, RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN)
         with pytest.raises(SEProjectToolUnreachableError) as raised:
-            client.request("whoami", "GET", "/myself")
+            asyncio.run(client.request("whoami", "GET", "/myself"))
         assert "whoami" in raised.value.message
         assert "127.0.0.1" in raised.value.message
 
@@ -133,14 +136,14 @@ class TestJiraClient:
                 client = JiraClient(self._closed_site(), RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN)
                 path = "/myself"
         with pytest.raises(expected) as raised:
-            client.request("the-operation", "GET", path)
+            asyncio.run(client.request("the-operation", "GET", path))
         assert raised.value.adapter_id == "jira"
         assert raised.value.operation == "the-operation"
 
     def test_the_adapter_id_given_is_the_one_in_the_error(self, api: RecordedJiraApi) -> None:
         client = JiraClient(api.site, RecordedJiraApi.EMAIL, "wrong-token", adapter_id="jira-two")
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            client.request("whoami", "GET", "/myself")
+            asyncio.run(client.request("whoami", "GET", "/myself"))
         assert raised.value.adapter_id == "jira-two"
 
     @pytest.mark.parametrize("kind", ["unauthorized", "refused", "unreachable"])
@@ -156,7 +159,7 @@ class TestJiraClient:
                 client = JiraClient(self._closed_site(), RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN)
                 path = "/myself"
         with caplog.at_level(logging.DEBUG), pytest.raises(SEProjectToolError):
-            client.request("whoami", "GET", path)
+            asyncio.run(client.request("whoami", "GET", path))
         assert [record for record in caplog.records if record.levelno == logging.ERROR]
 
     def test_a_rate_limit_error_is_logged_before_it_is_raised(
@@ -164,7 +167,7 @@ class TestJiraClient:
     ) -> None:
         api = start_api(rate_limited=JiraClient.RETRIES_MAX + 1)
         with caplog.at_level(logging.DEBUG), pytest.raises(SEProjectToolRateLimitedError):
-            self._client(api).request("whoami", "GET", "/myself")
+            asyncio.run(self._client(api).request("whoami", "GET", "/myself"))
         assert [record for record in caplog.records if record.levelno == logging.ERROR]
 
     def test_neither_the_email_nor_the_token_is_in_an_error_or_a_log(
@@ -175,14 +178,14 @@ class TestJiraClient:
         secrets.append(base64.b64encode(raw.encode("utf-8")).decode("ascii"))
         texts = []
         with caplog.at_level(logging.DEBUG):
-            self._client(api).request("whoami", "GET", "/myself")
+            asyncio.run(self._client(api).request("whoami", "GET", "/myself"))
             for client, path in (
                 (JiraClient(api.site, RecordedJiraApi.EMAIL, "wrong-token"), "/myself"),
                 (self._client(api), f"/issue/{RecordedJiraApi.KEY}-9999"),
                 (JiraClient(self._closed_site(), RecordedJiraApi.EMAIL, RecordedJiraApi.TOKEN), "/myself"),
             ):
                 with pytest.raises(SEProjectToolError) as raised:
-                    client.request("whoami", "GET", path)
+                    asyncio.run(client.request("whoami", "GET", path))
                 texts.append(self._text(raised.value))
         texts.extend(record.getMessage() for record in caplog.records)
         texts.extend(str(record.args) for record in caplog.records)
@@ -190,5 +193,5 @@ class TestJiraClient:
             assert not [text for text in texts if secret in text]
 
     def test_the_query_is_url_encoded(self, api: RecordedJiraApi) -> None:
-        self._client(api).request("whoami", "GET", "/myself", query={"expand": "a b&c"})
+        asyncio.run(self._client(api).request("whoami", "GET", "/myself", query={"expand": "a b&c"}))
         assert any("expand=a+b%26c" in path for _, path, _ in api.requests)

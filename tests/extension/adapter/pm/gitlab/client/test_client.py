@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Dict, List, Optional, Type, cast
 
@@ -66,7 +67,7 @@ class TestGitLabIssueClient:
     def test_the_call_goes_to_the_instance_and_the_project(
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn
     ) -> None:
-        client.send("read-project", "GET", client.project_path("read-project"))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert gitlab_stand_in.requests[-1]["method"] == "GET"
         assert gitlab_stand_in.requests[-1]["path"] == "/projects/acme/tools/demo"
 
@@ -89,14 +90,14 @@ class TestGitLabIssueClient:
         assert gitlab_stand_in.requests == []
 
     def test_a_get_returns_the_answer_as_its_model(self, client: GitLabIssueClient) -> None:
-        user = client.request("check-access", "GET", "/user", GitLabUser)
+        user = asyncio.run(client.request("check-access", "GET", "/user", GitLabUser))
         assert user == GitLabUser(id=1, username="harness-bot", name="Harness Bot", state="active")
 
     def test_a_sent_request_does_not_read_its_answer(
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn
     ) -> None:
         gitlab_stand_in.workspace.user = cast(Dict[str, JsonValue], [])
-        client.send("check-access", "GET", "/user")
+        asyncio.run(client.send("check-access", "GET", "/user"))
         assert gitlab_stand_in.requests[-1]["path"] == "/user"
 
     @pytest.mark.parametrize(
@@ -118,28 +119,30 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.workspace.user = cast(Dict[str, JsonValue], answer)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.request("check-access", "GET", "/user", GitLabLabel)
+            asyncio.run(client.request("check-access", "GET", "/user", GitLabLabel))
         assert cause in str(raised.value)
         assert (raised_by is None and raised.value.__cause__ is None) or type(raised.value.__cause__) is raised_by
         assert [record for record in caplog.records if record.levelno == logging.ERROR]
 
     def test_a_post_body_arrives_as_json(self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn) -> None:
-        client.send("create-item", "POST", client.project_path("create-item", "/issues"), body={"title": "A"})
+        asyncio.run(
+            client.send("create-item", "POST", client.project_path("create-item", "/issues"), body={"title": "A"})
+        )
         assert gitlab_stand_in.bodies("POST", ISSUES_PATH)[-1]["title"] == "A"
 
     def test_the_details_read_the_project_once_for_two_calls(
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn
     ) -> None:
         assert client.project_details is None
-        first = client.details("read-project")
-        second = client.details("read-project")
+        first = asyncio.run(client.details("read-project"))
+        second = asyncio.run(client.details("read-project"))
         assert isinstance(first, GitLabProject)
         assert first == second
         assert client.project_details == first
         assert gitlab_stand_in.count("GET", "/projects/acme/tools/demo") == 1
 
     def test_the_details_are_the_project_and_its_namespace(self, client: GitLabIssueClient) -> None:
-        assert client.details("read-project") == GitLabProject(
+        assert asyncio.run(client.details("read-project")) == GitLabProject(
             id=42,
             path_with_namespace="acme/tools/demo",
             web_url="https://gitlab.example.com/acme/tools/demo",
@@ -151,7 +154,7 @@ class TestGitLabIssueClient:
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn
     ) -> None:
         del gitlab_stand_in.workspace.project["namespace"]
-        details = client.details("read-project")
+        details = asyncio.run(client.details("read-project"))
         assert details.namespace_kind is None
         assert details.namespace_path is None
 
@@ -176,7 +179,7 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.workspace.project[key] = value
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.details("read-project")
+            asyncio.run(client.details("read-project"))
         assert isinstance(raised.value.__cause__, SEInvalidGitLabProjectException)
         assert raised.value.operation == "read-project"
         assert client.project_details is None
@@ -184,11 +187,16 @@ class TestGitLabIssueClient:
 
     def test_get_all_reads_every_page(self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn) -> None:
         for number in range(120):
-            client.send(
-                "create-item", "POST", client.project_path("create-item", "/issues"), body={"title": f"Item {number}"}
+            asyncio.run(
+                client.send(
+                    "create-item",
+                    "POST",
+                    client.project_path("create-item", "/issues"),
+                    body={"title": f"Item {number}"},
+                )
             )
         before = gitlab_stand_in.count("GET", ISSUES_PATH)
-        items = client.get_all("list-items", client.project_path("list-items", "/issues"), GitLabIssue)
+        items = asyncio.run(client.get_all("list-items", client.project_path("list-items", "/issues"), GitLabIssue))
         assert len(items) >= 120
         assert all(isinstance(item, GitLabIssue) for item in items)
         assert gitlab_stand_in.count("GET", ISSUES_PATH) - before >= 2
@@ -203,7 +211,7 @@ class TestGitLabIssueClient:
             "secret-value",
         ]
         gitlab_stand_in.workspace.labels[:] = cast(List[Dict[str, JsonValue]], entries)
-        found = client.get_all("read-labels", client.project_path("read-labels", "/labels"), GitLabLabel)
+        found = asyncio.run(client.get_all("read-labels", client.project_path("read-labels", "/labels"), GitLabLabel))
         assert found == [GitLabLabel(id=1, name="kept")]
         warnings = [record.getMessage() for record in caplog.records if record.levelno == logging.WARNING]
         assert len(warnings) == 3
@@ -212,11 +220,11 @@ class TestGitLabIssueClient:
 
     def test_get_all_refuses_a_page_that_is_not_a_list(self, client: GitLabIssueClient) -> None:
         with pytest.raises(SEProjectToolRefusedError):
-            client.get_all("check-access", "/user", GitLabUser)
+            asyncio.run(client.get_all("check-access", "/user", GitLabUser))
 
     def test_every_request_carries_the_token(self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn) -> None:
-        client.send("read-project", "GET", client.project_path("read-project"))
-        client.send("read-project", "GET", client.project_path("read-project"))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert gitlab_stand_in.tokens == [GitLabStandIn.TOKEN, GitLabStandIn.TOKEN]
 
     def test_the_token_is_read_once_for_two_requests(self, gitlab_stand_in: GitLabStandIn) -> None:
@@ -226,8 +234,8 @@ class TestGitLabIssueClient:
         client = GitLabIssueClient(
             site=gitlab_stand_in.url, project=GitLabStandIn.PROJECT, store=store, retry_wait_s=0.0
         )
-        client.send("read-project", "GET", client.project_path("read-project"))
-        client.send("read-project", "GET", client.project_path("read-project"))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert keyring.calls.count("get_password") == 1
 
     def test_a_missing_token_is_unauthorized_and_sends_nothing(self, gitlab_stand_in: GitLabStandIn) -> None:
@@ -236,7 +244,7 @@ class TestGitLabIssueClient:
             site=gitlab_stand_in.url, project=GitLabStandIn.PROJECT, store=store, retry_wait_s=0.0
         )
         with pytest.raises(SEProjectToolUnauthorizedError) as raised:
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         text = str(raised.value)
         assert "HSCAFFOLD_GITLAB_TOKEN" in text
         assert "hscaffold credentials set gitlab" in text
@@ -248,7 +256,7 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.fail_next(status)
         with pytest.raises(SEProjectToolUnauthorizedError):
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert len(gitlab_stand_in.requests) == 1
 
     @pytest.mark.parametrize("status", [404, 400, 409])
@@ -257,20 +265,20 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.fail_next(status)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert "Stand-in failure." in str(raised.value)
         assert len(gitlab_stand_in.requests) == 1
 
     def test_a_server_failure_is_unreachable(self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn) -> None:
         gitlab_stand_in.fail_next(500)
         with pytest.raises(SEProjectToolUnreachableError):
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
 
     def test_two_rate_limits_are_retried_and_the_third_request_succeeds(
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn
     ) -> None:
         gitlab_stand_in.fail_next(429, count=2)
-        client.send("read-project", "GET", client.project_path("read-project"))
+        asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert len(gitlab_stand_in.requests) == 3
 
     def test_four_rate_limits_end_in_a_rate_limited_error_after_four_requests(
@@ -278,7 +286,7 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.fail_next(429, count=4)
         with pytest.raises(SEProjectToolRateLimitedError):
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         assert len(gitlab_stand_in.requests) == 4
 
     def test_a_closed_stand_in_is_unreachable(
@@ -290,7 +298,7 @@ class TestGitLabIssueClient:
             site=url, project=GitLabStandIn.PROJECT, store=gitlab_store, retry_wait_s=0.0, timeout_s=2.0
         )
         with pytest.raises(SEProjectToolUnreachableError):
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
 
     @pytest.mark.parametrize(
         ("status", "error_type"),
@@ -310,7 +318,7 @@ class TestGitLabIssueClient:
     ) -> None:
         gitlab_stand_in.fail_next(status, count=4)
         with pytest.raises(error_type) as raised:
-            client.send("move-item", "GET", client.project_path("move-item"))
+            asyncio.run(client.send("move-item", "GET", client.project_path("move-item")))
         assert raised.value.adapter_id == "gitlab"
         assert raised.value.operation == "move-item"
 
@@ -318,11 +326,11 @@ class TestGitLabIssueClient:
         self, client: GitLabIssueClient, gitlab_stand_in: GitLabStandIn, caplog: pytest.LogCaptureFixture
     ) -> None:
         caplog.set_level(logging.DEBUG)
-        returned = client.request("check-access", "GET", "/user", GitLabUser)
+        returned = asyncio.run(client.request("check-access", "GET", "/user", GitLabUser))
         gitlab_stand_in.fail_next(429, count=4)
         error_text: Optional[str] = None
         try:
-            client.send("read-project", "GET", client.project_path("read-project"))
+            asyncio.run(client.send("read-project", "GET", client.project_path("read-project")))
         except SEProjectToolRateLimitedError as error:
             error_text = str(error)
         assert error_text is not None

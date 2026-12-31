@@ -28,6 +28,7 @@ from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccoun
 
 class StandInTool(ProjectToolAdapter):
     ID: ClassVar[str] = "stand-in"
+    INTERFACE_VERSION: ClassVar[str] = "2"
     DISPLAY_NAME: ClassVar[str] = "Stand-in"
     CAPABILITIES: ClassVar[FrozenSet[PmCapability]] = frozenset(PmCapability)
     BOARD_URL: ClassVar[str] = "https://stand-in.example/board"
@@ -71,25 +72,29 @@ class StandInTool(ProjectToolAdapter):
                 return item
         raise SEProjectToolRefusedError(self.ID, operation, "The item is not found.", "Check its id.")
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        self._call("board_url")
+        return self.BOARD_URL
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         self._call("check_access")
         if self.refuse_access:
             raise SEProjectToolUnauthorizedError(self.ID, "check_access", "The credential is refused.", "Renew it.")
         return AccessCheck()
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         self._call("ensure_project")
         return ProjectBoard(tool_id="1", name="stand-in", url=self.BOARD_URL)
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         self._call("columns")
         return []
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         self._call("check_columns")
         return []
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -117,67 +122,65 @@ class StandInTool(ProjectToolAdapter):
         self.items[roadmap_id] = item
         return item
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         self._call("update_item")
         item = self._find("update_item", tool_id).model_copy(update={"title": title})
         self.items[item.roadmap_id] = item
         return item
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self._call("read_item")
         return self._find("read_item", tool_id)
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         self._call("list_items")
         return list(self.items.values())
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         self._call("link")
         self.links.append((kind, from_id, to_id))
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=kind.value)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         self._call("move_item")
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self._call("close_item")
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         self._call("ensure_milestone")
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         self._call("close_milestone")
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         self._call("ensure_labels")
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         self._call("assign")
-        return self.read_item(tool_id)
+        return await self.read_item(tool_id)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         self._call("unassign")
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         self._call("find_account")
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         self._call("remove_label")
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         self._call("file_issue")
         raise SEProjectToolRefusedError(self.ID, "file_issue", "The stand-in files no issue.", "Use another tool.")
-
-    def board_url(self) -> Optional[str]:
-        self._call("board_url")
-        return self.BOARD_URL

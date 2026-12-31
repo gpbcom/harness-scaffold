@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
 from typing import Dict, Union
@@ -74,17 +75,17 @@ def _calls() -> Dict[str, Dict[str, Union[JsonValue, ToolAccount]]]:
 class TestNoToolAdapter:
     def _call_everything(self, adapter: NoToolAdapter) -> None:
         for name, arguments in _calls().items():
-            getattr(adapter, name)(**arguments)
-        adapter.check_columns(_mapping())
-        adapter.list_items()
-        adapter.find_account("someone")
+            asyncio.run(getattr(adapter, name)(**arguments))
+        asyncio.run(adapter.check_columns(_mapping()))
+        asyncio.run(adapter.list_items())
+        asyncio.run(adapter.find_account("someone"))
         adapter.board_url()
 
     def test_its_identity_is_none_with_no_capability(self) -> None:
         assert NoToolAdapter.ID == "none"
         assert NoToolAdapter.DISPLAY_NAME == "No tool"
         assert frozenset() == NoToolAdapter.CAPABILITIES
-        assert NoToolAdapter.INTERFACE_VERSION == "1"
+        assert NoToolAdapter.INTERFACE_VERSION == "2"
 
     def test_it_is_a_project_tool_adapter(self) -> None:
         assert issubclass(NoToolAdapter, ProjectToolAdapter)
@@ -93,13 +94,13 @@ class TestNoToolAdapter:
         description = NoToolAdapter().describe()
 
         assert description.tool_id == "none"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert description.capabilities == []
         assert PmCapability.ASSIGNEES not in description.capabilities
 
     @pytest.mark.parametrize("name", list(_calls()))
     def test_a_no_op_operation_returns_its_degradation(self, name: str) -> None:
-        result = getattr(NoToolAdapter(), name)(**_calls()[name])
+        result = asyncio.run(getattr(NoToolAdapter(), name)(**_calls()[name]))
 
         assert result == Degradation(
             adapter="none", operation=name, reason=NoToolAdapter.NOTICE, instead=NoToolAdapter.INSTEAD
@@ -111,13 +112,13 @@ class TestNoToolAdapter:
     def test_check_columns_and_list_items_return_nothing(self) -> None:
         adapter = NoToolAdapter()
 
-        assert adapter.check_columns(_mapping()) == []
-        assert adapter.list_items() == []
+        assert asyncio.run(adapter.check_columns(_mapping())) == []
+        assert asyncio.run(adapter.list_items()) == []
 
     def test_find_account_and_board_url_return_none(self) -> None:
         adapter = NoToolAdapter()
 
-        assert adapter.find_account("someone") is None
+        assert asyncio.run(adapter.find_account("someone")) is None
         assert adapter.board_url() is None
 
     def test_many_calls_say_the_notice_once_at_info(self, caplog: pytest.LogCaptureFixture) -> None:
@@ -146,9 +147,9 @@ class TestNoToolAdapter:
 
     def test_a_second_account_assigning_is_not_refused(self) -> None:
         adapter = NoToolAdapter()
-        adapter.assign("1", _account())
+        asyncio.run(adapter.assign("1", _account()))
 
-        result = adapter.assign("1", _account("Grace", "u2"))
+        result = asyncio.run(adapter.assign("1", _account("Grace", "u2")))
 
         assert isinstance(result, Degradation)
         assert result.operation == "assign"

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import io
 import json
 import os
@@ -134,7 +135,7 @@ def board_tool() -> StandInTool:
 @pytest.fixture
 def created_board(board_project: Path, board_tool: StandInTool, console: TerminalConsole) -> Path:
     """The roadmap project once its board is created on the stand-in tool."""
-    BoardCreation(board_project, console=console, adapter=board_tool).create()
+    asyncio.run(BoardCreation(board_project, console=console, adapter=board_tool).create())
     return board_project
 
 

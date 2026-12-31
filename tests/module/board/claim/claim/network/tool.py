@@ -12,10 +12,10 @@ from tests.module.board.claim.stand_in_tool import StandInTool
 
 
 class NetworkTool(StandInTool):
-    """A stand-in tool whose calls run an event loop of their own, as the HTTP client of a real adapter does.
+    """A stand-in tool whose calls suspend on the running event loop, as the HTTP client of a real adapter does.
 
     Attributes:
-        sent (List[str]): The name of each call that ran its event loop.
+        sent (List[str]): The name of each call that reached the network.
     """
 
     def __init__(self) -> None:
@@ -27,39 +27,35 @@ class NetworkTool(StandInTool):
     # Internal Helpers Methods #
     ############################
 
-    def _send(self, operation: str) -> None:
-        """Run an event loop, which fails on a thread where one already runs.
+    async def _send(self, operation: str) -> None:
+        """Yield to the event loop once, as a request does.
 
         Args:
             operation (str): The call.
         """
-        request = asyncio.sleep(0)
-        try:
-            asyncio.run(request)
-        finally:
-            request.close()
+        await asyncio.sleep(0)
         self.sent.append(operation)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
-        self._send("read_item")
-        return super().read_item(tool_id)
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+        await self._send("read_item")
+        return await super().read_item(tool_id)
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
-        self._send("assign")
-        return super().assign(tool_id, account)
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+        await self._send("assign")
+        return await super().assign(tool_id, account)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
-        self._send("unassign")
-        return super().unassign(tool_id)
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
+        await self._send("unassign")
+        return await super().unassign(tool_id)
 
-    def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]:
-        self._send("assignee")
-        return super().assignee(tool_id)
+    async def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]:
+        await self._send("assignee")
+        return await super().assignee(tool_id)
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
-        self._send("find_account")
-        return super().find_account(handle)
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
+        await self._send("find_account")
+        return await super().find_account(handle)

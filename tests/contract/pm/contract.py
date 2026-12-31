@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import List, NoReturn, Optional, Sequence, Tuple, Type, Union
 
 # Third-party imports
@@ -45,22 +46,8 @@ class PmAdapterContract:
         if not condition:
             self._fail(adapter_class, problem)
 
-    def _create(self, adapter: ProjectToolAdapter, roadmap_id: str = "T9.01") -> Union[BoardItem, Degradation]:
-        return adapter.create_item(BoardItemKind.TICKET, roadmap_id, "A title", "A body", [], None)
-
-    def _tool_id(self, adapter: ProjectToolAdapter, roadmap_id: str = "T9.01") -> str:
-        created = self._create(adapter, roadmap_id)
-        if isinstance(created, BoardItem) and created.tool_id:
-            return created.tool_id
-        return "unknown-item"
-
     def _declares(self, adapter: ProjectToolAdapter, capability: PmCapability) -> bool:
         return capability in adapter.describe().capabilities
-
-    def _assignee_of(self, adapter: ProjectToolAdapter, tool_id: str, operation: str) -> Optional[ToolAccount]:
-        item = adapter.read_item(tool_id)
-        self._require(type(adapter), isinstance(item, BoardItem), f"read_item degraded after {operation}.")
-        return item.assignee if isinstance(item, BoardItem) else None
 
     def check_operations(self, adapter_class: type) -> None:
         """Check that each operation is present, callable and not abstract."""
@@ -88,8 +75,61 @@ class PmAdapterContract:
 
     def check_create_twice(self, adapter: ProjectToolAdapter) -> None:
         """Check that creating one roadmap ID twice gives one item, or two degradations."""
+        asyncio.run(self._check_create_twice(adapter))
+
+    def check_link(self, adapter: ProjectToolAdapter) -> None:
+        """Check that each kind of link gives an ItemLink of its kind with a tool link, or a degradation."""
+        asyncio.run(self._check_link(adapter))
+
+    def check_move_uses_mapping(self, adapter: ProjectToolAdapter) -> None:
+        """Check that the item sits in the column of each state in turn, a refused transition being accepted."""
+        asyncio.run(self._check_move_uses_mapping(adapter))
+
+    def check_assignee(self, adapter: ProjectToolAdapter) -> None:
+        """Check that the assignee is read back and survives move_item and close_item."""
+        asyncio.run(self._check_assignee(adapter))
+
+    def check_second_claim(self, adapter: ProjectToolAdapter) -> None:
+        """Check that a second account is refused with SEProjectToolClaimedError, and the first one accepted again."""
+        asyncio.run(self._check_second_claim(adapter))
+
+    def check_file_issue_twice(self, adapter: ProjectToolAdapter) -> None:
+        """Check that one fingerprint gives one issue, or two degradations."""
+        asyncio.run(self._check_file_issue_twice(adapter))
+
+    def check_degradations(self, adapter: ProjectToolAdapter) -> None:
+        """Check that every degradation names the adapter and the operation, and none hides a declared capability."""
+        asyncio.run(self._check_degradations(adapter))
+
+    def check_all(self, adapter_class: Type[ProjectToolAdapter], mapping: ColumnMapping) -> None:
+        """Run every check, each on a fresh adapter."""
+        self.check_operations(adapter_class)
+        self.check_interface_version(adapter_class(mapping=mapping))
+        self.check_create_twice(adapter_class(mapping=mapping))
+        self.check_link(adapter_class(mapping=mapping))
+        self.check_move_uses_mapping(adapter_class(mapping=mapping))
+        self.check_assignee(adapter_class(mapping=mapping))
+        self.check_second_claim(adapter_class(mapping=mapping))
+        self.check_file_issue_twice(adapter_class(mapping=mapping))
+        self.check_degradations(adapter_class(mapping=mapping))
+
+    async def _create(self, adapter: ProjectToolAdapter, roadmap_id: str = "T9.01") -> Union[BoardItem, Degradation]:
+        return await adapter.create_item(BoardItemKind.TICKET, roadmap_id, "A title", "A body", [], None)
+
+    async def _tool_id(self, adapter: ProjectToolAdapter, roadmap_id: str = "T9.01") -> str:
+        created = await self._create(adapter, roadmap_id)
+        if isinstance(created, BoardItem) and created.tool_id:
+            return created.tool_id
+        return "unknown-item"
+
+    async def _assignee_of(self, adapter: ProjectToolAdapter, tool_id: str, operation: str) -> Optional[ToolAccount]:
+        item = await adapter.read_item(tool_id)
+        self._require(type(adapter), isinstance(item, BoardItem), f"read_item degraded after {operation}.")
+        return item.assignee if isinstance(item, BoardItem) else None
+
+    async def _check_create_twice(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
-        first, second = self._create(adapter), self._create(adapter)
+        first, second = await self._create(adapter), await self._create(adapter)
         if isinstance(first, Degradation) and isinstance(second, Degradation):
             return
         self._require(
@@ -99,27 +139,25 @@ class PmAdapterContract:
         )
         if isinstance(first, BoardItem) and isinstance(second, BoardItem):
             self._require(kind, first.tool_id == second.tool_id, "create_item created the same roadmap ID twice.")
-            listed = [item for item in adapter.list_items() if item.roadmap_id == first.roadmap_id]
+            listed = [item for item in await adapter.list_items() if item.roadmap_id == first.roadmap_id]
             self._require(kind, len(listed) == 1, f"create_item left {len(listed)} items for one roadmap ID.")
 
-    def check_link(self, adapter: ProjectToolAdapter) -> None:
-        """Check that each kind of link gives an ItemLink of its kind with a tool link, or a degradation."""
-        source, target = self._tool_id(adapter, "T9.01"), self._tool_id(adapter, "T9.02")
+    async def _check_link(self, adapter: ProjectToolAdapter) -> None:
+        source, target = await self._tool_id(adapter, "T9.01"), await self._tool_id(adapter, "T9.02")
         for kind in LinkKind:
-            link = adapter.link(kind, source, target)
+            link = await adapter.link(kind, source, target)
             if isinstance(link, Degradation):
                 continue
             self._require(type(adapter), isinstance(link, ItemLink), f"link {kind.value} returns no ItemLink.")
             self._require(type(adapter), link.kind == kind, f"link {kind.value} returns a link of kind {link.kind}.")
             self._require(type(adapter), bool(link.tool_link), f"link {kind.value} has an empty tool link.")
 
-    def check_move_uses_mapping(self, adapter: ProjectToolAdapter) -> None:
-        """Check that the item sits in the column of each state in turn, a refused transition being accepted."""
+    async def _check_move_uses_mapping(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
-        tool_id = self._tool_id(adapter)
+        tool_id = await self._tool_id(adapter)
         for state in ColumnMapping.STATES:
             try:
-                moved = adapter.move_item(tool_id, state)
+                moved = await adapter.move_item(tool_id, state)
             except SEProjectToolTransitionError as error:
                 self._require(
                     kind, error.adapter_id == adapter.ID, f"move_item refused with the adapter {error.adapter_id!r}."
@@ -129,15 +167,14 @@ class PmAdapterContract:
                 self._fail(kind, f"move_item to {state.value} raised {type(error).__name__}.")
             if isinstance(moved, Degradation):
                 continue
-            item = adapter.read_item(tool_id)
+            item = await adapter.read_item(tool_id)
             column = item.column if isinstance(item, BoardItem) else None
             self._require(kind, column == state, f"move_item to {state.value} left the item in {column!r}.")
 
-    def check_assignee(self, adapter: ProjectToolAdapter) -> None:
-        """Check that the assignee is read back and survives move_item and close_item."""
+    async def _check_assignee(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
-        tool_id = self._tool_id(adapter)
-        assigned = adapter.assign(tool_id, self.ACCOUNT_A)
+        tool_id = await self._tool_id(adapter)
+        assigned = await adapter.assign(tool_id, self.ACCOUNT_A)
         if isinstance(assigned, Degradation):
             self._require(
                 kind,
@@ -145,27 +182,30 @@ class PmAdapterContract:
                 "assign degraded although ASSIGNEES is declared.",
             )
             return
-        self._require(kind, self._assignee_of(adapter, tool_id, "assign") == self.ACCOUNT_A, "assign lost the account.")
-        adapter.move_item(tool_id, ColumnMapping.STATES[1])
         self._require(
-            kind, self._assignee_of(adapter, tool_id, "move_item") == self.ACCOUNT_A, "move_item dropped the assignee."
+            kind, await self._assignee_of(adapter, tool_id, "assign") == self.ACCOUNT_A, "assign lost the account."
         )
-        adapter.close_item(tool_id)
+        await adapter.move_item(tool_id, ColumnMapping.STATES[1])
         self._require(
             kind,
-            self._assignee_of(adapter, tool_id, "close_item") == self.ACCOUNT_A,
+            await self._assignee_of(adapter, tool_id, "move_item") == self.ACCOUNT_A,
+            "move_item dropped the assignee.",
+        )
+        await adapter.close_item(tool_id)
+        self._require(
+            kind,
+            await self._assignee_of(adapter, tool_id, "close_item") == self.ACCOUNT_A,
             "close_item dropped the assignee.",
         )
 
-    def check_second_claim(self, adapter: ProjectToolAdapter) -> None:
-        """Check that a second account is refused with SEProjectToolClaimedError, and the first one accepted again."""
+    async def _check_second_claim(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
-        tool_id = self._tool_id(adapter)
-        if isinstance(adapter.assign(tool_id, self.ACCOUNT_A), Degradation):
+        tool_id = await self._tool_id(adapter)
+        if isinstance(await adapter.assign(tool_id, self.ACCOUNT_A), Degradation):
             return
-        adapter.assign(tool_id, self.ACCOUNT_A)
+        await adapter.assign(tool_id, self.ACCOUNT_A)
         try:
-            adapter.assign(tool_id, self.ACCOUNT_B)
+            await adapter.assign(tool_id, self.ACCOUNT_B)
         except SEProjectToolClaimedError as error:
             self._require(
                 kind, error.adapter_id == adapter.ID, f"assign refused with the adapter {error.adapter_id!r}."
@@ -180,11 +220,10 @@ class PmAdapterContract:
         else:
             self._fail(kind, "assign let a second account take an item that is claimed.")
 
-    def check_file_issue_twice(self, adapter: ProjectToolAdapter) -> None:
-        """Check that one fingerprint gives one issue, or two degradations."""
+    async def _check_file_issue_twice(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
         arguments: Tuple[str, str, List[str], str, FiledIssueKind] = ("A bug", "Body", [], "abc", FiledIssueKind.BUG)
-        first, second = adapter.file_issue(*arguments), adapter.file_issue(*arguments)
+        first, second = await adapter.file_issue(*arguments), await adapter.file_issue(*arguments)
         if isinstance(first, Degradation) and isinstance(second, Degradation):
             return
         self._require(
@@ -195,10 +234,9 @@ class PmAdapterContract:
         if not isinstance(first, Degradation) and not isinstance(second, Degradation):
             self._require(kind, first.tool_id == second.tool_id, "file_issue filed one fingerprint twice.")
 
-    def check_degradations(self, adapter: ProjectToolAdapter) -> None:
-        """Check that every degradation names the adapter and the operation, and none hides a declared capability."""
+    async def _check_degradations(self, adapter: ProjectToolAdapter) -> None:
         kind = type(adapter)
-        tool_id = self._tool_id(adapter)
+        tool_id = await self._tool_id(adapter)
         mapping = (
             adapter.mapping
             if adapter.mapping
@@ -213,26 +251,26 @@ class PmAdapterContract:
         )
         calls: List[Tuple[str, Union[BaseModel, Sequence[BaseModel], Sequence[str], str, None], Optional[LinkKind]]] = [
             ("describe", adapter.describe(), None),
-            ("check_access", adapter.check_access(), None),
-            ("ensure_project", adapter.ensure_project(), None),
-            ("columns", adapter.columns(), None),
-            ("check_columns", adapter.check_columns(mapping), None),
-            ("create_item", self._create(adapter, "T9.03"), None),
-            ("update_item", adapter.update_item(tool_id, "A title", "A body", []), None),
-            ("read_item", adapter.read_item(tool_id), None),
-            ("list_items", adapter.list_items(), None),
-            ("link", adapter.link(LinkKind.PARENT, tool_id, tool_id), LinkKind.PARENT),
-            ("link", adapter.link(LinkKind.BLOCKED_BY, tool_id, tool_id), LinkKind.BLOCKED_BY),
-            ("move_item", adapter.move_item(tool_id, ColumnMapping.STATES[1]), None),
-            ("ensure_milestone", adapter.ensure_milestone("M1"), None),
-            ("close_milestone", adapter.close_milestone("M1"), None),
-            ("ensure_labels", adapter.ensure_labels(["a-label"]), None),
-            ("assign", adapter.assign(tool_id, self.ACCOUNT_A), None),
-            ("unassign", adapter.unassign(tool_id), None),
-            ("find_account", adapter.find_account("nobody"), None),
-            ("remove_label", adapter.remove_label(tool_id, "a-label"), None),
-            ("file_issue", adapter.file_issue("A bug", "Body", [], "xyz", FiledIssueKind.BUG), None),
-            ("close_item", adapter.close_item(tool_id), None),
+            ("check_access", await adapter.check_access(), None),
+            ("ensure_project", await adapter.ensure_project(), None),
+            ("columns", await adapter.columns(), None),
+            ("check_columns", await adapter.check_columns(mapping), None),
+            ("create_item", await self._create(adapter, "T9.03"), None),
+            ("update_item", await adapter.update_item(tool_id, "A title", "A body", []), None),
+            ("read_item", await adapter.read_item(tool_id), None),
+            ("list_items", await adapter.list_items(), None),
+            ("link", await adapter.link(LinkKind.PARENT, tool_id, tool_id), LinkKind.PARENT),
+            ("link", await adapter.link(LinkKind.BLOCKED_BY, tool_id, tool_id), LinkKind.BLOCKED_BY),
+            ("move_item", await adapter.move_item(tool_id, ColumnMapping.STATES[1]), None),
+            ("ensure_milestone", await adapter.ensure_milestone("M1"), None),
+            ("close_milestone", await adapter.close_milestone("M1"), None),
+            ("ensure_labels", await adapter.ensure_labels(["a-label"]), None),
+            ("assign", await adapter.assign(tool_id, self.ACCOUNT_A), None),
+            ("unassign", await adapter.unassign(tool_id), None),
+            ("find_account", await adapter.find_account("nobody"), None),
+            ("remove_label", await adapter.remove_label(tool_id, "a-label"), None),
+            ("file_issue", await adapter.file_issue("A bug", "Body", [], "xyz", FiledIssueKind.BUG), None),
+            ("close_item", await adapter.close_item(tool_id), None),
             ("board_url", adapter.board_url(), None),
         ]
         for operation, result, link_kind in calls:
@@ -255,15 +293,3 @@ class PmAdapterContract:
                     not self._declares(adapter, capability),
                     f"{operation} degraded although {capability.name} is declared.",
                 )
-
-    def check_all(self, adapter_class: Type[ProjectToolAdapter], mapping: ColumnMapping) -> None:
-        """Run every check, each on a fresh adapter."""
-        self.check_operations(adapter_class)
-        self.check_interface_version(adapter_class(mapping=mapping))
-        self.check_create_twice(adapter_class(mapping=mapping))
-        self.check_link(adapter_class(mapping=mapping))
-        self.check_move_uses_mapping(adapter_class(mapping=mapping))
-        self.check_assignee(adapter_class(mapping=mapping))
-        self.check_second_claim(adapter_class(mapping=mapping))
-        self.check_file_issue_twice(adapter_class(mapping=mapping))
-        self.check_degradations(adapter_class(mapping=mapping))

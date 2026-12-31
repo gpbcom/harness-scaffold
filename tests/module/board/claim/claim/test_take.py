@@ -53,7 +53,7 @@ class TestTake:
         assert "T9.98 claimed by ana" in out
         assert "hscaffold ticket plan T9.98" in out
 
-    def test_a_claim_completes_with_a_tool_that_runs_its_own_event_loop(
+    def test_a_claim_completes_with_a_tool_whose_calls_suspend(
         self, claim_as: Callable[..., TicketClaim], tool: NetworkTool
     ) -> None:
         hold_opaque(tool, "T9.98", "ana")

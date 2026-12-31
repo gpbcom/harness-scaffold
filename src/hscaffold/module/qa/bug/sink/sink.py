@@ -31,11 +31,11 @@ class BugSink(ABC):
         """
 
     @abstractmethod
-    def check(self) -> None:
+    async def check(self) -> None:
         """Check that the sink can file, before anything is filed."""
 
     @abstractmethod
-    def closed(self, remote: str) -> bool:
+    async def closed(self, remote: str) -> bool:
         """Tell whether the team closed an item.
 
         Args:
@@ -46,7 +46,7 @@ class BugSink(ABC):
         """
 
     @abstractmethod
-    def file(
+    async def file(
         self, report: BugReport, title: str, body: str, labels: List[str], attachments: Mapping[str, str]
     ) -> Optional[str]:
         """File one item.

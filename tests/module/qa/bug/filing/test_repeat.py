@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from typing import Callable, Dict
 
 import pytest
@@ -21,8 +22,8 @@ class TestRepeat:
     ) -> None:
         tool = StandInTool()
         findings = [make_finding("closed order accepts a line"), make_finding("closed order loses a line")]
-        first = filing(ToolBugSink(tool, delay_s=0.0)).file(findings)
-        second = filing(ToolBugSink(tool, delay_s=0.0)).file(findings)
+        first = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(findings))
+        second = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(findings))
         assert sorted(item[3] for item in tool.filed) == sorted(str(item["fingerprint"]) for item in findings)
         assert [entry.fingerprint for entry in first.entries] == [entry.fingerprint for entry in second.entries]
 
@@ -31,8 +32,8 @@ class TestRepeat:
     ) -> None:
         tool = StandInTool()
         findings = [make_finding("closed order accepts a line"), make_finding("closed order loses a line")]
-        first = filing(ToolBugSink(tool, delay_s=0.0)).file(findings)
-        second = filing(ToolBugSink(tool, delay_s=0.0)).file(findings)
+        first = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(findings))
+        second = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file(findings))
         assert first.filed_count == 2
         assert second.filed_count == 0
         assert {entry.status for entry in second.entries} == {FilingStatus.SEEN_AGAIN}
@@ -46,8 +47,8 @@ class TestRepeat:
         tool = StandInTool()
         first = make_finding("closed order accepts a line", run="run-1")
         second = make_finding("closed order accepts a line", run="run-2")
-        filing(ToolBugSink(tool, delay_s=0.0)).file([first])
-        filing(ToolBugSink(tool, delay_s=0.0)).file([second])
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([first]))
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([second]))
         report = ledger.read(str(first["fingerprint"]))
         assert report is not None
         assert [occurrence.run for occurrence in report.occurrences] == ["run-1", "run-2"]
@@ -61,8 +62,8 @@ class TestRepeat:
     ) -> None:
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", run="run-1")
-        filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
-        filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         report = ledger.read(str(finding["fingerprint"]))
         assert report is not None
         assert [occurrence.run for occurrence in report.occurrences] == ["run-1"]
@@ -83,8 +84,8 @@ class TestRepeat:
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", run="run-1")
         seed(finding, state, remote="PROJ-9")
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file(
-            [make_finding("closed order accepts a line", run="run-2")]
+        summary = asyncio.run(
+            filing(ToolBugSink(tool, delay_s=0.0)).file([make_finding("closed order accepts a line", run="run-2")])
         )
         report = ledger.read(str(finding["fingerprint"]))
         assert tool.filed == []
@@ -101,8 +102,8 @@ class TestRepeat:
     ) -> None:
         tool = StandInTool(closed=["PROJ-1"])
         finding = make_finding("closed order accepts a line")
-        filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         report = ledger.read(str(finding["fingerprint"]))
         assert [entry.status for entry in summary.entries] == [FilingStatus.REOPENED]
         assert report is not None
@@ -119,7 +120,7 @@ class TestRepeat:
         tool = StandInTool()
         finding = make_finding("closed order accepts a line", kind=FindingKind.BUG)
         seed(finding, BugState.CLOSED, remote="PROJ-9")
-        summary = filing(ToolBugSink(tool, delay_s=0.0)).file([finding])
+        summary = asyncio.run(filing(ToolBugSink(tool, delay_s=0.0)).file([finding]))
         report = ledger.read(str(finding["fingerprint"]))
         assert [entry.status for entry in summary.entries] == [FilingStatus.REOPENED]
         assert report is not None

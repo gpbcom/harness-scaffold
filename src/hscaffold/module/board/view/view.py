@@ -139,29 +139,6 @@ class BoardView(BoardFlow):
         self.logger.debug("The board cache is %d s old.", age_s)
         return age_s
 
-    def _synced(self, config: HarnessConfig, cache: BoardCache) -> Tuple[Optional[BoardCache], List[str]]:
-        """Read the board tool and refresh the board cache.
-
-        Args:
-            config (HarnessConfig): The harness configuration.
-            cache (BoardCache): The current cache.
-
-        Returns:
-            Tuple[Optional[BoardCache], List[str]]: The fresh cache, ``None`` when the tool cannot be read, and
-                the warnings.
-        """
-        self.console.line(LineKind.RUNNING, self.SYNC_LINE.format(tool=config.project_management.tool.value))
-        adapter = self.adapter
-        if adapter is None:
-            try:
-                adapter = AdapterLookup().project_tool(config, BoardColumn().mapping(config))
-            except SERegistryError as error:
-                self.logger.warning("The board tool cannot be built: %s.", type(error).__name__)
-                return None, [error.cause]
-        fresh = BoardSync(adapter, self.cache_file).sync(cache)
-        self.logger.info("Synced the board: %s.", "read" if fresh else "not read")
-        return fresh, []
-
     def _git_host(self, config: HarnessConfig, plain_git: bool) -> Tuple[Optional[GitHostAdapter], List[str]]:
         """Give the Git host adapter the links are read from.
 
@@ -196,6 +173,29 @@ class BoardView(BoardFlow):
             return ClaimRegister()
         self.logger.debug("Read %d claims.", len(register.claims))
         return register
+
+    async def _synced(self, config: HarnessConfig, cache: BoardCache) -> Tuple[Optional[BoardCache], List[str]]:
+        """Read the board tool and refresh the board cache.
+
+        Args:
+            config (HarnessConfig): The harness configuration.
+            cache (BoardCache): The current cache.
+
+        Returns:
+            Tuple[Optional[BoardCache], List[str]]: The fresh cache, ``None`` when the tool cannot be read, and
+                the warnings.
+        """
+        self.console.line(LineKind.RUNNING, self.SYNC_LINE.format(tool=config.project_management.tool.value))
+        adapter = self.adapter
+        if adapter is None:
+            try:
+                adapter = AdapterLookup().project_tool(config, BoardColumn().mapping(config))
+            except SERegistryError as error:
+                self.logger.warning("The board tool cannot be built: %s.", type(error).__name__)
+                return None, [error.cause]
+        fresh = await BoardSync(adapter, self.cache_file).sync(cache)
+        self.logger.info("Synced the board: %s.", "read" if fresh else "not read")
+        return fresh, []
 
     ############################
     # Publicly Exposed Methods #
@@ -265,8 +265,7 @@ class BoardView(BoardFlow):
             source = BoardDataSource.CACHE if cache.entries else BoardDataSource.FILES
             data_age_s = self._age_s()
             if sync:
-                self.logger.debug("Syncing the board off the event loop.")
-                fresh, warnings = await asyncio.to_thread(self._synced, config, cache)
+                fresh, warnings = await self._synced(config, cache)
                 if fresh is None:
                     tool_unread = True
                 else:

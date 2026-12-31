@@ -67,10 +67,10 @@ class FileBugSink(BugSink):
         """
         return self.DISPLAY_NAME
 
-    def check(self) -> None:
+    async def check(self) -> None:
         """Check the sink, which has nothing to check."""
 
-    def closed(self, remote: str) -> bool:
+    async def closed(self, remote: str) -> bool:
         """Tell whether an item is closed, which a file never is.
 
         Args:
@@ -81,7 +81,9 @@ class FileBugSink(BugSink):
         """
         return False
 
-    def file(self, report: BugReport, title: str, body: str, labels: List[str], attachments: Mapping[str, str]) -> str:
+    async def file(
+        self, report: BugReport, title: str, body: str, labels: List[str], attachments: Mapping[str, str]
+    ) -> str:
         """Write the Markdown file, the JSON file and the attachments of one finding.
 
         Args:

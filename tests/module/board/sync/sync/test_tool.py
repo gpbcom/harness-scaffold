@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import inspect
 from pathlib import Path
 from typing import Callable
 
@@ -93,3 +94,9 @@ class TestTool:
         assert outcome == ExitCode.SUCCESS
         assert capsys.readouterr().out.splitlines() == [self._line(console, LineKind.WARNING, BoardSync.EMPTY_LINE)]
         assert tool.calls == []
+
+    def test_the_sync_calls_the_project_tool_without_a_worker_thread(self) -> None:
+        module = inspect.getmodule(BoardSync)
+
+        assert module is not None
+        assert "to_thread" not in inspect.getsource(module)

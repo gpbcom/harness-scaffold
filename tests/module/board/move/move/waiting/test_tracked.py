@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 from pathlib import Path
 from typing import Callable, List, Tuple
@@ -21,7 +22,7 @@ class TestTracked:
     def test_a_move_that_unblocks_waiting_tickets_changes_no_tracked_file(
         self, root: Path, tool: StandInPacedTool, console: TerminalConsole
     ) -> None:
-        BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         status = subprocess.run(["git", "status", "--porcelain"], cwd=root, check=True, capture_output=True, text=True)
         assert BoardCacheFile(root).read().state_of("T1.02") == TicketState.READY
@@ -39,7 +40,7 @@ class TestTracked:
         root = make_project(tmp_path / "bare", rows, "none")
         tool = make_paced_tool("github-projects", rows)
 
-        outcome = BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE)
+        outcome = asyncio.run(BoardMove(root, console=console, adapter=tool).move("T1.01", TicketState.DONE))
 
         assert outcome == BoardMoveOutcome.NO_TOOL
         assert tool.calls == []

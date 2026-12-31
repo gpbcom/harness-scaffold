@@ -132,79 +132,6 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.logger.error("GitLab cannot do %s.", operation)
         raise self._error(error_class, operation, cause, action)
 
-    def _issue(self, operation: str, tool_id: str) -> GitLabIssue:
-        """Read one issue.
-
-        Args:
-            operation (str): The operation that asked.
-            tool_id (str): The number of the issue.
-
-        Returns:
-            GitLabIssue: The issue.
-        """
-        path = self.client.issue_path(operation, tool_id)
-        self.logger.debug("Reading issue %s for %s.", tool_id, operation)
-        return self.client.request(operation, "GET", path, GitLabIssue)
-
-    def _read(self, operation: str, issue: GitLabIssue) -> BoardItem:
-        """Read an issue and its links as a board item.
-
-        Args:
-            operation (str): The operation that asked.
-            issue (GitLabIssue): The issue.
-
-        Returns:
-            BoardItem: The item.
-
-        Raises:
-            SEProjectToolRefusedError: If the title opens with no roadmap ID, or the issue is a filed one.
-        """
-        tool_id = str(issue.iid)
-        item = self.reader.read(issue, self.links.of_issue(operation, tool_id))
-        if item is None:
-            self._fail(
-                SEProjectToolRefusedError,
-                operation,
-                f"The GitLab issue {tool_id} has a title that opens with no roadmap ID, or is a filed issue.",
-                "Title the issue after its roadmap ID.",
-            )
-        self.logger.debug("Read issue %s as %s.", tool_id, item.roadmap_id)
-        return item
-
-    def _put(self, operation: str, tool_id: str, body: Dict[str, JsonValue]) -> GitLabIssue:
-        """Write one issue.
-
-        Args:
-            operation (str): The operation that asked.
-            tool_id (str): The number of the issue.
-            body (Dict[str, JsonValue]): The fields to write.
-
-        Returns:
-            GitLabIssue: The issue after the write.
-        """
-        path = self.client.issue_path(operation, tool_id)
-        self.logger.debug("Writing issue %s for %s.", tool_id, operation)
-        return self.client.request(operation, "PUT", path, GitLabIssue, body=body)
-
-    def _apply(self, operation: str, tool_id: str, issue: GitLabIssue, body: Dict[str, JsonValue]) -> BoardItem:
-        """Write the changes to an issue, with no call when there is none.
-
-        Args:
-            operation (str): The operation that asked.
-            tool_id (str): The number of the issue.
-            issue (GitLabIssue): The issue as it is.
-            body (Dict[str, JsonValue]): The changes.
-
-        Returns:
-            BoardItem: The item after the write.
-        """
-        if not body:
-            self.logger.debug("Issue %s has nothing to change for %s.", tool_id, operation)
-            return self._read(operation, issue)
-        written = self._put(operation, tool_id, body)
-        self.logger.info("Wrote issue %s for %s.", tool_id, operation)
-        return self._read(operation, written)
-
     def _labelled(self, column: str) -> List[str]:
         """Return the label that holds a column, none for GitLab's built-in lists.
 
@@ -240,7 +167,80 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         """
         return ",".join(labels)
 
-    def _issues(self, operation: str) -> List[GitLabIssue]:
+    async def _issue(self, operation: str, tool_id: str) -> GitLabIssue:
+        """Read one issue.
+
+        Args:
+            operation (str): The operation that asked.
+            tool_id (str): The number of the issue.
+
+        Returns:
+            GitLabIssue: The issue.
+        """
+        path = self.client.issue_path(operation, tool_id)
+        self.logger.debug("Reading issue %s for %s.", tool_id, operation)
+        return await self.client.request(operation, "GET", path, GitLabIssue)
+
+    async def _read(self, operation: str, issue: GitLabIssue) -> BoardItem:
+        """Read an issue and its links as a board item.
+
+        Args:
+            operation (str): The operation that asked.
+            issue (GitLabIssue): The issue.
+
+        Returns:
+            BoardItem: The item.
+
+        Raises:
+            SEProjectToolRefusedError: If the title opens with no roadmap ID, or the issue is a filed one.
+        """
+        tool_id = str(issue.iid)
+        item = self.reader.read(issue, await self.links.of_issue(operation, tool_id))
+        if item is None:
+            self._fail(
+                SEProjectToolRefusedError,
+                operation,
+                f"The GitLab issue {tool_id} has a title that opens with no roadmap ID, or is a filed issue.",
+                "Title the issue after its roadmap ID.",
+            )
+        self.logger.debug("Read issue %s as %s.", tool_id, item.roadmap_id)
+        return item
+
+    async def _put(self, operation: str, tool_id: str, body: Dict[str, JsonValue]) -> GitLabIssue:
+        """Write one issue.
+
+        Args:
+            operation (str): The operation that asked.
+            tool_id (str): The number of the issue.
+            body (Dict[str, JsonValue]): The fields to write.
+
+        Returns:
+            GitLabIssue: The issue after the write.
+        """
+        path = self.client.issue_path(operation, tool_id)
+        self.logger.debug("Writing issue %s for %s.", tool_id, operation)
+        return await self.client.request(operation, "PUT", path, GitLabIssue, body=body)
+
+    async def _apply(self, operation: str, tool_id: str, issue: GitLabIssue, body: Dict[str, JsonValue]) -> BoardItem:
+        """Write the changes to an issue, with no call when there is none.
+
+        Args:
+            operation (str): The operation that asked.
+            tool_id (str): The number of the issue.
+            issue (GitLabIssue): The issue as it is.
+            body (Dict[str, JsonValue]): The changes.
+
+        Returns:
+            BoardItem: The item after the write.
+        """
+        if not body:
+            self.logger.debug("Issue %s has nothing to change for %s.", tool_id, operation)
+            return await self._read(operation, issue)
+        written = await self._put(operation, tool_id, body)
+        self.logger.info("Wrote issue %s for %s.", tool_id, operation)
+        return await self._read(operation, written)
+
+    async def _issues(self, operation: str) -> List[GitLabIssue]:
         """List every issue of the project, page after page.
 
         Args:
@@ -250,11 +250,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             List[GitLabIssue]: The issues, opened and closed, oldest first.
         """
         path = self.client.project_path(operation, "/issues")
-        issues = self.client.get_all(operation, path, GitLabIssue, dict(self.ISSUE_QUERY))
+        issues = await self.client.get_all(operation, path, GitLabIssue, dict(self.ISSUE_QUERY))
         self.logger.debug("Read %d issues for %s.", len(issues), operation)
         return issues
 
-    def _milestone_of(self, operation: str, name: str) -> Optional[GitLabMilestone]:
+    async def _milestone_of(self, operation: str, name: str) -> Optional[GitLabMilestone]:
         """Find the milestone of a title.
 
         Args:
@@ -265,13 +265,13 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Optional[GitLabMilestone]: The milestone, or ``None``.
         """
         path = self.client.project_path(operation, "/milestones")
-        for milestone in self.client.get_all(operation, path, GitLabMilestone, {"title": name}):
+        for milestone in await self.client.get_all(operation, path, GitLabMilestone, {"title": name}):
             if milestone.title == name:
                 return milestone
         self.logger.debug("The project has no milestone %s.", name)
         return None
 
-    def _milestone_id(self, operation: str, name: str) -> int:
+    async def _milestone_id(self, operation: str, name: str) -> int:
         """Return the id of a milestone, creating it once.
 
         Args:
@@ -281,15 +281,15 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             int: The id.
         """
-        found = self._milestone_of(operation, name)
+        found = await self._milestone_of(operation, name)
         if found is not None:
             return found.id
         path = self.client.project_path(operation, "/milestones")
-        created = self.client.request(operation, "POST", path, GitLabMilestone, body={"title": name})
+        created = await self.client.request(operation, "POST", path, GitLabMilestone, body={"title": name})
         self.logger.info("Created the GitLab milestone %s.", name)
         return created.id
 
-    def _user(self, operation: str, username: str) -> Optional[GitLabUser]:
+    async def _user(self, operation: str, username: str) -> Optional[GitLabUser]:
         """Find the active user of a username.
 
         Args:
@@ -299,13 +299,13 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Optional[GitLabUser]: The user, or ``None`` when there is none or it is not active.
         """
-        for user in self.client.get_all(operation, "/users", GitLabUser, {"username": username}):
+        for user in await self.client.get_all(operation, "/users", GitLabUser, {"username": username}):
             if user.state == "active" and user.username.lower() == username.lower():
                 return user
         self.logger.debug("No active GitLab user has the username %s.", username)
         return None
 
-    def _missing(self, operation: str, mapping: ColumnMapping) -> List[TicketState]:
+    async def _missing(self, operation: str, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is no column of the board.
 
         Args:
@@ -315,7 +315,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states, in board order.
         """
-        columns = self.board.columns(operation)
+        columns = await self.board.columns(operation)
         missing: List[TicketState] = []
         for state in ColumnMapping.STATES:
             column = mapping.column_for(state)
@@ -324,14 +324,14 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 missing.append(state)
         return missing
 
-    def _scopes(self) -> Optional[List[str]]:
+    async def _scopes(self) -> Optional[List[str]]:
         """Read the scopes of the token.
 
         Returns:
             Optional[List[str]]: The scopes, or ``None`` when GitLab does not give them.
         """
         try:
-            token = self.client.request("check_access", "GET", "/personal_access_tokens/self", GitLabAccessToken)
+            token = await self.client.request("check_access", "GET", "/personal_access_tokens/self", GitLabAccessToken)
         except (SEProjectToolRefusedError, SEProjectToolUnauthorizedError):
             self.logger.debug("GitLab does not give the scopes of the token.")
             return None
@@ -341,7 +341,19 @@ class GitLabIssueAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the board from what has been read, with no call and creating nothing.
+
+        Returns:
+            Optional[str]: The address, ``None`` when ``project-management.project`` is not set, or while the project
+                has not been read, by ``ensure_project`` for instance.
+        """
+        if self.project is None or not self.project.project:
+            self.logger.debug("No project is set, so the board has no address.")
+            return None
+        return self.board.address()
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Check the user the token belongs to, and the scopes of the token.
 
         Returns:
@@ -351,10 +363,10 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnauthorizedError: When GitLab refuses the token.
         """
-        user = self.client.request("check_access", "GET", "/user", GitLabUser)
+        user = await self.client.request("check_access", "GET", "/user", GitLabUser)
         account = self.reader.account_of(user)
         needed = sorted({scope for scopes in self.TOKEN_SCOPES.values() for scope in scopes})
-        granted = self._scopes()
+        granted = await self._scopes()
         if granted is None:
             return self._degrade(
                 "check_access",
@@ -364,7 +376,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.logger.info("Checked the access of GitLab user %s.", account.id)
         return AccessCheck(account=account, granted=granted, needed=needed)
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the board of the project, with one list per mapped column, or create it.
 
         Returns:
@@ -373,7 +385,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: If GitLab has no such project.
         """
-        details = self.client.details("ensure_project")
+        details = await self.client.details("ensure_project")
         configured = self.project.project.strip() if self.project is not None and self.project.project else ""
         known = (details.path_with_namespace.lower(), str(details.id))
         if configured and configured.lower() not in known:
@@ -383,21 +395,21 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 f"No GitLab project is named {configured!r}.",
                 "Set project-management.project to the path of a GitLab project.",
             )
-        board = self.board.ensure("ensure_project", self.mapping)
+        board = await self.board.ensure("ensure_project", self.mapping)
         self.logger.info("Found the GitLab board of %s.", configured or "the project")
         return board
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the columns of the board, creating nothing.
 
         Returns:
             Union[List[str], Degradation]: ``Open``, the lists by position, then ``Closed``.
         """
-        names = self.board.columns("columns")
+        names = await self.board.columns("columns")
         self.logger.debug("The board has %d columns.", len(names))
         return names
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose column is no column of the board, creating nothing.
 
         Args:
@@ -406,9 +418,9 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose column is missing.
         """
-        return self._missing("check_columns", mapping)
+        return await self._missing("check_columns", mapping)
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -430,25 +442,27 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
-        for existing in self._issues("create_item"):
+        for existing in await self._issues("create_item"):
             same = self.reader.roadmap_id(existing.title) == roadmap_id
             if same and self.reader.fingerprint_of(existing) is None:
                 self.logger.info("Found the existing issue of %s.", roadmap_id)
-                return self._read("create_item", existing)
+                return await self._read("create_item", existing)
         name = title if self.reader.roadmap_id(title) == roadmap_id else f"{roadmap_id} {title}"
         wanted = labels + [label for label in self._backlog() if label not in labels]
         payload: Dict[str, JsonValue] = {"title": name, "description": body}
         if wanted:
-            self.board.ensure_labels("create_item", wanted)
+            await self.board.ensure_labels("create_item", wanted)
             payload["labels"] = self._text_of(wanted)
         if milestone is not None:
-            payload["milestone_id"] = self._milestone_id("create_item", milestone)
+            payload["milestone_id"] = await self._milestone_id("create_item", milestone)
         path = self.client.project_path("create_item", "/issues")
-        created = self.client.request("create_item", "POST", path, GitLabIssue, body=payload)
+        created = await self.client.request("create_item", "POST", path, GitLabIssue, body=payload)
         self.logger.info("Created the %s issue of %s.", kind.value, roadmap_id)
-        return self._read("create_item", created)
+        return await self._read("create_item", created)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update the title, the description and the added labels of one issue.
 
         Args:
@@ -460,18 +474,18 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        item = self._read("update_item", self._issue("update_item", tool_id))
+        item = await self._read("update_item", await self._issue("update_item", tool_id))
         current = item.roadmap_id
         name = title if self.reader.roadmap_id(title) or current is None else f"{current} {title}"
         payload: Dict[str, JsonValue] = {"title": name, "description": body}
         if labels:
-            self.board.ensure_labels("update_item", labels)
+            await self.board.ensure_labels("update_item", labels)
             payload["add_labels"] = self._text_of(labels)
-        written = self._put("update_item", tool_id, payload)
+        written = await self._put("update_item", tool_id, payload)
         self.logger.info("Updated issue %s.", tool_id)
-        return self._read("update_item", written)
+        return await self._read("update_item", written)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one issue as an item.
 
         Args:
@@ -483,25 +497,25 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: If the issue has no roadmap ID, or is a filed one.
         """
-        item = self._read("read_item", self._issue("read_item", tool_id))
+        item = await self._read("read_item", await self._issue("read_item", tool_id))
         self.logger.debug("Read issue %s.", tool_id)
         return item
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the issues that have a roadmap ID, leaving out the filed ones.
 
         Returns:
             List[BoardItem]: The items, with their links read.
         """
         items: List[BoardItem] = []
-        for issue in self._issues("list_items"):
+        for issue in await self._issues("list_items"):
             if self.reader.read(issue, []) is None:
                 continue
-            items.append(self._read("list_items", issue))
+            items.append(await self._read("list_items", issue))
         self.logger.debug("Listed %d items.", len(items))
         return items
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two issues, with ``relates_to`` when GitLab has no such link.
 
         Args:
@@ -517,11 +531,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=self.SELF_LINK, exact=False)
         match kind:
             case LinkKind.PARENT:
-                return self.links.parent(from_id, to_id)
+                return await self.links.parent(from_id, to_id)
             case LinkKind.BLOCKED_BY:
-                return self.links.blocked_by(from_id, to_id)
+                return await self.links.blocked_by(from_id, to_id)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one issue to the column of a state, in one write.
 
         Args:
@@ -547,15 +561,15 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 "Map the columns in harness.yaml.",
             )
         column = self.mapping.column_for(state)
-        if column not in self.board.columns("move_item"):
+        if column not in await self.board.columns("move_item"):
             self._fail(
                 SEProjectToolColumnError,
                 "move_item",
                 f"The {state.value} state maps to {column}, which is no column of the board.",
                 "Map the state to a column of the board.",
             )
-        issue = self._issue("move_item", tool_id)
-        self._read("move_item", issue)
+        issue = await self._issue("move_item", tool_id)
+        await self._read("move_item", issue)
         body: Dict[str, JsonValue] = {}
         if self._labelled(column):
             body["add_labels"] = column
@@ -567,11 +581,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             body["state_event"] = "close"
         elif state != TicketState.DONE and closed:
             body["state_event"] = "reopen"
-        item = self._apply("move_item", tool_id, issue, body)
+        item = await self._apply("move_item", tool_id, issue, body)
         self.logger.info("Moved issue %s to %s.", tool_id, column)
         return item
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close one issue, keeping its assignee.
 
         Args:
@@ -583,23 +597,23 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: If the issue has no roadmap ID, or is a filed one.
         """
-        issue = self._issue("close_item", tool_id)
-        self._read("close_item", issue)
+        issue = await self._issue("close_item", tool_id)
+        await self._read("close_item", issue)
         body: Dict[str, JsonValue] = {}
         if issue.state != "closed":
             body["state_event"] = "close"
         if self.mapping is not None:
             done = self.mapping.column_for(TicketState.DONE)
-            if self._labelled(done) and done in self.board.columns("close_item"):
+            if self._labelled(done) and done in await self.board.columns("close_item"):
                 body["add_labels"] = done
                 stale = self.reader.stale_columns(issue, done)
                 if stale:
                     body["remove_labels"] = self._text_of(stale)
-        item = self._apply("close_item", tool_id, issue, body)
+        item = await self._apply("close_item", tool_id, issue, body)
         self.logger.info("Closed issue %s.", tool_id)
         return item
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create a milestone unless one has that title.
 
         Args:
@@ -608,11 +622,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``.
         """
-        self._milestone_id("ensure_milestone", name)
+        await self._milestone_id("ensure_milestone", name)
         self.logger.debug("The milestone %s is there.", name)
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Close a milestone, once.
 
         Args:
@@ -624,7 +638,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: If there is no milestone of that title.
         """
-        found = self._milestone_of("close_milestone", name)
+        found = await self._milestone_of("close_milestone", name)
         if found is None:
             self._fail(
                 SEProjectToolRefusedError,
@@ -636,11 +650,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             self.logger.debug("The milestone %s is closed already.", name)
             return None
         path = self.client.project_path("close_milestone", f"/milestones/{found.id}")
-        self.client.send("close_milestone", "PUT", path, body={"state_event": "close"})
+        await self.client.send("close_milestone", "PUT", path, body={"state_event": "close"})
         self.logger.info("Closed the GitLab milestone %s.", name)
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Create the labels the project lacks, once each.
 
         Args:
@@ -649,11 +663,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``.
         """
-        self.board.ensure_labels("ensure_labels", labels)
+        await self.board.ensure_labels("ensure_labels", labels)
         self.logger.debug("The %d labels are there.", len(labels))
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign one issue to an account, unless another account holds it.
 
         Args:
@@ -667,11 +681,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             SEProjectToolClaimedError: If another account holds the issue.
             SEProjectToolRefusedError: If GitLab has no active user of that username.
         """
-        issue = self._issue("assign", tool_id)
+        issue = await self._issue("assign", tool_id)
         holder = self.reader.account_of(issue.assignees[0]) if issue.assignees else None
         if self.assignees.check("assign", tool_id, holder, account):
-            return self._read("assign", issue)
-        user = self._user("assign", account.id)
+            return await self._read("assign", issue)
+        user = await self._user("assign", account.id)
         if user is None:
             self._fail(
                 SEProjectToolRefusedError,
@@ -680,11 +694,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 "Give the username of an active GitLab user.",
             )
         ids: List[JsonValue] = [user.id]
-        written = self._put("assign", tool_id, {"assignee_ids": ids})
+        written = await self._put("assign", tool_id, {"assignee_ids": ids})
         self.logger.info("Assigned issue %s to %s.", tool_id, account.id)
-        return self._read("assign", written)
+        return await self._read("assign", written)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee of one issue.
 
         Args:
@@ -694,11 +708,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``.
         """
         ids: List[JsonValue] = [0]
-        self._put("unassign", tool_id, {"assignee_ids": ids})
+        await self._put("unassign", tool_id, {"assignee_ids": ids})
         self.logger.info("Unassigned issue %s.", tool_id)
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the active user of a username, a leading ``@`` ignored.
 
         Args:
@@ -708,7 +722,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, with its handle set, ``None`` when there is none.
         """
         username = handle.strip().lstrip("@")
-        user = self._user("find_account", username) if username else None
+        user = await self._user("find_account", username) if username else None
         if user is None:
             self.logger.warning("No active GitLab user has the username %s.", handle)
             return None
@@ -716,7 +730,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.logger.debug("Found the GitLab user of handle %s.", handle)
         return ToolAccount(id=account.id, display_name=account.display_name, handle=handle.strip())
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one issue, with no write when it lacks it.
 
         Args:
@@ -726,15 +740,15 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: Always ``None``.
         """
-        issue = self._issue("remove_label", tool_id)
+        issue = await self._issue("remove_label", tool_id)
         if label not in issue.labels:
             self.logger.debug("Issue %s has no label %s.", tool_id, label)
             return None
-        self._put("remove_label", tool_id, {"remove_labels": label})
+        await self._put("remove_label", tool_id, {"remove_labels": label})
         self.logger.info("Removed the label %s from issue %s.", label, tool_id)
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one issue for a fingerprint, where one fingerprint gives one issue.
@@ -749,7 +763,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Returns:
             Union[FiledIssue, Degradation]: The issue, the existing one for a known fingerprint.
         """
-        for issue in self._issues("file_issue"):
+        for issue in await self._issues("file_issue"):
             if self.reader.fingerprint_of(issue) == fingerprint:
                 self.logger.info("Found the issue of fingerprint %s.", fingerprint)
                 return FiledIssue(tool_id=str(issue.iid), url=issue.web_url, fingerprint=fingerprint, kind=kind)
@@ -759,20 +773,9 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             "description": body + "\n\n" + self.FINGERPRINT_MARKER.format(fingerprint=fingerprint),
         }
         if wanted:
-            self.board.ensure_labels("file_issue", wanted)
+            await self.board.ensure_labels("file_issue", wanted)
             payload["labels"] = self._text_of(wanted)
         path = self.client.project_path("file_issue", "/issues")
-        created = self.client.request("file_issue", "POST", path, GitLabIssue, body=payload)
+        created = await self.client.request("file_issue", "POST", path, GitLabIssue, body=payload)
         self.logger.info("Filed the issue of fingerprint %s.", fingerprint)
         return FiledIssue(tool_id=str(created.iid), url=created.web_url, fingerprint=fingerprint, kind=kind)
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the board, with no call when no project is set and creating nothing.
-
-        Returns:
-            Optional[str]: The address, ``None`` when ``project-management.project`` is not set.
-        """
-        if self.project is None or not self.project.project:
-            self.logger.debug("No project is set, so the board has no address.")
-            return None
-        return self.board.url("board_url")

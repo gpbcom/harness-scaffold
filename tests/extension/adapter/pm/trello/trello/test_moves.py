@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable
 
 # Third-party imports
@@ -22,20 +23,20 @@ class TestTrelloAdapterMoves:
     ) -> None:
         created = new_card()
         assert created.tool_id is not None
-        moved = trello_adapter.move_item(created.tool_id, state)
+        moved = asyncio.run(trello_adapter.move_item(created.tool_id, state))
         assert isinstance(moved, BoardItem)
         assert moved.column == state
-        read = trello_adapter.read_item(created.tool_id)
+        read = asyncio.run(trello_adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.column == state
 
     def test_a_move_keeps_the_members(self, trello_adapter: TrelloAdapter, new_card: Callable[..., BoardItem]) -> None:
         created = new_card()
         assert created.tool_id is not None
-        account = trello_adapter.find_account("accounta")
+        account = asyncio.run(trello_adapter.find_account("accounta"))
         assert account is not None
-        trello_adapter.assign(created.tool_id, account)
-        moved = trello_adapter.move_item(created.tool_id, TicketState.RUNNING)
+        asyncio.run(trello_adapter.assign(created.tool_id, account))
+        moved = asyncio.run(trello_adapter.move_item(created.tool_id, TicketState.RUNNING))
         assert isinstance(moved, BoardItem)
         assert moved.assignee is not None
         assert moved.assignee.id == account.id
@@ -52,10 +53,10 @@ class TestTrelloAdapterMoves:
         created = new_card(adapter=adapter)
         assert created.tool_id is not None
         with pytest.raises(SEProjectToolColumnError) as raised:
-            adapter.move_item(created.tool_id, TicketState.IN_REVIEW)
+            asyncio.run(adapter.move_item(created.tool_id, TicketState.IN_REVIEW))
         assert "In review" in str(raised.value)
         assert "in-review" in str(raised.value) or "in review" in str(raised.value).lower()
-        read = adapter.read_item(created.tool_id)
+        read = asyncio.run(adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.column == TicketState.BACKLOG
         assert server.list_names() == names
@@ -68,13 +69,13 @@ class TestTrelloAdapterMoves:
     ) -> None:
         names = [name for name in TrelloStandIn.LISTS if name != "In review"]
         server = stand_in_with_lists(names)
-        assert adapter_on(server).check_columns(column_mapping) == [TicketState.IN_REVIEW]
+        assert asyncio.run(adapter_on(server).check_columns(column_mapping)) == [TicketState.IN_REVIEW]
         assert server.list_names() == names
 
     def test_check_columns_is_empty_when_every_list_exists(
         self, trello_adapter: TrelloAdapter, column_mapping: ColumnMapping
     ) -> None:
-        assert trello_adapter.check_columns(column_mapping) == []
+        assert asyncio.run(trello_adapter.check_columns(column_mapping)) == []
 
     def test_a_refused_move_raises_a_transition_error_and_the_card_stays(
         self,
@@ -86,12 +87,12 @@ class TestTrelloAdapterMoves:
         assert created.tool_id is not None
         trello_stand_in.forbid_move("Done")
         with pytest.raises(SEProjectToolTransitionError) as raised:
-            trello_adapter.move_item(created.tool_id, TicketState.DONE)
+            asyncio.run(trello_adapter.move_item(created.tool_id, TicketState.DONE))
         assert raised.value.adapter_id == "trello"
         assert raised.value.operation == "move_item"
         assert "Backlog" in str(raised.value)
         assert "Done" in str(raised.value)
-        read = trello_adapter.read_item(created.tool_id)
+        read = asyncio.run(trello_adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.column == TicketState.BACKLOG
 
@@ -102,4 +103,4 @@ class TestTrelloAdapterMoves:
         assert created.tool_id is not None
         unmapped = TrelloAdapter(project=trello_adapter.project, mapping=None, api=trello_adapter.api)
         with pytest.raises(SEProjectToolColumnError):
-            unmapped.move_item(created.tool_id, TicketState.RUNNING)
+            asyncio.run(unmapped.move_item(created.tool_id, TicketState.RUNNING))

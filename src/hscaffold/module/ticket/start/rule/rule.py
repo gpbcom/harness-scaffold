@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Set, Tuple
@@ -346,7 +345,7 @@ class StartRule:
         self.logger.debug("%d reasons of %s are never forced.", len(reasons), verdict.ticket)
         return reasons
 
-    def force(self, row: RoadmapTicketRow, verdict: StartVerdict) -> List[str]:
+    async def force(self, row: RoadmapTicketRow, verdict: StartVerdict) -> List[str]:
         """Start a held ticket on the person's word, after the judgement of the same row.
 
         Args:
@@ -367,8 +366,8 @@ class StartRule:
         if self.team is None:
             self.logger.debug("No team condition, nobody to tell about %s.", row.id)
         else:
-            self.team.forced(row.id, verdict.reasons)
-            unpublished = self.team.publish(row.id, self.paths(row))
+            await self.team.forced(row.id, verdict.reasons)
+            unpublished = await self.team.publish(row.id, self.paths(row))
             if unpublished is not None:
                 refusals.append(unpublished)
         if not refusals:
@@ -441,8 +440,8 @@ class StartRule:
         if waiting is not None:
             reasons.append(waiting)
         if not reasons and self.team is not None:
-            self.logger.debug("Publishing the record off the event loop.")
-            unpublished = await asyncio.to_thread(self.team.publish, row.id, self.paths(row))
+            self.logger.debug("Publishing the record.")
+            unpublished = await self.team.publish(row.id, self.paths(row))
             if unpublished is not None:
                 reasons.append(unpublished)
         if reasons:

@@ -63,7 +63,7 @@ class WaitingMove:
     # Internal Helpers Methods #
     ############################
 
-    def _move(self, cache: BoardCache, roadmap_id: str, tool_id: str) -> BoardCache:
+    async def _move(self, cache: BoardCache, roadmap_id: str, tool_id: str) -> BoardCache:
         """Move one card to Ready, unless a person moved or closed it.
 
         Args:
@@ -77,12 +77,12 @@ class WaitingMove:
         Notes:
             - An ``SEProjectToolError`` of the tool goes through to the caller.
         """
-        item = self.adapter.read_item(tool_id)
+        item = await self.adapter.read_item(tool_id)
         if not isinstance(item, Degradation) and (item.closed or item.column not in (None, TicketState.BACKLOG)):
             self.logger.info("%s was moved or closed by hand, so it is left as it is.", roadmap_id)
             return cache
         self.pace.wait()
-        result = self.adapter.move_item(tool_id, TicketState.READY)
+        result = await self.adapter.move_item(tool_id, TicketState.READY)
         if isinstance(result, Degradation):
             self.logger.warning("The tool cannot move %s.", roadmap_id)
             line = self.DEGRADED_LINE.format(operation=result.operation, reason=result.reason, instead=result.instead)
@@ -128,7 +128,7 @@ class WaitingMove:
             and not cache.is_closed(record.roadmap_id)
         )
 
-    def unblock(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
+    async def unblock(self, cache: BoardCache, register: BoardRegister, record: BoardRecord) -> BoardCache:
         """Move to Ready each ticket whose last prerequisite is the done ticket.
 
         Args:
@@ -150,7 +150,7 @@ class WaitingMove:
         self.logger.debug("%d tickets are ready after %s.", len(tickets), record.roadmap_id)
         for position, (roadmap_id, tool_id) in enumerate(tickets):
             try:
-                cache = self._move(cache, roadmap_id, tool_id)
+                cache = await self._move(cache, roadmap_id, tool_id)
             except SEProjectToolError as error:
                 kept = [ticket for ticket, _ in tickets[position:]]
                 self.logger.warning("%d moves are pending after %s.", len(kept), type(error).__name__)

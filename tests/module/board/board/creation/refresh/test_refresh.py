@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import json
 from pathlib import Path
 from typing import List
@@ -29,14 +30,14 @@ class TestBoardRefresh:
         self._rewrite(root, SampleRoadmap.PAGE_ONE, "| T1.01 Repository |", "| T1.01 Workspace |")
 
     def _created(self, root: Path, tool: StandInTool, console: TerminalConsole) -> None:
-        BoardCreation(root, console=console, adapter=tool).create()
+        asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
         tool.writes.clear()
         tool.calls.clear()
         tool.links.clear()
 
     def _refresh(self, root: Path, tool: StandInTool, console: TerminalConsole, dry_run: bool = False) -> BoardCreation:
         refresh = BoardCreation(root, dry_run=dry_run, console=console, adapter=tool)
-        refresh.create()
+        asyncio.run(refresh.create())
         return refresh
 
     def _output(self, capsys: pytest.CaptureFixture[str]) -> str:

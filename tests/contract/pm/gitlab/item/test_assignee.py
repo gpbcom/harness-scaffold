@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Dict, List
 
@@ -21,18 +22,18 @@ class TestGitLabAssignee:
     ISSUES = "/projects/acme/tools/demo/issues/"
 
     def _create(self, adapter: GitLabIssueAdapter) -> str:
-        item = adapter.create_item(BoardItemKind.TICKET, "T4.11", "T4.11 GitLab", "Body.", [], None)
+        item = asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T4.11", "T4.11 GitLab", "Body.", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
 
     def _alice(self, adapter: GitLabIssueAdapter) -> ToolAccount:
-        account = adapter.find_account("alice")
+        account = asyncio.run(adapter.find_account("alice"))
         assert account is not None
         return account
 
     def _read(self, adapter: GitLabIssueAdapter, tool_id: str) -> BoardItem:
-        item = adapter.read_item(tool_id)
+        item = asyncio.run(adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         return item
 
@@ -43,7 +44,7 @@ class TestGitLabAssignee:
     def test_an_active_user_is_found_by_username_in_any_form(
         self, gitlab_adapter: GitLabIssueAdapter, handle: str
     ) -> None:
-        account = gitlab_adapter.find_account(handle)
+        account = asyncio.run(gitlab_adapter.find_account(handle))
 
         assert account is not None
         assert account.id == "alice"
@@ -55,7 +56,7 @@ class TestGitLabAssignee:
         self, gitlab_adapter: GitLabIssueAdapter, caplog: pytest.LogCaptureFixture, handle: str
     ) -> None:
         with caplog.at_level(logging.WARNING):
-            account = gitlab_adapter.find_account(handle)
+            account = asyncio.run(gitlab_adapter.find_account(handle))
 
         assert account is None
         assert any(record.levelno == logging.WARNING and handle in record.getMessage() for record in caplog.records)
@@ -65,7 +66,7 @@ class TestGitLabAssignee:
     ) -> None:
         tool_id = self._create(gitlab_adapter)
 
-        gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter))
+        asyncio.run(gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter)))
 
         assert "assignee_ids" in self._puts(gitlab_stand_in, tool_id)[-1]
         assignee = self._read(gitlab_adapter, tool_id).assignee
@@ -77,10 +78,10 @@ class TestGitLabAssignee:
     ) -> None:
         tool_id = self._create(gitlab_adapter)
         account = self._alice(gitlab_adapter)
-        gitlab_adapter.assign(tool_id, account)
+        asyncio.run(gitlab_adapter.assign(tool_id, account))
         puts = len(self._puts(gitlab_stand_in, tool_id))
 
-        item = gitlab_adapter.assign(tool_id, account)
+        item = asyncio.run(gitlab_adapter.assign(tool_id, account))
 
         assert isinstance(item, BoardItem)
         assert len(self._puts(gitlab_stand_in, tool_id)) == puts
@@ -89,10 +90,10 @@ class TestGitLabAssignee:
         self, gitlab_adapter: GitLabIssueAdapter
     ) -> None:
         tool_id = self._create(gitlab_adapter)
-        gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter))
+        asyncio.run(gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter)))
 
         with pytest.raises(SEProjectToolClaimedError) as raised:
-            gitlab_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
+            asyncio.run(gitlab_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A")))
 
         assert "Alice Martin" in str(raised.value)
         assert "alice" in str(raised.value)
@@ -101,22 +102,22 @@ class TestGitLabAssignee:
         tool_id = self._create(gitlab_adapter)
 
         with pytest.raises(SEProjectToolRefusedError):
-            gitlab_adapter.assign(tool_id, ToolAccount(id="nobody", display_name="Nobody"))
+            asyncio.run(gitlab_adapter.assign(tool_id, ToolAccount(id="nobody", display_name="Nobody")))
 
     @pytest.mark.parametrize("operation", ["update", "move", "close"])
     def test_the_assignee_survives_and_no_write_holds_assignee_ids(
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn, operation: str
     ) -> None:
         tool_id = self._create(gitlab_adapter)
-        gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter))
+        asyncio.run(gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter)))
         assigned_puts = len(self._puts(gitlab_stand_in, tool_id))
 
         if operation == "update":
-            gitlab_adapter.update_item(tool_id, "T4.11 Renamed", "New body.", ["kept"])
+            asyncio.run(gitlab_adapter.update_item(tool_id, "T4.11 Renamed", "New body.", ["kept"]))
         elif operation == "move":
-            gitlab_adapter.move_item(tool_id, TicketState.RUNNING)
+            asyncio.run(gitlab_adapter.move_item(tool_id, TicketState.RUNNING))
         else:
-            gitlab_adapter.close_item(tool_id)
+            asyncio.run(gitlab_adapter.close_item(tool_id))
 
         assignee = self._read(gitlab_adapter, tool_id).assignee
         assert assignee is not None
@@ -129,15 +130,15 @@ class TestGitLabAssignee:
         self, gitlab_adapter: GitLabIssueAdapter, gitlab_stand_in: GitLabStandIn
     ) -> None:
         tool_id = self._create(gitlab_adapter)
-        gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter))
+        asyncio.run(gitlab_adapter.assign(tool_id, self._alice(gitlab_adapter)))
 
-        assert gitlab_adapter.unassign(tool_id) is None
+        assert asyncio.run(gitlab_adapter.unassign(tool_id)) is None
 
         assert self._puts(gitlab_stand_in, tool_id)[-1]["assignee_ids"] == [0]
         assert self._read(gitlab_adapter, tool_id).assignee is None
-        other = gitlab_adapter.find_account("account-a")
+        other = asyncio.run(gitlab_adapter.find_account("account-a"))
         assert other is not None
-        gitlab_adapter.assign(tool_id, other)
+        asyncio.run(gitlab_adapter.assign(tool_id, other))
         assignee = self._read(gitlab_adapter, tool_id).assignee
         assert assignee is not None
         assert assignee.id == "account-a"

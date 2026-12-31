@@ -47,10 +47,12 @@ class NotionAdapter(ProjectToolAdapter):
         NEEDED (ClassVar[Tuple[str, ...]]): The capabilities of the integration the adapter needs.
         client (NotionClient): The client of the Notion API.
         reader (Optional[NotionReader]): The reader of the database and its pages, ``None`` until the schema is read.
+        stale (bool): Whether the schema changed since the reader read it.
         logger (Logger): Logger of the adapter.
 
     Notes:
-        - The database id is ``project-management.project``, and its schema is read once per instance.
+        - The database id is ``project-management.project``, and its schema is read once per instance, and
+          again after a change of it.
         - **Notion does not expose the capabilities of an integration**, so ``check_access`` lists none as granted.
         - No error, log line or answer holds the token: the client alone reads it.
     """
@@ -86,6 +88,7 @@ class NotionAdapter(ProjectToolAdapter):
         super().__init__(project, mapping)
         self.client = client if client else NotionClient()
         self.reader: Optional[NotionReader] = None
+        self.stale = False
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -112,21 +115,6 @@ class NotionAdapter(ProjectToolAdapter):
             )
         return self.project.project
 
-    def _reader(self, operation: str) -> NotionReader:
-        """Return the reader of the database and its pages, its schema read once per instance.
-
-        Args:
-            operation (str): The operation that needs it.
-
-        Returns:
-            NotionReader: The reader.
-        """
-        if self.reader is None:
-            database_id = self._database_id(operation)
-            self.reader = NotionReader(self.client.database(operation, database_id), self.mapping)
-            self.logger.debug("Read the schema of the database %s.", database_id)
-        return self.reader
-
     def _title_filter(self, reader: NotionReader, condition: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Build the filter of a title condition.
 
@@ -138,45 +126,6 @@ class NotionAdapter(ProjectToolAdapter):
             Dict[str, JsonValue]: The filter.
         """
         return {"property": reader.title_property, "title": condition}
-
-    def _roadmap_ids(self, operation: str, reader: NotionReader, pages: List[NotionPage]) -> Dict[str, str]:
-        """Resolve the page ids of some pages and of their relations to roadmap IDs.
-
-        Args:
-            operation (str): The operation that needs it.
-            reader (NotionReader): The reader of the database.
-            pages (List[NotionPage]): The pages.
-
-        Returns:
-            Dict[str, str]: The roadmap ID of each page id found, the related pages read one by one.
-        """
-        known: Dict[str, str] = {}
-        for page in pages:
-            roadmap_id = reader.roadmap_id_of(reader.title_of(page))
-            if page.id is not None and roadmap_id is not None:
-                known[page.id] = roadmap_id
-        related = [page_id for page in pages for kind in LinkKind for page_id in reader.related_ids(page, kind)]
-        for page_id in dict.fromkeys(related):
-            if page_id not in known:
-                roadmap_id = reader.roadmap_id_of(reader.title_of(self.client.page(operation, page_id)))
-                if roadmap_id is not None:
-                    known[page_id] = roadmap_id
-        self.logger.debug("Resolved %d roadmap IDs.", len(known))
-        return known
-
-    def _item(self, operation: str, page: NotionPage) -> BoardItem:
-        """Read a page as a board item, its relations given as roadmap IDs.
-
-        Args:
-            operation (str): The operation that needs it.
-            page (NotionPage): The page.
-
-        Returns:
-            BoardItem: The item.
-        """
-        reader = self._reader(operation)
-        self.logger.debug("Reading a page as an item for %s.", operation)
-        return reader.item(page, self._roadmap_ids(operation, reader, [page]))
 
     def _link_name(self, kind: LinkKind) -> str:
         """Return the relation property name of a link kind.
@@ -223,21 +172,6 @@ class NotionAdapter(ProjectToolAdapter):
             "Add a multi-select property named Labels to the database in Notion.",
         )
 
-    def _set_status(self, operation: str, tool_id: str, column: str) -> BoardItem:
-        """Set the status of a page to a column.
-
-        Args:
-            operation (str): The operation that needs it.
-            tool_id (str): The id of the page.
-            column (str): The status to set.
-
-        Returns:
-            BoardItem: The item read from the answer.
-        """
-        self.logger.debug("Setting the status of %s to %s.", tool_id, column)
-        page = self.client.update_page(operation, tool_id, self._reader(operation).status(column))
-        return self._item(operation, page)
-
     def _match(self, user: NotionUser, wanted: str, handle: str) -> Optional[ToolAccount]:
         """Match a Notion user against a handle.
 
@@ -258,7 +192,77 @@ class NotionAdapter(ProjectToolAdapter):
             return None
         return ToolAccount(id=user.id, display_name=user.name if user.name else user.id, handle=handle)
 
-    def _create_issue(
+    async def _reader(self, operation: str) -> NotionReader:
+        """Return the reader of the database and its pages, its schema read once per instance.
+
+        Args:
+            operation (str): The operation that needs it.
+
+        Returns:
+            NotionReader: The reader.
+        """
+        if self.reader is None or self.stale:
+            database_id = self._database_id(operation)
+            self.reader = NotionReader(await self.client.database(operation, database_id), self.mapping)
+            self.stale = False
+            self.logger.debug("Read the schema of the database %s.", database_id)
+        return self.reader
+
+    async def _roadmap_ids(self, operation: str, reader: NotionReader, pages: List[NotionPage]) -> Dict[str, str]:
+        """Resolve the page ids of some pages and of their relations to roadmap IDs.
+
+        Args:
+            operation (str): The operation that needs it.
+            reader (NotionReader): The reader of the database.
+            pages (List[NotionPage]): The pages.
+
+        Returns:
+            Dict[str, str]: The roadmap ID of each page id found, the related pages read one by one.
+        """
+        known: Dict[str, str] = {}
+        for page in pages:
+            roadmap_id = reader.roadmap_id_of(reader.title_of(page))
+            if page.id is not None and roadmap_id is not None:
+                known[page.id] = roadmap_id
+        related = [page_id for page in pages for kind in LinkKind for page_id in reader.related_ids(page, kind)]
+        for page_id in dict.fromkeys(related):
+            if page_id not in known:
+                roadmap_id = reader.roadmap_id_of(reader.title_of(await self.client.page(operation, page_id)))
+                if roadmap_id is not None:
+                    known[page_id] = roadmap_id
+        self.logger.debug("Resolved %d roadmap IDs.", len(known))
+        return known
+
+    async def _item(self, operation: str, page: NotionPage) -> BoardItem:
+        """Read a page as a board item, its relations given as roadmap IDs.
+
+        Args:
+            operation (str): The operation that needs it.
+            page (NotionPage): The page.
+
+        Returns:
+            BoardItem: The item.
+        """
+        reader = await self._reader(operation)
+        self.logger.debug("Reading a page as an item for %s.", operation)
+        return reader.item(page, await self._roadmap_ids(operation, reader, [page]))
+
+    async def _set_status(self, operation: str, tool_id: str, column: str) -> BoardItem:
+        """Set the status of a page to a column.
+
+        Args:
+            operation (str): The operation that needs it.
+            tool_id (str): The id of the page.
+            column (str): The status to set.
+
+        Returns:
+            BoardItem: The item read from the answer.
+        """
+        self.logger.debug("Setting the status of %s to %s.", tool_id, column)
+        page = await self.client.update_page(operation, tool_id, (await self._reader(operation)).status(column))
+        return await self._item(operation, page)
+
+    async def _create_issue(
         self, reader: NotionReader, title: str, body: str, labels: List[str], kind: FiledIssueKind
     ) -> NotionPage:
         """Create the page of a filed issue.
@@ -275,13 +279,25 @@ class NotionAdapter(ProjectToolAdapter):
         """
         properties = [reader.title_value(title), *reader.labels(list(dict.fromkeys([*labels, kind.value])))]
         self.logger.debug("Creating the issue page %s.", title)
-        return self.client.create_page("file_issue", reader.tool_id, properties, reader.paragraphs(body))
+        return await self.client.create_page("file_issue", reader.tool_id, properties, reader.paragraphs(body))
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Return the address of the database.
+
+        Returns:
+            Optional[str]: The URL of the database, ``None`` before its schema is read.
+
+        Notes:
+            - It sends no request: it gives the address of the schema read last.
+        """
+        self.logger.debug("Giving the address of the database.")
+        return self.reader.url if self.reader else None
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Check the token against the bot user and the database.
 
         Returns:
@@ -290,13 +306,13 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnauthorizedError: When the token is missing or refused.
         """
-        bot = self.client.bot("check_access")
-        self._reader("check_access")
+        bot = await self.client.bot("check_access")
+        await self._reader("check_access")
         account = ToolAccount(id=bot.id, display_name=bot.name if bot.name else bot.id) if bot else None
         self.logger.info("Checked the access of the Notion integration %s.", bot.name if bot else None)
         return AccessCheck(account=account, granted=[], needed=list(self.NEEDED))
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Find the database, never creating it.
 
         Returns:
@@ -305,17 +321,17 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When the database is not found or not shared with the integration.
         """
-        reader = self._reader("ensure_project")
+        reader = await self._reader("ensure_project")
         self.logger.info("Found the database %s.", reader.tool_id)
         return ProjectBoard(tool_id=reader.tool_id, name=reader.name if reader.name else reader.tool_id, url=reader.url)
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the status options in order.
 
         Returns:
             Union[List[str], Degradation]: The options, a degradation when there is no status property.
         """
-        reader = self._reader("columns")
+        reader = await self._reader("columns")
         self.logger.debug("The database has %d statuses.", len(reader.status_options))
         if reader.status_property is None:
             return self._degrade(
@@ -325,7 +341,7 @@ class NotionAdapter(ProjectToolAdapter):
             )
         return list(reader.status_options)
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Find the states whose status is missing, each logged at ``WARNING`` by the schema.
 
         Args:
@@ -334,9 +350,9 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             List[TicketState]: The states whose status is missing.
         """
-        return self._reader("check_columns").missing_statuses(mapping)
+        return (await self._reader("check_columns")).missing_statuses(mapping)
 
-    def create_item(
+    async def create_item(
         self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]
     ) -> Union[BoardItem, Degradation]:
         """Create one page, unless one whose title starts with the roadmap ID exists.
@@ -352,12 +368,12 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
-        reader = self._reader("create_item")
+        reader = await self._reader("create_item")
         criteria = self._title_filter(reader, {"starts_with": roadmap_id})
-        for page in self.client.query("create_item", self._database_id("create_item"), criteria):
+        for page in await self.client.query("create_item", self._database_id("create_item"), criteria):
             if reader.roadmap_id_of(reader.title_of(page)) == roadmap_id:
                 self.logger.debug("The page of %s exists already.", roadmap_id)
-                return self._item("create_item", page)
+                return await self._item("create_item", page)
         if milestone is not None:
             self.logger.debug("The milestone %s is ignored: Notion has no milestones.", milestone)
         if kind == BoardItemKind.PHASE and reader.kind_property is None:
@@ -365,11 +381,13 @@ class NotionAdapter(ProjectToolAdapter):
         properties = reader.properties(kind, reader.page_title(roadmap_id, title), labels)
         if self.mapping is not None and self.mapping.backlog in reader.status_options:
             properties.extend(reader.status(self.mapping.backlog))
-        created = self.client.create_page("create_item", reader.tool_id, properties, reader.paragraphs(body))
+        created = await self.client.create_page("create_item", reader.tool_id, properties, reader.paragraphs(body))
         self.logger.info("Created the page of %s.", roadmap_id)
-        return self._item("create_item", created)
+        return await self._item("create_item", created)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Update the title and the labels of one page, never its assignee, status or body.
 
         Args:
@@ -381,15 +399,15 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[BoardItem, Degradation]: The item.
         """
-        reader = self._reader("update_item")
-        current = self._item("update_item", self.client.page("update_item", tool_id))
+        reader = await self._reader("update_item")
+        current = await self._item("update_item", await self.client.page("update_item", tool_id))
         kept = [*current.labels, *(label for label in labels if label not in current.labels)]
         properties = [reader.title_value(reader.page_title(current.roadmap_id, title)), *reader.labels(kept)]
-        updated = self.client.update_page("update_item", tool_id, properties)
+        updated = await self.client.update_page("update_item", tool_id, properties)
         self.logger.info("Updated the page of %s.", current.roadmap_id)
-        return self._item("update_item", updated)
+        return await self._item("update_item", updated)
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one page.
 
         Args:
@@ -401,9 +419,9 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When the page is not found.
         """
-        return self._item("read_item", self.client.page("read_item", tool_id))
+        return await self._item("read_item", await self.client.page("read_item", tool_id))
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the pages of the database that hold a roadmap ID.
 
         Returns:
@@ -412,17 +430,17 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnreachableError: When Notion cannot be reached.
         """
-        reader = self._reader("list_items")
+        reader = await self._reader("list_items")
         pages = [
             page
-            for page in self.client.query("list_items", self._database_id("list_items"))
+            for page in await self.client.query("list_items", self._database_id("list_items"))
             if reader.roadmap_id_of(reader.title_of(page)) is not None
         ]
-        known = self._roadmap_ids("list_items", reader, pages)
+        known = await self._roadmap_ids("list_items", reader, pages)
         self.logger.debug("Listed %d items.", len(pages))
         return [reader.item(page, known) for page in pages]
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two pages through a relation property.
 
         Args:
@@ -433,21 +451,21 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Union[ItemLink, Degradation]: The link, a degradation when the relation property is missing.
         """
-        name = self._reader("link").relation_property(kind)
+        name = (await self._reader("link")).relation_property(kind)
         if name is None:
             return self._degrade(
                 "link",
                 f"The database has no {self._link_name(kind)} relation property.",
                 "Add the relation property by hand, or call add_relation_properties once you confirm.",
             )
-        reader = self._reader("link")
-        existing = reader.related_ids(self.client.page("link", from_id), kind)
+        reader = await self._reader("link")
+        existing = reader.related_ids(await self.client.page("link", from_id), kind)
         if to_id not in existing:
-            self.client.update_page("link", from_id, reader.relation(kind, [*existing, to_id]))
+            await self.client.update_page("link", from_id, reader.relation(kind, [*existing, to_id]))
         self.logger.info("Linked %s to %s through %s.", from_id, to_id, name)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=name, exact=True)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Move one page to the status of a state, keeping the assignee.
 
         Args:
@@ -465,7 +483,7 @@ class NotionAdapter(ProjectToolAdapter):
             cause = "The adapter has no column mapping."
             self.logger.error("%s failed %s: %s", self.ID, "move_item", cause)
             raise SEProjectToolColumnError(self.ID, "move_item", cause, "Set the board columns in harness.yaml.")
-        reader = self._reader("move_item")
+        reader = await self._reader("move_item")
         column = self.mapping.column_for(state)
         if column not in reader.status_options:
             cause = f"The status {column!r} of the state {state.value} does not exist."
@@ -476,10 +494,10 @@ class NotionAdapter(ProjectToolAdapter):
                 cause,
                 "Add the status to the database in Notion, or map the state to another status.",
             )
-        before = self._item("move_item", self.client.page("move_item", tool_id)).column
+        before = (await self._item("move_item", await self.client.page("move_item", tool_id))).column
         current = self.mapping.column_for(before) if before is not None else "unknown"
         try:
-            item = self._set_status("move_item", tool_id, column)
+            item = await self._set_status("move_item", tool_id, column)
         except SEProjectToolRefusedError as error:
             cause = f"Notion refuses the move from {current!r} to {column!r}."
             self.logger.error("%s failed %s: %s", self.ID, "move_item", cause)
@@ -492,7 +510,7 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.info("Moved %s from %s to %s.", tool_id, current, column)
         return item
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Close one page by setting its status to the done column, keeping the assignee.
 
         Args:
@@ -504,7 +522,7 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When there is no mapping or the done status is missing.
         """
-        reader = self._reader("close_item")
+        reader = await self._reader("close_item")
         if self.mapping is None or self.mapping.done not in reader.status_options:
             cause = "The done status does not exist in the database."
             self.logger.error("%s failed %s: %s", self.ID, "close_item", cause)
@@ -514,11 +532,11 @@ class NotionAdapter(ProjectToolAdapter):
                 cause,
                 "Add the done status to the database in Notion, or set the done column in harness.yaml.",
             )
-        item = self._set_status("close_item", tool_id, self.mapping.done)
+        item = await self._set_status("close_item", tool_id, self.mapping.done)
         self.logger.info("Closed %s.", tool_id)
         return item
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Report that Notion has no milestones.
 
         Args:
@@ -533,7 +551,7 @@ class NotionAdapter(ProjectToolAdapter):
             "Keep the milestone in the roadmap files.",
         )
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Report that Notion has no milestones.
 
         Args:
@@ -548,7 +566,7 @@ class NotionAdapter(ProjectToolAdapter):
             "Keep the milestone in the roadmap files.",
         )
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Add the missing options to the Labels property, and nothing else.
 
         Args:
@@ -557,21 +575,21 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a Labels property.
         """
-        reader = self._reader("ensure_labels")
+        reader = await self._reader("ensure_labels")
         if reader.labels_property is None:
             return self._no_labels("ensure_labels")
         missing = [label for label in dict.fromkeys(labels) if label not in reader.label_options]
         if not missing:
             self.logger.debug("Every label exists already.")
             return None
-        self.client.set_options(
+        await self.client.set_options(
             "ensure_labels", reader.tool_id, reader.labels_property, [*reader.label_options, *missing]
         )
-        self.reader = None
+        self.stale = True
         self.logger.info("Added %d labels to the database.", len(missing))
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Assign one page to an account, refusing a page another account holds.
 
         Args:
@@ -584,11 +602,11 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolClaimedError: When another account holds the page.
         """
-        reader = self._reader("assign")
+        reader = await self._reader("assign")
         if reader.people_property is None:
             return self._no_people("assign")
-        page = self.client.page("assign", tool_id)
-        holder = self._item("assign", page).assignee
+        page = await self.client.page("assign", tool_id)
+        holder = (await self._item("assign", page)).assignee
         if holder is not None and holder.id != account.id:
             cause = f"The page is assigned to {holder.display_name} ({holder.id})."
             self.logger.error("%s failed %s: %s", self.ID, "assign", cause)
@@ -597,12 +615,12 @@ class NotionAdapter(ProjectToolAdapter):
             )
         if holder is not None:
             self.logger.debug("The page %s is assigned to the account already.", tool_id)
-            return self._item("assign", page)
-        updated = self.client.update_page("assign", tool_id, reader.people([account.id]))
+            return await self._item("assign", page)
+        updated = await self.client.update_page("assign", tool_id, reader.people([account.id]))
         self.logger.info("Assigned %s to %s.", tool_id, account.display_name)
-        return self._item("assign", updated)
+        return await self._item("assign", updated)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee of one page.
 
         Args:
@@ -611,13 +629,13 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a people property.
         """
-        if self._reader("unassign").people_property is None:
+        if (await self._reader("unassign")).people_property is None:
             return self._no_people("unassign")
-        self.client.update_page("unassign", tool_id, self._reader("unassign").people([]))
+        await self.client.update_page("unassign", tool_id, (await self._reader("unassign")).people([]))
         self.logger.info("Removed the assignee of %s.", tool_id)
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Find the person whose name, email or email local part is the handle.
 
         Args:
@@ -627,7 +645,7 @@ class NotionAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when no person matches.
         """
         wanted = handle.casefold()
-        for user in self.client.users("find_account"):
+        async for user in self.client.users("find_account"):
             account = self._match(user, wanted, handle)
             if account is not None:
                 self.logger.debug("Found the account of %s.", handle)
@@ -635,7 +653,7 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.warning("No Notion user matches the handle %s.", handle)
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Remove one label from one page.
 
         Args:
@@ -645,19 +663,21 @@ class NotionAdapter(ProjectToolAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, a degradation without a Labels property.
         """
-        if self._reader("remove_label").labels_property is None:
+        if (await self._reader("remove_label")).labels_property is None:
             return self._no_labels("remove_label")
-        current = self._item("remove_label", self.client.page("remove_label", tool_id)).labels
+        current = (await self._item("remove_label", await self.client.page("remove_label", tool_id))).labels
         if label not in current:
             self.logger.debug("The page %s has no label %s.", tool_id, label)
             return None
-        self.client.update_page(
-            "remove_label", tool_id, self._reader("remove_label").labels([name for name in current if name != label])
+        await self.client.update_page(
+            "remove_label",
+            tool_id,
+            (await self._reader("remove_label")).labels([name for name in current if name != label]),
         )
         self.logger.info("Removed the label %s from %s.", label, tool_id)
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """File one page for a fingerprint, once.
@@ -675,10 +695,10 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When Notion answers with a page that has no id.
         """
-        reader = self._reader("file_issue")
+        reader = await self._reader("file_issue")
         criteria = self._title_filter(reader, {"contains": f"[{fingerprint}]"})
-        found = self.client.query("file_issue", self._database_id("file_issue"), criteria)
-        page = found[0] if found else self._create_issue(reader, f"{title} [{fingerprint}]", body, labels, kind)
+        found = await self.client.query("file_issue", self._database_id("file_issue"), criteria)
+        page = found[0] if found else await self._create_issue(reader, f"{title} [{fingerprint}]", body, labels, kind)
         tool_id = page.id
         if tool_id is None:
             cause = "Notion answered with a page that has no id."
@@ -687,27 +707,19 @@ class NotionAdapter(ProjectToolAdapter):
         self.logger.info("Filed the issue %s as %s.", fingerprint, tool_id)
         return FiledIssue(tool_id=tool_id, url=page.url, fingerprint=fingerprint, kind=kind)
 
-    def board_url(self) -> Optional[str]:
-        """Return the address of the database.
-
-        Returns:
-            Optional[str]: The URL of the database.
-        """
-        return self._reader("board_url").url
-
-    def add_relation_properties(self) -> List[str]:
+    async def add_relation_properties(self) -> List[str]:
         """Add the relation properties the database lacks, once the person confirmed.
 
         Returns:
             List[str]: The names added, empty when none was missing.
         """
-        reader = self._reader("add_relation_properties")
+        reader = await self._reader("add_relation_properties")
         missing = reader.missing_relations()
         if not missing:
             self.logger.debug("Both relation properties exist already.")
             return []
-        self.client.add_relations("add_relation_properties", reader.tool_id, missing)
-        self.reader = None
-        self._reader("add_relation_properties")
+        await self.client.add_relations("add_relation_properties", reader.tool_id, missing)
+        self.stale = True
+        await self._reader("add_relation_properties")
         self.logger.info("Added the relation properties %s.", missing)
         return missing

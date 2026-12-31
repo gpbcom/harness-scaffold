@@ -128,5 +128,5 @@ class ClaimCommand(LifecycleCommand):
         """
         self.logger.debug("Release the idle claims.")
         roots = self._roots()
-        code = TicketClaim(roots.project, roots.home, self.lookup).release_idle()
+        code = asyncio.run(TicketClaim(roots.project, roots.home, self.lookup).release_idle())
         self._leave(ctx, code)

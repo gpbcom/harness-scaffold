@@ -192,7 +192,7 @@ class TestStartRuleParity:
         row = ticket_row(root, "T1.02")
         verdict = asyncio.run(rule.judge(row, ["T1.02"], set()))
         assert verdict.state is StartState.HELD
-        assert rule.force(row, verdict) == []
+        assert asyncio.run(rule.force(row, verdict)) == []
 
     def test_the_person_can_force_a_run_from_the_command_line(self) -> None:
         """Proves the parity rows of ``TKT-16`` and ``tickets-check``."""

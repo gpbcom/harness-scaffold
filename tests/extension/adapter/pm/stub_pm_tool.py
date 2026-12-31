@@ -55,7 +55,15 @@ class StubPmToolAdapter(ProjectToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def board_url(self) -> Optional[str]:
+        """Give the address of the board.
+
+        Returns:
+            Optional[str]: ``None``.
+        """
+        return None
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
         """Report an account with nothing missing.
 
         Returns:
@@ -63,7 +71,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return AccessCheck()
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         """Give the board.
 
         Returns:
@@ -71,7 +79,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return ProjectBoard(tool_id="board-1", name="Stub board")
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         """List the columns of the board.
 
         Returns:
@@ -79,7 +87,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return [state.value for state in ColumnMapping.STATES]
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         """Report no missing column.
 
         Args:
@@ -90,7 +98,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return []
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -114,7 +122,9 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return BoardItem(roadmap_id=roadmap_id, kind=kind, title=title, tool_id="1", labels=labels, milestone=milestone)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         """Give the item as updated.
 
         Args:
@@ -128,7 +138,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return self._item(tool_id, title).model_copy(update={"labels": labels})
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Give the item.
 
         Args:
@@ -139,7 +149,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return self._item(tool_id)
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         """List the items of the board.
 
         Returns:
@@ -147,7 +157,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return []
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Give the exact link.
 
         Args:
@@ -160,7 +170,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=kind.value)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         """Give the item in the column of the state.
 
         Args:
@@ -172,7 +182,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return self._item(tool_id).model_copy(update={"column": state})
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Give the item closed.
 
         Args:
@@ -183,7 +193,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return self._item(tool_id).model_copy(update={"closed": True})
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Do nothing, the milestone exists.
 
         Args:
@@ -194,7 +204,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         """Do nothing, the milestone is closed.
 
         Args:
@@ -205,7 +215,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         """Do nothing, the labels exist.
 
         Args:
@@ -216,7 +226,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         """Give the item assigned to the account.
 
         Args:
@@ -228,7 +238,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return self._item(tool_id).model_copy(update={"assignee": account})
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Do nothing, the item has no assignee.
 
         Args:
@@ -239,7 +249,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         """Give the account of the handle.
 
         Args:
@@ -250,7 +260,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return ToolAccount(id=handle, display_name=handle, handle=handle)
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         """Do nothing, the label is gone.
 
         Args:
@@ -262,7 +272,7 @@ class StubPmToolAdapter(ProjectToolAdapter):
         """
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         """Give the issue of the fingerprint.
@@ -278,11 +288,3 @@ class StubPmToolAdapter(ProjectToolAdapter):
             Union[FiledIssue, Degradation]: The issue.
         """
         return FiledIssue(tool_id=fingerprint, fingerprint=fingerprint, kind=kind)
-
-    def board_url(self) -> Optional[str]:
-        """Give the address of the board.
-
-        Returns:
-            Optional[str]: ``None``.
-        """
-        return None

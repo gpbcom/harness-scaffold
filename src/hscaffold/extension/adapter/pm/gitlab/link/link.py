@@ -66,7 +66,7 @@ class GitLabIssueLinks:
     # Internal Helpers Methods #
     ############################
 
-    def _issue(self, tool_id: str) -> GitLabIssue:
+    async def _issue(self, tool_id: str) -> GitLabIssue:
         """Read one issue.
 
         Args:
@@ -76,11 +76,11 @@ class GitLabIssueLinks:
             GitLabIssue: The issue.
         """
         path = self.client.issue_path(self.OPERATION, tool_id)
-        found = self.client.request(self.OPERATION, "GET", path, GitLabIssue)
+        found = await self.client.request(self.OPERATION, "GET", path, GitLabIssue)
         self.logger.debug("Read issue %s.", tool_id)
         return found
 
-    def _exists(self, from_id: str, to_id: str, link_type: Optional[str]) -> bool:
+    async def _exists(self, from_id: str, to_id: str, link_type: Optional[str]) -> bool:
         """Tell whether an issue is already linked to another.
 
         Args:
@@ -91,8 +91,8 @@ class GitLabIssueLinks:
         Returns:
             bool: ``True`` when such a link exists.
         """
-        project_id = self.client.details(self.OPERATION).id
-        for entry in self.of_issue(self.OPERATION, from_id):
+        project_id = (await self.client.details(self.OPERATION)).id
+        for entry in await self.of_issue(self.OPERATION, from_id):
             if str(entry.iid) != to_id or entry.project_id != project_id:
                 continue
             if link_type is None or entry.link_type == link_type:
@@ -101,7 +101,7 @@ class GitLabIssueLinks:
         self.logger.debug("Issue %s is not linked to %s yet.", from_id, to_id)
         return False
 
-    def _post(self, from_id: str, to_id: str, link_type: str) -> None:
+    async def _post(self, from_id: str, to_id: str, link_type: str) -> None:
         """Post one issue link.
 
         Args:
@@ -114,10 +114,12 @@ class GitLabIssueLinks:
             "target_issue_iid": to_id,
             "link_type": link_type,
         }
-        self.client.send(self.OPERATION, "POST", self.client.issue_path(self.OPERATION, from_id, "/links"), body=body)
+        await self.client.send(
+            self.OPERATION, "POST", self.client.issue_path(self.OPERATION, from_id, "/links"), body=body
+        )
         self.logger.info("Linked issue %s to %s with %s.", from_id, to_id, link_type)
 
-    def _closest(self, kind: LinkKind, from_id: str, to_id: str, wanted: str) -> ItemLink:
+    async def _closest(self, kind: LinkKind, from_id: str, to_id: str, wanted: str) -> ItemLink:
         """Make the ``relates_to`` link, the closest one every tier has.
 
         Args:
@@ -129,8 +131,8 @@ class GitLabIssueLinks:
         Returns:
             ItemLink: The link, with ``exact`` false.
         """
-        if not self._exists(from_id, to_id, None):
-            self._post(from_id, to_id, self.RELATED_LINK)
+        if not await self._exists(from_id, to_id, None):
+            await self._post(from_id, to_id, self.RELATED_LINK)
             self.logger.warning(
                 "GitLab cannot make the %s link of %s to %s, so the %s link was used.",
                 wanted,
@@ -140,7 +142,7 @@ class GitLabIssueLinks:
             )
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=self.RELATED_LINK, exact=False)
 
-    def _epic(self, group: str, project: str, roadmap_id: str, title: str) -> GitLabEpic:
+    async def _epic(self, group: str, project: str, roadmap_id: str, title: str) -> GitLabEpic:
         """Find the epic of a roadmap item in a group, or create it.
 
         Args:
@@ -154,16 +156,16 @@ class GitLabIssueLinks:
         """
         marker = self.EPIC_MARKER.format(project=project, roadmap_id=roadmap_id)
         path = "/groups/" + quote(group, safe="") + "/epics"
-        for epic in self.client.get_all(self.OPERATION, path, GitLabEpic):
+        for epic in await self.client.get_all(self.OPERATION, path, GitLabEpic):
             if marker in [line.strip() for line in (epic.description or "").splitlines()]:
                 self.logger.debug("Found the epic of %s.", roadmap_id)
                 return epic
         body: Dict[str, JsonValue] = {"title": title, "description": marker}
-        created = self.client.request(self.OPERATION, "POST", path, GitLabEpic, body=body)
+        created = await self.client.request(self.OPERATION, "POST", path, GitLabEpic, body=body)
         self.logger.info("Created the epic of %s.", roadmap_id)
         return created
 
-    def _attach(self, group: str, epic: GitLabEpic, child: GitLabIssue) -> None:
+    async def _attach(self, group: str, epic: GitLabEpic, child: GitLabIssue) -> None:
         """Put an issue in an epic, unless it is there.
 
         Args:
@@ -175,14 +177,14 @@ class GitLabIssueLinks:
             self.logger.debug("The issue is in the epic already.")
             return
         path = f"/groups/{quote(group, safe='')}/epics/{epic.iid}/issues/{child.id}"
-        self.client.send(self.OPERATION, "POST", path)
+        await self.client.send(self.OPERATION, "POST", path)
         self.logger.info("Put issue %s in epic %s.", child.iid, epic.iid)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def of_issue(self, operation: str, tool_id: str) -> List[GitLabIssueLink]:
+    async def of_issue(self, operation: str, tool_id: str) -> List[GitLabIssueLink]:
         """Read the links of an issue.
 
         Args:
@@ -194,9 +196,9 @@ class GitLabIssueLinks:
         """
         path = self.client.issue_path(operation, tool_id, "/links")
         self.logger.debug("Reading the links of issue %s.", tool_id)
-        return self.client.get_all(operation, path, GitLabIssueLink)
+        return await self.client.get_all(operation, path, GitLabIssueLink)
 
-    def parent(self, from_id: str, to_id: str) -> ItemLink:
+    async def parent(self, from_id: str, to_id: str) -> ItemLink:
         """Make an issue the child of another, in a group epic when GitLab has them.
 
         Args:
@@ -206,24 +208,24 @@ class GitLabIssueLinks:
         Returns:
             ItemLink: The link, exact with an epic, else the closest one.
         """
-        child = self._issue(from_id)
-        parent = self._issue(to_id)
-        details = self.client.details(self.OPERATION)
+        child = await self._issue(from_id)
+        parent = await self._issue(to_id)
+        details = await self.client.details(self.OPERATION)
         roadmap_id = self.reader.roadmap_id(parent.title)
         group = details.namespace_path
         if details.namespace_kind == "group" and group and roadmap_id and self.client.project:
             try:
-                epic = self._epic(group, self.client.project, roadmap_id, parent.title)
-                self._attach(group, epic, child)
+                epic = await self._epic(group, self.client.project, roadmap_id, parent.title)
+                await self._attach(group, epic, child)
             except (SEProjectToolRefusedError, SEProjectToolUnauthorizedError):
                 self.logger.debug("GitLab refused the epics of group %s.", group)
             else:
                 return ItemLink(
                     kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link=self.EPIC_LINK, exact=True
                 )
-        return self._closest(LinkKind.PARENT, from_id, to_id, self.EPIC_LINK)
+        return await self._closest(LinkKind.PARENT, from_id, to_id, self.EPIC_LINK)
 
-    def blocked_by(self, from_id: str, to_id: str) -> ItemLink:
+    async def blocked_by(self, from_id: str, to_id: str) -> ItemLink:
         """Make an issue blocked by another.
 
         Args:
@@ -233,10 +235,10 @@ class GitLabIssueLinks:
         Returns:
             ItemLink: The link, exact with ``is_blocked_by``, else the closest one.
         """
-        if not self._exists(from_id, to_id, self.BLOCKED_LINK):
+        if not await self._exists(from_id, to_id, self.BLOCKED_LINK):
             try:
-                self._post(from_id, to_id, self.BLOCKED_LINK)
+                await self._post(from_id, to_id, self.BLOCKED_LINK)
             except (SEProjectToolRefusedError, SEProjectToolUnauthorizedError):
                 self.logger.debug("GitLab refused the %s link.", self.BLOCKED_LINK)
-                return self._closest(LinkKind.BLOCKED_BY, from_id, to_id, self.BLOCKED_LINK)
+                return await self._closest(LinkKind.BLOCKED_BY, from_id, to_id, self.BLOCKED_LINK)
         return ItemLink(kind=LinkKind.BLOCKED_BY, from_id=from_id, to_id=to_id, tool_link=self.BLOCKED_LINK, exact=True)

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Union
+from time import monotonic
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Sequence, Tuple, Type, Union
 
 # First-party imports
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
@@ -17,6 +18,7 @@ from hscaffold.model.extension.adapter.pm.enums import (
     TicketState,
 )
 from hscaffold.model.extension.adapter.pm.exception import (
+    SEProjectToolError,
     SEProjectToolRateLimitedError,
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
@@ -40,6 +42,10 @@ class StandInTool(ProjectToolAdapter):
         degraded: bool = False,
         closed: Sequence[str] = (),
         read_unreachable: int = 0,
+        file_error: Type[SEProjectToolError] = SEProjectToolUnreachableError,
+        read_error: Type[SEProjectToolError] = SEProjectToolRateLimitedError,
+        read_degraded: bool = False,
+        check_degraded: bool = False,
     ) -> None:
         super().__init__()
         self.unreachable = unreachable
@@ -47,6 +53,13 @@ class StandInTool(ProjectToolAdapter):
         self.degraded = degraded
         self.closed = list(closed)
         self.read_unreachable = read_unreachable
+        self.file_error = file_error
+        self.read_error = read_error
+        self.read_degraded = read_degraded
+        self.check_degraded = check_degraded
+        self.checks = 0
+        self.raised: List[SEProjectToolError] = []
+        self.moments: List[float] = []
         self.reads: List[str] = []
         self.filed: List[Tuple[str, str, List[str], str, FiledIssueKind]] = []
         self.issues: Dict[str, FiledIssue] = {}
@@ -59,21 +72,32 @@ class StandInTool(ProjectToolAdapter):
             instead="Do it by hand.",
         )
 
-    def check_access(self) -> Union[AccessCheck, Degradation]:
+    def _failure(self, error_class: Type[SEProjectToolError], operation: str) -> SEProjectToolError:
+        error = error_class(self.ID, operation, "The stand-in refuses the call.", "Try again.")
+        self.raised.append(error)
+        return error
+
+    def board_url(self) -> Optional[str]:
+        return self.BOARD_URL
+
+    async def check_access(self) -> Union[AccessCheck, Degradation]:
+        self.checks += 1
         if self.unauthorized:
-            raise SEProjectToolUnauthorizedError(self.ID, "check_access", "The credential is refused.", "Renew it.")
+            raise self._failure(SEProjectToolUnauthorizedError, "check_access")
+        if self.check_degraded:
+            return self._degradation("check_access")
         return AccessCheck()
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         return ProjectBoard(tool_id="1", name="stand-in", url=self.BOARD_URL)
 
-    def columns(self) -> Union[List[str], Degradation]:
+    async def columns(self) -> Union[List[str], Degradation]:
         return []
 
-    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+    async def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
         return []
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -84,13 +108,18 @@ class StandInTool(ProjectToolAdapter):
     ) -> Union[BoardItem, Degradation]:
         return self._degradation("create_item")
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         return self._degradation("update_item")
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self.reads.append(tool_id)
+        self.moments.append(monotonic())
         if len(self.reads) <= self.read_unreachable:
-            raise SEProjectToolRateLimitedError(self.ID, "read_item", "The tool is rate limited.", "Try again.")
+            raise self._failure(self.read_error, "read_item")
+        if self.read_degraded:
+            return self._degradation("read_item")
         return BoardItem(
             roadmap_id=tool_id,
             kind=BoardItemKind.TICKET,
@@ -99,45 +128,46 @@ class StandInTool(ProjectToolAdapter):
             closed=tool_id in self.closed,
         )
 
-    def list_items(self) -> List[BoardItem]:
+    async def list_items(self) -> List[BoardItem]:
         return []
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         return self._degradation("link")
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         return self._degradation("move_item")
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         return self._degradation("close_item")
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         return None
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         return None
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         return None
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         return self._degradation("assign")
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         return None
 
-    def find_account(self, handle: str) -> Optional[ToolAccount]:
+    async def find_account(self, handle: str) -> Optional[ToolAccount]:
         return None
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         return None
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         self.filed.append((title, body, list(labels), fingerprint, kind))
+        self.moments.append(monotonic())
         if len(self.filed) <= self.unreachable:
-            raise SEProjectToolUnreachableError(self.ID, "file_issue", "The tool is unreachable.", "Try again.")
+            raise self._failure(self.file_error, "file_issue")
         if self.degraded:
             return self._degradation("file_issue")
         if fingerprint not in self.issues:
@@ -145,6 +175,3 @@ class StandInTool(ProjectToolAdapter):
                 tool_id=f"PROJ-{len(self.issues) + 1}", fingerprint=fingerprint, kind=kind
             )
         return self.issues[fingerprint]
-
-    def board_url(self) -> Optional[str]:
-        return self.BOARD_URL

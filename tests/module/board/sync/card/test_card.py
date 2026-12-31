@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from time import monotonic
 from typing import ClassVar, Dict, List, Optional, Tuple
 
@@ -95,7 +96,11 @@ class TestCardAlignment:
         tool = self._tool({"T1.02": TicketState.BACKLOG})
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         lines = capsys.readouterr().out.splitlines()
         assert tool.calls == ["move #4 ready"]
@@ -113,7 +118,11 @@ class TestCardAlignment:
         tool = self._tool({})
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         assert capsys.readouterr().out == ""
         assert tool.calls == []
@@ -125,7 +134,11 @@ class TestCardAlignment:
         tool = self._tool({"T1.02": column}, closed=("T1.02",))
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         assert tool.calls == []
         assert alignment.moved == 0
@@ -139,8 +152,14 @@ class TestCardAlignment:
         tool = self._tool({"T1.02": TicketState.BACKLOG})
         alignment = self._alignment(tool)
 
-        cache = alignment.align(
-            BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [TicketState.READY]
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(),
+                self._register(),
+                asyncio.run(tool.list_items()),
+                self._target(self.TARGETS),
+                [TicketState.READY],
+            )
         )
 
         lines = capsys.readouterr().out.splitlines()
@@ -157,13 +176,17 @@ class TestCardAlignment:
     ) -> None:
         tool = self._tool({"T1.02": TicketState.BACKLOG})
 
-        def refuse(tool_id: str, state: TicketState) -> BoardItem:
+        async def refuse(tool_id: str, state: TicketState) -> BoardItem:
             raise SEProjectToolColumnError(tool.ID, "move_item", "The column is not found.", "Check the columns.")
 
         monkeypatch.setattr(tool, "move_item", refuse)
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         lines = capsys.readouterr().out.splitlines()
         assert alignment.moved == 0
@@ -178,7 +201,11 @@ class TestCardAlignment:
         pace = WritePace(writes_per_minute=600)
         alignment = self._alignment(tool, dry_run=True, pace=pace)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         lines = capsys.readouterr().out.splitlines()
         assert tool.calls == []
@@ -194,11 +221,11 @@ class TestCardAlignment:
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         tool = self._tool({"T1.01": TicketState.BACKLOG, "T1.02": TicketState.BACKLOG, "T1.03": TicketState.BACKLOG})
-        items = [item for item in tool.list_items() if item.tool_id not in ("#3", "#4")]
+        items = [item for item in asyncio.run(tool.list_items()) if item.tool_id not in ("#3", "#4")]
         del tool.items["#4"]
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), [])
+        cache = asyncio.run(alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), []))
 
         lines = capsys.readouterr().out.splitlines()
         missing = [line for line in lines if "not on stand-in" in line]
@@ -213,11 +240,11 @@ class TestCardAlignment:
         self, switch: str, capsys: pytest.CaptureFixture[str]
     ) -> None:
         tool = self._tool({"E1.1": TicketState.BACKLOG, "T1.02": TicketState.BACKLOG})
-        items = tool.list_items()
+        items = asyncio.run(tool.list_items())
         setattr(tool, switch, True)
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), [])
+        cache = asyncio.run(alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), []))
 
         lines = capsys.readouterr().out.splitlines()
         assert tool.calls == []
@@ -237,11 +264,11 @@ class TestCardAlignment:
         self, capsys: pytest.CaptureFixture[str]
     ) -> None:
         tool = self._tool({"T1.02": TicketState.BACKLOG})
-        items = [item for item in tool.list_items() if item.tool_id != "#3"]
+        items = [item for item in asyncio.run(tool.list_items()) if item.tool_id != "#3"]
         tool.unreachable = True
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), [])
+        cache = asyncio.run(alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), []))
 
         lines = capsys.readouterr().out.splitlines()
         assert tool.calls == []
@@ -257,7 +284,11 @@ class TestCardAlignment:
         tool.degrade_moves = True
         alignment = self._alignment(tool)
 
-        cache = alignment.align(BoardCache(), self._register(), tool.list_items(), self._target(self.TARGETS), [])
+        cache = asyncio.run(
+            alignment.align(
+                BoardCache(), self._register(), asyncio.run(tool.list_items()), self._target(self.TARGETS), []
+            )
+        )
 
         lines = capsys.readouterr().out.splitlines()
         assert cache.state_of("T1.02") == TicketState.READY
@@ -269,10 +300,10 @@ class TestCardAlignment:
         tool = self._tool({"T1.01": TicketState.BACKLOG, "T1.02": TicketState.BACKLOG, "T1.03": TicketState.BACKLOG})
         pace = WritePace(writes_per_minute=600)
         alignment = self._alignment(tool, pace=pace)
-        items = tool.list_items()
+        items = asyncio.run(tool.list_items())
         started_s = monotonic()
 
-        alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), [])
+        asyncio.run(alignment.align(BoardCache(), self._register(), items, self._target(self.TARGETS), []))
 
         assert monotonic() - started_s >= 0.2 - 0.04
         assert len(tool.calls) == 3
@@ -295,10 +326,10 @@ class TestCardAlignment:
         alignment = self._alignment(tool)
         register = self._register()
         target = self._target(self.TARGETS)
-        cache = alignment.align(BoardCache(), register, tool.list_items(), target, [])
+        cache = asyncio.run(alignment.align(BoardCache(), register, asyncio.run(tool.list_items()), target, []))
         calls = list(tool.calls)
 
-        alignment.align(cache, register, tool.list_items(), target, [])
+        asyncio.run(alignment.align(cache, register, asyncio.run(tool.list_items()), target, []))
 
         assert calls == ["move #3 running", "move #4 ready"]
         assert tool.calls == calls

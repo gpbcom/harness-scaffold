@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+# Standard library imports
+import inspect
+from typing import Dict
+
 # Third-party imports
 from keyring.backends.null import Keyring
 
@@ -8,8 +12,11 @@ from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.pm.jira.jira import JiraAdapter
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.config.pm.config import ProjectManagementConfig
+from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.extension.adapter.pm.enums import PmCapability
 from hscaffold.model.extension.registry.enums import RegistryKind
+from tests.contract.pm.jira.api.server import RecordedJiraApi
 
 
 class TestJiraRegistration:
@@ -52,3 +59,14 @@ class TestJiraRegistration:
         adapter = JiraAdapter(credentials=store)
 
         assert adapter.ID == "jira"
+
+    def test_the_adapter_declares_version_2_and_board_url_is_a_plain_method_that_sends_no_request(
+        self, jira_api: RecordedJiraApi, jira_environment: Dict[str, str]
+    ) -> None:
+        project = ProjectManagementConfig(tool=ProjectManagementTool.JIRA, site=jira_api.site, project="HS")
+        adapter = JiraAdapter(project=project, credentials=CredentialStore(environment=jira_environment, masks=[]))
+
+        assert JiraAdapter.INTERFACE_VERSION == "2"
+        assert not inspect.iscoroutinefunction(JiraAdapter.board_url)
+        assert adapter.board_url() == jira_api.site + "/browse/HS"
+        assert jira_api.requests == []

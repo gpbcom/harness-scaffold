@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from itertools import pairwise
 from pathlib import Path
 from typing import Callable
@@ -33,7 +34,7 @@ class TestSpacing:
         tool = make_paced_tool("github-projects", rows)
         pace = WritePace(writes_per_minute=600)
 
-        BoardMove(root, console=console, adapter=tool, pace=pace).move("T1.01", TicketState.DONE)
+        asyncio.run(BoardMove(root, console=console, adapter=tool, pace=pace).move("T1.01", TicketState.DONE))
 
         cache = BoardCacheFile(root).read()
         assert [cache.state_of(roadmap_id) for roadmap_id in waiting] == [TicketState.READY] * 10

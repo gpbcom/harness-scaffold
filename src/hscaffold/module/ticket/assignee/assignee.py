@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+from asyncio import Lock
 from datetime import UTC, datetime
 from functools import partial
 from logging import Logger, getLogger
@@ -63,11 +64,13 @@ class TicketAssignee(TicketFlow):
         others (Dict[str, str]): The tickets the last ``ensure`` left to someone else, with the holder.
         unwritten (Dict[str, str]): The claimed tickets whose page does not hold the assignee yet, with the login.
             It is kept from one ``ensure`` to the next, until ``write_line``.
+        lock (Lock): Lets one ``ensure`` at a time read, ask and claim.
         logger (Logger): Logger instance.
 
     Notes:
         - It is not a runnable and starts no process.
-        - Only the Git host is awaited: the project tool and the questions run in a thread.
+        - The Git host and the project tool are awaited, and the questions are asked in a thread.
+        - Concurrent calls of ``ensure`` wait for each other, so that one never clears the results of another.
         - The assignee is read and set only through the project-management adapter, else in the ticket's page.
         - **``git config`` is never read**, and no email, token or typed answer is logged.
         - **An automation account never claims**, since only a person's verified account does.
@@ -115,6 +118,7 @@ class TicketAssignee(TicketFlow):
         self.kept: List[str] = []
         self.others: Dict[str, str] = {}
         self.unwritten: Dict[str, str] = {}
+        self.lock = Lock()
 
     ############################
     # Internal Helpers Methods #
@@ -145,52 +149,6 @@ class TicketAssignee(TicketFlow):
         """
         return {name.casefold() for name in (person.id, person.git_account, person.pm_account) if name}
 
-    def _is_mine(self, items: ClaimItem, me: TeamPerson, account: ToolAccount) -> bool:
-        """Tell whether an assignee is the person who claims.
-
-        Args:
-            items (ClaimItem): The item reader, which finds the account of a person.
-            me (TeamPerson): The verified person.
-            account (ToolAccount): The assignee.
-
-        Returns:
-            bool: ``True`` when the handle or the account id is the person's.
-        """
-        if account.handle and account.handle.casefold() in self._names(me):
-            self.logger.debug("The assignee has a name of the person %s.", me.id)
-            return True
-        mine = items.account_of(me).id == account.id
-        self.logger.debug("The assignee is the account of the person %s: %s.", me.id, mine)
-        return mine
-
-    def _holder(self, team: TeamConfig, items: ClaimItem, account: ToolAccount) -> str:
-        """Name the holder of an item that is someone else's.
-
-        Args:
-            team (TeamConfig): The team.
-            items (ClaimItem): The item reader, which finds the account of a person.
-            account (ToolAccount): The assignee.
-
-        Returns:
-            str: The team person id, else the account handle or display name.
-        """
-        handle = account.handle.casefold() if account.handle else None
-        for person in team.people:
-            if handle in self._names(person):
-                self.logger.debug("The holder is the person %s, by name.", person.id)
-                return person.id
-        for person in team.people:
-            if not person.active:
-                continue
-            try:
-                if items.account_of(person).id == account.id:
-                    self.logger.debug("The holder is the person %s, by account.", person.id)
-                    return person.id
-            except SEClaimAccountMissing:
-                self.logger.debug("The person %s has no account on the tool.", person.id)
-        self.logger.debug("The holder is nobody of the team.")
-        return account.handle or account.display_name
-
     def _page(self, ticket_id: str) -> TicketAssigneePage:
         """Give the assignee line of a ticket's page.
 
@@ -216,50 +174,6 @@ class TicketAssignee(TicketFlow):
         held = record is not None and record.person == me.id and record.release_reason is None
         self.logger.debug("A claim of %s by the person is recorded: %s.", ticket_id, held)
         return held
-
-    def _read(
-        self,
-        ticket_id: str,
-        me: TeamPerson,
-        team: TeamConfig,
-        items: ClaimItem,
-        free: Dict[str, Optional[BoardItem]],
-        held: Dict[str, str],
-    ) -> None:
-        """Read one ticket and sort it into mine, someone else's or unassigned.
-
-        Args:
-            ticket_id (str): The ID of the ticket.
-            me (TeamPerson): The verified person.
-            team (TeamConfig): The team.
-            items (ClaimItem): The item reader.
-            free (Dict[str, Optional[BoardItem]]): Filled with the unassigned tickets and their item, ``None`` when the
-                page holds the assignee.
-            held (Dict[str, str]): Filled with the tickets of someone else and their holder.
-        """
-        try:
-            item = items.read(ticket_id)
-        except (SEClaimNoAssignee, SEClaimItemMissing) as error:
-            self.logger.debug("The page of %s decides: %s.", ticket_id, type(error).__name__)
-            login = self._page(ticket_id).read()
-            if login is None and self._recorded(ticket_id, me):
-                self.unwritten[ticket_id] = me.git_account
-                self.kept.append(ticket_id)
-            elif login is None:
-                free[ticket_id] = None
-            elif login.casefold() == me.git_account.casefold():
-                self.kept.append(ticket_id)
-            else:
-                person = team.person_of(login)
-                held[ticket_id] = person.id if person else login
-            return
-        if item.assignee is None:
-            free[ticket_id] = item
-        elif self._is_mine(items, me, item.assignee):
-            self.kept.append(ticket_id)
-        else:
-            held[ticket_id] = self._holder(team, items, item.assignee)
-        self.logger.debug("Read the assignee of %s.", ticket_id)
 
     def _ask(self, question: str) -> ConfirmAnswer:
         """Ask a yes or no question whose default is yes.
@@ -321,7 +235,97 @@ class TicketAssignee(TicketFlow):
                 "Confirm the claim, or choose other tickets.",
             )
 
-    def _claim(
+    async def _is_mine(self, items: ClaimItem, me: TeamPerson, account: ToolAccount) -> bool:
+        """Tell whether an assignee is the person who claims.
+
+        Args:
+            items (ClaimItem): The item reader, which finds the account of a person.
+            me (TeamPerson): The verified person.
+            account (ToolAccount): The assignee.
+
+        Returns:
+            bool: ``True`` when the handle or the account id is the person's.
+        """
+        if account.handle and account.handle.casefold() in self._names(me):
+            self.logger.debug("The assignee has a name of the person %s.", me.id)
+            return True
+        mine = (await items.account_of(me)).id == account.id
+        self.logger.debug("The assignee is the account of the person %s: %s.", me.id, mine)
+        return mine
+
+    async def _holder(self, team: TeamConfig, items: ClaimItem, account: ToolAccount) -> str:
+        """Name the holder of an item that is someone else's.
+
+        Args:
+            team (TeamConfig): The team.
+            items (ClaimItem): The item reader, which finds the account of a person.
+            account (ToolAccount): The assignee.
+
+        Returns:
+            str: The team person id, else the account handle or display name.
+        """
+        handle = account.handle.casefold() if account.handle else None
+        for person in team.people:
+            if handle in self._names(person):
+                self.logger.debug("The holder is the person %s, by name.", person.id)
+                return person.id
+        for person in team.people:
+            if not person.active:
+                continue
+            try:
+                if (await items.account_of(person)).id == account.id:
+                    self.logger.debug("The holder is the person %s, by account.", person.id)
+                    return person.id
+            except SEClaimAccountMissing:
+                self.logger.debug("The person %s has no account on the tool.", person.id)
+        self.logger.debug("The holder is nobody of the team.")
+        return account.handle or account.display_name
+
+    async def _read(
+        self,
+        ticket_id: str,
+        me: TeamPerson,
+        team: TeamConfig,
+        items: ClaimItem,
+        free: Dict[str, Optional[BoardItem]],
+        held: Dict[str, str],
+    ) -> None:
+        """Read one ticket and sort it into mine, someone else's or unassigned.
+
+        Args:
+            ticket_id (str): The ID of the ticket.
+            me (TeamPerson): The verified person.
+            team (TeamConfig): The team.
+            items (ClaimItem): The item reader.
+            free (Dict[str, Optional[BoardItem]]): Filled with the unassigned tickets and their item, ``None`` when the
+                page holds the assignee.
+            held (Dict[str, str]): Filled with the tickets of someone else and their holder.
+        """
+        try:
+            item = await items.read(ticket_id)
+        except (SEClaimNoAssignee, SEClaimItemMissing) as error:
+            self.logger.debug("The page of %s decides: %s.", ticket_id, type(error).__name__)
+            login = self._page(ticket_id).read()
+            if login is None and self._recorded(ticket_id, me):
+                self.unwritten[ticket_id] = me.git_account
+                self.kept.append(ticket_id)
+            elif login is None:
+                free[ticket_id] = None
+            elif login.casefold() == me.git_account.casefold():
+                self.kept.append(ticket_id)
+            else:
+                person = team.person_of(login)
+                held[ticket_id] = person.id if person else login
+            return
+        if item.assignee is None:
+            free[ticket_id] = item
+        elif await self._is_mine(items, me, item.assignee):
+            self.kept.append(ticket_id)
+        else:
+            held[ticket_id] = await self._holder(team, items, item.assignee)
+        self.logger.debug("Read the assignee of %s.", ticket_id)
+
+    async def _claim(
         self,
         ticket_id: str,
         item: Optional[BoardItem],
@@ -342,7 +346,7 @@ class TicketAssignee(TicketFlow):
             self.unwritten[ticket_id] = me.git_account
             self.write_line(ticket_id)
         else:
-            items.assign(item, items.account_of(me))
+            await items.assign(item, await items.account_of(me))
         now = self.clock()
         record = ClaimRecord(
             ticket=ticket_id,
@@ -357,7 +361,7 @@ class TicketAssignee(TicketFlow):
         self.assigned.append(ticket_id)
         self.logger.info("Claimed %s for the person %s.", ticket_id, me.id)
 
-    def _settle(
+    async def _settle(
         self,
         ticket_ids: Sequence[str],
         config: HarnessConfig,
@@ -378,18 +382,18 @@ class TicketAssignee(TicketFlow):
             List[str]: The tickets the person holds, in the order given.
 
         Notes:
-            - **It runs in a thread**, since some project tools start an event loop of their own.
+            - **The questions are asked in a thread**, so that waiting for an answer does not block the event loop.
         """
         items = ClaimItem(self.lookup.project_tool(config), BoardFile(self.root))
         free: Dict[str, Optional[BoardItem]] = {}
         held: Dict[str, str] = {}
         for ticket_id in dict.fromkeys(ticket_ids):
-            self._read(ticket_id, me, team, items, free, held)
-        self._leave(held)
+            await self._read(ticket_id, me, team, items, free, held)
+        await asyncio.to_thread(self._leave, held)
         if free:
-            self._confirm(list(free), me, team)
+            await asyncio.to_thread(self._confirm, list(free), me, team)
         for ticket_id, item in free.items():
-            self._claim(ticket_id, item, me, verification, items)
+            await self._claim(ticket_id, item, me, verification, items)
         self.logger.info("Claimed %d tickets and kept %d.", len(self.assigned), len(self.kept))
         return [ticket_id for ticket_id in ticket_ids if ticket_id in self.kept or ticket_id in self.assigned]
 
@@ -440,12 +444,10 @@ class TicketAssignee(TicketFlow):
             SEClaimAccountMissing: When the person has no account on the project tool.
             SEProjectToolClaimedError: When the tool refuses an item another account holds.
         """
-        self.assigned = []
-        self.kept = []
-        self.others = {}
         config = self.harness()
         team = config.team
         if team is None:
+            self.assigned, self.kept, self.others = [], [], {}
             self.logger.warning("There is no team section, so no ticket is claimed.")
             return list(ticket_ids)
         try:
@@ -456,7 +458,9 @@ class TicketAssignee(TicketFlow):
                 "The person who claims cannot be verified as an active person of the team.",
                 "Run `hscaffold whoami --set <id>` to state who you are.",
             ) from error
-        return await asyncio.to_thread(self._settle, ticket_ids, config, team, me, verification)
+        async with self.lock:
+            self.assigned, self.kept, self.others = [], [], {}
+            return await self._settle(ticket_ids, config, team, me, verification)
 
     async def require(self, ticket_id: str) -> None:
         """Make sure the verified person holds one ticket.

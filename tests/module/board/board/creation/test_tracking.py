@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 from pathlib import Path
 from typing import Callable
@@ -36,7 +37,7 @@ class TestBoardCreationTracking:
         self._git(root, "commit", "-q", "-m", "Roadmap and configuration")
         tool = make_tool(adapter_id)
 
-        BoardCreation(root, console=console, adapter=tool).create()
+        asyncio.run(BoardCreation(root, console=console, adapter=tool).create())
 
         status = self._git(root, "status", "--porcelain", "--untracked-files=all").splitlines()
         assert status == ["?? .hscaffold/board.json"]
@@ -54,7 +55,7 @@ class TestBoardCreationTracking:
         contents = []
         for adapter_id in ("github-projects", "jira", "gitlab"):
             root = make_root(tmp_path / adapter_id, adapter_id)
-            BoardCreation(root, console=console, adapter=make_tool(adapter_id)).create()
+            asyncio.run(BoardCreation(root, console=console, adapter=make_tool(adapter_id)).create())
             contents.append(BoardFile(root).path().read_bytes())
 
         assert all(b"\r" not in content for content in contents)

@@ -26,7 +26,7 @@ class TestBoardParity:
         self, created_board: Path, board_tool: StandInTool, console: TerminalConsole
     ) -> None:
         """Proves the parity row of ``TKT-17``."""
-        BoardMove(created_board, console=console, adapter=board_tool).move("T1.01", TicketState.RUNNING)
+        asyncio.run(BoardMove(created_board, console=console, adapter=board_tool).move("T1.01", TicketState.RUNNING))
 
         for roadmap_id in ("T1.01", "E1.1", "P1"):
             assert self._item(board_tool, roadmap_id).column == TicketState.RUNNING
@@ -38,7 +38,7 @@ class TestBoardParity:
         first = sorted(item.roadmap_id for item in board_tool.items.values())
 
         again = BoardCreation(created_board, console=console, adapter=board_tool)
-        again.create()
+        asyncio.run(again.create())
 
         assert len(first) == 11
         assert again.created == 0
@@ -49,7 +49,7 @@ class TestBoardParity:
         self, board_project: Path, board_tool: StandInTool, console: TerminalConsole
     ) -> None:
         """Proves the parity row of ``board-bootstrap``."""
-        BoardCreation(board_project, True, console=console, adapter=board_tool).create()
+        asyncio.run(BoardCreation(board_project, True, console=console, adapter=board_tool).create())
 
         assert board_tool.items == {}
         assert not BoardFile(board_project).path().exists()
@@ -85,7 +85,7 @@ class TestBoardParity:
         text = page.read_text(encoding="utf-8")
         page.write_text(text.replace("| T1.01 Repository |", "| T1.01 Workspace |"), encoding="utf-8")
 
-        BoardCreation(created_board, console=console, adapter=board_tool).create()
+        asyncio.run(BoardCreation(created_board, console=console, adapter=board_tool).create())
 
         assert self._item(board_tool, "T1.01").column == column
         asyncio.run(BoardSync(created_board, console=console, adapter=board_tool).sync())

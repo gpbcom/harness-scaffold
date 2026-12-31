@@ -112,7 +112,7 @@ class TestAssigneeParity:
         row = ticket_row(root, "T1.01")
         verdict = asyncio.run(rule.judge(row, ["T1.01"], set()))
         assert verdict.state is StartState.HELD
-        assert rule.force(row, verdict) == [StartAssignee.REASON.format(ticket="T1.01")]
+        assert asyncio.run(rule.force(row, verdict)) == [StartAssignee.REASON.format(ticket="T1.01")]
 
     @pytest.mark.parametrize(
         ("holder", "code", "after"),

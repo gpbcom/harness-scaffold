@@ -157,190 +157,6 @@ class TrelloReader:
     # Publicly Exposed Methods #
     ############################
 
-    def find_board(self, operation: str) -> Optional[ProjectBoard]:
-        """Find the board named, from the cache when it is known.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            Optional[ProjectBoard]: The board, or ``None`` when no board has the name.
-        """
-        if self.board_id is not None:
-            self.logger.debug("Board %s is cached.", self.name)
-            return ProjectBoard(tool_id=self.board_id, name=self.name, url=self.url)
-        answer = self.api.request(
-            "GET", "/members/me/boards", operation, params={"filter": "open", "fields": "name,url"}
-        )
-        for entry in self._entries(answer):
-            if self._text(entry, "name") == self.name:
-                board = self._cache(entry)
-                if board is not None:
-                    self.logger.info("Found the Trello board %s.", self.name)
-                    return board
-        self.logger.debug("No Trello board is named %s.", self.name)
-        return None
-
-    def ensure_board(self, operation: str) -> ProjectBoard:
-        """Find the board, or create it without any list.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            ProjectBoard: The board found or created.
-
-        Raises:
-            SEProjectToolRefusedError: If Trello's answer to the creation holds no board id.
-        """
-        found = self.find_board(operation)
-        if found is not None:
-            return found
-        answer = self.api.request("POST", "/boards", operation, params={"name": self.name, "defaultLists": "false"})
-        created = self._cache(answer)
-        if created is None:
-            self.logger.error("Trello answered no board id when creating %s.", self.name)
-            raise SEProjectToolRefusedError(
-                self.ADAPTER_ID,
-                operation,
-                f"Trello answered no id for the new board {self.name}.",
-                "Retry, or create the board by hand.",
-            )
-        self.logger.info("Created the Trello board %s.", self.name)
-        return created
-
-    def require_board(self, operation: str) -> str:
-        """Return the id of the board, which must exist.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            str: The board id.
-
-        Raises:
-            SEProjectToolRefusedError: If no board has the name.
-        """
-        found = self.find_board(operation)
-        if found is None:
-            self.logger.error("No Trello board is named %s for %s.", self.name, operation)
-            raise SEProjectToolRefusedError(
-                self.ADAPTER_ID,
-                operation,
-                f"No Trello board is named {self.name}.",
-                "Create the board first, then retry.",
-            )
-        return found.tool_id
-
-    def lists(self, operation: str) -> List[ToolColumn]:
-        """Read the open lists of the board.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            List[ToolColumn]: The open lists in the board's order, the first of each name, incomplete entries left out.
-        """
-        board_id = self.require_board(operation)
-        answer = self.api.request(
-            "GET", f"/boards/{board_id}/lists", operation, params={"filter": "open", "fields": "name"}
-        )
-        result: List[ToolColumn] = []
-        seen: Set[str] = set()
-        for entry in self._entries(answer):
-            name = (self._text(entry, "name") or "").strip()
-            list_id = (self._text(entry, "id") or "").strip()
-            if name and list_id and name not in seen:
-                seen.add(name)
-                result.append(ToolColumn(id=list_id, name=name))
-        self.logger.debug("Read %d open lists of %s.", len(result), self.name)
-        return result
-
-    def labels(self, operation: str) -> List[ToolLabel]:
-        """Read the named labels of the board.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            List[ToolLabel]: The named labels, the first of each name.
-        """
-        board_id = self.require_board(operation)
-        answer = self.api.request("GET", f"/boards/{board_id}/labels", operation, params={"fields": "name,color"})
-        result: List[ToolLabel] = []
-        seen: Set[str] = set()
-        for entry in self._entries(answer):
-            name = (self._text(entry, "name") or "").strip()
-            label_id = (self._text(entry, "id") or "").strip()
-            if name and label_id and name not in seen:
-                seen.add(name)
-                result.append(ToolLabel(id=label_id, name=name))
-        self.logger.debug("Read %d labels of %s.", len(result), self.name)
-        return result
-
-    def label_ids(self, names: List[str], operation: str) -> List[str]:
-        """Return the ids of the labels named, creating each missing one once.
-
-        Args:
-            names (List[str]): The label names.
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            List[str]: The label ids, in the order of ``names``.
-
-        Raises:
-            SEProjectToolRefusedError: If Trello's answer to a creation holds no label id.
-        """
-        if not names:
-            self.logger.debug("No label asked for %s.", operation)
-            return []
-        known = {label.name: label.id for label in self.labels(operation)}
-        board_id = self.require_board(operation)
-        ids: List[str] = []
-        for name in names:
-            key = name.strip()
-            if key not in known:
-                answer = self.api.request(
-                    "POST", f"/boards/{board_id}/labels", operation, params={"name": name, "color": "null"}
-                )
-                created = self._text(answer, "id")
-                if created is None:
-                    self.logger.error("Trello answered no id when creating the label %s.", name)
-                    raise SEProjectToolRefusedError(
-                        self.ADAPTER_ID,
-                        operation,
-                        f"Trello answered no id for the new label {name}.",
-                        "Retry, or create the label by hand.",
-                    )
-                known[key] = created
-                self.logger.info("Created the Trello label %s.", name)
-            ids.append(known[key])
-        return ids
-
-    def members(self, operation: str) -> List[ToolAccount]:
-        """Read the members of the board.
-
-        Args:
-            operation (str): The operation, for the errors and the logs.
-
-        Returns:
-            List[ToolAccount]: The members, in Trello's order.
-        """
-        board_id = self.require_board(operation)
-        answer = self.api.request(
-            "GET", f"/boards/{board_id}/members", operation, params={"fields": "fullName,username"}
-        )
-        result: List[ToolAccount] = []
-        for entry in self._entries(answer):
-            member_id = self._text(entry, "id")
-            full_name = self._text(entry, "fullName")
-            username = self._text(entry, "username")
-            if member_id is None:
-                continue
-            result.append(ToolAccount(id=member_id, display_name=full_name or username or member_id, handle=username))
-        self.logger.debug("Read %d members of %s.", len(result), self.name)
-        return result
-
     def body_of(self, text: str) -> str:
         """Return the text before the separator.
 
@@ -396,3 +212,189 @@ class TrelloReader:
         kept.extend((key, value) for value in dict.fromkeys(values))
         self.logger.debug("Writing %d values of %s.", len(values), key)
         return self._render(body, kept)
+
+    async def find_board(self, operation: str) -> Optional[ProjectBoard]:
+        """Find the board named, from the cache when it is known.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            Optional[ProjectBoard]: The board, or ``None`` when no board has the name.
+        """
+        if self.board_id is not None:
+            self.logger.debug("Board %s is cached.", self.name)
+            return ProjectBoard(tool_id=self.board_id, name=self.name, url=self.url)
+        answer = await self.api.request(
+            "GET", "/members/me/boards", operation, params={"filter": "open", "fields": "name,url"}
+        )
+        for entry in self._entries(answer):
+            if self._text(entry, "name") == self.name:
+                board = self._cache(entry)
+                if board is not None:
+                    self.logger.info("Found the Trello board %s.", self.name)
+                    return board
+        self.logger.debug("No Trello board is named %s.", self.name)
+        return None
+
+    async def ensure_board(self, operation: str) -> ProjectBoard:
+        """Find the board, or create it without any list.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            ProjectBoard: The board found or created.
+
+        Raises:
+            SEProjectToolRefusedError: If Trello's answer to the creation holds no board id.
+        """
+        found = await self.find_board(operation)
+        if found is not None:
+            return found
+        answer = await self.api.request(
+            "POST", "/boards", operation, params={"name": self.name, "defaultLists": "false"}
+        )
+        created = self._cache(answer)
+        if created is None:
+            self.logger.error("Trello answered no board id when creating %s.", self.name)
+            raise SEProjectToolRefusedError(
+                self.ADAPTER_ID,
+                operation,
+                f"Trello answered no id for the new board {self.name}.",
+                "Retry, or create the board by hand.",
+            )
+        self.logger.info("Created the Trello board %s.", self.name)
+        return created
+
+    async def require_board(self, operation: str) -> str:
+        """Return the id of the board, which must exist.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            str: The board id.
+
+        Raises:
+            SEProjectToolRefusedError: If no board has the name.
+        """
+        found = await self.find_board(operation)
+        if found is None:
+            self.logger.error("No Trello board is named %s for %s.", self.name, operation)
+            raise SEProjectToolRefusedError(
+                self.ADAPTER_ID,
+                operation,
+                f"No Trello board is named {self.name}.",
+                "Create the board first, then retry.",
+            )
+        return found.tool_id
+
+    async def lists(self, operation: str) -> List[ToolColumn]:
+        """Read the open lists of the board.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            List[ToolColumn]: The open lists in the board's order, the first of each name, incomplete entries left out.
+        """
+        board_id = await self.require_board(operation)
+        answer = await self.api.request(
+            "GET", f"/boards/{board_id}/lists", operation, params={"filter": "open", "fields": "name"}
+        )
+        result: List[ToolColumn] = []
+        seen: Set[str] = set()
+        for entry in self._entries(answer):
+            name = (self._text(entry, "name") or "").strip()
+            list_id = (self._text(entry, "id") or "").strip()
+            if name and list_id and name not in seen:
+                seen.add(name)
+                result.append(ToolColumn(id=list_id, name=name))
+        self.logger.debug("Read %d open lists of %s.", len(result), self.name)
+        return result
+
+    async def labels(self, operation: str) -> List[ToolLabel]:
+        """Read the named labels of the board.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            List[ToolLabel]: The named labels, the first of each name.
+        """
+        board_id = await self.require_board(operation)
+        answer = await self.api.request("GET", f"/boards/{board_id}/labels", operation, params={"fields": "name,color"})
+        result: List[ToolLabel] = []
+        seen: Set[str] = set()
+        for entry in self._entries(answer):
+            name = (self._text(entry, "name") or "").strip()
+            label_id = (self._text(entry, "id") or "").strip()
+            if name and label_id and name not in seen:
+                seen.add(name)
+                result.append(ToolLabel(id=label_id, name=name))
+        self.logger.debug("Read %d labels of %s.", len(result), self.name)
+        return result
+
+    async def label_ids(self, names: List[str], operation: str) -> List[str]:
+        """Return the ids of the labels named, creating each missing one once.
+
+        Args:
+            names (List[str]): The label names.
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            List[str]: The label ids, in the order of ``names``.
+
+        Raises:
+            SEProjectToolRefusedError: If Trello's answer to a creation holds no label id.
+        """
+        if not names:
+            self.logger.debug("No label asked for %s.", operation)
+            return []
+        known = {label.name: label.id for label in await self.labels(operation)}
+        board_id = await self.require_board(operation)
+        ids: List[str] = []
+        for name in names:
+            key = name.strip()
+            if key not in known:
+                answer = await self.api.request(
+                    "POST", f"/boards/{board_id}/labels", operation, params={"name": name, "color": "null"}
+                )
+                created = self._text(answer, "id")
+                if created is None:
+                    self.logger.error("Trello answered no id when creating the label %s.", name)
+                    raise SEProjectToolRefusedError(
+                        self.ADAPTER_ID,
+                        operation,
+                        f"Trello answered no id for the new label {name}.",
+                        "Retry, or create the label by hand.",
+                    )
+                known[key] = created
+                self.logger.info("Created the Trello label %s.", name)
+            ids.append(known[key])
+        return ids
+
+    async def members(self, operation: str) -> List[ToolAccount]:
+        """Read the members of the board.
+
+        Args:
+            operation (str): The operation, for the errors and the logs.
+
+        Returns:
+            List[ToolAccount]: The members, in Trello's order.
+        """
+        board_id = await self.require_board(operation)
+        answer = await self.api.request(
+            "GET", f"/boards/{board_id}/members", operation, params={"fields": "fullName,username"}
+        )
+        result: List[ToolAccount] = []
+        for entry in self._entries(answer):
+            member_id = self._text(entry, "id")
+            full_name = self._text(entry, "fullName")
+            username = self._text(entry, "username")
+            if member_id is None:
+                continue
+            result.append(ToolAccount(id=member_id, display_name=full_name or username or member_id, handle=username))
+        self.logger.debug("Read %d members of %s.", len(result), self.name)
+        return result

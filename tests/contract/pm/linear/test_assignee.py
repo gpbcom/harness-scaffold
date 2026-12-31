@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import List
 
 # Third-party imports
@@ -20,13 +21,13 @@ class TestLinearAssignee:
     ALICE_NAME = "Alice Martin"
 
     def _create(self, linear_adapter: LinearAdapter) -> str:
-        item = linear_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None)
+        item = asyncio.run(linear_adapter.create_item(BoardItemKind.TICKET, "T9.01", "A title", "A body", [], None))
         assert isinstance(item, BoardItem)
         assert item.tool_id is not None
         return item.tool_id
 
     def _assignee_id(self, linear_adapter: LinearAdapter, tool_id: str) -> str:
-        item = linear_adapter.read_item(tool_id)
+        item = asyncio.run(linear_adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         assert item.assignee is not None
         assert item.assignee.id is not None
@@ -36,7 +37,7 @@ class TestLinearAssignee:
         return len([body for body in linear_stand_in.requests if body.get("operationName") == "IssueUpdate"])
 
     def _alice(self, linear_adapter: LinearAdapter) -> ToolAccount:
-        account = linear_adapter.find_account("alice")
+        account = asyncio.run(linear_adapter.find_account("alice"))
         assert account is not None
         return account
 
@@ -63,7 +64,7 @@ class TestLinearAssignee:
             }
         )
 
-        account = linear_adapter.find_account("late")
+        account = asyncio.run(linear_adapter.find_account("late"))
 
         assert account == ToolAccount(id="user-late", display_name="Late Comer", handle="late")
 
@@ -71,7 +72,7 @@ class TestLinearAssignee:
     def test_an_account_is_found_by_display_name_email_or_email_local_part(
         self, linear_adapter: LinearAdapter, handle: str
     ) -> None:
-        account = linear_adapter.find_account(handle)
+        account = asyncio.run(linear_adapter.find_account(handle))
 
         assert account == ToolAccount(id=self.ALICE_ID, display_name=self.ALICE_NAME, handle=handle)
 
@@ -79,7 +80,7 @@ class TestLinearAssignee:
         self, linear_adapter: LinearAdapter, caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level("WARNING"):
-            account = linear_adapter.find_account("nobody")
+            account = asyncio.run(linear_adapter.find_account("nobody"))
 
         assert account is None
         warnings = [record.getMessage() for record in caplog.records if record.levelname == "WARNING"]
@@ -88,7 +89,7 @@ class TestLinearAssignee:
     def test_assigning_an_account_sets_the_assignee(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
 
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
 
         assert self._assignee_id(linear_adapter, tool_id) == self.ALICE_ID
 
@@ -97,20 +98,20 @@ class TestLinearAssignee:
     ) -> None:
         tool_id = self._create(linear_adapter)
         account = self._alice(linear_adapter)
-        linear_adapter.assign(tool_id, account)
+        asyncio.run(linear_adapter.assign(tool_id, account))
         before = self._update_count(linear_stand_in)
 
-        linear_adapter.assign(tool_id, account)
+        asyncio.run(linear_adapter.assign(tool_id, account))
 
         assert self._update_count(linear_stand_in) == before
         assert self._assignee_id(linear_adapter, tool_id) == self.ALICE_ID
 
     def test_assigning_another_account_is_refused_naming_the_holder(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
 
         with pytest.raises(SEProjectToolClaimedError) as raised:
-            linear_adapter.assign(tool_id, ToolAccount(id="account-b", display_name="Account B"))
+            asyncio.run(linear_adapter.assign(tool_id, ToolAccount(id="account-b", display_name="Account B")))
 
         assert raised.value.operation == "assign"
         assert self.ALICE_NAME in str(raised.value) or self.ALICE_ID in str(raised.value)
@@ -121,35 +122,35 @@ class TestLinearAssignee:
         self, linear_adapter: LinearAdapter, state: TicketState
     ) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
 
-        linear_adapter.move_item(tool_id, state)
+        asyncio.run(linear_adapter.move_item(tool_id, state))
 
         assert self._assignee_id(linear_adapter, tool_id) == self.ALICE_ID
 
     def test_the_assignee_survives_an_update(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
         labels: List[str] = ["phase"]
 
-        linear_adapter.update_item(tool_id, "T9.01 A new title", "A new body", labels)
+        asyncio.run(linear_adapter.update_item(tool_id, "T9.01 A new title", "A new body", labels))
 
         assert self._assignee_id(linear_adapter, tool_id) == self.ALICE_ID
 
     def test_the_assignee_survives_closing_the_item(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
 
-        linear_adapter.close_item(tool_id)
+        asyncio.run(linear_adapter.close_item(tool_id))
 
         assert self._assignee_id(linear_adapter, tool_id) == self.ALICE_ID
 
     def test_unassigning_removes_the_assignee(self, linear_adapter: LinearAdapter) -> None:
         tool_id = self._create(linear_adapter)
-        linear_adapter.assign(tool_id, self._alice(linear_adapter))
+        asyncio.run(linear_adapter.assign(tool_id, self._alice(linear_adapter)))
 
-        linear_adapter.unassign(tool_id)
+        asyncio.run(linear_adapter.unassign(tool_id))
 
-        item = linear_adapter.read_item(tool_id)
+        item = asyncio.run(linear_adapter.read_item(tool_id))
         assert isinstance(item, BoardItem)
         assert item.assignee is None

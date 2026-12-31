@@ -36,7 +36,7 @@ class StandInTool(NoToolAdapter):
     # Publicly Exposed Methods #
     ############################
 
-    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self.reads.append(tool_id)
         if isinstance(self.answer, SEProjectToolError):
             raise self.answer

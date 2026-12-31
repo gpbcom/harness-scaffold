@@ -29,11 +29,11 @@ class RecordingPmTool(FakePmToolAdapter):
         super().__init__(project, mapping, logger)
         self.writes: List[str] = []
 
-    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+    async def ensure_project(self) -> Union[ProjectBoard, Degradation]:
         self.writes.append("ensure_project")
-        return super().ensure_project()
+        return await super().ensure_project()
 
-    def create_item(
+    async def create_item(
         self,
         kind: BoardItemKind,
         roadmap_id: str,
@@ -43,54 +43,56 @@ class RecordingPmTool(FakePmToolAdapter):
         milestone: Optional[str],
     ) -> Union[BoardItem, Degradation]:
         self.writes.append("create_item")
-        return super().create_item(kind, roadmap_id, title, body, labels, milestone)
+        return await super().create_item(kind, roadmap_id, title, body, labels, milestone)
 
-    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+    async def update_item(
+        self, tool_id: str, title: str, body: str, labels: List[str]
+    ) -> Union[BoardItem, Degradation]:
         self.writes.append("update_item")
-        return super().update_item(tool_id, title, body, labels)
+        return await super().update_item(tool_id, title, body, labels)
 
-    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+    async def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
         self.writes.append("comment")
-        return super().comment(tool_id, body)
+        return await super().comment(tool_id, body)
 
-    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+    async def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         self.writes.append("link")
-        return super().link(kind, from_id, to_id)
+        return await super().link(kind, from_id, to_id)
 
-    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+    async def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
         self.writes.append("move_item")
-        return super().move_item(tool_id, state)
+        return await super().move_item(tool_id, state)
 
-    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+    async def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         self.writes.append("close_item")
-        return super().close_item(tool_id)
+        return await super().close_item(tool_id)
 
-    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+    async def ensure_milestone(self, name: str) -> Optional[Degradation]:
         self.writes.append("ensure_milestone")
-        return super().ensure_milestone(name)
+        return await super().ensure_milestone(name)
 
-    def close_milestone(self, name: str) -> Optional[Degradation]:
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
         self.writes.append("close_milestone")
-        return super().close_milestone(name)
+        return await super().close_milestone(name)
 
-    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+    async def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
         self.writes.append("ensure_labels")
-        return super().ensure_labels(labels)
+        return await super().ensure_labels(labels)
 
-    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+    async def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
         self.writes.append("assign")
-        return super().assign(tool_id, account)
+        return await super().assign(tool_id, account)
 
-    def unassign(self, tool_id: str) -> Optional[Degradation]:
+    async def unassign(self, tool_id: str) -> Optional[Degradation]:
         self.writes.append("unassign")
-        return super().unassign(tool_id)
+        return await super().unassign(tool_id)
 
-    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+    async def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
         self.writes.append("remove_label")
-        return super().remove_label(tool_id, label)
+        return await super().remove_label(tool_id, label)
 
-    def file_issue(
+    async def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]:
         self.writes.append("file_issue")
-        return super().file_issue(title, body, labels, fingerprint, kind)
+        return await super().file_issue(title, body, labels, fingerprint, kind)

@@ -49,6 +49,9 @@ class TestShortcutAdapter:
         assert ShortcutAdapter.DISPLAY_NAME == "Shortcut"
         assert ShortcutAdapter.NEEDED_PERMISSIONS == ("read", "write")
 
+    def test_the_adapter_declares_interface_version_two(self) -> None:
+        assert ShortcutAdapter.INTERFACE_VERSION == "2"
+
     def test_the_adapter_declares_its_link_names(self) -> None:
         assert ShortcutAdapter.EPIC_LINK == "epic"
         assert ShortcutAdapter.BLOCKS_LINK == "blocks"
@@ -59,7 +62,7 @@ class TestShortcutAdapter:
         description = ShortcutAdapter().describe()
 
         assert description.tool_id == "shortcut"
-        assert description.interface_version == "1"
+        assert description.interface_version == "2"
         assert description.capabilities == [
             PmCapability.ASSIGNEES,
             PmCapability.BLOCKED_BY_LINKS,

@@ -68,6 +68,6 @@ class TestReadOnly:
     def test_the_stand_ins_record_a_writing_call(self, project: Path) -> None:
         lookup = RecordingLookup()
 
-        lookup.tool.ensure_labels(["bug"])
+        asyncio.run(lookup.tool.ensure_labels(["bug"]))
 
         assert lookup.writes() == ["ensure_labels"]

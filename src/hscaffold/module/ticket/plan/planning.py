@@ -280,7 +280,7 @@ class TicketPlanning(TicketFlow):
         config = self.harness()
         row = Roadmap(self.root).find(identifier)
         folder = self.folder(identifier)
-        self.logger.debug("Checking the assignee off the event loop.")
+        self.logger.debug("Checking the assignee.")
         await self.assignee.require(identifier)
         if not (folder / self.TICKET_FILE).is_file():
             self.logger.info("%s has no page, opening it first.", identifier)

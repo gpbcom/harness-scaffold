@@ -231,7 +231,7 @@ class LinearGraphqlClient(ProjectToolClient):
     # Publicly Exposed Methods #
     ############################
 
-    def execute(
+    async def execute(
         self,
         operation: str,
         operation_name: str,
@@ -263,7 +263,7 @@ class LinearGraphqlClient(ProjectToolClient):
         }
         payload = json.dumps({"operationName": operation_name, "query": query, "variables": variables}).encode("utf-8")
         self.logger.debug("Sending the Linear operation %s for %s.", operation_name, operation)
-        status, _, raw = self._send(operation, "POST", self.address, headers, payload)
+        status, _, raw = await self._send_async(operation, "POST", self.address, headers, payload)
         loaded = self._loaded(raw)
         body = loaded if isinstance(loaded, dict) else {}
         message, code = self._first_error(body)

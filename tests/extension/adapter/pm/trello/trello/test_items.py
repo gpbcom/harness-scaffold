@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable
 
 # Third-party imports
@@ -53,7 +54,7 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card(labels=["phase-4"])
         assert created.tool_id is not None
-        read = trello_adapter.read_item(created.tool_id)
+        read = asyncio.run(trello_adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.roadmap_id == "T4.13"
         assert read.kind == BoardItemKind.TICKET
@@ -68,8 +69,8 @@ class TestTrelloAdapterItems:
     ) -> None:
         new_card(roadmap_id="P4", kind=BoardItemKind.PHASE)
         new_card(roadmap_id="T4.13")
-        trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG)
-        items = trello_adapter.list_items()
+        asyncio.run(trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG))
+        items = asyncio.run(trello_adapter.list_items())
         assert sorted(item.roadmap_id for item in items) == ["P4", "T4.13"]
         assert {item.kind for item in items} == {BoardItemKind.PHASE, BoardItemKind.TICKET}
 
@@ -78,7 +79,7 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card(labels=["by-a-person"])
         assert created.tool_id is not None
-        updated = trello_adapter.update_item(created.tool_id, "New title", "New body.", ["phase-4"])
+        updated = asyncio.run(trello_adapter.update_item(created.tool_id, "New title", "New body.", ["phase-4"]))
         assert isinstance(updated, BoardItem)
         assert updated.title == "T4.13 New title"
         assert sorted(updated.labels) == ["by-a-person", "phase-4"]
@@ -90,12 +91,12 @@ class TestTrelloAdapterItems:
         child = new_card(roadmap_id="T4.13")
         assert child.tool_id is not None
         assert parent.tool_id is not None
-        trello_adapter.link(LinkKind.PARENT, child.tool_id, parent.tool_id)
-        account = trello_adapter.find_account("accounta")
+        asyncio.run(trello_adapter.link(LinkKind.PARENT, child.tool_id, parent.tool_id))
+        account = asyncio.run(trello_adapter.find_account("accounta"))
         assert account is not None
-        trello_adapter.assign(child.tool_id, account)
-        trello_adapter.update_item(child.tool_id, "Retitled", "Rewritten body.", [])
-        read = trello_adapter.read_item(child.tool_id)
+        asyncio.run(trello_adapter.assign(child.tool_id, account))
+        asyncio.run(trello_adapter.update_item(child.tool_id, "Retitled", "Rewritten body.", []))
+        read = asyncio.run(trello_adapter.read_item(child.tool_id))
         assert isinstance(read, BoardItem)
         assert read.kind == BoardItemKind.TICKET
         assert read.parent == "E4.2"
@@ -109,10 +110,10 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card()
         assert created.tool_id is not None
-        account = trello_adapter.find_account("accounta")
+        account = asyncio.run(trello_adapter.find_account("accounta"))
         assert account is not None
-        trello_adapter.assign(created.tool_id, account)
-        closed = trello_adapter.close_item(created.tool_id)
+        asyncio.run(trello_adapter.assign(created.tool_id, account))
+        closed = asyncio.run(trello_adapter.close_item(created.tool_id))
         assert isinstance(closed, BoardItem)
         assert closed.closed is True
         assert closed.column == TicketState.BACKLOG
@@ -125,9 +126,11 @@ class TestTrelloAdapterItems:
         trello_stand_in: TrelloStandIn,
         card_count: Callable[[TrelloStandIn, str, str], int],
     ) -> None:
-        first = trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG)
-        again = trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG)
-        other = trello_adapter.file_issue("Another", "Body.", [], "fingerprint-2", FiledIssueKind.USABILITY)
+        first = asyncio.run(trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG))
+        again = asyncio.run(trello_adapter.file_issue("A bug", "Body.", [], "fingerprint-1", FiledIssueKind.BUG))
+        other = asyncio.run(
+            trello_adapter.file_issue("Another", "Body.", [], "fingerprint-2", FiledIssueKind.USABILITY)
+        )
         assert isinstance(first, FiledIssue)
         assert isinstance(again, FiledIssue)
         assert isinstance(other, FiledIssue)
@@ -140,8 +143,8 @@ class TestTrelloAdapterItems:
     def test_ensure_labels_creates_each_label_once(
         self, trello_adapter: TrelloAdapter, trello_stand_in: TrelloStandIn
     ) -> None:
-        assert trello_adapter.ensure_labels(["alpha", "beta"]) is None
-        assert trello_adapter.ensure_labels(["alpha", "beta"]) is None
+        assert asyncio.run(trello_adapter.ensure_labels(["alpha", "beta"])) is None
+        assert asyncio.run(trello_adapter.ensure_labels(["alpha", "beta"])) is None
         created = [call for call in trello_stand_in.calls if call[0] == "POST" and "/labels" in call[1].split("?")[0]]
         assert len(created) == 2
 
@@ -150,8 +153,8 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card(labels=["alpha", "beta"])
         assert created.tool_id is not None
-        assert trello_adapter.remove_label(created.tool_id, "alpha") is None
-        read = trello_adapter.read_item(created.tool_id)
+        assert asyncio.run(trello_adapter.remove_label(created.tool_id, "alpha")) is None
+        read = asyncio.run(trello_adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.labels == ["beta"]
 
@@ -160,14 +163,14 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card(labels=["alpha"])
         assert created.tool_id is not None
-        assert trello_adapter.remove_label(created.tool_id, "beta") is None
-        read = trello_adapter.read_item(created.tool_id)
+        assert asyncio.run(trello_adapter.remove_label(created.tool_id, "beta")) is None
+        read = asyncio.run(trello_adapter.read_item(created.tool_id))
         assert isinstance(read, BoardItem)
         assert read.labels == ["alpha"]
 
     @pytest.mark.parametrize("operation", ["ensure_milestone", "close_milestone"])
     def test_milestones_degrade(self, trello_adapter: TrelloAdapter, operation: str) -> None:
-        degradation = getattr(trello_adapter, operation)("Phase 4")
+        degradation = asyncio.run(getattr(trello_adapter, operation)("Phase 4"))
         assert isinstance(degradation, Degradation)
         assert degradation.adapter == "trello"
         assert degradation.operation == operation
@@ -175,15 +178,22 @@ class TestTrelloAdapterItems:
         assert degradation.instead == "The phase is a card of its own, and its tickets carry its label."
 
     def test_ensure_project_gives_the_board(self, trello_adapter: TrelloAdapter) -> None:
-        board = trello_adapter.ensure_project()
+        board = asyncio.run(trello_adapter.ensure_project())
         assert isinstance(board, ProjectBoard)
         assert board.name == TrelloStandIn.BOARD_NAME
 
     def test_columns_are_the_open_lists_in_board_order(self, trello_adapter: TrelloAdapter) -> None:
-        assert trello_adapter.columns() == list(TrelloStandIn.LISTS)
+        assert asyncio.run(trello_adapter.columns()) == list(TrelloStandIn.LISTS)
 
-    def test_board_url_is_the_url_of_the_board(self, trello_adapter: TrelloAdapter) -> None:
-        assert trello_adapter.board_url()
+    def test_board_url_is_the_url_of_the_ensured_board_with_no_further_call(
+        self, trello_adapter: TrelloAdapter, trello_stand_in: TrelloStandIn
+    ) -> None:
+        board = asyncio.run(trello_adapter.ensure_project())
+        assert isinstance(board, ProjectBoard)
+        before = list(trello_stand_in.calls)
+        assert board.url
+        assert trello_adapter.board_url() == board.url
+        assert trello_stand_in.calls == before
 
     def test_a_board_without_its_backlog_list_refuses_to_create_a_card(
         self,
@@ -194,7 +204,7 @@ class TestTrelloAdapterItems:
         server = stand_in_with_lists(names)
         adapter = adapter_on(server)
         with pytest.raises(SEProjectToolColumnError) as raised:
-            adapter.create_item(BoardItemKind.TICKET, "T4.13", "Title", "Body.", [], None)
+            asyncio.run(adapter.create_item(BoardItemKind.TICKET, "T4.13", "Title", "Body.", [], None))
         assert "Backlog" in str(raised.value)
         assert server.list_names() == names
 
@@ -223,7 +233,7 @@ class TestTrelloAdapterItems:
     ) -> None:
         created = new_card(title="T4.13: Trello adapter")
         assert created.tool_id is not None
-        updated = trello_adapter.update_item(created.tool_id, "T4.13: A new title", "A body.", [])
+        updated = asyncio.run(trello_adapter.update_item(created.tool_id, "T4.13: A new title", "A body.", []))
         assert isinstance(updated, BoardItem)
         assert updated.title == "T4.13: A new title"
         assert updated.roadmap_id == "T4.13"
@@ -244,15 +254,15 @@ class TestTrelloAdapterItems:
             }
             trello_stand_in.card_members[f"card-{len(trello_stand_in.cards)}"] = []
             trello_stand_in.card_labels[f"card-{len(trello_stand_in.cards)}"] = []
-        assert [item.roadmap_id for item in trello_adapter.list_items()] == ["T4.13"]
+        assert [item.roadmap_id for item in asyncio.run(trello_adapter.list_items())] == ["T4.13"]
 
     def test_a_ten_thousand_character_body_is_created_and_updated(
         self, trello_adapter: TrelloAdapter, trello_stand_in: TrelloStandIn
     ) -> None:
         body = "A line of the body.\n" * 500
-        created = trello_adapter.create_item(BoardItemKind.TICKET, "T4.13", "Title", body, [], None)
+        created = asyncio.run(trello_adapter.create_item(BoardItemKind.TICKET, "T4.13", "Title", body, [], None))
         assert isinstance(created, BoardItem)
         assert created.tool_id is not None
-        trello_adapter.update_item(created.tool_id, "Title", body + "More.", [])
+        asyncio.run(trello_adapter.update_item(created.tool_id, "Title", body + "More.", []))
         assert str(trello_stand_in.card(created.tool_id)["desc"]).startswith(body + "More.")
         assert all(len(path) < TrelloStandIn.ADDRESS_CHARS_MAX for _method, path in trello_stand_in.calls)

@@ -40,7 +40,7 @@ class TestMissing:
 
         assert lines[closing + 1 : closing + 4] == ["", self.PARAGRAPH, ""]
 
-    @pytest.mark.parametrize("name", test_run.TestRun.COMMANDS)
+    @pytest.mark.parametrize("name", test_run.TestRun.WITH_ARGUMENTS)
     def test_the_paragraph_lies_outside_the_shell_block_and_leaves_its_command_line(
         self, name: str, rendered_skill: Callable[[str], str]
     ) -> None:

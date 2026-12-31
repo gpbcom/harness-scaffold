@@ -36,6 +36,7 @@ from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.core.terminal.log.setup import LogSetup
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.core.terminal.version.version import PackageVersion
+from hscaffold.module.board.schedule.mark.mark import ScheduledMark
 from hscaffold.module.telemetry.telemetry import Telemetry
 
 
@@ -85,12 +86,13 @@ class HscaffoldCommand:
         ctx: typer.Context,
         version: Annotated[bool, typer.Option("--version", help=HscaffoldCommand.VERSION_HELP, is_eager=True)] = False,
     ) -> None:
-        """Run the root callback, which handles ``--version`` then counts the command.
+        """Run the root callback, which marks a scheduled run, handles ``--version`` then counts the command.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             version (bool): Whether ``--version`` was given.
         """
+        ScheduledMark().apply()
         self.logger.debug("Root callback, version flag %s.", version)
         self.version.show(self.NAME, version, ctx.exit)
         self.telemetry.record_command(ctx.invoked_subcommand)

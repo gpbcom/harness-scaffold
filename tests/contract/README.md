@@ -117,6 +117,9 @@ checked for every adapter or pack, the fakes included.
 
 - **Scopes are declared and honest.** An adapter declares each scope it uses, with the kinds of file it writes there,
   and its description lists the same scopes (REQ-T05-06).
+- **The rendered commands are the ones the tests check.** The skill checks of the AI coding tools (`ai/skill/`, the
+  generation, the form and the lack) take their commands from `rendered_commands()`, so a command that needs a
+  scheduler is checked only for a tool that names one, and the same list yields the command files.
 - **Nothing escapes the root of its scope.** Every target path stays inside the root of its scope, with `/` as the
   separator on every system, so that the same adapter writes the same paths wherever it runs (REQ-T05-06,
   [Platforms](../../docs/specs/05-non-functional/platforms.md), NFR-PLAT-09).

@@ -71,7 +71,7 @@ class TestForm:
     @pytest.mark.parametrize("adapter_type", ADAPTERS)
     def test_every_person_command_has_each_of_its_copies_as_a_skill(self, adapter_type: Type[AiToolAdapter]) -> None:
         adapter = adapter_type()
-        commands = adapter.commands().person_commands()
+        commands = adapter.rendered_commands()
         expected = [
             (FileKind.SKILL, f"{folder}/{command.name}/SKILL.md", f"{adapter.ID}-command-{prefix}{command.name}")
             for command in commands
@@ -107,7 +107,7 @@ class TestForm:
 
         for scope in adapter.scopes():
             files = adapter.command_files(scope.name)
-            for command in adapter.commands().person_commands():
+            for command in adapter.rendered_commands():
                 templates = [f"{adapter.ID}-command-{prefix}{command.name}" for prefix, _ in self.COPIES[adapter_type]]
                 expected = [spec.path for spec in files if spec.template in templates]
 

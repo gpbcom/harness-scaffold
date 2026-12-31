@@ -14,6 +14,7 @@ from hscaffold.model.core.skill.command.exception import (
     SEHarnessCommandInvalidConfirms,
     SEHarnessCommandInvalidKind,
     SEHarnessCommandInvalidName,
+    SEHarnessCommandInvalidNeedsScheduler,
     SEHarnessCommandInvalidSideEffects,
     SEHarnessCommandInvalidSummary,
     SEHarnessCommandInvalidWords,
@@ -35,6 +36,8 @@ class HarnessCommand(BaseModel):
         confirms (bool): Whether the command asks the person a confirmation.
         summary (str): One sentence that says what the command does.
         side_effects (bool): Whether the command has side effects outside the working copy, keyed ``side-effects``.
+        needs_scheduler (bool): Whether the skill is rendered only for a tool whose desktop profile names a scheduler,
+            keyed ``needs-scheduler``.
     """
 
     model_config = ConfigDict(
@@ -59,6 +62,11 @@ class HarnessCommand(BaseModel):
         default=False,
         alias="side-effects",
         description="Whether the command has side effects outside the working copy.",
+    )
+    needs_scheduler: bool = Field(
+        default=False,
+        alias="needs-scheduler",
+        description="Whether the skill is rendered only for a tool whose desktop profile names a scheduler.",
     )
 
     @field_validator("name", mode="before")
@@ -208,6 +216,28 @@ class HarnessCommand(BaseModel):
             return value
         raise SEHarnessCommandInvalidSideEffects(
             f"Invalid side-effects: {value!r}.",
+            "Must be true or false.",
+        )
+
+    @field_validator("needs_scheduler", mode="before")
+    def validate_needs_scheduler(cls, value: JsonValue) -> bool:
+        """Check whether the command needs a scheduler.
+
+        Args:
+            value (JsonValue): The raw flag, or None.
+
+        Returns:
+            bool: The flag, ``False`` for None.
+
+        Raises:
+            SEHarnessCommandInvalidNeedsScheduler: If it is not a boolean.
+        """
+        if value is None:
+            return False
+        if isinstance(value, bool):
+            return value
+        raise SEHarnessCommandInvalidNeedsScheduler(
+            f"Invalid needs-scheduler: {value!r}.",
             "Must be true or false.",
         )
 

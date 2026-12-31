@@ -29,6 +29,9 @@ class TestHarnessCommandCatalogFile:
         ("board-branches", ["board", "branches"], "", False),
         ("board-prune", ["board", "prune"], "", False),
         ("board-release", ["release"], "[<version>]", True),
+        ("board-watch", ["board", "watch"], "[--json]", False),
+        ("board-babysit", ["board", "babysit"], "", True),
+        ("board-schedule", ["board", "schedule"], "[--tool <id>] [--cloud]", True),
         ("claim-take", ["claim", "take"], "<tickets>", False),
         ("claim-handover", ["claim", "handover"], "<ticket> --to <person>", False),
         ("claim-release", ["claim", "release"], "<ticket>", False),
@@ -62,6 +65,19 @@ class TestHarnessCommandCatalogFile:
 
         assert found == self.PERSON
         assert all(command.kind is CommandKind.PERSON for command in commands)
+
+    @pytest.mark.parametrize(
+        ("name", "needs_scheduler", "side_effects"),
+        [("board-watch", False, False), ("board-babysit", False, True), ("board-schedule", True, True)],
+    )
+    def test_each_scheduled_task_command_says_whether_it_needs_a_scheduler_and_has_side_effects(
+        self, name: str, needs_scheduler: bool, side_effects: bool
+    ) -> None:
+        commands = HarnessCommandCatalogFile().read().person_commands()
+
+        found = [(command.needs_scheduler, command.side_effects) for command in commands if command.name == name]
+
+        assert found == [(needs_scheduler, side_effects)]
 
     def test_the_terminal_commands_are_exactly_the_listed_ones_in_order(self) -> None:
         commands = HarnessCommandCatalogFile().read().terminal_commands()

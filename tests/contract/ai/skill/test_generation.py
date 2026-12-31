@@ -4,7 +4,7 @@ import asyncio
 import io
 import json
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+from typing import ClassVar, Dict, List, Set, Tuple, Type
 
 import pytest
 import yaml
@@ -12,9 +12,15 @@ from pydantic import JsonValue
 
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
-from hscaffold.core.skill.catalog.catalog import HarnessCommandCatalogFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.extension.adapter.ai.antigravity.antigravity import AntigravityAdapter
+from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
+from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
+from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
+from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
+from hscaffold.extension.adapter.ai.opencode.opencode import OpenCodeAdapter
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -26,6 +32,16 @@ Generated = Tuple[Path, Dict[str, AiToolAdapter], Set[str]]
 
 
 class TestGeneration:
+    ADAPTERS: ClassVar[List[Type[AiToolAdapter]]] = [
+        ClaudeCodeAdapter,
+        CodexAdapter,
+        GeminiAdapter,
+        CursorAdapter,
+        AntigravityAdapter,
+        OpenCodeAdapter,
+        AgentsMdAdapter,
+    ]
+
     @pytest.fixture(scope="class")
     def generated(self, tmp_path_factory: pytest.TempPathFactory) -> Generated:
         folder = tmp_path_factory.mktemp("command-skills")
@@ -53,7 +69,7 @@ class TestGeneration:
     ) -> None:
         project, adapters, listed = generated
         adapter = adapters[tool]
-        commands = HarnessCommandCatalogFile().read().person_commands()
+        commands = adapter.rendered_commands()
         assert commands
         problems: List[str] = []
         for command in commands:
@@ -69,3 +85,15 @@ class TestGeneration:
                 if path not in listed:
                     problems.append(f"{path}: not in the manifest")
         assert problems == []
+
+    @pytest.mark.parametrize("adapter_type", ADAPTERS)
+    def test_a_command_that_needs_a_scheduler_is_rendered_only_by_a_tool_that_names_one(
+        self, adapter_type: Type[AiToolAdapter]
+    ) -> None:
+        adapter = adapter_type()
+
+        rendered = adapter.rendered_commands()
+        needing = [command.name for command in rendered if command.needs_scheduler]
+
+        assert rendered
+        assert adapter.desktop_profile().scheduler is not None or needing == []

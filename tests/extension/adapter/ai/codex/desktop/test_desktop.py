@@ -9,6 +9,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 
 
@@ -25,14 +26,28 @@ class TestCodexDesktopProfile:
         assert profile.mcp_file == ".codex/config.toml"
         assert profile.mcp_key == "mcp_servers"
 
-    def test_no_event_no_scheduler_and_no_conversation_command_is_claimed(self) -> None:
+    def test_no_event_and_no_conversation_command_is_claimed(self) -> None:
         profile = CodexAdapter().desktop_profile()
 
         assert profile.notify_event is None
-        assert profile.scheduler is None
-        assert profile.scheduler_steps == []
         assert profile.conversation_commands == []
         assert profile.pull_request_hint is None
+
+    def test_the_profile_names_the_scheduler_and_the_steps_of_its_form(self) -> None:
+        profile = CodexAdapter().desktop_profile()
+
+        assert profile.scheduler == CodexAdapter.SCHEDULER
+        assert profile.scheduler_steps == list(CodexAdapter.SCHEDULER_STEPS)
+        assert len(profile.scheduler_steps) >= 1
+
+    def test_the_scheduler_leaves_the_scheduled_run_lacking_with_no_desktop_gap(self) -> None:
+        adapter = CodexAdapter()
+        profile = adapter.desktop_profile()
+
+        assert profile.scheduler is not None
+        assert AdapterCapability.SCHEDULED_RUN in profile.lacking()
+        assert AdapterCapability.SCHEDULED_RUN not in profile.has()
+        assert adapter.desktop_gaps() == []
 
     def test_the_codex_folder_of_the_desktop_app_is_an_unknown(self) -> None:
         assert CodexAdapter().desktop_profile().unknowns == [

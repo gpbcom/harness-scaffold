@@ -14,6 +14,7 @@ from hscaffold.command.board.create import CreateCommand
 from hscaffold.command.board.gantt.gantt import GanttCommand
 from hscaffold.command.board.publish import PublishCommand
 from hscaffold.command.board.release import ReleaseCommand
+from hscaffold.command.board.schedule.schedule import ScheduleCommand
 from hscaffold.command.board.show.show import ShowCommand
 from hscaffold.command.board.sync.sync import SyncCommand
 from hscaffold.command.board.watch.watch import WatchCommand
@@ -32,6 +33,7 @@ class BoardCommand(LifecycleCommand):
         gantt (GanttCommand): The command class of ``gantt``.
         publish (PublishCommand): The command class of ``publish``.
         release (ReleaseCommand): The command class of the top-level ``release``.
+        schedule (ScheduleCommand): The command class of ``schedule``.
         show (ShowCommand): The command class of ``board`` with no sub-command.
         sync (SyncCommand): The command class of ``sync``.
         watch (WatchCommand): The command class of ``watch``.
@@ -57,6 +59,7 @@ class BoardCommand(LifecycleCommand):
         self.sync = SyncCommand()
         self.watch = WatchCommand()
         self.babysit = BabysitCommand()
+        self.schedule = ScheduleCommand()
         self.show = ShowCommand()
 
     ############################
@@ -87,5 +90,6 @@ class BoardCommand(LifecycleCommand):
         self.sync.register(group)
         self.watch.register(group)
         self.babysit.register(group)
+        self.schedule.register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

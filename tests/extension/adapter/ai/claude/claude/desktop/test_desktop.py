@@ -8,6 +8,7 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 
 
@@ -26,12 +27,24 @@ class TestClaudeCodeDesktopProfile:
         assert profile.notify_event == "Notification"
         assert profile.pull_request_hint == "claude --from-pr {number}"
 
-    def test_no_scheduler_and_no_conversation_command_is_claimed(self) -> None:
+    def test_no_conversation_command_is_claimed(self) -> None:
+        assert ClaudeCodeAdapter().desktop_profile().conversation_commands == []
+
+    def test_the_profile_names_the_scheduler_and_the_steps_of_its_form(self) -> None:
         profile = ClaudeCodeAdapter().desktop_profile()
 
-        assert profile.scheduler is None
-        assert profile.scheduler_steps == []
-        assert profile.conversation_commands == []
+        assert profile.scheduler == ClaudeCodeAdapter.SCHEDULER
+        assert profile.scheduler_steps == list(ClaudeCodeAdapter.SCHEDULER_STEPS)
+        assert len(profile.scheduler_steps) >= 1
+
+    def test_the_scheduler_leaves_the_scheduled_run_lacking_with_no_desktop_gap(self) -> None:
+        adapter = ClaudeCodeAdapter()
+        profile = adapter.desktop_profile()
+
+        assert profile.scheduler is not None
+        assert AdapterCapability.SCHEDULED_RUN in profile.lacking()
+        assert AdapterCapability.SCHEDULED_RUN not in profile.has()
+        assert adapter.desktop_gaps() == []
 
     def test_claude_code_has_the_plugin_bundle_the_mcp_client_and_the_notification(self) -> None:
         had = ClaudeCodeAdapter().desktop_profile().has()

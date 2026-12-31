@@ -29,7 +29,7 @@ class DesktopProfile(BaseModel):
         mcp_file (Optional[str]): The file of the MCP servers.
         mcp_key (Optional[str]): The key of the MCP servers in their file.
         notify_event (Optional[str]): The tool's event mapped to 'hscaffold hook notify'.
-        scheduler (Optional[str]): The name of the tool's scheduler.
+        scheduler (Optional[str]): The name of the tool's scheduler, which may be filled in by the person only.
         scheduler_steps (List[str]): The steps of the scheduler's form.
         conversation_commands (List[str]): The commands that name and resume a conversation.
         pull_request_hint (Optional[str]): A command template holding '{number}'.
@@ -368,12 +368,17 @@ class DesktopProfile(BaseModel):
 
         Returns:
             List[AdapterCapability]: The capabilities had, in the order of ``CAPABILITIES``.
+
+        Notes:
+            - ``scheduled-run`` is the creation of a run by file or API: a profile that lacks it may still name the
+              app's scheduler and the steps of its form, which the person fills in.
         """
         given = {
             AdapterCapability.PLUGIN_BUNDLE: self.plugin_manifest,
             AdapterCapability.MCP_CLIENT: self.mcp_file,
             AdapterCapability.NOTIFY: self.notify_event,
-            AdapterCapability.SCHEDULED_RUN: self.scheduler,
+            AdapterCapability.SCHEDULED_RUN: self.scheduler
+            and all(lack.capability is not AdapterCapability.SCHEDULED_RUN for lack in self.lacks),
             AdapterCapability.CONVERSATION: self.conversation_commands,
         }
         return [capability for capability in self.CAPABILITIES if given[capability]]

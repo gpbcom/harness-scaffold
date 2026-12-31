@@ -72,6 +72,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         NOTIFY_LINE (ClassVar[str]): The line the person may add to their own ``~/.codex/config.toml``.
         DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The notification, the scheduled
             run and the conversation.
+        SCHEDULER (ClassVar[str]): The name of the ChatGPT desktop app's scheduled tasks.
+        SCHEDULER_STEPS (ClassVar[Tuple[str, ...]]): The steps to schedule a task in the ChatGPT desktop app.
         output_reader (CodexOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -91,6 +93,9 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
           https://learn.chatgpt.com/docs/config-file/config-advanced, scheduled tasks in
           https://learn.chatgpt.com/docs/automations and conversations in
           https://learn.chatgpt.com/docs/app-server.
+        - The person schedules a task once, from a chat: no run is created by file, command line or API, so the
+          profile names the scheduler and its steps and still lacks ``scheduled-run``. The steps say only what
+          REQ-T13-12 quotes of the vendor's page.
         - **The engine never writes** ``NOTIFY_LINE`` (REQ-T13-04): it is only printed for the person.
     """
 
@@ -201,6 +206,13 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             "Replacement: Every ticket stays reachable by its ID, each report naming the ticket, its pull request "
             "and the skill to call.",
         ),
+    )
+
+    SCHEDULER: ClassVar[str] = "ChatGPT desktop app scheduled tasks"
+    SCHEDULER_STEPS: ClassVar[Tuple[str, ...]] = (
+        "Ask a ChatGPT or Codex chat to create the scheduled task, or to update it later.",
+        "Choose to run it in the project directory of your local project, not in an isolated worktree.",
+        "Do not look for it in the Codex command line, which has no Scheduled management interface.",
     )
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
@@ -337,8 +349,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         """Say what the ChatGPT desktop app offers to Codex, and what it lacks.
 
         Returns:
-            DesktopProfile: The plugin, the MCP file of the project and the unknown about the ``.codex`` folder, with
-                one lack per row of ``DESKTOP_LACKS``.
+            DesktopProfile: The plugin, the MCP file of the project, the scheduler with its steps and the unknown
+                about the ``.codex`` folder, with one lack per row of ``DESKTOP_LACKS``.
         """
         self.logger.debug("Codex describes its desktop profile.")
         return DesktopProfile(
@@ -350,6 +362,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
                 "Whether the ChatGPT desktop app reads the project's .codex/ folder as the command line does "
                 "is not documented."
             ],
+            scheduler=self.SCHEDULER,
+            scheduler_steps=list(self.SCHEDULER_STEPS),
             lacks=[
                 Lack(capability=capability, replacement=replacement, message=message.format(name=self.DISPLAY_NAME))
                 for capability, replacement, message in self.DESKTOP_LACKS

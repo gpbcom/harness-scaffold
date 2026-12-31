@@ -11,6 +11,7 @@ from typing import ClassVar, List, Mapping, Optional, Set, Tuple
 from hscaffold.core.config.exception import SEHarnessFileError
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.model.module.rule.hook.decision.decision import HookDecision
+from hscaffold.module.board.schedule.mark.mark import ScheduledMark
 
 
 class GitHook(ABC):
@@ -80,8 +81,14 @@ class GitHook(ABC):
         """Tell whether the person bypasses the hooks.
 
         Returns:
-            bool: True when the environment holds a non-empty ``BYPASS_SETTING``.
+            bool: True when the environment holds a non-empty ``BYPASS_SETTING`` and no scheduled mark.
+
+        Notes:
+            - **A scheduled run never bypasses the hooks** (REQ-T08-08).
         """
+        if ScheduledMark(self.environment).is_set():
+            self.logger.warning("A scheduled run cannot use %s, so the hooks stay on.", self.BYPASS_SETTING)
+            return False
         return bool(self.environment.get(self.BYPASS_SETTING))
 
     @abstractmethod

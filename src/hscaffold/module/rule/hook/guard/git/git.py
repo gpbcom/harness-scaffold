@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 # Standard library imports
+import os
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, FrozenSet, List, Optional, Set, Tuple
+from typing import ClassVar, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileError
@@ -13,7 +14,9 @@ from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
 from hscaffold.model.module.rule.hook.decision.decision import HookDecision
 from hscaffold.model.module.rule.hook.enums import HookName
 from hscaffold.model.module.rule.hook.event.event import HookEvent
+from hscaffold.module.board.schedule.mark.mark import ScheduledMark
 from hscaffold.module.rule.hook.guard.guard import GuardHook
+from hscaffold.module.rule.hook.guard.reserved.reserved import ReservedOperationReader
 from hscaffold.module.rule.hook.guard.shell.shell import ShellCommandReader
 
 
@@ -26,6 +29,7 @@ class GuardGitHook(GuardHook):
         BYPASS_SETTING (ClassVar[str]): The setting that turns the git hooks off, which no agent sets.
         PERSON_RULE (ClassVar[str]): The rule of the actions reserved to a person.
         FLOW_RULE (ClassVar[str]): The rule of the long-lived branches.
+        SCHEDULED_RULE (ClassVar[str]): The rule of the scheduled runs.
         DEFAULT_BRANCHES (ClassVar[Tuple[str, ...]]): The long-lived branches when ``harness.yaml`` gives none.
         VALUED_OPTIONS (ClassVar[FrozenSet[str]]): The options git takes before its verb that hold a value.
         PERSON_VERBS (ClassVar[FrozenSet[str]]): The git verbs reserved to a person.
@@ -35,6 +39,7 @@ class GuardGitHook(GuardHook):
         BRANCH_OPTIONS (ClassVar[FrozenSet[str]]): The long options of ``git branch`` that change a branch.
         FORGE_VERBS (ClassVar[FrozenSet[Tuple[str, str, str]]]): The forge commands reserved to a person.
         DRIVE (ClassVar[re.Pattern[str]]): The start of a Windows path, such as ``C:/``.
+        environment (Mapping[str, str]): The environment the scheduled mark is read from.
         reader (ShellCommandReader): Reads the command as simple commands.
         logger (Logger): The logger of the guard.
 
@@ -43,6 +48,7 @@ class GuardGitHook(GuardHook):
         - **A command that cannot be read is refused**, and so is an event the guard cannot judge.
         - The guard starts no process: it reads the words of the command and ``harness.yaml`` only.
         - When both rules apply, BR-F6-01 is the one named.
+        - **Under the scheduled mark, REQ-T08-08 is judged first**, for the operations of ``ReservedOperationReader``.
     """
 
     NAME: ClassVar[HookName] = HookName.GUARD_GIT
@@ -50,6 +56,7 @@ class GuardGitHook(GuardHook):
     BYPASS_SETTING: ClassVar[str] = "HSCAFFOLD_GITFLOW_BYPASS"
     PERSON_RULE: ClassVar[str] = "REQ-T08-04, an agent never takes the actions reserved to a person."
     FLOW_RULE: ClassVar[str] = "BR-F6-01, long-lived branches change only through pull requests."
+    SCHEDULED_RULE: ClassVar[str] = "REQ-T08-08, a scheduled run takes no action reserved to a person."
     DEFAULT_BRANCHES: ClassVar[Tuple[str, ...]] = ("main", "develop")
     VALUED_OPTIONS: ClassVar[FrozenSet[str]] = frozenset(
         {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--super-prefix", "--config-env", "--exec-path"}
@@ -64,13 +71,16 @@ class GuardGitHook(GuardHook):
     )
     DRIVE: ClassVar[re.Pattern[str]] = re.compile(r"^[A-Za-z]:[/\\]")
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, environment: Optional[Mapping[str, str]] = None, logger: Optional[Logger] = None) -> None:
         """Create the guard.
 
         Args:
+            environment (Optional[Mapping[str, str]]): The environment to read the scheduled mark from, ``os.environ``
+                by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__()
+        self.environment = environment if environment is not None else os.environ
         self.reader = ShellCommandReader()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -327,6 +337,24 @@ class GuardGitHook(GuardHook):
                 return f"Refused: {program} {kept[0]} {kept[1]} is a person's to run."
         return None
 
+    def _scheduled_operation(self, commands: List[List[str]]) -> Optional[str]:
+        """Find the operation reserved to a person that a scheduled run asks for.
+
+        Args:
+            commands (List[List[str]]): The words of each simple command.
+
+        Returns:
+            Optional[str]: The reserved operation, or ``None`` when the run carries no scheduled mark or asks for none.
+        """
+        marked = ScheduledMark(self.environment).is_set() or any(
+            ScheduledMark().in_command(words) for words in commands
+        )
+        if not marked:
+            self.logger.debug("The run carries no scheduled mark.")
+            return None
+        self.logger.debug("Judging a scheduled run of %d commands.", len(commands))
+        return ReservedOperationReader().find(commands)
+
     def _unreadable(self) -> HookDecision:
         """Build the refusal of a command that cannot be read.
 
@@ -360,6 +388,13 @@ class GuardGitHook(GuardHook):
         commands = self.reader.commands(event.command)
         if commands is None:
             return self._unreadable()
+        operation = self._scheduled_operation(commands)
+        if operation:
+            return self._refusal(
+                f"Refused: a scheduled run cannot run {operation}.",
+                self.SCHEDULED_RULE,
+                "A person runs it in their own session.",
+            )
         branches = self._long_lived(event.cwd)
         for words in commands:
             what = self._flow_refusal(words, branches)

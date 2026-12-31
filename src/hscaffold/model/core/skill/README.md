@@ -75,6 +75,7 @@ classDiagram
         +arguments str
         +kind CommandKind
         +confirms bool
+        +needs_scheduler bool
         +summary str
         +line() str
     }
@@ -108,6 +109,12 @@ classDiagram
    [`catalog/exception/`](catalog/exception/harness_command_catalog_exceptions.py) and
    [`definition/exception/`](definition/exception/skill_definition_exceptions.py) all extend `SEInvalidModelException`,
    so a caller can catch the family, or one field.
+7. **A command that needs a scheduler is marked.** The `needs-scheduler` key of a command, false by default, says that its
+   skill is rendered only for a tool whose desktop profile names a scheduler (REQ-T13-10). The `board-schedule` skill of
+   REQ-T13-12 is the one that carries it. [`HarnessCommand`](command/command.py) checks that the value is a boolean and
+   refuses any other, as `SEHarnessCommandInvalidNeedsScheduler`. The adapter decides the rest: it leaves such a command out
+   of its rendered commands when it names no scheduler, so a tool without a desktop scheduler gets no `board-schedule`
+   file.
 
 ## 🕸️ Code graph
 

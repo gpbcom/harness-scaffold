@@ -762,6 +762,39 @@ classDiagram
 - **Read only.** A watch is written to the untracked watch folder by the round, never to a tracked file, and no model of
   this group calls the host.
 
+### The scheduled babysit task
+
+`BoardScheduleCatalog` holds the data of the scheduled babysit task: its kebab-case `task_name`, its one-line `prompt`,
+its `schedule`, the permission prompts its first run asks (`permissions`), the commands the person may always allow
+(`always_allow`, where the whole `hscaffold` command is refused and a wildcard is too wide), and the `cloud_reason`
+why a cloud run is refused (REQ-T13-12). `ScheduleGuide` is the guide of one app: the adapter `tool`, the app's
+`display_name` and `scheduler`, its `steps`, the `folder` of the task, and the same task data. The guide is what the
+`board-schedule` skill shows the person, so the engine never writes a scheduler's file.
+
+```mermaid
+classDiagram
+    class BoardScheduleCatalog {
+        +str task_name
+        +str prompt
+        +str schedule
+        +List~str~ permissions
+        +List~str~ always_allow
+        +str cloud_reason
+    }
+    class ScheduleGuide {
+        +str tool
+        +str display_name
+        +str scheduler
+        +List~str~ steps
+        +str folder
+    }
+    ScheduleGuide --> BoardScheduleCatalog : shows its task
+```
+
+The models refuse what the vendors would not accept: a task name that is not kebab-case, a prompt over one line, and
+an always-allowed command that is the whole `hscaffold` command or ends with a wildcard. Each error names its field,
+as the other board models do.
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)

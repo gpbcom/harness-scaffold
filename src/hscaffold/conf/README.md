@@ -533,6 +533,26 @@ The `board-watch` section of [`app.yaml`](app.yaml) is the data of the watch of 
 
 The keys are kebab-case, as the other data of the catalogue.
 
+### The board-schedule section and its templates
+
+The `board-schedule` section of [`app.yaml`](app.yaml) is the data of the scheduled babysit task, read by
+`BoardScheduleCatalogSection` ([`schedule/catalog/catalog.py`](../module/board/schedule/catalog/catalog.py)), with
+UC-F6-08 and REQ-T13-12. It holds:
+
+- `task-name` and `prompt`, the name of the task and the text it sends to the app's chat, which calls the
+  `board-babysit` skill of the project;
+- `schedule`, the recurrence, hourly on weekdays;
+- `permissions`, the permission prompts the first run asks, one sentence each;
+- `always-allow`, the commands that may be always allowed, which only read;
+- `cloud-reason`, the reason a cloud task is refused, given by the command of the board module.
+
+The keys are kebab-case, as the other data of the catalogue. The entry `board-schedule` of the `harness-commands` list of
+`app.yaml` carries `needs-scheduler: true`, so that its skill is offered only to an AI coding tool that names a scheduler
+([D60](../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). The templates that name the
+task are two: `templates/adapter/ai/command/board-schedule.md`, the skill that gives the guide and asks the person for
+their yes before the task is created, and `templates/adapter/ai/command/board-babysit.md`, the skill that runs the round
+the task calls. Neither holds data of its own: the guide comes from the section.
+
 ### The issue form templates of a Git host
 
 The issue forms are rendered from the `form/` folder of GitHub and the `issue/` folder of GitLab, by the adapter's

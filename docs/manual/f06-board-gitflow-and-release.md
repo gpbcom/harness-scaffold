@@ -41,6 +41,7 @@ Commands:
   sync      Recompute the column of every card from the repository and...
   watch     Show the status of the open pull requests, and change no watch.
   babysit   Run one round that watches the open pull requests, and plan...
+  schedule  Show how to create the scheduled babysit task in each app...
 ```
 
 > **In a terminal:** the board is drawn with its columns, colours and box drawing, and each ticket shows its worktree and pull request. The `--plain` option prints the same content as plain text, with no colour, icon or box drawing.
@@ -212,9 +213,22 @@ Usage: hscaffold board babysit [OPTIONS]
 
 Options:
   --help  Show this message and exit.
+$ hscaffold board schedule --help
+Usage: hscaffold board schedule [OPTIONS]
+
+  Show how to create the scheduled babysit task in each app that has a
+  scheduler.
+
+Options:
+  --tool <str>  Show the guide of this AI coding tool only, by its id.
+  --cloud       Ask for a task that runs in the cloud, which is refused with
+                the reason.
+  --help        Show this message and exit.
 ```
 
 The only option of `hscaffold board watch` is `--json`, which prints the table as JSON. When the Git host cannot be read, both commands end with a failure. With plain Git there is no pull request, so both say so and succeed.
+
+`hscaffold board schedule` shows, for each AI coding tool whose app has a scheduler, how to create the scheduled babysit task there; `--tool` shows the guide of one tool only, by its id; `--cloud` asks for a task that runs in the cloud, which is refused with the reason.
 
 ## Release a version
 

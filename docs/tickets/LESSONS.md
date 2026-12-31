@@ -210,6 +210,7 @@ happened, so that each problem is closed once and never met twice
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
 | [L-210](#l-210) | 2026-12-31 | The push run ran the whole suite again because develop had moved | 🟢 Closed |
+| [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 | [L-213](#l-213) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -3217,6 +3218,20 @@ happened, so that each problem is closed once and never met twice
   and tests/convention; CI runs the whole suite on the merge before automerge merges it.
 - **Test:** `tests/harness/checks/pre_push/test_checks_push_run.py`
 - **Rule:** [TKT-18](../../.claude/rules/tickets.md#tkt-18)
+
+### <a id="l-212"></a>L-212: Nothing recorded where a verifier's time goes nor what the tickets wait for
+
+- **Status:** 🟢 Closed
+- **Seen:** docs/tickets/HARNESS-EFFICIENCY-P5.md to -P9.md (LV-P5-09, LV-P9-13)
+- **What happened:** Speed levers could not be sized: verdict.json held each check's status only, a hand-back hook that
+  gave up on a heavy-work slot only said so on stderr, the throttle removed each waiting file when the agent started,
+  and why the start rule held an approved ticket was printed and lost.
+- **Cause:** Each queue printed its wait and kept nothing that the efficiency collector reads.
+- **Fix:** verdict.json and tests-evidences/check-times.json hold each check's times and slot waits, a hook's give-up
+  and each distinct start refusal are events of the ticket, the throttle keeps waits.jsonl, and efficiency.py collect
+  reports them in its Queues section, which check requires from P10.
+- **Test:** `tests/harness/efficiency/measures/test_efficiency_queues.py`
+- **Rule:** [TKT-30](../../.claude/rules/tickets.md#tkt-30)
 
 ### <a id="l-213"></a>L-213: Runs stop on files a plan gave no task, and on briefs that wait for merged tickets
 

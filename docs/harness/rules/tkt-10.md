@@ -46,6 +46,9 @@ What the timings measure, they measure once and in full:
   anything (system prompt, tools, instruction files, brief), the fixed context every step pays (LV-P0-15);
 - **the person's code review** (TKT-18): `progress.py review --ticket <ID> --start` when the person starts reading
   the diff and `--end` when they are done, two events timed to the second, each written once;
+- **what a ticket waited for** (TKT-30), as two more events: `Start held: <reason>`, once per distinct reason, when the
+  start rule holds an approved ticket (TKT-16), and `Hook gave up on a heavy-work slot after <s> s in <worktree>`,
+  when a hand-back hook leaves its checks to the verifier (TKT-13);
 - **the coordinator's work** (TKT-30): `progress.py coordinator --phase P<n> --write` writes
   `docs/tickets/HARNESS-WORK-P<n>.md`, the active time and the tokens of the main session and of the agents it
   started outside the ticket workflows, by the branch they worked on (harness and fix branches, the tickets' branch,
@@ -59,4 +62,5 @@ counted once, an agent's time started at its own task, the first-call context, t
 coordinator's work split by branch, the timings written into `--file`), and those of
 `tests/harness/workflows/events/` (the workflows write their rows with `progress.py event` and the scribe appends
 none, a row with quotes, `$` and backticks reaches the table unchanged, a checkout without the command gets its rows
-from the scribe).
+from the scribe). `tests/harness/tickets/refusal/test_start_refusals.py` and
+`tests/harness/check_touched/slot/test_slot_give_up.py` cover the two waiting events.

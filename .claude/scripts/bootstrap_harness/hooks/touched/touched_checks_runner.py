@@ -14,6 +14,7 @@ from bootstrap_harness.hooks.touched.builtin_checks import BuiltinChecks
 from bootstrap_harness.hooks.touched.failure_classifier import FailureClassifier
 from bootstrap_harness.hooks.touched.models.failure_owners import FailureOwners
 from bootstrap_harness.hooks.touched.selection.check_planner import CheckPlanner
+from bootstrap_harness.hooks.touched.slot.give_up_record import SlotGiveUpRecord
 from bootstrap_harness.hooks.touched.worker_changes import WorkerChanges
 from bootstrap_harness.models.json_types import JsonTypes
 
@@ -35,6 +36,7 @@ class TouchedChecksRunner:
         notes (List[str]): The notes for the person, in the order they arise: the hook prints them on stderr.
         slots (HeavySlots): The machine-wide queue of the heavy work, shared with ``checks.py``.
         groups (GroupRuns): Runs each check in its own process group, and kills the whole group.
+        give_ups (SlotGiveUpRecord): Records a hook that gave up on a slot (TKT-30).
         logger (Logger): Logger instance.
 
     Notes:
@@ -46,7 +48,8 @@ class TouchedChecksRunner:
           still catches in its own clean tree, the full gate (TKT-6).
         - **The commands hold a heavy-work slot** (``HeavySlots``, ``HS_HEAVY_SLOTS``, TKT-16) for the whole run,
           taken only once a command is planned. A hook that has none after ``WAIT_LIMIT_S`` leaves its checks to the
-          verifier with a note, before Claude Code's own timeout of the hook (1,800 s) ends it.
+          verifier with a note, before Claude Code's own timeout of the hook (1,800 s) ends it, and records it
+          (``SlotGiveUpRecord``): an event of its ticket, or a line of the collector's record.
         - Each check runs in a process group of its own, killed whole on its timeout or when the hook is stopped
           (``GroupRuns``, TKT-27).
     """
@@ -68,6 +71,7 @@ class TouchedChecksRunner:
         slots: Optional[HeavySlots] = None,
         groups: Optional[GroupRuns] = None,
         logger: Optional[Logger] = None,
+        give_ups: Optional[SlotGiveUpRecord] = None,
     ) -> None:
         """Create the runner.
 
@@ -80,6 +84,7 @@ class TouchedChecksRunner:
             slots (Optional[HeavySlots]): The queue of the heavy work. Defaults to the repository's.
             groups (Optional[GroupRuns]): Runs the checks in their own process groups. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
+            give_ups (Optional[SlotGiveUpRecord]): Records a give-up on a slot. Defaults to a new one.
         """
         self.changes = changes
         self.planner = planner
@@ -88,6 +93,7 @@ class TouchedChecksRunner:
         self.notes = notes
         self.slots = slots if slots else HeavySlots()
         self.groups = groups if groups else GroupRuns()
+        self.give_ups = give_ups if give_ups else SlotGiveUpRecord()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -234,6 +240,7 @@ class TouchedChecksRunner:
                 failures.extend(self._run_planned(top, rules, own, checks, owners))
         except SESlotWaitError as error:
             self.logger.warning("%s had no heavy-work slot: its checks are left to the verifier.", holder)
+            self.give_ups.record(top, ticket, self.WAIT_LIMIT_S)
             self.notes.append(
                 f"note: no heavy-work slot freed itself within {self.WAIT_LIMIT_S} s (held by {error.holders}), "
                 "so the checks were not run here: the verifier runs them."

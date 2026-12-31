@@ -10,12 +10,14 @@ from typing import List
 import pytest
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
+from hscaffold.module.rule.render.command.command import CommandRender
 from tests.module.lifecycle.upgrade.upgrade.helpers import (
     AGENT_PATH,
     AGENT_TEXT,
@@ -35,6 +37,11 @@ from tests.module.lifecycle.upgrade.upgrade.helpers import (
 class TestUpgradeConfirmation:
     STAMP_PATTERN = re.compile(r"^\d{8}T\d{6}Z$")
 
+    def _instructions(self, project: Path) -> bytes:
+        commands = CommandRender()
+        block = commands.block(HarnessConfigFile().load(project / "harness.yaml"))
+        return commands.place(INSTRUCTIONS_TEXT.decode("utf-8"), block).encode("utf-8")
+
     @pytest.mark.parametrize("answer", ["y", "yes", "Y"])
     def test_a_confirming_answer_writes_the_files_after_the_preview(
         self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec], answer: str
@@ -46,7 +53,7 @@ class TestUpgradeConfirmation:
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS
         assert output.index(INSTRUCTIONS_PATH) < output.index(Upgrade.WRITE_QUESTION)
-        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == self._instructions(project)
         assert (project / AGENT_PATH).read_bytes() == AGENT_TEXT
         assert ManifestFile().read(project) is not None
 
@@ -105,7 +112,7 @@ class TestUpgradeConfirmation:
         question = Upgrade.REPLACE_QUESTION.format(path=INSTRUCTIONS_PATH)
         assert code == ExitCode.SUCCESS
         assert question in probe.output.getvalue()
-        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == self._instructions(project)
         assert [path.read_bytes() for path in saved] == [HAND_EDITED]
         assert saved[0].relative_to(project / BackupFolder.FOLDER).parts[1:] == (INSTRUCTIONS_PATH,)
         assert self.STAMP_PATTERN.match(saved[0].relative_to(project / BackupFolder.FOLDER).parts[0])

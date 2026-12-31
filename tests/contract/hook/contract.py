@@ -54,7 +54,7 @@ class HookContract:
         "claude-code": ["claude/settings.json", "claude/ci/settings.json"],
         "codex": ["codex/hooks.json"],
         "gemini": ["gemini/settings.json"],
-        "cursor": ["cursor/cursor/hooks.json"],
+        "cursor": ["cursor/cursor/hooks.json", "cursor/grok/hooks/hscaffold.json"],
     }
     BROKEN_EVENTS: ClassVar[Dict[str, str]] = {
         "not-json": "this is not json {",
@@ -95,14 +95,30 @@ class HookContract:
 
     def _calls(self, path: Path) -> List[Tuple[str, Optional[str], str]]:
         data = json.loads(path.read_text(encoding="utf-8"))
+        return [(event, matcher, str(item["command"])) for event, matcher, item in self._items(data)]
+
+    def _items(self, data: JsonValue) -> List[Tuple[str, Optional[str], Dict[str, JsonValue]]]:
         hooks = data.get("hooks", {}) if isinstance(data, dict) else {}
-        calls: List[Tuple[str, Optional[str], str]] = []
+        found: List[Tuple[str, Optional[str], Dict[str, JsonValue]]] = []
+        assert isinstance(hooks, dict), f"The hooks of a template are not an object: {hooks!r}."
         for event, entries in hooks.items():
+            assert isinstance(entries, list), f"The entries of {event!r} are not a list: {entries!r}."
             for entry in entries:
+                assert isinstance(entry, dict), f"An entry of {event!r} is not an object: {entry!r}."
                 matcher = entry.get("matcher")
-                commands = [entry["command"]] if "command" in entry else [item["command"] for item in entry["hooks"]]
-                calls.extend((event, matcher, command) for command in commands if command.startswith("hscaffold hook"))
-        return calls
+                assert matcher is None or isinstance(matcher, str), f"A matcher of {event!r} is not text: {matcher!r}."
+                items = [entry] if "command" in entry else entry["hooks"]
+                assert isinstance(items, list), f"The hooks of an entry of {event!r} are not a list: {items!r}."
+                for item in items:
+                    assert isinstance(item, dict), f"A hook of {event!r} is not an object: {item!r}."
+                    command = item["command"]
+                    assert isinstance(command, str), f"A command of {event!r} is not text: {command!r}."
+                    if command.startswith("hscaffold hook"):
+                        found.append((event, matcher, item))
+        return found
+
+    def _templates(self) -> Path:
+        return Path(hscaffold.__file__).parent / "conf" / "templates" / "adapter" / "ai"
 
     def _command(self, mapping: HookMapping, name: HookName) -> str:
         command = f"hscaffold hook {name.value}"
@@ -246,11 +262,46 @@ class HookContract:
             lacks.append(entry)
         self._require(mapping, mapping.hook_lacks()[: len(lacks)] == lacks, "hook_lacks() does not list the lacks.")
 
+    def template_paths(self, mapping: HookMapping) -> List[Path]:
+        """Give the shipped templates of a tool."""
+        self._require(mapping, mapping.TOOL_ID in self.TEMPLATES, "the contract knows no template of this tool.")
+        return [self._templates() / name for name in self.TEMPLATES[mapping.TOOL_ID]]
+
+    def guard_entries(self, data: JsonValue) -> List[Tuple[HookName, Dict[str, JsonValue]]]:
+        """Give each hook entry of a template's content that calls a guard, the entry being part of ``data``."""
+        guards = {name.value: name for name in self.GUARDS}
+        return [
+            (guards[called], item)
+            for _, _, item in self._items(data)
+            if (called := str(item["command"]).split()[2]) in guards
+        ]
+
+    def check_fail_closed(self, mapping: HookMapping, paths: Optional[List[Path]] = None) -> None:
+        """Check that each guard entry of the templates refuses on failure, or that the tool reports the lack."""
+        if mapping.FAIL_CLOSED is None:
+            lack = mapping.fail_closed_lack()
+            if not isinstance(lack, Lack):
+                self._fail(mapping, "it has no fail-closed form and reports no lack.")
+            self._require(mapping, lack.capability == AdapterCapability.HOOKS, "its fail-closed lack is another.")
+            self._require(
+                mapping,
+                bool(lack.replacement.strip()) and bool(lack.message.strip()),
+                "its fail-closed lack has no replacement or message.",
+            )
+            return
+        key, value = mapping.FAIL_CLOSED
+        for path in self.template_paths(mapping) if paths is None else paths:
+            for name, entry in self.guard_entries(json.loads(path.read_text(encoding="utf-8"))):
+                self._require(
+                    mapping,
+                    entry.get(key) == value,
+                    f"the template {path.as_posix()} calls {name.value} without {key!r} set to {value!r}.",
+                )
+
     def check_templates(self, mapping: HookMapping) -> None:
         """Check that the shipped templates call each wired hook at its event and matcher, and no other name."""
-        base = Path(hscaffold.__file__).parent / "conf" / "templates" / "adapter" / "ai"
-        self._require(mapping, mapping.TOOL_ID in self.TEMPLATES, "the contract knows no template of this tool.")
-        paths = [base / name for name in self.TEMPLATES[mapping.TOOL_ID]]
+        base = self._templates()
+        paths = self.template_paths(mapping)
         catalogue = {name.value for name in HookName}
         for path in paths:
             for _, _, command in self._calls(path):

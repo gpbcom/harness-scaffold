@@ -7,6 +7,10 @@ class SEInvalidBudgetMeasureException(SEInvalidModelException):
     """Exception raised when an invalid BudgetMeasure is provided."""
 
 
+class SEBudgetMeasureInvalidCaps(SEInvalidBudgetMeasureException):
+    """Exception raised when an invalid ``caps`` is provided."""
+
+
 class SEBudgetMeasureInvalidFiles(SEInvalidBudgetMeasureException):
     """Exception raised when an invalid ``files`` is provided."""
 

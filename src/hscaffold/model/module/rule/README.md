@@ -102,7 +102,7 @@ one folder per entity (D580) rule asks:
 | [`registry/`](registry/) | `EnforcementRegistry` | The enforcers of each rule, keyed by rule id |
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
-| [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile` | The byte budget of what every session loads: the files measured, their sizes, their limits and the gaps found |
+| [`budget/`](budget/) | `BudgetMeasure`, `BudgetFile`, `SessionCap` | The byte budget of what every session loads: the files measured, their sizes, the documented caps of the chosen tools, their limits and the gaps found |
 | [`gap/`](gap/) | `GapChange` | A change that claims to close a harness gap: its fix, its tests and the rules it concerns |
 | [`hook/owner/`](hook/owner/) | `FailureOwners` | Who holds each file that a failed hand-back check names: the worker's own files, the others' files and their tickets |
 | [`hook/`](hook/) | `HookEvent`, `HookDecision` | The contract of a hook: the event a tool sends and the decision the hook returns, with the eight hooks of `HookName`, `guard-confirm` and `notify` among them ([BR-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) |
@@ -522,7 +522,14 @@ The mechanism, in the order it runs:
    only `hscaffold.model` and `hscaffold.core.exception`, and no `@classmethod` is written: validators take `cls` as the
    first argument of `field_validator`, which the project's ruff configuration allows.
 
-15. **The byte budget is measured per file and held against its limits.** `BudgetFile` takes a project-relative path,
+15. **The documented caps are held beside the limits.** A `SessionCap` names a chosen tool, the project-relative path of
+    the file it loads and its `cap_bytes`, the most bytes it loads at a session start; `cap_bytes` is at least 1. The
+    `caps` of `BudgetMeasure` list one cap per tool. `session_limit_bytes` is the smallest of `session-bytes` and every
+    cap, and `binding_cap` is the smallest cap, only when it is strictly below `session-bytes`. `FindingKind.BUDGET_CAP_EXCEEDED`
+    (`budget-cap-exceeded`) is the gap when what every session loads is strictly above a cap
+    ([`budget/cap/cap.py`](budget/cap/cap.py), [`budget/measure/measure.py`](budget/measure/measure.py),
+    [`enums.py`](enums.py)).
+16. **The byte budget is measured per file and held against its limits.** `BudgetFile` takes a project-relative path,
     stripped and with forward slashes, and a size in bytes of at least 0. `BudgetMeasure` holds the files every session
     loads, the `index_path` among them, the `RuleBudgetConfig` limits and the findings. Its `index_bytes` and
     `session_bytes` add the sizes of the index and of every file, and `index_exceeded` and `session_exceeded` are true
@@ -530,7 +537,7 @@ The mechanism, in the order it runs:
     limit is read in kebab-case or snake_case, as `harness.yaml` names it. `RuleReport.budget` holds the measure, and
     `RuleReport.passed` is false when the measure has a finding ([`budget/measure/measure.py`](budget/measure/measure.py),
     [`budget/file/file.py`](budget/file/file.py)).
-16. **A rule pack is read from `harness.yaml`.** `RulePack` takes a kebab-case `name`, a `version`, a `source` on one line
+17. **A rule pack is read from `harness.yaml`.** `RulePack` takes a kebab-case `name`, a `version`, a `source` on one line
     (a Git address, a path or `registry`, which marks a language pack), an optional `signature`, the ids of the rules on
     in `rules` and the `off` list. Each entry of `off` is a `RuleOff`: a rule id, or the kebab-case name of a language
     pack's rule, with a non-blank `reason`. A rule that is both on and off is refused, and so is a rule listed twice.
@@ -538,7 +545,7 @@ The mechanism, in the order it runs:
     without the fields that are `None`, which keeps the order of `harness.yaml`: `signature` is left out when it is `None`. A `RulePackRule` reads one rule of a pack: its
     `RuleEntry`, its page kept as given, and its `RuleDefinition`, whose id must equal the entry's
     ([`pack/pack.py`](pack/pack.py), [`pack/off/off.py`](pack/off/off.py), [`pack/rule/rule.py`](pack/rule/rule.py)).
-17. **A backlog is the files a rule tolerates.** `RuleBacklog` holds the rule's id and its project-relative files, with
+18. **A backlog is the files a rule tolerates.** `RuleBacklog` holds the rule's id and its project-relative files, with
     forward slashes, sorted and unique, and refuses a path that is absolute, leaves the project or holds a `..`. The
     check only ever removes files from it: `shrunk` returns a copy that keeps the files still in the list of breaking
     files, and `new_breaks` returns the breaking files that are not in it, sorted. `RuleScope.covers` tells whether one of

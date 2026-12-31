@@ -20,3 +20,8 @@ class TestHookWiring:
         self, mapping: HookMapping, contract: HookContract
     ) -> None:
         contract.check_templates(mapping)
+
+    def test_every_guard_of_the_shipped_templates_fails_closed_or_is_a_reported_lack(
+        self, mapping: HookMapping, contract: HookContract
+    ) -> None:
+        contract.check_fail_closed(mapping)

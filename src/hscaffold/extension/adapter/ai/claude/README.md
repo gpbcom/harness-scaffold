@@ -157,7 +157,7 @@ classDiagram
     Registry ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
-The rules go into `.claude/rules/index.md`. [`rule/layout.py`](rule/layout.py) names that path and the size limit of `ClaudeCodeRuleLayout`, and the base class [`RuleLayout`](../layout.py) writes the block between the rules markers.
+The rules go into `.claude/rules/index.md`. [`rule/layout.py`](rule/layout.py) names that path and the line limit of `ClaudeCodeRuleLayout`: `INSTRUCTION_LINES_MAX` is 200 lines, from Claude Code's advice to keep its instruction files short. The layout sets no byte cap (`SESSION_CAP_BYTES` is none), and the base class [`RuleLayout`](../layout.py) writes the block between the rules markers.
 
 The adapter works in four steps, in [`claude.py`](claude.py) and the base class
 [`AiToolAdapter`](../tool.py):
@@ -367,6 +367,10 @@ light tier on `haiku`. The catalogue also gives each reasoning level its effort 
 The effort values are the catalogue's, as the owner confirms them.
 
 ### Hook mapping
+
+The guards of the settings template carry `"onFailure": "block"`, the `FAIL_CLOSED` form of the mapping: when a guard
+hook fails or times out, Claude Code refuses the action rather than carrying it out. The guard of the CI settings,
+`guard-role`, carries it too. Because Claude Code has this form, `fail_closed_lack()` reports no lack for it.
 
 [`ClaudeCodeHookMapping`](hook/mapping.py) gives the Claude Code event and matcher of each hook of the contract
 ([I-T13-01](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),

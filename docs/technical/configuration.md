@@ -152,6 +152,13 @@ is absent unless the file writes it, and then the model is `RulesConfig`, in
 Its defaults are `.harness/rules/index.md` for the index, `.harness/rules/pages` for the pages,
 `.harness/rules/enforcement.json` for the registry, `RULE` for the id prefix and 3 for the statement lines.
 
+The budget of `rules` is the most bytes every session loads of the rules. The session budget in force is the smallest of
+`rules.budget.session-bytes` and the documented cap of every chosen tool (for instance the 32,768 bytes Codex loads), so a
+tool's cap binds when it is the lower. A project over a cap is refused with the file, its size and the cap, and is never
+cut. A project with none of the chosen tools keeps today's budget ([D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+The check is written in [`RuleBudget`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/rule/budget/budget.py)
+([BR-F7-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
+
 The `efficiency` key of `rules` is the efficiency report gate. It holds one key:
 
 - `required-before-next-phase`: whether the next phase is held until the efficiency report of the phase before it is

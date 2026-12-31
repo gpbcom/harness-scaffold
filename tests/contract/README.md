@@ -754,6 +754,9 @@ asks of every AI coding tool: one hook contract, the same on every tool. [`contr
    with a replacement, and the shipped templates call each wired hook and no other.
 5. [`flow/test_secret.py`](hook/flow/test_secret.py) (`TestSecret`): a credential planted in the environment and in
    each event is in no output and no log.
+6. [`failure/test_failure.py`](hook/failure/test_failure.py) (`TestGuardFailure`): each tool declares its own fail-closed
+   form, which `check_fail_closed` of [`contract.py`](hook/contract.py) checks in the templates. A failing guard refuses
+   its action, a template that loses the setting fails the suite, and a tool with no such form reports the lack.
 
 **How the adapters are found.** `HookContract.discover()` asks the `Registry` for every `ai-tool` adapter, and keeps
 the mapping of each adapter whose `hook_mapping()` is not `None`, by the adapter's `ID`. The `conftest.py` of the folder

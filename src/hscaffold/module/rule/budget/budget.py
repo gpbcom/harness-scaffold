@@ -17,6 +17,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.ai.enums import FileKind
+from hscaffold.model.module.rule.budget.cap.cap import SessionCap
 from hscaffold.model.module.rule.budget.file.file import BudgetFile
 from hscaffold.model.module.rule.budget.measure.measure import BudgetMeasure
 from hscaffold.model.module.rule.enums import FindingKind
@@ -25,7 +26,7 @@ from hscaffold.module.rule.flow import RulesFlow
 
 
 class RuleBudget(RulesFlow):
-    """The measure of the bytes every session loads, held against the budget, and its report.
+    """The measure of the bytes every session loads, held against the budget and the tools' caps, and its report.
 
     Attributes:
         COMMAND (ClassVar[str]): The command the report is printed for.
@@ -210,19 +211,43 @@ class RuleBudget(RulesFlow):
         self.logger.debug("Counted %d bytes in %s.", size, path)
         return size
 
+    def caps(self, config: HarnessConfig) -> List[SessionCap]:
+        """List the documented session caps of the chosen tools.
+
+        Args:
+            config (HarnessConfig): The configuration of the project.
+
+        Returns:
+            List[SessionCap]: One cap per tool of the project scope whose layout has one, each tool once, in the
+                order of the adapters.
+        """
+        caps: List[SessionCap] = []
+        for adapter in self.lookup.ai_tools(config, AiToolScope.PROJECT, None):
+            layout = adapter.rule_layout()
+            if layout is None or layout.SESSION_CAP_BYTES is None:
+                continue
+            if all(cap.tool != adapter.ID for cap in caps):
+                caps.append(SessionCap(tool=adapter.ID, path=layout.PATH, cap_bytes=layout.SESSION_CAP_BYTES))
+        self.logger.debug("Found %d session caps among the chosen tools.", len(caps))
+        return caps
+
     def measure(self, config: HarnessConfig, settings: RulesConfig) -> BudgetMeasure:
-        """Measure what every session loads and hold it against the limits.
+        """Measure what every session loads and hold it against the limits and the caps.
 
         Args:
             config (HarnessConfig): The configuration of the project.
             settings (RulesConfig): The settings of the rules module.
 
         Returns:
-            BudgetMeasure: The files, the limits and the findings, in order.
+            BudgetMeasure: The files, the limits, the caps and the findings, in order.
+
+        Notes:
+            - **Nothing is cut and no file is written**: a project over a cap is only reported.
         """
         files, findings = self._read_all(self.session_files(config, settings))
         limits = settings.budget
-        sized = BudgetMeasure(files=files, index_path=settings.index_path, limits=limits)
+        caps = self.caps(config)
+        sized = BudgetMeasure(files=files, index_path=settings.index_path, limits=limits, caps=caps)
         if sized.index_exceeded:
             findings.append(
                 RuleFinding(
@@ -231,7 +256,23 @@ class RuleBudget(RulesFlow):
                     file=settings.index_path,
                 )
             )
-        if sized.session_exceeded:
+        cap = sized.binding_cap
+        if sized.session_exceeded and cap is not None:
+            largest = sized.largest(1)[0].path
+            self.logger.warning(
+                "The %d bytes loaded are over the cap of %d bytes, the largest file is %s.",
+                sized.session_bytes,
+                cap.cap_bytes,
+                largest,
+            )
+            findings.append(
+                RuleFinding(
+                    kind=FindingKind.BUDGET_CAP_EXCEEDED,
+                    subject=f"{sized.session_bytes:,} bytes, the cap of {cap.tool} is {cap.cap_bytes:,}",
+                    file=largest,
+                )
+            )
+        elif sized.session_exceeded:
             findings.append(
                 RuleFinding(
                     kind=FindingKind.BUDGET_SESSION_EXCEEDED,
@@ -245,7 +286,7 @@ class RuleBudget(RulesFlow):
         self.logger.info(
             "Measured %d bytes in %d files with %d findings.", sized.session_bytes, len(files), len(findings)
         )
-        return BudgetMeasure(files=files, index_path=settings.index_path, limits=limits, findings=findings)
+        return BudgetMeasure(files=files, index_path=settings.index_path, limits=limits, caps=caps, findings=findings)
 
     def show(self, measure: BudgetMeasure) -> None:
         """Print the measure through the console.
@@ -256,7 +297,12 @@ class RuleBudget(RulesFlow):
         limits = measure.limits
         self.console.text("Budget bytes loaded by every session")
         index_limit = self._limit(limits.index_bytes, limits.index_is_default)
-        session_limit = self._limit(limits.session_bytes, limits.session_is_default)
+        cap = measure.binding_cap
+        session_limit = (
+            f"{cap.cap_bytes:,} (cap of {cap.tool})"
+            if cap is not None
+            else self._limit(limits.session_bytes, limits.session_is_default)
+        )
         self.console.text(f"index {measure.index_bytes:,} / {index_limit} {self._verdict(measure.index_exceeded)}")
         self.console.text(
             f"all loaded files {measure.session_bytes:,} / {session_limit} {self._verdict(measure.session_exceeded)}"
@@ -271,6 +317,8 @@ class RuleBudget(RulesFlow):
                     self.console.text(f"missing {finding.file} FAIL")
                 case FindingKind.BUDGET_FILE_UNREADABLE:
                     self.console.text(f"unreadable {finding.file}: {finding.subject} FAIL")
+                case FindingKind.BUDGET_CAP_EXCEEDED:
+                    self.console.text(f"over the cap {finding.file}: {finding.subject} FAIL")
                 case _:
                     continue
         if measure.index_exceeded or measure.session_exceeded:

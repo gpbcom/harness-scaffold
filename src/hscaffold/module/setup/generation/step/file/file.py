@@ -29,6 +29,7 @@ from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
 from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.issue.form.form import IssueFormRender
+from hscaffold.module.rule.render.command.command import CommandRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
@@ -44,13 +45,15 @@ class StepFiles:
         lookup (AdapterLookup): The adapters of the configuration.
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
         packs (PackSet): The language packs of the configuration.
+        commands (CommandRender): The renderer of the block naming the project's commands in each instruction file.
         text_file (TextFile): The writer of one file through a temporary name.
         manifest_file (ManifestFile): The reader of the scope's manifest.
         logger (Logger): Logger instance.
 
     Notes:
         - **Rendering writes nothing**, and ``write`` records what it writes in the manifest of the scope.
-        - The rules are placed in the instruction files before the overrides merge.
+        - The block of the project's commands, then the rules, are placed in the instruction files before the overrides
+          merge, so that the rules' limit counts the block.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - **A file that exists, holds other bytes and that no manifest lists is never overwritten** (BR-F3-01).
         - A file that already holds the bytes to write is accepted, so that a killed step runs again (BR-F1-05).
@@ -65,6 +68,7 @@ class StepFiles:
         lookup: Optional[AdapterLookup] = None,
         rules: Optional[RuleRender] = None,
         packs: Optional[PackSet] = None,
+        commands: Optional[CommandRender] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the files of a step.
@@ -74,12 +78,14 @@ class StepFiles:
             lookup (Optional[AdapterLookup]): The adapters, a new lookup when ``None``.
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
+            commands (Optional[CommandRender]): The commands renderer, a new one over the packs when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.engine_version = engine_version
         self.lookup = lookup if lookup else AdapterLookup()
         self.rules = rules if rules else RuleRender()
         self.packs = packs if packs else PackSet()
+        self.commands = commands if commands else CommandRender(self.packs)
         self.text_file = TextFile()
         self.manifest_file = ManifestFile()
         self.logger = logger if logger else getLogger(__name__)
@@ -296,6 +302,9 @@ class StepFiles:
             texts[spec.path] = render.render(adapter, spec, known, config)
             origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))
             self.logger.debug("Rendered %s for %s.", spec.path, adapter.ID)
+        for rendering in self.commands.renderings(config, adapter, scope, texts):
+            texts[rendering.path] = rendering.text
+            self.logger.debug("Placed the commands in %s for %s.", rendering.path, adapter.ID)
         offered = [layout for tool in self.lookup.ai_tools(config, scope, scope) if (layout := tool.rule_layout())]
         for rendering in self.rules.renderings(config, adapter.ID, scope, scope_root, texts, offered):
             texts[rendering.path] = rendering.text

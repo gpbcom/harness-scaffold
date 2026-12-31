@@ -277,6 +277,10 @@ The budgets are the catalogue's, as the owner confirms them.
 | Reasoning levels | Gemini CLI has no option for a thinking budget | The level is ignored, and the Gemini CLI uses its own default |
 | Turn limit | Gemini CLI has no turn-limit option | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
+Gemini CLI has no fail-closed form, so a guard hook that fails or times out lets its action through. The mapping sets no
+`FAIL_CLOSED`, and `fail_closed_lack()` reports that lack for the hooks capability and logs it at `WARNING`. It is kept
+apart from `hook_lacks()`.
+
 Gemini CLI's agents come only from the agent pack, through `agent_files()` and `render_agent()`: no per-tool agent template remains, so no `gemini-agent-*` template id is looked up.
 
 ### The desktop capabilities

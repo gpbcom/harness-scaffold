@@ -32,6 +32,7 @@ class TestEnums:
         expected: Dict[str, str] = {
             "BACKLOG_OPEN": "backlog-open",
             "BROKEN_EXAMPLE_PASSES": "broken-example-passes",
+            "BUDGET_CAP_EXCEEDED": "budget-cap-exceeded",
             "BUDGET_FILE_MISSING": "budget-file-missing",
             "BUDGET_FILE_UNREADABLE": "budget-file-unreadable",
             "BUDGET_INDEX_EXCEEDED": "budget-index-exceeded",
@@ -106,6 +107,9 @@ class TestEnums:
     )
     def test_the_words_of_a_finding_kind_replace_each_dash_with_a_space(self, kind: FindingKind, words: str) -> None:
         assert kind.words == words
+
+    def test_the_words_of_the_cap_finding_kind_replace_each_dash_with_a_space(self) -> None:
+        assert FindingKind.BUDGET_CAP_EXCEEDED.words == "budget cap exceeded"
 
     @pytest.mark.parametrize("member", [*EnforcerKind, *FindingKind, *RuleSeverity])
     def test_every_value_is_kebab_case(self, member: StrEnum) -> None:

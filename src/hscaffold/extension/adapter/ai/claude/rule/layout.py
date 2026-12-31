@@ -14,11 +14,14 @@ class ClaudeCodeRuleLayout(RuleLayout):
         TOOL_ID (ClassVar[str]): The ID of the Claude Code adapter.
         PATH (ClassVar[str]): The rule index, which Claude Code loads with ``CLAUDE.md``.
         BYTES_MAX (ClassVar[Optional[int]]): No limit.
+        INSTRUCTION_LINES_MAX (ClassVar[Optional[int]]): 200, from Claude Code's advice to keep instruction files
+            under 200 lines (REQ-T13-13, BR-F7-02).
     """
 
     TOOL_ID: ClassVar[str] = "claude-code"
     PATH: ClassVar[str] = ".claude/rules/index.md"
     BYTES_MAX: ClassVar[Optional[int]] = None
+    INSTRUCTION_LINES_MAX: ClassVar[Optional[int]] = 200
 
     ############################
     # Internal Helpers Methods #

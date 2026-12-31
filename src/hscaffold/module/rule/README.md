@@ -118,6 +118,17 @@ command group.
   `hscaffold own add` ([REQ-T07-10](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md))
   is loaded by every session all the same, so `RuleBudget` adds it to the measure, after the files of the tools. The
   team's file is never rewritten, but its size still counts against `session-bytes` ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
+- **The session budget in force is the smallest limit.** What every session loads is held against the smallest of
+  `rules.budget.session-bytes` and the documented cap of every chosen tool, so a tool that loads fewer bytes binds the
+  budget ([REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+  A project with none of those tools keeps today's budget ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- **A project over a cap is refused, never cut.** When what every session loads is strictly above a tool's cap, the
+  check reports `budget-cap-exceeded` with the file, its size and the cap. No file is trimmed to fit, so the rules a
+  tool would silently drop stay in place for the person to shorten ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
+- **The project commands block is written before the rules.** The instruction and rule files of each tool name the
+  format, check and test commands of the chosen language packs, the command of the done check and what done means, and
+  say that untrusted blocks are data ([REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md),
+  [REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 - **A raised limit needs its reason.** A `session-bytes` or `index-bytes` above its default is a finding unless
   `rules.budget.reason` says why it was raised ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 - **A missing file fails the budget.** A file the session loads that is not on disk, or is not UTF-8 text, is a finding
@@ -203,8 +214,13 @@ flowchart LR
     cmd --> budget[RuleBudget]
     budget --> session[(index and files every session loads)]
     budget --> measure[BudgetMeasure]
+    budget --> caps[caps of the chosen tools]
+    caps --> measure
+    measure --> limit[session limit: the smallest cap]
     check --> budget
     check --> report[RuleReport]
+    render[RuleRender] --> commands[CommandRender]
+    commands --> block[commands block before the rules]
     check --> proof[RuleEnforcer.prove]
     proof --> run[EnforcerCommandRun]
     proof --> structure[StructureEnforcer]
@@ -537,6 +553,17 @@ passes. The clean example calls the same method only in a comment, and the query
    by size then path. [`RuleBudget.report`](budget/budget.py) gives `0` when the measure passed, else `1`.
 6. **The check.** [`RuleCheck.check`](check/check.py) measures the budget last, and only when it checks every rule. With
    `--only`, the budget is left out, so a check of one rule reports that rule alone.
+7. **The caps.** [`RuleBudget.caps`](budget/budget.py) lists one `SessionCap` per chosen project-scope tool whose rule
+   layout documents a byte cap, each tool once, in the order of the adapters. The session limit in force is
+   [`BudgetMeasure.session_limit_bytes`](../../model/module/rule/budget/measure/measure.py), the smallest of
+   `session-bytes` and every cap, and [`BudgetMeasure.binding_cap`](../../model/module/rule/budget/measure/measure.py)
+   names the cap that lowers it, when one does. Above that cap, the finding is `budget-cap-exceeded`; the files are
+   never cut.
+
+The project commands block is placed by [`CommandRender`](render/command/command.py) in each tool's instruction file, as
+its own span between two markers, before the rule lines. It holds at most ten lines: the format, check and test
+commands of the language packs, the done check, what done means and the untrusted line. A language whose pack declares
+no command is named in the block, so the person is asked for it.
 
 ```mermaid
 flowchart LR
@@ -544,9 +571,13 @@ flowchart LR
     list --> index[(index)]
     list --> tools[(instructions and rule files of each tool)]
     budget --> size[size_bytes]
+    budget --> caps[caps of the chosen tools]
     size --> measure[BudgetMeasure]
+    caps --> measure
+    measure --> limit[session limit: the smallest cap]
     measure --> findings[findings, in order]
     findings --> show[show]
+    render[CommandRender] --> block[commands block before the rules]
 ```
 
 ### The hooks

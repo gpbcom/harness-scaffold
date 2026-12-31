@@ -55,10 +55,16 @@ class TestClaudeCodeAdapterSurfaces:
             for entry in pre_tool_use
             if isinstance(entry, dict)
             and entry["matcher"] == "Bash"
-            and {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10} in entry["hooks"]  # type: ignore[operator]
+            and {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10, "onFailure": "block"}
+            in entry["hooks"]  # type: ignore[operator]
         ]
         assert len(guards) == 1
-        assert {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10} in guards[0]["hooks"]  # type: ignore[operator]
+        assert {
+            "type": "command",
+            "command": "hscaffold hook guard-confirm",
+            "timeout": 10,
+            "onFailure": "block",
+        } in guards[0]["hooks"]  # type: ignore[operator]
 
     def test_no_ci_or_settings_file_is_listed_at_the_global_scope(
         self, adapter: ClaudeCodeAdapter, project_config: HarnessConfig

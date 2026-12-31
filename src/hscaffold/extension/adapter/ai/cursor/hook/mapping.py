@@ -21,6 +21,8 @@ class CursorHookMapping(HookMapping):
         LACKS (ClassVar[Dict[HookName, Tuple[str, str]]]): The replacement and message of each hook Cursor has no
             event for.
         STATUS_LINE_LACK (ClassVar[Optional[Tuple[str, str]]]): The replacement and message of the status line.
+        FAIL_CLOSED (ClassVar[Optional[Tuple[str, JsonValue]]]): ``failClosed`` set to ``True``, read by Cursor and
+            Grok Build.
         logger (Logger): Logger instance.
 
     Notes:
@@ -53,6 +55,7 @@ class CursorHookMapping(HookMapping):
         "The person runs hscaffold status-line.",
         "Cursor has no status line.",
     )
+    FAIL_CLOSED: ClassVar[Optional[Tuple[str, JsonValue]]] = ("failClosed", True)
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the mapping.

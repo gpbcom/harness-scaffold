@@ -39,6 +39,7 @@ from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagno
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
 from hscaffold.module.lifecycle.doctor.company.company import CompanyVersionCheck
+from hscaffold.module.lifecycle.doctor.length.length import InstructionLength
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.doctor.withdrawal.withdrawal import PackWithdrawalCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
@@ -76,6 +77,7 @@ class Doctor(LifecycleFlow):
         installed (Dict[AiToolScope, Manifest]): The manifests the last diagnosis read, by installed scope.
         withdrawals (PackWithdrawalCheck): The check of the pinned packs that their index has withdrawn.
         company (CompanyVersionCheck): The check of a newer version of the company configuration.
+        length (InstructionLength): The check of the instruction and rule files that are too long.
         logger (Logger): Logger instance.
 
     Notes:
@@ -143,6 +145,7 @@ class Doctor(LifecycleFlow):
         capture: Optional[CaptureDriver] = None,
         withdrawals: Optional[PackWithdrawalCheck] = None,
         company: Optional[CompanyVersionCheck] = None,
+        length: Optional[InstructionLength] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -164,6 +167,7 @@ class Doctor(LifecycleFlow):
                 when ``None``.
             company (Optional[CompanyVersionCheck]): The check of the company version, a new one on the project root
                 when ``None``.
+            length (Optional[InstructionLength]): The check of long instruction files, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -178,6 +182,7 @@ class Doctor(LifecycleFlow):
         self.capture = capture
         self.withdrawals = withdrawals if withdrawals else PackWithdrawalCheck(roots.of(AiToolScope.PROJECT))
         self.company = company if company else CompanyVersionCheck(roots.of(AiToolScope.PROJECT))
+        self.length = length if length else InstructionLength()
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -545,6 +550,13 @@ class Doctor(LifecycleFlow):
                 checks.append(
                     DoctorCheck(section=section, status=CheckStatus.WARN, subject=adapter.ID, detail=lack.message)
                 )
+            mapping = adapter.hook_mapping()
+            guard = None if mapping is None else mapping.fail_closed_lack()
+            if guard is not None:
+                checks.append(
+                    DoctorCheck(section=section, status=CheckStatus.WARN, subject=adapter.ID, detail=guard.message)
+                )
+        checks.extend(self.length.checks(config, adapters, scope, self.roots.of(scope), section))
         return checks
 
     async def _git_host_checks(self, config: HarnessConfig) -> List[DoctorCheck]:

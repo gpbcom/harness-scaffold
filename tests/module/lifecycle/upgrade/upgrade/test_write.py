@@ -9,6 +9,7 @@ from typing import List, Optional
 import pytest
 
 # First-party imports
+from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.engine.managed.exception import SETemplateVariableMissing
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
@@ -17,6 +18,7 @@ from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused, SELifecycleManifestUnreadable
 from hscaffold.module.lifecycle.upgrade.upgrade import Upgrade
+from hscaffold.module.rule.render.command.command import CommandRender
 from tests.module.lifecycle.upgrade.upgrade.helpers import (
     AGENT_PATH,
     AGENT_TEXT,
@@ -37,6 +39,11 @@ RULES_PATH = ".claude/rules/index.md"
 
 
 class TestUpgradeWrite:
+    def _instructions(self, project: Path) -> bytes:
+        commands = CommandRender()
+        block = commands.block(HarnessConfigFile().load(project / "harness.yaml"))
+        return commands.place(INSTRUCTIONS_TEXT.decode("utf-8"), block).encode("utf-8")
+
     def test_yes_writes_every_file_and_the_manifest_and_exits_0(
         self, roots: ScopeRoots, project: Path, templates: Path, specs: List[FileSpec]
     ) -> None:
@@ -45,7 +52,7 @@ class TestUpgradeWrite:
         code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
-        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == self._instructions(project)
         assert (project / AGENT_PATH).read_bytes() == AGENT_TEXT
         manifest = ManifestFile().read(project)
         assert manifest is not None
@@ -71,7 +78,7 @@ class TestUpgradeWrite:
 
         assert code == ExitCode.SUCCESS
         assert Upgrade.WRITE_QUESTION not in probe.output.getvalue()
-        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == self._instructions(project)
 
     def test_yes_prints_what_it_wrote(self, roots: ScopeRoots, templates: Path, specs: List[FileSpec]) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
@@ -155,7 +162,7 @@ class TestUpgradeWrite:
         assert not (project / AGENT_PATH).exists()
         assert not (project / AGENT_PATH).parent.exists()
         assert (project / RULES_PATH).is_file()
-        assert (project / INSTRUCTIONS_PATH).read_bytes() == INSTRUCTIONS_TEXT
+        assert (project / INSTRUCTIONS_PATH).read_bytes() == self._instructions(project)
         assert (project / "notes.txt").read_bytes() == b"mine\n"
         assert manifest is not None
         assert sorted(entry.path for entry in manifest.files) == sorted([INSTRUCTIONS_PATH, RULES_PATH])

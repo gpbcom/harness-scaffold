@@ -1093,7 +1093,7 @@
    {
     "kind": "test",
     "path": "tests/ci/workflows/test_ci_shards.py",
-    "what": "the engine's tests run in shards side by side, every test in one shard only, each shard a check of its own name, so automerge waits for every shard and a merge waits only for the slowest (L-210)"
+    "what": "the engine's tests run in shards side by side, every test in one shard only, each shard a check of its own name, so automerge waits for every shard and a merge waits only for the slowest (L-211)"
    }
   ],
   "TKT-16": [

@@ -149,17 +149,17 @@
    {
     "kind": "test",
     "path": "tests/harness/check_plan/importer/test_check_plan_importers.py",
-    "what": "check_plan.py refuses a plan whose changed name has an unowned importer inside the ticket's areas; outside them it warns (L-210)"
+    "what": "check_plan.py refuses a plan whose changed name has an unowned importer inside the ticket's areas; outside them it warns (L-213)"
    },
    {
     "kind": "test",
     "path": "tests/harness/check_plan/wait/test_check_plan_waits.py",
-    "what": "check_plan.py refuses a brief that waits for a ticket already done (L-210)"
+    "what": "check_plan.py refuses a brief that waits for a ticket already done (L-213)"
    },
    {
     "kind": "test",
     "path": "tests/harness/workflows/area/test_area_files.py",
-    "what": "ticket-run.js reads each later wave's briefs for such a wait before it starts (L-210)"
+    "what": "ticket-run.js reads each later wave's briefs for such a wait before it starts (L-213)"
    }
   ],
   "TKT-4": [
@@ -221,7 +221,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_plan/importer/test_check_plan_importers.py",
-    "what": "every importer of a changed name inside the areas has an owner task (L-210)"
+    "what": "every importer of a changed name inside the areas has an owner task (L-213)"
    }
   ],
   "TKT-5": [
@@ -905,7 +905,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py",
-    "what": "a file adopt gives inside the areas brings its README and asks for no approval (L-210)"
+    "what": "a file adopt gives inside the areas brings its README and asks for no approval (L-213)"
    }
   ],
   "TKT-12": [
@@ -1686,12 +1686,12 @@
    {
     "kind": "test",
     "path": "tests/harness/check_plan/importer/test_check_plan_importers.py",
-    "what": "the callers of a changed name have an owner before the run, so that no wave meets them as files no task owns (L-210)"
+    "what": "the callers of a changed name have an owner before the run, so that no wave meets them as files no task owns (L-213)"
    },
    {
     "kind": "test",
     "path": "tests/harness/workflows/area/test_area_files.py",
-    "what": "a file inside the areas that blocks the retry is given once more before the run stops; one outside is not (L-210)"
+    "what": "a file inside the areas that blocks the retry is given once more before the run stops; one outside is not (L-213)"
    }
   ],
   "TKT-20": [

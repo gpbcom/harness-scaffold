@@ -24,14 +24,14 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   shared files (lock files, root manifests, the pages of `docs/technical/`, the READMEs of container folders) with
   their holder, the folders of the ticket's areas at or near the folder limit of `AGENT.md`, and the public interface
   (modules, classes, fields, signatures) of each prerequisite of the ticket graph. The planner uses them as they are.
-- **Callers follow a change, and the plan says who** (L-210): a task lists under `changes` each public name of a
+- **Callers follow a change, and the plan says who** (L-213): a task lists under `changes` each public name of a
   file it owns that its callers must follow (renamed, moved, removed, another signature or made a coroutine), as
   `package.module.Name` or `package.module.Class.method`. The planner facts list, for each public name of the ticket's
   areas, the files of `src/` and `tests/` that import it, read with `ast` only. `check_plan.py` refuses a plan in which
   such an importer inside the ticket's areas has no owner task, naming the file and the name, and a `changes` entry
   the tree does not hold; an importer outside the areas is a warning (`check_plan.py <ID> --warnings`, returned by
   `/ticket-plan`). A plan that lists no change is not judged.
-- **A brief never waits for a merged ticket** (L-210): `check_plan.py` refuses a brief of a task not yet integrated
+- **A brief never waits for a merged ticket** (L-213): `check_plan.py` refuses a brief of a task not yet integrated
   that says a file is held by a ticket, or waits for one to merge, once that ticket is done (`done_tickets()`, TKT-23);
   a sentence that names the start rule, or says the ticket starts once the other is done, is no wait. `/ticket-run`
   runs the same check before each wave after its first (`check_plan.py <ID> --waits --task <id>`) and stops there.

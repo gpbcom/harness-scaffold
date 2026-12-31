@@ -16,7 +16,7 @@ the ticket (`TICKET.md`, `PLAN.md`, `PROGRESS.md`, `REVIEW.md`, `EXPLAIN.md`, `I
 task its plan entry does not list, nor changed by its hand-off: the run stops, naming the file and the problem the
 worker reported, for the change the person approves (L-178).
 
-**A file inside the ticket's areas is the ticket's to change** (L-210): `adopt` lists such files under `in_areas`, a
+**A file inside the ticket's areas is the ticket's to change** (L-213): `adopt` lists such files under `in_areas`, a
 README it then leaves without an owner is given with them (to a doc-writer of the plan, or to the task), and a file
 `adopt` gave a task needs no pinned interface (the task's `adopted` list). None of this stops the run or asks for an
 approval; only a file outside the areas does.

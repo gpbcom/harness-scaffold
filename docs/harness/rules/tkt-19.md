@@ -86,11 +86,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
   `next` naming the plan change: a task that owns the file, or a brief that no longer needs it, approved by the person
   and recorded in 📝 Events with `progress.py event` before `/ticket-run <ID>` again (TKT-11).
-- **A file inside the ticket's areas is given once more before the run stops** (L-210): a retry that is blocked again
+- **A file inside the ticket's areas is given once more before the run stops** (L-213): a retry that is blocked again
   only by the file `adopt` gave it, inside the areas, gets a ➕ event, is told that the file is its own, and runs once
   more, within the wave's bound. A file of another task is still sent to its owner (TKT-4). A file outside the areas
   that blocks again stops the run as before (TKT-11).
-- **A file inside the areas brings its README** (L-210): see TKT-11.
+- **A file inside the areas brings its README** (L-213): see TKT-11.
 - **A guard test is never given to a fixer, nor changed by one** (L-113). A file of `tests/convention/`, or a test of
   `tests/` that walks the whole source tree (a path from `__file__` to `src/hscaffold` itself and a walk of a folder,
   recognised by `GuardTests`, never listed by hand), that no task of the plan owns is refused by `adopt` with `guard`

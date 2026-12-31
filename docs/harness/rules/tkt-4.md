@@ -19,7 +19,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `.claude/hooks/layer-checks.json`); a method a test calls is read by the reviewer, since telling it from a
   helper's without running the code would refuse sound tests.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
-- **Every importer of a changed name has an owner** (L-210, TKT-3): a caller no task owns is met mid-run as a file
+- **Every importer of a changed name has an owner** (L-213, TKT-3): a caller no task owns is met mid-run as a file
   nobody may change, and costs a stop.
 - **A test-writer writes tests only** (L-187): `ticket_tree.py adopt` never gives it a file that is no test (a file
   outside every `tests`, `test`, `e2e` or `__tests__` folder, not named as a test). A fix task made of a test-writer and

@@ -209,7 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
-| [L-210](#l-210) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
+| [L-213](#l-213) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3202,7 +3202,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
-### <a id="l-210"></a>L-210: Runs stop on files a plan gave no task, and on briefs that wait for merged tickets
+### <a id="l-213"></a>L-213: Runs stop on files a plan gave no task, and on briefs that wait for merged tickets
 
 - **Status:** 🟢 Closed
 - **Seen:** The 40 most recent ticket runs (HARNESS-EFFICIENCY-P0, P2, P5, P6, P9: LV-P0-02, LV-P2-01, LV-P5-04,

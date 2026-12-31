@@ -5,9 +5,11 @@ import re
 from typing import ClassVar, List, Optional
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
+from hscaffold.model.engine.managed.layer.base.base import PackBase
+from hscaffold.model.engine.managed.layer.base.exception import SEInvalidPackBaseException
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.licence.exception import SEPackLicenceInvalidText
 from hscaffold.model.extension.registry.source.licence.licence import PackLicence
@@ -15,6 +17,7 @@ from hscaffold.model.extension.registry.source.link.exception import SEPackLinkI
 from hscaffold.model.extension.registry.source.link.link import PackLink
 from hscaffold.model.extension.registry.source.manifest.exception import (
     SEPackManifestInvalidEngine,
+    SEPackManifestInvalidExtends,
     SEPackManifestInvalidHomepage,
     SEPackManifestInvalidKind,
     SEPackManifestInvalidLicence,
@@ -35,6 +38,7 @@ class PackManifest(BaseModel):
         engine (str): The range of engine versions the pack runs on, as ``EngineRange`` normalises it.
         licence (Optional[str]): The licence the pack states, as ``PackLicence`` accepts it, if any.
         homepage (Optional[str]): The pack's homepage, an http or https URL, if any.
+        extends (Optional[str]): The base ``<name>@<range>`` of a pack that extends another, if any.
     """
 
     FILE_NAME: ClassVar[str] = "hscaffold-pack.yaml"
@@ -52,6 +56,11 @@ class PackManifest(BaseModel):
     )
     homepage: Optional[str] = Field(
         default=None, exclude_if=lambda value: value is None, description="The pack's homepage, an http or https URL."
+    )
+    extends: Optional[str] = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The base of a pack that extends another, as <name>@<range>, such as default@>=1,<2.",
     )
 
     ############################
@@ -175,6 +184,36 @@ class PackManifest(BaseModel):
                 f"Invalid homepage: {shown}.",
                 "Must be an http or https URL with a host, without whitespace, user name or password.",
             ) from error
+
+    @field_validator("extends", mode="before")
+    def validate_extends(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``extends`` is empty or a base ``<name>@<range>`` and normalise it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The base text, as ``PackBase`` normalises it, or ``None``.
+
+        Raises:
+            SEPackManifestInvalidExtends: If the value is no base ``PackBase`` accepts.
+        """
+        if value is None:
+            return None
+        try:
+            return PackBase.model_validate(value).text
+        except (SEInvalidPackBaseException, ValidationError) as error:
+            raise SEPackManifestInvalidExtends(
+                f"Invalid extends: {value!r}.", "Must be <name>@<range>, as in default@>=1,<2, or empty."
+            ) from error
+
+    def base(self) -> Optional[PackBase]:
+        """Return the base the pack extends.
+
+        Returns:
+            Optional[PackBase]: The parsed ``extends``, or ``None`` when the pack extends nothing.
+        """
+        return None if self.extends is None else PackBase.model_validate(self.extends)
 
     def engine_range(self) -> EngineRange:
         """Return the engine range of the manifest.

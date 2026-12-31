@@ -9,10 +9,12 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.engine.managed.layer.base.exception import SEInvalidPackBaseException
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.manifest.exception import (
     SEInvalidPackManifestException,
     SEPackManifestInvalidEngine,
+    SEPackManifestInvalidExtends,
     SEPackManifestInvalidHomepage,
     SEPackManifestInvalidKind,
     SEPackManifestInvalidLicence,
@@ -64,6 +66,15 @@ class TestPackManifest:
             ("name", "", SEPackManifestInvalidName),
             ("engine", 5, SEPackManifestInvalidEngine),
             ("engine", "", SEPackManifestInvalidEngine),
+            ("extends", 5, SEPackManifestInvalidExtends),
+            ("extends", True, SEPackManifestInvalidExtends),
+            ("extends", "", SEPackManifestInvalidExtends),
+            ("extends", "default", SEPackManifestInvalidExtends),
+            ("extends", "@>=1,<2", SEPackManifestInvalidExtends),
+            ("extends", "default@", SEPackManifestInvalidExtends),
+            ("extends", "default@latest", SEPackManifestInvalidExtends),
+            ("extends", "default@1.4.0", SEPackManifestInvalidExtends),
+            ("extends", "Default@>=1,<2", SEPackManifestInvalidExtends),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -193,3 +204,48 @@ class TestPackManifest:
     @pytest.mark.parametrize("exception", [SEPackManifestInvalidHomepage, SEPackManifestInvalidLicence])
     def test_the_licence_and_homepage_exceptions_are_manifest_exceptions(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidPackManifestException)
+
+    def test_a_manifest_that_extends_nothing_holds_no_base(self) -> None:
+        manifest = PackManifest.model_validate(_data())
+
+        assert manifest.extends is None
+        assert manifest.base() is None
+        assert "extends" not in manifest.model_dump()
+
+    def test_none_for_extends_stays_none(self) -> None:
+        manifest = PackManifest.model_validate({**_data(), "extends": None})
+
+        assert manifest.extends is None
+        assert "extends" not in manifest.model_dump(mode="json")
+
+    @pytest.mark.parametrize("extends", ["default@>=1,<2", "default@>= 1, <2", " default@>=1 , <2 "])
+    def test_extends_is_kept_normalised(self, extends: str) -> None:
+        manifest = PackManifest.model_validate({**_data(), "extends": extends})
+
+        assert manifest.extends == "default@>=1,<2"
+
+    def test_base_parses_the_name_and_the_range_of_extends(self) -> None:
+        base = PackManifest.model_validate({**_data(), "extends": "default@>=1,<2"}).base()
+
+        assert base is not None
+        assert base.name == "default"
+        assert base.range == ">=1,<2"
+        assert base.contains("1.4.0") is True
+        assert base.contains("2.0.0") is False
+
+    def test_a_manifest_that_extends_a_base_round_trips(self) -> None:
+        data = {**_data(), "extends": "default@>=1,<2"}
+
+        manifest = PackManifest.model_validate(data)
+
+        assert manifest.model_dump(mode="json") == data
+        assert PackManifest.model_validate(manifest.model_dump(mode="json")) == manifest
+
+    def test_an_invalid_extends_keeps_the_error_of_the_base_as_its_cause(self) -> None:
+        with pytest.raises(SEPackManifestInvalidExtends) as caught:
+            PackManifest.model_validate({**_data(), "extends": "default"})
+
+        assert isinstance(caught.value.__cause__, SEInvalidPackBaseException)
+
+    def test_the_extends_exception_is_a_manifest_exception(self) -> None:
+        assert issubclass(SEPackManifestInvalidExtends, SEInvalidPackManifestException)

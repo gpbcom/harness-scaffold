@@ -21,7 +21,8 @@
 > set of a rule or a pack, `RequiredChange` and `RequiredChangeSet`, with `ChangeCaller` and their exceptions. The upgrade, the uninstall
 > and the doctor that use these models are in [`module/lifecycle/`](../../../module/lifecycle/README.md). `workflow/` holds
 > the models of an update of the workflow packs (UC-F3-08): `PackChange`, `PackRefusal` with its enum `PackRefusalReason`,
-> and `WorkflowUpdatePlan`.
+> and `WorkflowUpdatePlan`. `workflow/merge/` holds `ExtensionMerge`, a team extension merged three ways with a newer
+> base, and `workflow/resolved/` holds `ResolvedWorkflowPack`, a pack as it runs with the packs that made it (REQ-T06-26).
 
 ## 📑 Table of contents
 
@@ -51,7 +52,9 @@ rule asks:
 | [`approval/change/`](approval/change/) | `RequiredChange`, `ChangeCaller` | One file a rule or a pack calls for, with its content, its summary and its caller |
 | [`approval/change/set/`](approval/change/set/) | `RequiredChangeSet` | The files a rule or a pack calls for, previewed and approved as one change set |
 | [`workflow/change/`](workflow/change/) | `PackChange` | One workflow pack or catalogue an update offers, beside the pin in force now |
-| [`workflow/plan/`](workflow/plan/) | `WorkflowUpdatePlan` | What an update of the workflow packs offers and refuses |
+| [`workflow/plan/`](workflow/plan/) | `WorkflowUpdatePlan` | What an update of the workflow packs offers, refuses and merges |
+| [`workflow/merge/`](workflow/merge/) | `ExtensionMerge` | One team extension merged three ways with a newer base, with its overlaps |
+| [`workflow/resolved/`](workflow/resolved/) | `ResolvedWorkflowPack` | A workflow pack as it runs, with the chain of packs that made it and the pack that set each step |
 | [`workflow/refusal/`](workflow/refusal/) | `PackRefusal`, `PackRefusalReason` | One pack whose update is refused, with its kind, its name, its reason and the cause |
 
 The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](change/enums.py), `CheckSection` and
@@ -64,6 +67,7 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 | The list of files an uninstall removes from a scope | [UC-F3-06](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | The change set a rule or a pack calls for, previewed before anything is written | [REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md), [REQ-T07-06](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
 | The update of the workflow packs: the change a pack offers, the refusal of a pack and the plan of the update | [UC-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), [E-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md), [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) |
+| A layered pack that extends another: the three-way merge of a newer base, and the chain a pack runs with | [REQ-T06-26](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md), [UC-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) |
 
 ## 💼 Business logic
 
@@ -89,7 +93,15 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 - **Two scopes, two roots.** `ScopeRoots` keeps the project folder, where `harness.yaml` is, apart from the user's
   folder, the root of the global scope, so that a change to one never touches the other.
 - **A refused pack has one reason.** A `PackRefusal` names the kind and the name of the pack, one `PackRefusalReason` (`engine-range`, `not-neutral`, `signature` or `unsigned`), and the detail shown to the person. Its name is kebab-case.
-- **An update plan holds one change per pack.** A `WorkflowUpdatePlan` lists the `PackChange`s offered and the `PackRefusal`s. Two changes of one kind and name are refused, and `idle` tells whether there is no change to apply.
+- **An update plan holds one change per pack.** A `WorkflowUpdatePlan` lists the `PackChange`s offered, the `PackRefusal`s and the
+  `ExtensionMerge`s. Two changes of one kind and name are refused, and `idle` tells whether there is no change to apply.
+  Its `overlaps` property sums the overlaps of every merge.
+- **A merge keeps what does not overlap.** An `ExtensionMerge` holds a team extension, the newer base `version` offered and
+  the `PackMerge` of the three-way merge. Changes of the base and of the extension that touch different settings both
+  survive. Each setting both sides changed is an overlap, and the person chooses between them: `overlaps` counts them.
+- **A resolved pack says where each step comes from.** A `ResolvedWorkflowPack` holds the pack with every extension applied,
+  its `chain` of `<name>@<version>` links from the deepest base up to the pack itself, and the `origins` that name the pack
+  which set each step. A pack that extends nothing has a chain of one link, so `extends_nothing` is true.
 - **A change matches its pin.** A `PackChange` holds the fetched preview, the pin in force now and the differences, one line each. Its preview must be of the same kind and name as its pin.
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
@@ -172,11 +184,24 @@ classDiagram
         +Path home
         +of(scope) Path
     }
+    class ExtensionMerge {
+        +PackExtension extension
+        +str version
+        +PackMerge merge
+    }
+    class ResolvedWorkflowPack {
+        +WorkflowPack pack
+        +List~str~ chain
+        +Dict~str, str~ origins
+        +extends_nothing() bool
+    }
     FileChange --> ChangeKind
     ChangePreview --> FileChange
     DoctorCheck --> CheckSection
     DoctorCheck --> CheckStatus
     Diagnostic --> DoctorCheck
+    ResolvedWorkflowPack --> WorkflowPack
+    ExtensionMerge --> PackExtension
 ```
 
 The mechanism, in the order it runs:
@@ -198,6 +223,12 @@ The mechanism, in the order it runs:
    of the Business logic section: a usage error first, then a failed check, then success.
 5. **The roots are fixed.** [`ScopeRoots`](root/roots.py) accepts a path or a non-empty string for the `project` and the
    `home` folders, and turns both into `Path`s. `of(scope)` gives `project` for the project scope and `home` for the global one.
+6. **A merge is kept.** [`ExtensionMerge`](workflow/merge/merge.py) validates its `version` (a non-empty text, stripped) and
+   holds the `PackExtension` and the `PackMerge` of the three-way merge, whose items and overlaps are checked by the engine's
+   `managed/layer/merge` model. [`WorkflowUpdatePlan`](workflow/plan/plan.py) collects the merges beside its changes and refusals.
+7. **A resolved pack is checked.** [`ResolvedWorkflowPack`](workflow/resolved/resolved.py) validates its `chain` (a non-empty
+   list of `<name>@<version>` links, as `WorkflowPack` names them) and its `origins`, which must name every step of the
+   `pack` and no other. `extends_nothing` is true when the chain holds the pack alone.
 
 Nothing in this folder logs: the models raise, and the caller that runs the operation logs the outcome, as the
 [logging rules](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) of `model/` ask.
@@ -370,6 +401,22 @@ its reason and a non-empty detail.
 
 #### The workflow update exceptions
 
+[`workflow/merge/exception/extension_merge_exceptions.py`](workflow/merge/exception/extension_merge_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidExtensionMergeException` | An invalid ExtensionMerge is provided. |
+| `SEExtensionMergeInvalidVersion` | An invalid ``version`` is provided. |
+
+[`workflow/resolved/exception/resolved_workflow_pack_exceptions.py`](workflow/resolved/exception/resolved_workflow_pack_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidResolvedWorkflowPackException` | An invalid ResolvedWorkflowPack is provided. |
+| `SEResolvedWorkflowPackInvalidChain` | An invalid ``chain`` is provided. |
+| `SEResolvedWorkflowPackInvalidOrigins` | An invalid ``origins`` is provided. |
+
+
 [`workflow/change/exception/pack_change_exceptions.py`](workflow/change/exception/pack_change_exceptions.py):
 
 | Exception | Raised when |
@@ -387,6 +434,7 @@ its reason and a non-empty detail.
 | `SEInvalidWorkflowUpdatePlanException` | An invalid WorkflowUpdatePlan is provided. |
 | `SEWorkflowUpdatePlanDuplicateChange` | Two changes update the same pack. |
 | `SEWorkflowUpdatePlanInvalidChanges` | An invalid ``changes`` is provided. |
+| `SEWorkflowUpdatePlanInvalidMerges` | An invalid ``merges`` is provided. |
 | `SEWorkflowUpdatePlanInvalidRefusals` | An invalid ``refusals`` is provided. |
 
 [`workflow/refusal/exception/pack_refusal_exceptions.py`](workflow/refusal/exception/pack_refusal_exceptions.py):
@@ -466,13 +514,19 @@ lifecycle/
 │   ├── change/            # PackChange: one pack update offered, beside the pin in force
 │   │   ├── change.py      # Preview, current pin and differences, with their validators
 │   │   └── exception/     # SEInvalidPackChangeException and its field errors
-│   ├── plan/              # WorkflowUpdatePlan: the changes offered and the packs refused
-│   │   ├── plan.py        # Changes and refusals, with their validators and the idle check
+│   ├── plan/              # WorkflowUpdatePlan: the changes offered, the packs refused and the merges
+│   │   ├── plan.py        # Changes, refusals and merges, with their validators, the idle check and the overlaps
 │   │   └── exception/     # SEInvalidWorkflowUpdatePlanException and its field errors
-│   └── refusal/           # PackRefusal: one pack whose update is refused, and why
-│       ├── enums.py       # PackRefusalReason: engine-range, not-neutral, signature, unsigned
-│       ├── refusal.py     # Kind, name, reason and detail, with their validators
-│       └── exception/     # SEInvalidPackRefusalException and its field errors
+│   ├── refusal/           # PackRefusal: one pack whose update is refused, and why
+│   │   ├── enums.py       # PackRefusalReason: engine-range, not-neutral, signature, unsigned
+│   │   ├── refusal.py     # Kind, name, reason and detail, with their validators
+│   │   └── exception/     # SEInvalidPackRefusalException and its field errors
+│   ├── merge/             # ExtensionMerge: a team extension merged three ways with a newer base
+│   │   ├── merge.py       # Extension, version and the three-way merge, with the version validator
+│   │   └── exception/     # SEInvalidExtensionMergeException and its version error
+│   └── resolved/          # ResolvedWorkflowPack: a pack with its extensions applied, its chain and its origins
+│       ├── resolved.py    # Pack, chain and origins, with their validators
+│       └── exception/     # SEInvalidResolvedWorkflowPackException and its field errors
 └── root/                  # ScopeRoots, the folders of the project and global scopes
     ├── roots.py           # Project and home folders, with their validators
     └── exception/         # SEInvalidScopeRootsException and its field errors

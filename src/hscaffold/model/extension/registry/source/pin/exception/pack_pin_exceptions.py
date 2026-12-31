@@ -7,6 +7,10 @@ class SEInvalidPackPinException(SEInvalidModelException):
     """Exception raised when an invalid PackPin is provided."""
 
 
+class SEPackPinInvalidBase(SEInvalidPackPinException):
+    """Exception raised when an invalid ``base`` is provided."""
+
+
 class SEPackPinInvalidEngine(SEInvalidPackPinException):
     """Exception raised when an invalid ``engine`` is provided."""
 

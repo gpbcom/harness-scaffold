@@ -66,3 +66,31 @@ class TestWorkflowDiagram:
     )
     def test_a_label_leaves_out_the_fields_a_step_does_not_set(self, data: Dict[str, JsonValue], label: str) -> None:
         assert WorkflowDiagram().label(WorkflowStep.model_validate(data)) == label
+
+    def test_a_label_with_an_origin_names_the_pack_that_set_the_step(self) -> None:
+        step = WorkflowStep.model_validate({"name": "gate", "kind": "run-gate"})
+        label = WorkflowDiagram().label(step, "team")
+        assert label.startswith("gate (run-gate")
+        assert "set by team" in label
+
+    def test_a_label_with_no_origin_is_unchanged(self) -> None:
+        step = WorkflowStep.model_validate({"name": "gate", "kind": "run-gate"})
+        assert WorkflowDiagram().label(step, None) == "gate (run-gate)"
+
+    def test_with_origins_each_node_names_the_pack_that_set_its_step(self) -> None:
+        pack = WorkflowPackFile().read("default")
+        origins = {step.name: "team" if step.name == "review" else "default" for step in pack.steps}
+        nodes = [line for line in WorkflowDiagram().draw(pack, origins).splitlines() if '["' in line]
+        assert len(nodes) == len(pack.steps)
+        for step, node in zip(pack.steps, nodes, strict=True):
+            assert f'["{step.name} (' in node
+            assert f"set by {origins[step.name]}" in node
+
+    def test_origins_leave_the_edges_as_they_were(self) -> None:
+        pack = WorkflowPackFile().read("default")
+        origins = {step.name: "default" for step in pack.steps}
+        edges = [line for line in WorkflowDiagram().draw(pack, origins).splitlines() if "-->" in line]
+        assert edges == [line for line in drawn().splitlines() if "-->" in line]
+
+    def test_no_origins_give_the_text_as_it_was(self) -> None:
+        assert WorkflowDiagram().draw(WorkflowPackFile().read("default"), None) == drawn()

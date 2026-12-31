@@ -59,6 +59,7 @@ drift. This folder holds the models that describe it, one entity or one operatio
 | [`safety/scan/`](safety/scan/) | `SafetyScanFinding`, `SafetyScanPattern`, `SafetyScanQuestion` | One thing that looks fishy in a skill or a hook, one line pattern of the catalogue, and the question asked about a finding, with its options and the recommended one first |
 | [`safety/mcp/`](safety/mcp/) | `McpServer`, `McpFinding`, `McpAnswerRecord`, `McpToolList` | One MCP server entry as a file declares it, one thing the check warns about in it, the answer the person gave for it, and the tool list of one server for one AI coding tool |
 | [`settings/`](settings/) | `SettingsSpec`, `SettingsPart` | The declaration of one key-managed file, its format and the keys that hold its MCP servers, and the harness's part of that file, with the keys it writes |
+| [`layer/`](layer/) | `PackBase`, `LayerChange`, `PackExtension`, `PackItem`, `PackOverlap`, `PackMerge`, `LayerPolicy` | The base an extension names, one change it makes to that base, the extension itself, one keyed item of a pack, one setting both sides changed, the result of a three-way merge, and what an extension of one kind of pack may change |
 
 The enum of the folder, `ManagedFileKind`, is in [`enums.py`](../../core/file/enums.py), and the enums of the overrides,
 `OverrideFormat` (`json`, `text`, `toml` and `yaml`) and `OverrideMode`, are in [`override/enums.py`](override/enums.py).
@@ -324,6 +325,65 @@ classDiagram
     SafetyScanPattern --> SafetyScanKind
     SafetyScanQuestion --> SafetyScanFinding
     SafetyScanQuestion --> SafetyScanAnswer
+    class PackBase {
+        +str name
+        +str range
+        +text()
+        +contains(version)
+    }
+    class PackExtension {
+        +str name
+        +str version
+        +str engine
+        +PackBase extends
+        +str base
+        +List~LayerChange~ changes
+        +with_base(base)
+        +without(key)
+    }
+    class LayerChange {
+        +LayerOperation operation
+        +str key
+        +Optional~str~ after
+        +Dict fields
+        +Optional~str~ reason
+    }
+    class LayerOperation {
+        <<enumeration>>
+    }
+    class PackItem {
+        +str key
+        +Dict fields
+        +str origin
+    }
+    class PackOverlap {
+        +str key
+        +str setting
+        +JsonValue base
+        +JsonValue extension
+        +JsonValue offered
+    }
+    class PackMerge {
+        +List~PackItem~ items
+        +List~PackOverlap~ overlaps
+        +clean()
+    }
+    class LayerPolicy {
+        +List~LayerOperation~ operations
+        +List~str~ settings
+        +List~str~ appendable
+        +List~str~ protected
+        +allows(change)
+    }
+    class OverlapChoice {
+        <<enumeration>>
+    }
+    PackExtension --> PackBase
+    PackExtension o-- LayerChange
+    LayerChange --> LayerOperation
+    PackMerge o-- PackItem
+    PackMerge o-- PackOverlap
+    LayerPolicy --> LayerOperation
 ```
 
 Each model is a frozen Pydantic model with `extra="forbid"`, so an unknown key is refused. The mechanism, in the order it
@@ -539,6 +599,59 @@ the invalid folders. The model validates and raises, and never logs
 [non-functional rule on platforms](../../../../../docs/specs/05-non-functional/platforms.md) is why the separator is always
 `/`, whatever the system.
 
+### 🧩 Layer models (`layer/`)
+
+[`layer/`](layer/) holds the models of a layered pack, the way a workflow, agent or rule pack extends another pack
+and holds only its changes to it ([REQ-T06-26](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md)).
+The engine applies the changes on top of the base's pinned version, and merges them three ways when the base changes,
+as [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) and
+[E-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md) describe.
+
+| Model | File | Holds | Rule |
+| --- | --- | --- | --- |
+| `PackBase` | [`layer/base/base.py`](layer/base/base.py) | The base an extension names, written `<name>@<range>`, with the name in kebab-case | Split from a text, the name must match the kebab-case pattern and the range must be an `EngineRange` |
+| `LayerChange` | [`layer/change/change.py`](layer/change/change.py) | One change to the base: its operation, the key it changes, `after` for `add`, the `fields` of `add`, `replace`, `change` and `append`, and `reason` for `off` | The key is a non-empty string, `after` and `reason` are only for the operations that take them, and fields must hold the rules of the operation |
+| `PackExtension` | [`layer/extension/extension.py`](layer/extension/extension.py) | The one file format of an extension of any kind (workflow, agent or rule), with its name, version, engine range, `extends`, the optional `base` version it was last merged with, and its `changes` | Keys of `changes` are unique, so there is one change at most for each key; `with_base` pins the base version and `without` drops a change |
+| `PackItem` | [`layer/item/item.py`](layer/item/item.py) | One keyed item of a pack (a workflow step, an agent definition, a rule), with its fields and the name of the pack that set it (`origin`) | The key is non-empty, the fields are a mapping and the origin is a non-empty string |
+| `PackOverlap` | [`layer/overlap/overlap.py`](layer/overlap/overlap.py) | A change of the extension and a change of the base on one setting of one item, with the base value, the extension's value and the new base's value | The setting is a field name or `WHOLE` (the whole item) |
+| `PackMerge` | [`layer/merge/merge.py`](layer/merge/merge.py) | The result of a three-way merge: the merged items and the overlaps | Items and overlaps are lists, and item keys are unique |
+| `LayerPolicy` | [`layer/policy/policy.py`](layer/policy/policy.py) | What an extension of one kind of pack may change: its operations, the fields a `change` may set, the fields an `append` may extend, and the protected keys | The operations are `LayerOperation` values, and `allows` tells whether a change is permitted |
+
+The enums are in [`layer/enums.py`](layer/enums.py). `LayerOperation` is what one change does to an item of its base:
+`add`, `append`, `change`, `off`, `remove` or `replace`. `OverlapChoice` says which side wins when an extension and a
+newer base change the same setting: `keep-extension` or `take-base`.
+
+An extension is written as one YAML file. Here is a workflow extension of `default`, which keeps the version range of
+`default` it extends and the base version it was last merged with. The `engine` range is illustrative:
+
+```yaml
+name: team-workflow
+version: 1.0.0
+engine: ">=2,<3"
+extends: default@>=1,<2
+base: 1.4.0
+changes:
+  - operation: add
+    key: security-review
+    after: review
+    fields:
+      agent: security-reviewer
+  - operation: change
+    key: implement
+    fields:
+      tier: high
+  - operation: off
+    key: lint
+    reason: The team runs its linter in CI.
+```
+
+The exceptions are in the `exception/` folder of each model, or `layer/*/exception/`, with the base of each model as
+the first class: `SEInvalidPackBaseException`, `SEInvalidLayerChangeException`, `SEInvalidPackExtensionException`,
+`SEInvalidPackItemException`, `SEInvalidPackOverlapException`, `SEInvalidPackMergeException` and
+`SEInvalidLayerPolicyException`. Each refused field has its own subclass, such as `SEPackExtensionInvalidExtends` or
+`SELayerChangeInvalidOperation`. The models validate and raise, and never log
+([D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
+
 ### 🧩 `DriftFinding`
 
 [`drift/finding/finding.py`](drift/finding/finding.py) holds `DriftFinding`, one managed file that failed
@@ -697,6 +810,15 @@ managed/
 ├── file/                    # ManagedFile, one file the tool generates
 │   ├── file.py              # Path, tool, kind, template and override, with their validators
 │   └── exception/           # SEInvalidManagedFileException and its field errors
+├── layer/                   # The layered packs: a pack that extends another and holds only its changes
+│   ├── base/                # PackBase, the base an extension names as <name>@<range>
+│   ├── change/              # LayerChange, one change an extension makes to its base
+│   ├── extension/           # PackExtension, the extension with its changes, one at most for each key
+│   ├── item/                # PackItem, one keyed item of a pack, as the layering works on it
+│   ├── merge/               # PackMerge, the result of a three-way merge
+│   ├── overlap/             # PackOverlap, a change of both sides on one setting of one item
+│   ├── policy/              # LayerPolicy, what an extension of one kind of pack may change
+│   └── enums.py             # LayerOperation and OverlapChoice
 ├── manifest/                # Manifest, ManifestEntry and ManagedKey, the managed files of one scope
 │   ├── manifest.py          # Version, engine version, scope, root and files, with their validators
 │   ├── entry/               # ManifestEntry, a managed file with its hash, its owner and its keys

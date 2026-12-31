@@ -10,6 +10,7 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.output.view.view import TerminalView
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.module.lifecycle.workflow.change.change import PackChange
+from hscaffold.model.module.lifecycle.workflow.merge.merge import ExtensionMerge
 from hscaffold.model.module.lifecycle.workflow.plan.plan import WorkflowUpdatePlan
 from hscaffold.model.module.lifecycle.workflow.refusal.enums import PackRefusalReason
 from hscaffold.model.module.lifecycle.workflow.refusal.refusal import PackRefusal
@@ -26,6 +27,8 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
         NOT_OFFERED_LINE (ClassVar[str]): The line of a pack refused for any reason but its engine range.
         INCOMPATIBLE_LINE (ClassVar[str]): The line of a pack refused for its engine range.
         TERM_LINE (ClassVar[str]): The line of one term of an update offered, under its change line.
+        MERGE_LINE (ClassVar[str]): The line of one team extension merged with a newer base.
+        OVERLAP_LINE (ClassVar[str]): The line of one overlap of a merge.
         console (TerminalConsole): The console everything is printed through.
         logger (Logger): The logger of the screen.
 
@@ -41,6 +44,10 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
     NOT_OFFERED_LINE: ClassVar[str] = "{kind} {name} not offered: {detail}"
     INCOMPATIBLE_LINE: ClassVar[str] = "{kind} {name} incompatible: {detail}"
     TERM_LINE: ClassVar[str] = "  {term}"
+    MERGE_LINE: ClassVar[str] = "{name} extends {base}: merged with {version}, {count} overlaps."
+    OVERLAP_LINE: ClassVar[str] = (
+        "? overlap   {name} {key} {setting}: keep the extension's (recommended), take the base's"
+    )
 
     def __init__(self, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None:
         """Create the preview.
@@ -90,12 +97,30 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
             self.console.line(LineKind.REFUSED, line)
         self.logger.debug("Printed %d refusal lines.", len(refusals))
 
+    def _show_merges(self, merges: List[ExtensionMerge]) -> None:
+        """Print one line per extension merged, then one line per overlap of its merge.
+
+        Args:
+            merges (List[ExtensionMerge]): The merges, in the order to print.
+        """
+        for merged in merges:
+            name = merged.extension.name
+            overlaps = merged.merge.overlaps
+            line = self.MERGE_LINE.format(
+                name=name, base=merged.extension.extends.name, version=merged.version, count=len(overlaps)
+            )
+            self.console.line(LineKind.INFORMATION, line)
+            for overlap in overlaps:
+                line = self.OVERLAP_LINE.format(name=name, key=overlap.key, setting=overlap.setting)
+                self.console.line(LineKind.WARNING, line)
+        self.logger.debug("Printed %d merge lines.", len(merges))
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def display(self, shown: WorkflowUpdatePlan) -> None:
-        """Print the block: the updates offered, the packs refused and whether all is up to date.
+        """Print the block: the updates offered, the packs refused, the merges and whether all is up to date.
 
         Args:
             shown (WorkflowUpdatePlan): The plan to print.
@@ -104,6 +129,7 @@ class WorkflowUpdatePreview(TerminalView[WorkflowUpdatePlan]):
             self.console.line(LineKind.INFORMATION, self.TITLE)
             self._show_changes(shown.changes)
             self._show_refusals(shown.refusals)
+            self._show_merges(shown.merges)
         if shown.idle:
             self.console.line(LineKind.INFORMATION, self.UP_TO_DATE)
         self.logger.info("Showed %d pack updates and %d refusals.", len(shown.changes), len(shown.refusals))

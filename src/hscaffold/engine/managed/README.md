@@ -43,6 +43,11 @@
 > MCP servers of the key-managed files are checked before they are written by `McpServerCheck`, and the person's answers
 > to its findings are kept in `.hscaffold/mcp-answers.json` by `McpAnswerFile`. Their refusals are the
 > `SEMcpServerError` family. Nothing is written for a team server before the person confirms it.
+> T9.45 adds the layered packs of [`layer/`](layer/): `PackLayering` applies an extension's changes on its base, and
+> `ThreeWayPackMerge` merges it with a newer base, for the workflow, agent and rule packs. `PackChain` orders a chain of
+> extensions, and `AgentPackResolver` resolves the team's agent packs through it. Their refusals are the
+> `SEPackLayerError` family. The rule pack layering is not yet called by `rule pack add` or `rule pack update`. The workflow layering is called by the workflow extension of
+> [`module/lifecycle/workflow/`](../../module/lifecycle/workflow/extension/extension.py).
 > The models the folder reads are in [`model/engine/managed/`](../../model/engine/managed/README.md).
 
 ## 📑 Table of contents
@@ -72,7 +77,11 @@ wrote, the manifest, so that it knows which files belong to it. This folder hold
 | [`generation/claim/`](generation/claim/) | `PackClaim` | Checks a batch of several language packs before `Generation` writes it: overlapping folders, clashing paths and files outside their pack's folders |
 | [`override/`](override/) | `OverrideFolder` | Reads the project's overrides folder and merges each override into the text rendered for its target, and refuses an override of a team-owned file |
 | [`override/merge/`](override/merge/) | `ThreeWayMerge` | Merges the team's override and the engine's new render over the previous render, line by line, and lists each overlap, in memory |
-| [`agent/`](agent/) | `AgentPackResolver` | Resolves the neutral agent pack of the project once: the shipped pack, each pinned pack replacing the kinds it holds, with no Git and no network |
+| [`agent/`](agent/) | `AgentPackResolver` | Resolves the neutral agent pack of the project once: the shipped pack, each pinned pack replacing the kinds it holds, and the team's agent packs layered on it, with no Git and no network |
+| [`layer/`](layer/) | `PackLayering` | The base of the layered packs: applies an extension's changes on its base, and merges it three ways with a newer base, for the workflow, agent and rule kinds |
+| [`layer/application/`](layer/application/) | `LayerApplication` | Applies the changes of an extension (`add`, `change`, `append`, `off`, `remove`, `replace`) to the items of its base, refusing a control of the person |
+| [`layer/chain/`](layer/chain/) | `PackChain` | Orders the chain of a pack from its full base up, refusing a missing base, a loop or more than three extensions |
+| [`layer/merge/`](layer/merge/) | `ThreeWayPackMerge` | Merges an extension with a newer base, keeps the extension's side of each overlap, and settles the overlaps by the person's choices |
 | [`override/neutral/`](override/neutral/) | `NeutralOverride` | Applies the overrides of the neutral source, the agents and the skills under `.hscaffold/overrides/agent/` and `skill/`, before any AI tool adapter renders them |
 | [`render/`](render/) | `AdapterFileRender` | Gives the text of one file of an AI tool adapter, the same for an upgrade and an init: neutral override, then the tool's shaping |
 | [`override/merge/`](override/merge/) | `MergeBaseFolder` | Reads and writes the base of each overridden file in `.hscaffold/bases/`, refusing any path that leaves that folder |
@@ -231,6 +240,21 @@ decided in [D35](../../../../docs/specs/06-decisions/technical/d35-ai-tool-setti
   ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md),
   [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)).
 
+- **A company improvement reaches a project that customised the same pack.** A workflow, agent or rule pack may extend
+  another pack and hold only its changes, so that a newer base of the company is merged with the project's changes
+  three ways: the changes that do not overlap both survive, and an overlap is asked about, never resolved silently
+  ([REQ-T06-26](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md),
+  [BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)).
+- **A pack never removes a control of the person.** A workflow extension may add or change a step, but a change that
+  removes or weakens one of the person's controls, such as the approval of a plan, is refused
+  ([BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
+  The read-only tools of the planner and the reviewer cannot be widened either.
+- **Every change of a pack is visible.** `workflow explain` shows the origin of each step, so that the person can see
+  which pack set it before it runs.
+- **The team extends at every level** ([D61](../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)):
+  an extension of a base it names is the default of `workflow new`. A copy stays possible through `workflow new --copy`,
+  and a team file without `extends` runs unchanged (D47), so a copy does not follow its base.
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -276,6 +300,61 @@ flowchart LR
     write --> save[ManifestFile.save: write manifest.json when its bytes change]
     save --> manifest[(manifest.json)]
 ```
+
+```mermaid
+flowchart LR
+    ext[PackExtension: the changes of one pack] --> chain[PackChain.order: deepest base up]
+    chain -->|loop, missing base or too deep| refuse[SEPackLayerError family]
+    chain --> apply[PackLayering.layered: LayerApplication.apply each extension]
+    apply -->|a change not allowed or control removed| refuse
+    apply --> items[items with their origin]
+    items --> pack[PackLayering.pack: the resolved pack, validated whole]
+    pack --> resolved[(resolved pack)]
+    newer[newer base] --> merge[PackLayering.merge: ThreeWayPackMerge.merge]
+    ext --> merge
+    merge --> overlaps[PackMerge: merged items and overlaps]
+    overlaps --> settle[ThreeWayPackMerge.settle: the person's OverlapChoice]
+    settle --> newext[(extension on the newer version)]
+```
+
+### 🧱 Layering the packs
+
+[`PackLayering`](layer/base.py) is the base of the three kinds of layered pack: the workflow, the agent and the rule
+packs. Each kind subclasses it with three methods only: `items` splits a pack into its keyed items, `policy` says what
+an extension of those items may change, and `pack` builds the resolved pack and validates it whole. The layering itself
+is written once, in the base. Its three kinds are:
+
+| Kind | Layering | Items | What an extension may change |
+| --- | --- | --- | --- |
+| Workflow | [`WorkflowPackLayering`](layer/workflow/workflow.py) | the steps, by name | add a step, replace a step, change its settings, or remove a step that is not a control of the person |
+| Agent | [`AgentPackLayering`](layer/agent/agent.py) | the agent definitions, by kind | add a kind, change its description, tools, tier or instructions, the instructions replaced or appended to; a read-only kind may not gain a changing tool |
+| Rule | [`RulePackLayering`](layer/rule/rule.py) | the rules, by ID | add a rule, replace a base rule by its ID, or turn a base rule off with its reason |
+
+[`LayerApplication.apply`](layer/application/application.py) applies the changes of one extension, in order, to a copy of
+its base. Each change is one of six operations, and the policy of the kind decides which of them are allowed:
+
+1. `add` inserts a new key, after the key it names or at the end, and refuses a key the base already holds.
+2. `change` sets some settings of an item the policy allows, and refuses any other setting.
+3. `append` adds text after the text of a setting that the policy marks as appendable, separated by a blank line.
+4. `replace` and `remove` (or `off`) replace or delete an item, and are refused when the key is a control of the person.
+5. Every operation names a key the base holds, except `add`, and every item the change sets records the extension as its origin.
+
+[`PackChain.order`](layer/chain/chain.py) orders the chain of a pack from its full base up. It refuses a base that is
+not known, a chain that comes back to a pack, and more than three extensions above the full pack (`DEPTH_MAX`). The
+layered items are then applied one extension after another, from the deepest up, by `PackLayering.layered`, and the
+last extension gives the resolved pack, validated by `PackLayering.pack`. A pack that extends nothing runs unchanged.
+
+When the base changes, [`ThreeWayPackMerge.merge`](layer/merge/merge.py) merges the extension with the newer base,
+against the base the extension was made against. Each change is checked against the newer base: a change whose
+target is gone, or whose setting the newer base has already changed, is an **overlap**, reported as a `PackOverlap`
+with both sides, and a change that still applies is kept. A change that does not overlap survives the update. The
+merge writes nothing: it returns a `PackMerge`, the merged items and the overlaps. [`ThreeWayPackMerge.settle`](layer/merge/merge.py)
+then builds the extension to write, once the person has given one `OverlapChoice` for each overlap: `keep-extension`
+keeps what the extension says, and `take-base` takes what the newer base says. Settling with a missing choice is
+refused.
+
+[`AgentPackResolver`](agent/agent.py) reads the team's agent packs from `.hscaffold/agent-packs/`, orders them through
+`PackChain`, checks their version ranges, and layers them on the shipped agent pack, with no Git and no network.
 
 ### 🖋️ Rendering a template
 
@@ -885,6 +964,30 @@ src/hscaffold/engine/managed/
 ├── render/                                  # The text of one file of an AI tool adapter, the same for an upgrade and an init
 │   ├── __init__.py                          # Makes the package importable
 │   └── render.py                            # AdapterFileRender: neutral override, then the tool's shaping of the text
+├── layer/                                   # The layered packs: an extension applied on its base, and merged with a newer one
+│   ├── __init__.py                          # Makes the package importable
+│   ├── base.py                              # PackLayering: the layering written once for the workflow, agent and rule kinds
+│   ├── agent/                               # The layering of agent packs
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── agent.py                         # AgentPackLayering: the definitions by kind, the read-only tools kept
+│   ├── application/                         # The application of an extension's changes to its base
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── application.py                   # LayerApplication: apply each add, change, append, off, remove and replace
+│   ├── chain/                               # The order of a chain of extensions
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── chain.py                         # PackChain: order a chain from its full base up, depth and loops checked
+│   ├── exception/                           # The layered pack error family
+│   │   ├── __init__.py                      # Re-exports the errors through a sorted __all__
+│   │   └── pack_layer_errors.py             # SEPackLayerError and its refusals
+│   ├── merge/                               # The three-way merge of a pack with a newer base
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── merge.py                         # ThreeWayPackMerge: merge with a newer base, report the overlaps, settle them
+│   ├── rule/                                # The layering of rule packs
+│   │   ├── __init__.py                      # Makes the package importable
+│   │   └── rule.py                          # RulePackLayering: the rules by ID, added, replaced or turned off
+│   └── workflow/                            # The layering of workflow packs
+│       ├── __init__.py                      # Makes the package importable
+│       └── workflow.py                      # WorkflowPackLayering: the steps by name, the controls of the person kept
 └── override/                                # The overrides folder, read and merged, never written
     ├── __init__.py                          # Makes the package importable
     ├── override.py                          # OverrideFolder: read each override, and replace, extend or merge its target by key

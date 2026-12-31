@@ -17,7 +17,9 @@ from hscaffold.extension.registry.exception import (
     SERegistryUnknownNameError,
 )
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.extension.registry.source.exception import SEPackSourceIndexUnsignedError
 from hscaffold.extension.registry.source.source import PackSource
+from hscaffold.model.core.config.harness.pack.index.index import PackIndexConfig
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.extension.registry.source.enums import PackKind
@@ -198,3 +200,13 @@ class TestRegistry:
         assert registry.pins() == []
         pin = packs.install(preview, trusted_name="demo")
         assert registry.pins() == [pin]
+
+    def test_fetch_passes_the_indexes_on_to_the_preview(self, site: Path, tmp_path: Path) -> None:
+        origin = LocalSource(tmp_path / "sources" / "index")
+        origin.with_file("hscaffold-index.yaml", "packs: []\n").tag("1.0.0", "none")
+        root = tmp_path / "project"
+        registry = Registry(paths=[str(site)], packs=PackSource(root, engine_version="0.5.0"))
+        indexes = [PackIndexConfig(url=origin.url, tag="1.0.0")]
+        with pytest.raises(SEPackSourceIndexUnsignedError):
+            run(registry.fetch(PackKind.RULE, "demo", indexes=indexes))
+        assert not (root / "hscaffold.lock").exists()

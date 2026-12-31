@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List, Type, Union
+from typing import Dict, List, Optional, Type, Union
 
 import pytest
 from pydantic import ValidationError
@@ -13,7 +13,10 @@ from hscaffold.model.extension.registry.source.preview.exception import (
     SEInvalidPackPreviewException,
     SEPackPreviewInvalidCheckout,
     SEPackPreviewInvalidFiles,
+    SEPackPreviewInvalidHomepage,
+    SEPackPreviewInvalidLicenceChanged,
     SEPackPreviewInvalidPin,
+    SEPackPreviewInvalidPreviousLicence,
 )
 from hscaffold.model.extension.registry.source.preview.preview import PackPreview
 
@@ -27,7 +30,11 @@ PIN = {
     "hash": "sha256:" + "ef" * 32,
 }
 
-Values = Dict[str, Union[Dict[str, str], List[str], PackPin, str, int, Path, None]]
+SOURCE_LINE = "source: https://example.com/packs.git"
+HOMEPAGE = "https://example.org/alpha"
+INDEX = "https://example.org/index@2026.12"
+
+Values = Dict[str, Union[Dict[str, Optional[str]], List[str], PackPin, str, int, Path, None]]
 
 
 class TestPackPreview:
@@ -136,3 +143,119 @@ class TestPackPreview:
 
     def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
         assert issubclass(SEInvalidPackPreviewException, SEInvalidModelException)
+
+    def test_the_licence_fields_default_to_nothing_changed(self, values: Values) -> None:
+        preview = PackPreview.model_validate(values)
+        assert preview.homepage is None
+        assert preview.previous_licence is None
+        assert preview.licence_changed is False
+        assert PackPreview.NOT_STATED == "not stated"
+
+    def test_none_for_licence_changed_becomes_false(self, values: Values) -> None:
+        values["licence_changed"] = None
+        assert PackPreview.model_validate(values).licence_changed is False
+
+    @pytest.mark.parametrize("field", ["homepage", "previous_licence"])
+    def test_none_for_the_homepage_or_the_previous_licence_stays_none(self, values: Values, field: str) -> None:
+        values[field] = None
+        assert getattr(PackPreview.model_validate(values), field) is None
+
+    @pytest.mark.parametrize(
+        "previous_licence", ["not stated", "MIT", "MIT OR Apache-2.0", "proprietary https://example.org/terms"]
+    )
+    def test_a_previous_licence_is_not_stated_spdx_or_proprietary(self, values: Values, previous_licence: str) -> None:
+        values["previous_licence"] = previous_licence
+        assert PackPreview.model_validate(values).previous_licence == previous_licence
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("homepage", "", SEPackPreviewInvalidHomepage),
+            ("homepage", 7, SEPackPreviewInvalidHomepage),
+            ("homepage", "example.org", SEPackPreviewInvalidHomepage),
+            ("homepage", "https://user:token@example.org", SEPackPreviewInvalidHomepage),
+            ("previous_licence", "", SEPackPreviewInvalidPreviousLicence),
+            ("previous_licence", 7, SEPackPreviewInvalidPreviousLicence),
+            ("previous_licence", "see the file", SEPackPreviewInvalidPreviousLicence),
+            ("licence_changed", "true", SEPackPreviewInvalidLicenceChanged),
+            ("licence_changed", "", SEPackPreviewInvalidLicenceChanged),
+            ("licence_changed", 0, SEPackPreviewInvalidLicenceChanged),
+            ("licence_changed", 1, SEPackPreviewInvalidLicenceChanged),
+        ],
+    )
+    def test_a_bad_licence_or_homepage_value_is_refused(
+        self,
+        values: Values,
+        field: str,
+        value: Union[str, int],
+        exception: Type[SEInvalidPackPreviewException],
+    ) -> None:
+        values[field] = value
+        with pytest.raises(exception):
+            PackPreview.model_validate(values)
+
+    def test_a_preview_with_the_licence_fields_round_trips(self, values: Values) -> None:
+        values["pin"] = {**PIN, "licence": "MIT", "index": INDEX}
+        values["homepage"] = HOMEPAGE
+        values["previous_licence"] = "Apache-2.0"
+        values["licence_changed"] = True
+        preview = PackPreview.model_validate(values)
+        assert PackPreview.model_validate(preview.model_dump()) == preview
+
+    def test_the_terms_of_a_pack_without_a_licence_say_it_is_not_stated(self, values: Values) -> None:
+        assert PackPreview.model_validate(values).terms() == [SOURCE_LINE, "licence: not stated"]
+
+    def test_the_terms_name_the_licence_and_the_homepage(self, values: Values) -> None:
+        values["pin"] = {**PIN, "licence": "MIT"}
+        values["homepage"] = HOMEPAGE
+        assert PackPreview.model_validate(values).terms() == [SOURCE_LINE, "licence: MIT", f"homepage: {HOMEPAGE}"]
+
+    def test_the_terms_of_a_pin_with_an_index_name_it(self, values: Values) -> None:
+        values["pin"] = {**PIN, "index": INDEX}
+        assert PackPreview.model_validate(values).terms() == [SOURCE_LINE, f"index: {INDEX}", "licence: not stated"]
+
+    @pytest.mark.parametrize(
+        ("previous_licence", "licence", "last_lines"),
+        [
+            ("MIT", "Apache-2.0", ["licence: Apache-2.0", "licence changed: MIT -> Apache-2.0"]),
+            (None, "MIT", ["licence: MIT", "licence changed: not stated -> MIT"]),
+            ("not stated", "MIT", ["licence: MIT", "licence changed: not stated -> MIT"]),
+            ("MIT", None, ["licence: not stated", "licence changed: MIT -> not stated"]),
+        ],
+    )
+    def test_the_terms_tell_a_licence_change(
+        self, values: Values, previous_licence: Optional[str], licence: Optional[str], last_lines: List[str]
+    ) -> None:
+        values["pin"] = {**PIN, "licence": licence}
+        values["previous_licence"] = previous_licence
+        values["licence_changed"] = True
+        assert PackPreview.model_validate(values).terms() == [SOURCE_LINE, *last_lines]
+
+    def test_the_terms_stay_silent_about_an_unchanged_licence(self, values: Values) -> None:
+        values["pin"] = {**PIN, "licence": "MIT"}
+        values["previous_licence"] = "MIT"
+        assert PackPreview.model_validate(values).terms() == [SOURCE_LINE, "licence: MIT"]
+
+    def test_the_terms_keep_their_order(self, values: Values) -> None:
+        values["pin"] = {**PIN, "licence": "Apache-2.0", "index": INDEX}
+        values["homepage"] = HOMEPAGE
+        values["previous_licence"] = "MIT"
+        values["licence_changed"] = True
+        assert PackPreview.model_validate(values).terms() == [
+            SOURCE_LINE,
+            f"index: {INDEX}",
+            "licence: Apache-2.0",
+            f"homepage: {HOMEPAGE}",
+            "licence changed: MIT -> Apache-2.0",
+        ]
+
+    @pytest.mark.parametrize(
+        "exception",
+        [SEPackPreviewInvalidHomepage, SEPackPreviewInvalidLicenceChanged, SEPackPreviewInvalidPreviousLicence],
+    )
+    def test_the_licence_exceptions_are_usage_errors_of_the_model(
+        self, exception: Type[SEInvalidPackPreviewException]
+    ) -> None:
+        error = exception("Invalid field: 'x'.", "Must be valid.")
+        assert isinstance(error, SEInvalidPackPreviewException)
+        assert error.exit_code == ExitCode.USAGE

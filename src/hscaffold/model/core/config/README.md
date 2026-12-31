@@ -809,6 +809,32 @@ qa:
 Other values than a list of strings are refused with `SEQaConfigInvalidBuildEnvironment`, which names the key and
 gives an example of the form to write.
 
+### The optional packs section
+
+`packs` lists the pack indexes of the project, in the order they are read. A pack named without its Git URL is looked up
+in them, and the first index that holds the name answers ([REQ-T01-11](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-11-the-pack-index-and-pack-licences.md),
+[D61](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
+The section is optional, and its model is [`PacksConfig`](harness/pack/config.py). Each entry of its `index` list is a
+[`PackIndexConfig`](harness/pack/index/index.py), and the keys follow
+[I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+
+```yaml
+packs:
+  index:
+    - url: https://example.com/team/pack-index.git
+      tag: v1.0.0
+```
+
+- **`url`** is the Git URL or the path of the index repository. It must have no whitespace and no credential, and a
+  credential is refused without being quoted.
+- **`tag`** is the pinned tag of the index. It is a non-empty string without whitespace, and the index is read at this
+  tag only. A tag that is unsigned or does not verify is refused.
+- **Each URL is listed once.** A repeated URL is refused with `SEPacksConfigInvalidIndex`, so an index is never read twice.
+- **The order is the resolution order.** The first index of the list that holds a name answers for it, and the
+  indexes after it are not read for that name.
+
+Its entries are refused with `SEPackIndexConfigInvalidUrl` and `SEPackIndexConfigInvalidTag`, which name the key.
+
 ## 🚨 Exceptions
 
 Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.

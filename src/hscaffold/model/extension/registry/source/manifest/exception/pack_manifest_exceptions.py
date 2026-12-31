@@ -11,8 +11,16 @@ class SEPackManifestInvalidEngine(SEInvalidPackManifestException):
     """Exception raised when an invalid ``engine`` is provided."""
 
 
+class SEPackManifestInvalidHomepage(SEInvalidPackManifestException):
+    """Exception raised when an invalid ``homepage`` is provided."""
+
+
 class SEPackManifestInvalidKind(SEInvalidPackManifestException):
     """Exception raised when an invalid ``kind`` is provided."""
+
+
+class SEPackManifestInvalidLicence(SEInvalidPackManifestException):
+    """Exception raised when an invalid ``licence`` is provided."""
 
 
 class SEPackManifestInvalidName(SEInvalidPackManifestException):

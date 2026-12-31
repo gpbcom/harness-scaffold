@@ -13,7 +13,9 @@ from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.manifest.exception import (
     SEInvalidPackManifestException,
     SEPackManifestInvalidEngine,
+    SEPackManifestInvalidHomepage,
     SEPackManifestInvalidKind,
+    SEPackManifestInvalidLicence,
     SEPackManifestInvalidName,
 )
 from hscaffold.model.extension.registry.source.manifest.manifest import PackManifest
@@ -138,3 +140,56 @@ class TestPackManifest:
 
         with pytest.raises(ValidationError):
             manifest.name = "other"
+
+    def test_a_manifest_without_a_licence_or_a_homepage_holds_none(self) -> None:
+        manifest = PackManifest.model_validate(_data())
+
+        assert manifest.licence is None
+        assert manifest.homepage is None
+
+    @pytest.mark.parametrize("field", ["licence", "homepage"])
+    def test_none_for_an_optional_field_stays_none(self, field: str) -> None:
+        manifest = PackManifest.model_validate({**_data(), field: None})
+
+        assert getattr(manifest, field) is None
+
+    @pytest.mark.parametrize(
+        "licence", ["MIT", "Apache-2.0", "MIT OR Apache-2.0", "proprietary https://example.org/terms"]
+    )
+    def test_an_spdx_or_proprietary_licence_is_kept(self, licence: str) -> None:
+        assert PackManifest.model_validate({**_data(), "licence": licence}).licence == licence
+
+    def test_the_licence_is_stripped(self) -> None:
+        assert PackManifest.model_validate({**_data(), "licence": "  MIT "}).licence == "MIT"
+
+    @pytest.mark.parametrize("homepage", ["https://example.org/scrum-flow", "http://example.org"])
+    def test_an_http_homepage_is_kept(self, homepage: str) -> None:
+        assert PackManifest.model_validate({**_data(), "homepage": homepage}).homepage == homepage
+
+    def test_a_manifest_with_a_licence_and_a_homepage_round_trips(self) -> None:
+        data = {**_data(), "licence": "MIT", "homepage": "https://example.org/scrum-flow"}
+
+        manifest = PackManifest.model_validate(data)
+
+        assert manifest.model_dump(mode="json") == data
+        assert PackManifest.model_validate(manifest.model_dump(mode="json")) == manifest
+
+    @pytest.mark.parametrize(
+        "licence",
+        ["", "   ", 5, "proprietary", "proprietary ftp://example.org/terms", "not stated", "GPL 3 or later"],
+    )
+    def test_a_bad_licence_is_refused(self, licence: JsonValue) -> None:
+        with pytest.raises(SEPackManifestInvalidLicence):
+            PackManifest.model_validate({**_data(), "licence": licence})
+
+    @pytest.mark.parametrize(
+        "homepage",
+        ["", 5, "example.org", "ftp://example.org", "https://exa mple.org", "https://user:token@example.org"],
+    )
+    def test_a_bad_homepage_is_refused(self, homepage: JsonValue) -> None:
+        with pytest.raises(SEPackManifestInvalidHomepage):
+            PackManifest.model_validate({**_data(), "homepage": homepage})
+
+    @pytest.mark.parametrize("exception", [SEPackManifestInvalidHomepage, SEPackManifestInvalidLicence])
+    def test_the_licence_and_homepage_exceptions_are_manifest_exceptions(self, exception: Type[Exception]) -> None:
+        assert issubclass(exception, SEInvalidPackManifestException)

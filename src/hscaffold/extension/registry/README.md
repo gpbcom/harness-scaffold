@@ -41,6 +41,7 @@ It delivers:
 - [REQ-T01-05](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md): packs and adapters are found through a registry, third-party ones included.
 - [REQ-T01-07](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): packs from a Git repository, versioned, signed and pinned.
 - [I-T01-03](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): the registry of packs and adapters.
+- [REQ-T01-11](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-11-the-pack-index-and-pack-licences.md): the pack index and pack licences.
 
 It applies [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md) (language packs), and it lives in the layer of the [repository layout](../../../../docs/specs/03-technical/repository-layout.md). Its models are in [`model/extension/registry/`](../../model/extension/registry/), with the [D37](../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) rules that apply to every model.
 
@@ -61,6 +62,16 @@ It applies [D3](../../../../docs/specs/06-decisions/product/d3-language-packs.md
 - **A name is unique per kind.** Two installed packages that declare the same name for one kind are refused, rather than one silently replacing the other.
 - **A broken package never affects the others.** A package that fails to import, or whose class does not match its contract, is reported on its own, and the other names keep working.
 - **An unknown name is a usage error**, reported with exit code 2, so that a mistyped name in a configuration file is easy to spot.
+
+**Pack indexes** ([REQ-T01-11](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-11-the-pack-index-and-pack-licences.md))
+
+- **A pack is named, not only addressed.** A pack can be asked for by its name, as the `packs.index` section of `harness.yaml` lists the indexes. The name is then resolved to its Git source, and the person does not have to know the URL.
+- **The first index that holds the name wins.** The indexes are read in the order of `packs.index`, and the first one whose entries hold the name answers. A later index is not read for it.
+- **An index is signed.** An index is one `hscaffold-index.yaml` file, at the root of a Git repository, read at its pinned tag. A tag that is unsigned or that Git does not verify is refused, and no name is resolved from it.
+- **A withdrawn entry is not installed.** An entry whose `withdrawn` field holds a reason refuses the install, and names the reason. `PackIndexFile.withdrawn` lists the pinned packs whose entry is now withdrawn, so that the person can see them.
+- **A licence and a homepage are shown, never enforced.** The `licence` and `homepage` of a pack's manifest appear in the preview before the person confirms, and the lock records the licence, never the homepage. The engine does not refuse a pack for its licence, and a licence change is shown in the preview as a change. The `licence` and `homepage` of an index entry are validated when the index is read, but they are neither shown nor recorded.
+- **The lock records the origin.** A pin holds the `index` it was resolved through, as `<url>@<tag>`, and its `licence`. A pack installed from a URL has no `index` field.
+- **The engine never writes to an index.** An index repository is only read. Nothing is pushed or written to it, and a temporary checkout of it is removed after each read.
 
 **Data packs from a Git repository** ([UC-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md))
 
@@ -87,6 +98,9 @@ flowchart LR
     PackSource --> PackStore[PackStore]
     PackSource --> PackLockFile[PackLockFile]
     PackSource --> SourceErrors[SEPackSourceError family]
+    PackSource -->|a name, not a URL| PackIndexFile[PackIndexFile]
+    PackIndexFile --> PackIndexModels[PackIndex, PackIndexEntry, PackIndexMatch]
+    PackIndexFile --> PackRepository
 ```
 
 The steps of the entry points, in the order they run:
@@ -97,6 +111,13 @@ The steps of the entry points, in the order they run:
 4. **Import.** `Registry` loads the target. An import failure raises `SERegistryImportError`, and a target that is not a class raises `SERegistryContractError`.
 5. **Check the contract.** `Registry.verify` reads the implementation's `INTERFACE_VERSION` (a `str`, Proposed as `"1"`). The engine must speak that version, and every operation the kind's [`RegistryContract`](../../model/extension/registry/contract/contract.py) lists must be present and callable. Otherwise it raises `SERegistryContractError`. **A class that fails is refused whole, never half loaded.**
 6. **Return.** `Registry.get` returns the class, `Registry.describe` the entry with its interface version, and `Registry.check` the version alone. `Registry.reload` reads the entry points again, for a package installed while the engine runs.
+
+The steps of an index, held by [`PackIndexFile`](source/index/index.py), in the order they run:
+
+1. **Clone.** `PackIndexFile.read` clones an index at its pinned tag into a temporary folder under `.hscaffold/`.
+2. **Verify.** The tag must be signed and verified by Git, and the checkout must be detached on it. A branch of the same name is refused, because no signature covers a branch.
+3. **Load.** `PackIndexFile.load` reads `hscaffold-index.yaml` and validates it as a [`PackIndex`](../../model/extension/registry/source/index/index.py). The temporary folder is removed whatever the outcome.
+4. **Resolve.** `PackIndexFile.resolve` walks the configured indexes in order. The first entry of the name gives a [`PackIndexMatch`](../../model/extension/registry/source/index/match/match.py), with the index as `<url>@<tag>`. An entry of another kind, or a withdrawn one, is refused.
 
 The steps of a data pack, held by [`PackSource`](source/source.py), in the order they run:
 
@@ -125,6 +146,8 @@ The errors of a data pack share one family, rooted at `SEPackSourceError`, which
 | `SEPackSourceUnsignedError` | An unsigned pack is not confirmed by name |
 | `SEPackSourceWriteError` | A write to the store or the lock fails |
 
+The errors of the indexes are the members of the `SEPackSourceError` family above: `SEPackSourceIndexError` for an index file that is missing or invalid, `SEPackSourceIndexMissingError` when a name is given and `packs.index` is empty, `SEPackSourceIndexNameError` when no index holds the name, `SEPackSourceIndexUnsignedError` for an unsigned or unverified tag, and `SEPackSourceWithdrawnError` for a withdrawn entry.
+
 The errors of the entry points share one family, rooted at `SERegistryError`, which is an `SEError` ([`exception/registry_errors.py`](exception/registry_errors.py)):
 
 | Error | Raised when | Exit code |
@@ -142,6 +165,7 @@ The errors of the entry points share one family, rooted at `SERegistryError`, wh
 | `PackSource` | [`source/source.py`](source/source.py) | Installs data packs from Git. It builds its own `PackRepository`, `PackManifestFile`, `PackStore`, `PackLockFile` and `FileTree`, and reads the engine version on first need |
 | `PackRepository` | [`source/repository/repository.py`](source/repository/repository.py) | Runs Git for the tags of a source, one clone and the signature of a tag. Git runs with 120 seconds per call, and 60 for a signature read |
 | `PackManifestFile` | [`source/manifest/manifest.py`](source/manifest/manifest.py) | Reads `hscaffold-pack.yaml` and checks that the files of a workflow pack hold no vendor word |
+| `PackIndexFile` | [`source/index/index.py`](source/index/index.py) | Reads a signed `hscaffold-index.yaml` at its pinned tag and resolves a pack name through the indexes, in order. It never writes to an index |
 | `PackLockFile` | [`source/lock/lock.py`](source/lock/lock.py) | Reads and writes `hscaffold.lock` at the project root |
 | `PackStore` | [`source/store/store.py`](source/store/store.py) | The copies of the packs in `.hscaffold/packs/<kind>/<name>/`, their file lists and their hashes |
 

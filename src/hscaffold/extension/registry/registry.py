@@ -4,7 +4,7 @@ from __future__ import annotations
 from importlib.metadata import Distribution, EntryPoint, distributions
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, Iterable, List, Optional, Tuple
+from typing import ClassVar, Dict, Iterable, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.extension.registry.exception import (
@@ -14,6 +14,7 @@ from hscaffold.extension.registry.exception import (
     SERegistryUnknownNameError,
 )
 from hscaffold.extension.registry.source.source import PackSource
+from hscaffold.model.core.config.harness.pack.index.index import PackIndexConfig
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
 from hscaffold.model.extension.registry.entry.entry import RegistryEntry
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -370,17 +371,24 @@ class Registry:
         self.logger.debug("Listed %d pins.", len(pins))
         return pins
 
-    async def fetch(self, kind: PackKind, source: str, version: Optional[str] = None) -> PackPreview:
+    async def fetch(
+        self,
+        kind: PackKind,
+        source: str,
+        version: Optional[str] = None,
+        indexes: Optional[Sequence[PackIndexConfig]] = None,
+    ) -> PackPreview:
         """Fetch a pack from a Git source into a temporary folder, installing nothing.
 
         Args:
             kind (PackKind): The kind of pack.
-            source (str): The Git source.
+            source (str): The Git source, or the name of a pack of an index.
             version (Optional[str]): The tag. ``None`` means the newest one that fits the engine.
+            indexes (Optional[Sequence[PackIndexConfig]]): The indexes of ``packs.index``, which resolve a name.
 
         Returns:
             PackPreview: What installing the pack would pin and write.
         """
-        preview = await self.packs.preview(kind, source, version)
+        preview = await self.packs.preview(kind, source, version, indexes)
         self.logger.info("Fetched a %s pack.", kind.value)
         return preview

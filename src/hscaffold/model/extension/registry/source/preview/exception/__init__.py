@@ -4,12 +4,18 @@ from hscaffold.model.extension.registry.source.preview.exception.pack_preview_ex
     SEInvalidPackPreviewException,
     SEPackPreviewInvalidCheckout,
     SEPackPreviewInvalidFiles,
+    SEPackPreviewInvalidHomepage,
+    SEPackPreviewInvalidLicenceChanged,
     SEPackPreviewInvalidPin,
+    SEPackPreviewInvalidPreviousLicence,
 )
 
 __all__ = [
     "SEInvalidPackPreviewException",
     "SEPackPreviewInvalidCheckout",
     "SEPackPreviewInvalidFiles",
+    "SEPackPreviewInvalidHomepage",
+    "SEPackPreviewInvalidLicenceChanged",
     "SEPackPreviewInvalidPin",
+    "SEPackPreviewInvalidPreviousLicence",
 ]

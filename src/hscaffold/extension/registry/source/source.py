@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 import tempfile
 from functools import partial
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, List, Optional, Sequence, Tuple
 from urllib.parse import urlsplit
 
 # First-party imports
@@ -20,11 +21,14 @@ from hscaffold.extension.registry.source.exception import (
     SEPackSourceUnsignedError,
     SEPackSourceWriteError,
 )
+from hscaffold.extension.registry.source.index.index import PackIndexFile
 from hscaffold.extension.registry.source.lock.lock import PackLockFile
 from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
 from hscaffold.extension.registry.source.repository.repository import PackRepository
 from hscaffold.extension.registry.source.store.store import PackStore
+from hscaffold.model.core.config.harness.pack.index.index import PackIndexConfig
 from hscaffold.model.extension.registry.source.enums import PackKind
+from hscaffold.model.extension.registry.source.index.match.match import PackIndexMatch
 from hscaffold.model.extension.registry.source.manifest.manifest import PackManifest
 from hscaffold.model.extension.registry.source.pin.pin import PackPin
 from hscaffold.model.extension.registry.source.preview.preview import PackPreview
@@ -37,9 +41,11 @@ class PackSource:
     Attributes:
         TEMP_FOLDER (ClassVar[str]): The folder of the project root that holds the temporary checkouts.
         TEMP_PREFIX (ClassVar[str]): The prefix of a temporary checkout's name.
+        NAME_PATTERN (ClassVar[str]): What a pack named without a URL looks like.
         root (Path): The project root.
         engine_version (Optional[str]): The engine's version, read on first need when ``None``.
         repository (PackRepository): Lists the tags of a source, clones one and checks its signature.
+        index (PackIndexFile): Resolves a pack name through the pack indexes.
         manifests (PackManifestFile): Loads the manifest of a checkout, and checks that a workflow pack is neutral.
         store (PackStore): The pack store of the project, which lists and hashes the files of a pack.
         lock (PackLockFile): The lock file of the project.
@@ -48,12 +54,13 @@ class PackSource:
 
     Notes:
         - It runs no code of a pack, and Git only through ``PackRepository``.
-        - **It never logs a source or a credential.**
+        - **It never logs a source, an index URL or a credential.**
         - It is no runnable: the work of ``preview`` is one awaited call of the registry.
     """
 
     TEMP_FOLDER: ClassVar[str] = ".hscaffold"
     TEMP_PREFIX: ClassVar[str] = "pack-"
+    NAME_PATTERN: ClassVar[str] = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 
     def __init__(self, root: Path, engine_version: Optional[str] = None, logger: Optional[Logger] = None) -> None:
         """Create the source, reading nothing.
@@ -66,6 +73,7 @@ class PackSource:
         self.root = root
         self.engine_version = engine_version
         self.repository = PackRepository()
+        self.index = PackIndexFile(root, self.repository)
         self.manifests = PackManifestFile()
         self.store = PackStore(root)
         self.lock = PackLockFile()
@@ -168,22 +176,71 @@ class PackSource:
         self.lock.write(self.root, self.lock.read(self.root).with_pin(pin))
         self.logger.debug("Wrote the lock with %s.", pin.name)
 
-    def _previous(self, kind: PackKind, name: str, version: str) -> Optional[str]:
-        """Find the version pinned now, when it differs from a new one.
+    def _pinned_now(self, kind: PackKind, name: str) -> Optional[PackPin]:
+        """Find the pin of a pack that the lock holds now.
 
         Args:
             kind (PackKind): The kind.
             name (str): The name.
-            version (str): The new version.
 
         Returns:
-            Optional[str]: The version pinned now, or ``None``.
+            Optional[PackPin]: The pin in force, or ``None``.
         """
-        current = self.lock.read(self.root).find(kind, name)
-        if current is not None and current.version != version:
-            self.logger.debug("The pack %s is pinned at another version.", name)
-            return current.version
-        return None
+        return self.lock.read(self.root).find(kind, name)
+
+    def _describe(
+        self,
+        kind: PackKind,
+        source: str,
+        tag: str,
+        manifest: PackManifest,
+        signature: str,
+        folder: Path,
+        index: Optional[str],
+    ) -> PackPreview:
+        """Describe a checked pack against the pin in force.
+
+        Args:
+            kind (PackKind): The kind of the pack.
+            source (str): The Git source.
+            tag (str): The tag cloned.
+            manifest (PackManifest): The manifest of the checkout.
+            signature (str): The signature of the tag.
+            folder (Path): The checkout.
+            index (Optional[str]): The index the name was resolved through, ``None`` for a source.
+
+        Returns:
+            PackPreview: The preview.
+
+        Notes:
+            - A source that equals the one of the pin in force keeps the index of that pin.
+        """
+        current = self._pinned_now(kind, manifest.name)
+        if index is None and current is not None and current.source == source:
+            self.logger.debug("The pin in force has the same source, so its index is kept.")
+            index = current.index
+        changed = current is not None and current.licence != manifest.licence
+        pin = PackPin(
+            kind=kind,
+            name=manifest.name,
+            source=source,
+            version=tag,
+            engine=manifest.engine,
+            signature=signature,
+            hash=self.store.hash_of(folder),
+            previous=current.version if current is not None and current.version != tag else None,
+            licence=manifest.licence,
+            index=index,
+        )
+        self.logger.info("Previewed %s %s at %s.", kind.value, pin.name, tag)
+        return PackPreview(
+            pin=pin,
+            files=self.store.files(folder),
+            checkout=folder,
+            homepage=manifest.homepage,
+            previous_licence=current.licence if current is not None and changed else None,
+            licence_changed=changed,
+        )
 
     async def _newest_fit(self, source: str, folder: Path) -> Tuple[str, PackManifest]:
         """Clone the newest tag whose engine range contains the engine.
@@ -212,7 +269,14 @@ class PackSource:
             "Install a version whose engine range contains the engine, or change the engine.",
         )
 
-    async def _fetch(self, kind: PackKind, source: str, version: Optional[str], folder: Path) -> PackPreview:
+    async def _fetch(
+        self,
+        kind: PackKind,
+        source: str,
+        version: Optional[str],
+        folder: Path,
+        match: Optional[PackIndexMatch],
+    ) -> PackPreview:
         """Clone, check and describe a pack in a temporary folder.
 
         Args:
@@ -220,12 +284,13 @@ class PackSource:
             source (str): The stripped Git source.
             version (Optional[str]): The tag, or ``None`` for the newest one that fits.
             folder (Path): The temporary folder.
+            match (Optional[PackIndexMatch]): The index entry of a pack asked by name, ``None`` for a source.
 
         Returns:
             PackPreview: The preview.
 
         Raises:
-            SEPackSourceManifestError: When the manifest is of another kind.
+            SEPackSourceManifestError: When the manifest is of another kind, or names another pack than the one asked.
             SEPackSourceEngineRangeError: When the engine range excludes the engine.
         """
         if version is None:
@@ -240,6 +305,12 @@ class PackSource:
                 f"The manifest of {manifest.name} is of kind {manifest.kind.value}, not {kind.value}.",
                 "Install the pack with the kind its manifest names.",
             )
+        if match is not None and manifest.name != match.entry.name:
+            self.logger.error("The manifest names another pack than the index entry.")
+            raise SEPackSourceManifestError(
+                f"The manifest names {manifest.name}, but the index lists the pack {match.entry.name}.",
+                "Report it to the owner of the index, or give the Git URL of the pack.",
+            )
         signature = await self.repository.signature_of(source, folder, tag)
         if not self._fits(manifest):
             self.logger.error("The engine range of %s excludes the engine.", manifest.name)
@@ -250,22 +321,22 @@ class PackSource:
             )
         if kind == PackKind.WORKFLOW:
             self.manifests.ensure_neutral(folder, self.store.files(folder))
-        pin = PackPin(
-            kind=kind,
-            name=manifest.name,
-            source=source,
-            version=tag,
-            engine=manifest.engine,
-            signature=signature,
-            hash=self.store.hash_of(folder),
-            previous=self._previous(kind, manifest.name, tag),
-        )
-        self.logger.info("Previewed %s %s at %s.", kind.value, pin.name, tag)
-        return PackPreview(pin=pin, files=self.store.files(folder), checkout=folder)
+        return self._describe(kind, source, tag, manifest, signature, folder, match.index if match else None)
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def is_name(self, source: str) -> bool:
+        """Tell a pack named without a URL from a source.
+
+        Args:
+            source (str): What the person gave.
+
+        Returns:
+            bool: ``True`` when it matches ``NAME_PATTERN`` and names nothing in the project root.
+        """
+        return bool(re.fullmatch(self.NAME_PATTERN, source.strip())) and not (self.root / source.strip()).exists()
 
     def pinned(self) -> List[PackPin]:
         """List the pinned packs, after checking each against the store.
@@ -358,30 +429,47 @@ class PackSource:
         self.logger.info("Removed %s %s.", kind.value, name)
         return pin
 
-    async def preview(self, kind: PackKind, source: str, version: Optional[str] = None) -> PackPreview:
+    async def preview(
+        self,
+        kind: PackKind,
+        source: str,
+        version: Optional[str] = None,
+        indexes: Optional[Sequence[PackIndexConfig]] = None,
+    ) -> PackPreview:
         """Fetch a pack into a temporary folder and describe what installing it would do.
 
         Args:
             kind (PackKind): The kind of pack the person asked for.
-            source (str): The Git source, without a credential.
+            source (str): The Git source, without a credential, or the name of a pack of an index.
             version (Optional[str]): The tag to fetch. ``None`` means the newest one that fits the engine.
+            indexes (Optional[Sequence[PackIndexConfig]]): The indexes of ``packs.index``, which resolve a name.
 
         Returns:
-            PackPreview: The pin, the files and the temporary folder.
+            PackPreview: The pin, the files, the temporary folder, the homepage and the licence change.
 
         Raises:
             SEPackSourceCredentialError: When the source holds a credential.
             SEPackSourceEngineRangeError: When the engine range excludes the engine.
-            SEPackSourceManifestError: When the manifest is of another kind.
+            SEPackSourceManifestError: When the manifest is of another kind, or names another pack than the one asked.
+            SEPackSourceIndexMissingError: When a name is given and there is no index.
+            SEPackSourceIndexNameError: When no index holds the name.
+            SEPackSourceIndexError: When the entry is of another kind, or an index file is invalid.
+            SEPackSourceIndexUnsignedError: When an index read does not verify.
+            SEPackSourceWithdrawnError: When the entry is withdrawn.
 
         Notes:
-            - It writes nothing but the temporary folder, which it removes before any failure.
+            - It writes nothing but temporary folders, which it removes before any failure.
+            - A name is resolved before the checkout folder is made, so a refused name makes none.
         """
         source = source.strip()
+        match: Optional[PackIndexMatch] = None
+        if self.is_name(source):
+            match = await self.index.resolve(kind, source, indexes or [])
+            source = match.entry.source
         self._refuse_credential(source)
         folder = self._make_folder()
         try:
-            return await self._fetch(kind, source, version, folder)
+            return await self._fetch(kind, source, version, folder, match)
         except SEException:
             self.logger.error("The preview failed, so its temporary folder goes.")
             self._remove(folder)

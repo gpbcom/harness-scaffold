@@ -355,7 +355,8 @@ class HandoffFile:
         if head != worktree.start_commit:
             self.logger.error("The HEAD of %s moved from %s to %s.", worktree.path, worktree.start_commit, head)
             raise SEHandoffCommittedError(
-                f"The worktree of task {worktree.task} has a HEAD that moved from its start commit. "  # noqa: E501
+                f"The worktree of task {worktree.task} has "
+                "a HEAD that moved from its start commit. "  # noqa: E501
                 "An agent committed, merged, rebased or reset.",
                 self.COMMITTED_ACTION,
             )

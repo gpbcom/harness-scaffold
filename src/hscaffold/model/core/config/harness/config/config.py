@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from typing import ClassVar, List, Optional, Sequence, Set, Union
+from urllib.parse import urlsplit
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -9,9 +10,12 @@ from pydantic import Field, JsonValue, field_validator, model_validator
 # First-party imports
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
 from hscaffold.model.core.config.board.config import BoardConfig
+from hscaffold.model.core.config.company.reference.exception import SEInvalidCompanyReferenceException
+from hscaffold.model.core.config.company.reference.reference import CompanyReference
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidAiTools,
+    SEHarnessConfigInvalidExtends,
     SEHarnessConfigInvalidLanguages,
     SEHarnessConfigInvalidTelemetry,
 )
@@ -54,6 +58,8 @@ class HarnessConfig(HarnessSection):
         qa (Optional[QaConfig]): The qa section, absent unless the file writes it.
         tickets (Optional[TicketsConfig]): The tickets section, absent unless the file writes it.
         packs (Optional[PacksConfig]): The packs section, absent unless the file writes it.
+        extends (Optional[str]): The company configuration the project extends, absent unless the file writes it,
+            and left out of every dump then.
     """
 
     SECTION: ClassVar[str] = ""
@@ -77,6 +83,11 @@ class HarnessConfig(HarnessSection):
     qa: Optional[QaConfig] = Field(default=None, description="The qa section, absent unless written.")
     tickets: Optional[TicketsConfig] = Field(default=None, description="The tickets section, absent unless written.")
     packs: Optional[PacksConfig] = Field(default=None, description="The packs section, absent unless written.")
+    extends: Optional[str] = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The company configuration the project extends, a Git URL at an exact version.",
+    )
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -298,6 +309,40 @@ class HarnessConfig(HarnessSection):
             return None
         return value
 
+    @field_validator("extends", mode="before")
+    def validate_extends(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``extends`` is a company reference at an exact version.
+
+        Args:
+            value (JsonValue): The raw key.
+
+        Returns:
+            Optional[str]: ``None`` for ``None``, else the text of the reference.
+
+        Raises:
+            SEHarnessConfigInvalidExtends: If the value is no ``<git-url>@<exact version>``.
+
+        Notes:
+            - **A value holding a credential is never quoted in the message.**
+        """
+        if value is None:
+            return None
+        try:
+            return CompanyReference.model_validate(value).text
+        except SEInvalidCompanyReferenceException as error:
+            location = value.get("url") if isinstance(value, dict) else value
+            try:
+                parts = urlsplit(str(location))
+                secret = parts.password is not None or (
+                    parts.username is not None and parts.scheme in CompanyReference.CREDENTIAL_SCHEMES
+                )
+            except ValueError:
+                secret = True
+            shown = "the value is not quoted" if secret else repr(value)
+            raise SEHarnessConfigInvalidExtends(
+                f"Invalid extends: {shown}.", "Must be <git-url>@<exact version>, never a range or latest."
+            ) from error
+
     @model_validator(mode="after")
     def validate_ai_tool_ids(self) -> HarnessConfig:  # noqa: N804
         """Check that no AI tool is listed twice.
@@ -350,6 +395,15 @@ class HarnessConfig(HarnessSection):
             List[str]: The ids, in order.
         """
         return [language.id for language in self.languages]
+
+    @property
+    def company(self) -> Optional[CompanyReference]:
+        """Give the company configuration the project extends.
+
+        Returns:
+            Optional[CompanyReference]: The reference, or ``None`` when there is no ``extends``.
+        """
+        return None if self.extends is None else CompanyReference.model_validate(self.extends)
 
     def check_toolchains(self, toolchains: Sequence[PackToolchains]) -> None:
         """Check the toolchain of each language against the toolchains its pack declares.

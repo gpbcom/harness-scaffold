@@ -96,3 +96,17 @@ class TestAdoptedConfig:
         keys = self.keys(yaml.safe_load(text))
         assert keys
         assert [key for key in keys if HarnessSection.is_credential(key)] == []
+
+    def test_the_company_configuration_of_the_state_is_extended(self, adopted: AdoptedConfig, root: Path) -> None:
+        state = self.state(root)
+        state.extends = "https://example.test/acme/harness.git@1.2.0"
+        config = adopted.build(state)
+        assert config.extends == state.extends
+        assert f"extends: {state.extends}" in adopted.text(config)
+
+    def test_without_a_company_configuration_extends_is_left_out(self, adopted: AdoptedConfig, root: Path) -> None:
+        state = self.state(root)
+        assert state.extends is None
+        config = adopted.build(state)
+        assert config.extends is None
+        assert "extends" not in adopted.text(config)

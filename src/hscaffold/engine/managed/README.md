@@ -883,6 +883,21 @@ The refusals of the folder come in eight families, all derived from `SEError`, s
   `SEScanPatternFileUnparsable` (not a valid catalogue) and `SEScanPatternFileUnreadable` (missing, a folder, unreadable
   or not UTF-8).
 
+### Company override folder
+
+`CompanyOverrideFolder` reads the `overrides/` folder of the company repository and merges it over the rendered
+managed files, after the engine's own layer and before the project's (D61, [`REQ-T01-13`](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)). Each merge returns the layers it
+applied, as `OverrideLayer` values, in the `layers` of the override report and of the manifest. The class only reads:
+it never writes, moves or deletes a file.
+
+```mermaid
+flowchart LR
+    R[Rendered file] --> E[Engine layer]
+    E --> C[Company overrides]
+    C --> P[Project overrides]
+    P --> F[Managed file]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of managed](.graphify/graph.svg)

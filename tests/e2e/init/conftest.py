@@ -82,6 +82,7 @@ def answer_wizard() -> Answerer:
         ("AI coding tools to use (", lambda session: number_of(session, "claude")),
         ("scope (", lambda session: "project"),
         ("Modules to switch on (", lambda session: ""),
+        ("Does your company have a shared configuration?", lambda session: "n"),
         (SUMMARY_QUESTION, lambda session: ""),
     ]
     texts = [text for text, _ in prompts]

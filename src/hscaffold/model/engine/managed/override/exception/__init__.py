@@ -9,6 +9,7 @@ from hscaffold.model.engine.managed.override.exception.override_exceptions impor
 from hscaffold.model.engine.managed.override.exception.override_report_exceptions import (
     SEInvalidOverrideReportException,
     SEOverrideReportInvalidApplied,
+    SEOverrideReportInvalidLayers,
     SEOverrideReportInvalidMerged,
     SEOverrideReportInvalidOrphans,
     SEOverrideReportInvalidSkipped,
@@ -21,6 +22,7 @@ __all__ = [
     "SEOverrideInvalidMode",
     "SEOverrideInvalidPath",
     "SEOverrideReportInvalidApplied",
+    "SEOverrideReportInvalidLayers",
     "SEOverrideReportInvalidMerged",
     "SEOverrideReportInvalidOrphans",
     "SEOverrideReportInvalidSkipped",

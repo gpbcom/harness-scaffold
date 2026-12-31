@@ -16,6 +16,10 @@ class SEHarnessConfigInvalidAiTools(SEInvalidHarnessConfigException):
     """Raised when the ``ai-tools`` of harness.yaml is invalid."""
 
 
+class SEHarnessConfigInvalidExtends(SEInvalidHarnessConfigException):
+    """Raised when the ``extends`` of harness.yaml is invalid."""
+
+
 class SEHarnessConfigInvalidLanguages(SEInvalidHarnessConfigException):
     """Raised when the ``languages`` of harness.yaml is invalid."""
 

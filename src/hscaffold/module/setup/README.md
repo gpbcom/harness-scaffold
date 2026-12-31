@@ -1129,6 +1129,12 @@ nothing changed), `no-setup` (there was nothing to resume, nothing changed) or `
 | [`app.yaml`, `pack.<pack>.interview`](../../conf/app.yaml) | The fragment of a language pack: the options and questions it adds to the catalogue |
 | [`conf/templates/`](../../conf/templates/) | The templates of the adapters (`adapter/`) and of the packs (`pack/`), with `spec/` and `ticket/` |
 
+### Company question and overrides
+
+The wizard's `CompanyStep` asks for a company repository, after the interview and before the packs are chosen (D61,
+[`REQ-T01-13`](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)). In generation, `PackSet.overrides` gives the company's overrides folder as the layer over the engine's, and the
+managed files it writes list their `layers` ([`BR-F3-11`](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md)).
+
 ## 🕸️ Code graph
 
 ![graphify graph of setup](.graphify/graph.svg)

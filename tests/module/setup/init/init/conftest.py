@@ -15,7 +15,7 @@ from tests.module.lifecycle.tty import TtyProbe
 
 # The welcome, the project name and description, Python with its default toolchain, the plain Git host and its two
 # branches, no project-management tool, claude-code at project scope, and the modules step (none are built).
-WIZARD_ANSWERS = ["", "", "", "1", "", "plain", "", "", "none", "2", "project"]
+WIZARD_ANSWERS = ["", "", "", "1", "", "plain", "", "", "none", "2", "project", "n"]
 
 
 class InterruptedInput(io.StringIO):

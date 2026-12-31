@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import io
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
 import pytest
 
@@ -27,6 +27,9 @@ from hscaffold.module.adoption.review.step.step import ReviewStep
 from hscaffold.module.adoption.review.view.view import ReviewView
 from hscaffold.module.adoption.scan.step.step import ScanStep
 from hscaffold.module.adoption.step.registry.registry import AdoptStepRegistry
+from hscaffold.module.lifecycle.company.choice.choice import CompanyChoice
+from tests.extension.registry.source.local_source import LocalSource
+from tests.module.lifecycle.company.helpers import publish, signing_world
 
 
 class TestReviewStep:
@@ -69,6 +72,13 @@ class TestReviewStep:
         steps = AdoptStepRegistry([ScanStep, MergeStep, ReviewStep])
         return asyncio.run(AdoptFlow(folder=root, steps=steps, console=console).adopt())
 
+    @pytest.fixture
+    def local_source(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str], LocalSource]:
+        return signing_world(tmp_path, monkeypatch)
+
+    def _company(self, local_source: Callable[[str], LocalSource]) -> LocalSource:
+        return publish(local_source("company"), "1.0.0", engine=">=0.1")
+
     def test_the_step_performs_the_review_stage(self) -> None:
         assert ReviewStep.STAGE == AdoptStage.REVIEW
 
@@ -76,7 +86,7 @@ class TestReviewStep:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         self._decide(tmp_path, {1: DecisionStatus.CONFIRMED, 2: DecisionStatus.REJECTED})
-        console, _ = self._console(monkeypatch, ["y"])
+        console, _ = self._console(monkeypatch, ["y", "n"])
         step = self._step(tmp_path, console, [self._rule(1), self._rule(2)])
         asyncio.run(step.execute())
         assert [rule.id for rule in step.state.rules] == ["AR-01"]
@@ -122,7 +132,7 @@ class TestReviewStep:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         root = self._project(tmp_path)
-        console, out = self._console(monkeypatch, [""])
+        console, out = self._console(monkeypatch, ["", "n"])
         assert self._flow(root, console) == ExitCode.SUCCESS
         text = out.getvalue()
         assert text.count(AdoptFlow.QUESTION) == 1
@@ -138,3 +148,38 @@ class TestReviewStep:
         assert self._flow(root, console) == ExitCode.SUCCESS
         assert ReviewView.EMPTY_LINE not in out.getvalue()
         assert not ReviewFile(root).path.exists()
+
+    def test_after_the_review_the_chosen_company_configuration_is_kept_in_the_state(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, local_source: Callable[[str], LocalSource]
+    ) -> None:
+        company = self._company(local_source)
+        root = tmp_path / "project"
+        root.mkdir()
+        self._decide(root, {1: DecisionStatus.CONFIRMED})
+        console, out = self._console(monkeypatch, ["y", "y", company.url, "y"])
+        step = self._step(root, console, [self._rule(1)])
+        asyncio.run(step.execute())
+        assert step.exit_code == ExitCode.SUCCESS
+        assert CompanyChoice.QUESTION in out.getvalue()
+        assert step.state.extends == f"{company.url}@1.0.0"
+
+    def test_a_declined_company_question_leaves_the_state_without_extends(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._decide(tmp_path, {1: DecisionStatus.CONFIRMED})
+        console, out = self._console(monkeypatch, ["y", "n"])
+        step = self._step(tmp_path, console, [self._rule(1)])
+        asyncio.run(step.execute())
+        assert CompanyChoice.QUESTION in out.getvalue()
+        assert step.state.extends is None
+
+    def test_a_cancelled_review_asks_nothing_about_the_company(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._decide(tmp_path, {1: DecisionStatus.CONFIRMED})
+        console, out = self._console(monkeypatch, ["n", "y"])
+        step = self._step(tmp_path, console, [self._rule(1)])
+        asyncio.run(step.execute())
+        assert step.exit_code == ExitCode.CANCELLED
+        assert CompanyChoice.QUESTION not in out.getvalue()
+        assert step.state.extends is None

@@ -11,6 +11,7 @@ class PackKind(StrEnum):
     Attributes:
         AGENT: A pack of agent definitions.
         CATALOGUE: A pack of catalogues.
+        COMPANY: A company configuration that harness.yaml extends.
         LANGUAGE: A pack of language data.
         RULE: A pack of rules.
         WORKFLOW: A pack of workflows.
@@ -18,6 +19,7 @@ class PackKind(StrEnum):
 
     AGENT = "agent"
     CATALOGUE = "catalogue"
+    COMPANY = "company"
     LANGUAGE = "language"
     RULE = "rule"
     WORKFLOW = "workflow"

@@ -1,0 +1,155 @@
+{
+ "ticket": "T9.48",
+ "runs": [
+  {
+   "at": "2026-12-31T14:28:24+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.2
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.1
+    },
+    {
+     "name": "mypy",
+     "duration_s": 33.6
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1695.5
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.5
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2026-12-31T14:36:52+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 0.7
+    },
+    {
+     "name": "pytest",
+     "duration_s": 224.8
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2026-12-31T15:19:44+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 2.6
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1604.5
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2026-12-31T15:52:26+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 1.9
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1633.9
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2026-12-31T16:21:39+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 2.6
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1605.4
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  }
+ ]
+}

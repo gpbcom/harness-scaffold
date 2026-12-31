@@ -5,15 +5,18 @@ from pathlib import Path
 from typing import List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
+from hscaffold.model.core.config.company.reference.exception import SEInvalidCompanyReferenceException
+from hscaffold.model.core.config.company.reference.reference import CompanyReference
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.inference.config.config import InferenceConfig
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidExtends,
     SEAdoptStateInvalidImportFrom,
     SEAdoptStateInvalidInference,
     SEAdoptStateInvalidNotRead,
@@ -33,6 +36,7 @@ class AdoptState(BaseModel):
         not_read (List[ScanGap]): The sources the extraction steps could not read.
         import_from (Optional[ImportSource]): The kind of project to import, ``None`` unless ``--from`` is given.
         inference (InferenceConfig): The settings of the step that infers the code conventions.
+        extends (Optional[str]): The company configuration chosen, as ``<git-url>@<version>``.
     """
 
     model_config = ConfigDict(
@@ -55,6 +59,7 @@ class AdoptState(BaseModel):
     inference: InferenceConfig = Field(
         default_factory=InferenceConfig, description="The settings of the inference of the conventions."
     )
+    extends: Optional[str] = Field(default=None, description="The company configuration, <git-url>@<version>.")
 
     ############################
     # Publicly Exposed Methods #
@@ -173,3 +178,29 @@ class AdoptState(BaseModel):
         if not isinstance(value, (InferenceConfig, dict)):
             raise SEAdoptStateInvalidInference("Invalid inference.", "Must be an inference config or None.")
         return value
+
+    @field_validator("extends", mode="before")
+    def validate_extends(cls, value: JsonValue) -> Optional[str]:
+        """Keep ``None`` and check that any other ``extends`` is a company reference at an exact version.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: ``None``, or the text of the reference.
+
+        Raises:
+            SEAdoptStateInvalidExtends: If the value is neither ``None`` nor ``<git-url>@<exact version>``.
+
+        Notes:
+            - **A value holding ``@`` is never quoted in the message**, since it may hold a password.
+        """
+        if value is None:
+            return None
+        try:
+            return CompanyReference.model_validate(value).text
+        except (SEInvalidCompanyReferenceException, ValidationError) as error:
+            shown = "the value is not quoted" if CompanyReference.SEPARATOR in str(value) else repr(value)
+            raise SEAdoptStateInvalidExtends(
+                f"Invalid extends: {shown}.", "Must be None or <git-url>@<exact version>."
+            ) from error

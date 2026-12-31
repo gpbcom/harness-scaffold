@@ -1,16 +1,17 @@
 from __future__ import annotations
 
 # Standard library imports
-import hashlib
 import os
 import shutil
 import uuid
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Callable, ClassVar, List, Optional, Tuple
+from typing import Callable, ClassVar, List, Optional, Tuple, Union
 
 # First-party imports
 from hscaffold.core.exception import SEException
+from hscaffold.core.file.digest.digest import FolderDigest
+from hscaffold.core.file.digest.exception import SEFolderDigestLinkError, SEFolderDigestReadError
 from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.extension.registry.source.exception import SEPackSourceReadError, SEPackSourceWriteError
 from hscaffold.model.extension.registry.source.enums import PackKind
@@ -25,19 +26,20 @@ class PackStore:
         ALGORITHM (ClassVar[str]): The name of the hash algorithm, which starts every hash.
         root (Path): The project root.
         tree (FileTree): What removes a pack's folder, read-only files included.
+        digest (FolderDigest): What lists and hashes the files of a folder.
         logger (Logger): The logger of the class.
 
     Notes:
         - A pack is replaced by moving the old folder aside, then the new one into place, so a failure puts the old
           one back.
-        - The hash of a pack's folder is the same on every system. For each file in sorted order, it is fed its POSIX
-          path in UTF-8, a zero byte, its size in bytes as ASCII decimal, a zero byte, then its bytes as they are.
+        - The files and the hash of a folder are those of ``FolderDigest``, so the store and the company level hash a
+          folder with one algorithm.
         - The content of a file is never logged.
     """
 
     FOLDER_PARTS: ClassVar[Tuple[str, ...]] = (".hscaffold", "packs")
-    IGNORED: ClassVar[Tuple[str, ...]] = (".git",)
-    ALGORITHM: ClassVar[str] = "sha256"
+    IGNORED: ClassVar[Tuple[str, ...]] = FolderDigest.IGNORED
+    ALGORITHM: ClassVar[str] = FolderDigest.ALGORITHM
 
     def __init__(self, root: Path, logger: Optional[Logger] = None) -> None:
         """Create the store.
@@ -48,6 +50,7 @@ class PackStore:
         """
         self.root = root
         self.tree = FileTree()
+        self.digest = FolderDigest()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -87,6 +90,35 @@ class PackStore:
                 self.logger.error("Cannot put back %s: %s.", folder, type(error).__name__)
                 return
         self.logger.warning("Rolled back the pack folder %s.", folder)
+
+    def _refusal(
+        self, folder: Path, error: Union[SEFolderDigestLinkError, SEFolderDigestReadError]
+    ) -> SEPackSourceReadError:
+        """Turn a refusal of the folder digest into the store's own, which speaks of the pack.
+
+        Args:
+            folder (Path): The folder that was listed or hashed.
+            error (Union[SEFolderDigestLinkError, SEFolderDigestReadError]): The refusal of the folder digest.
+
+        Returns:
+            SEPackSourceReadError: The error to raise from ``error``.
+
+        Notes:
+            - The name of the link or of the file is read from the cause of ``error``, its only holder.
+        """
+        if isinstance(error, SEFolderDigestLinkError):
+            name = error.cause.removeprefix(f"The folder {folder} holds a symbolic link, ").removesuffix(".")
+            self.logger.debug("The refusal of %s names the link %s.", folder, name)
+            return SEPackSourceReadError(
+                f"The pack holds a symbolic link, {name}, in {folder}.",
+                "Remove the link from the pack: a pack holds regular files only.",
+            )
+        name = error.cause.removeprefix("Cannot read the file ").removesuffix(f" in {folder}.")
+        self.logger.debug("The refusal of %s names the file %s.", folder, name)
+        return SEPackSourceReadError(
+            f"Cannot read the pack file {name} in {folder}.",
+            "Check that you may read every file of the pack.",
+        )
 
     ############################
     # Publicly Exposed Methods #
@@ -128,21 +160,13 @@ class PackStore:
         Raises:
             SEPackSourceReadError: If the folder holds a symbolic link, which could reach a file outside it.
         """
-        found: List[str] = []
-        for path in folder.rglob("*"):
-            relative = path.relative_to(folder)
-            if any(part in self.IGNORED for part in relative.parts):
-                continue
-            if path.is_symlink():
-                self.logger.error("The pack holds a symbolic link at %s.", relative.as_posix())
-                raise SEPackSourceReadError(
-                    f"The pack holds a symbolic link, {relative.as_posix()}, in {folder}.",
-                    "Remove the link from the pack: a pack holds regular files only.",
-                )
-            if path.is_file():
-                found.append(relative.as_posix())
-        self.logger.debug("Listed %d files below %s.", len(found), folder)
-        return sorted(found)
+        try:
+            found = self.digest.files(folder)
+        except (SEFolderDigestLinkError, SEFolderDigestReadError) as error:
+            self.logger.error("The pack folder %s is refused: %s.", folder, type(error).__name__)
+            raise self._refusal(folder, error) from error
+        self.logger.debug("Listed %d pack files below %s.", len(found), folder)
+        return found
 
     def hash_of(self, folder: Path) -> str:
         """Hash the content of a folder.
@@ -154,21 +178,15 @@ class PackStore:
             str: ``sha256:`` and the hex digest.
 
         Raises:
-            SEPackSourceReadError: If a file cannot be read.
+            SEPackSourceReadError: If the folder holds a symbolic link, or a file cannot be read.
         """
-        digest = hashlib.sha256()
-        for name in self.files(folder):
-            try:
-                content = (folder / name).read_bytes()
-            except OSError as error:
-                self.logger.error("Cannot read %s: %s.", folder / name, type(error).__name__)
-                raise SEPackSourceReadError(
-                    f"Cannot read the pack file {name} in {folder}.",
-                    "Check that you may read every file of the pack.",
-                ) from error
-            digest.update(name.encode("utf-8") + b"\0" + str(len(content)).encode("ascii") + b"\0" + content)
-        self.logger.debug("Hashed the folder %s.", folder)
-        return f"{self.ALGORITHM}:{digest.hexdigest()}"
+        try:
+            value = self.digest.hash_of(folder)
+        except (SEFolderDigestLinkError, SEFolderDigestReadError) as error:
+            self.logger.error("The pack folder %s is refused: %s.", folder, type(error).__name__)
+            raise self._refusal(folder, error) from error
+        self.logger.debug("Hashed the pack folder %s.", folder)
+        return value
 
     def place(self, kind: PackKind, name: str, checkout: Path, then: Callable[[], None]) -> Path:
         """Put a checkout in the store in place of the pack's folder, then call ``then``.

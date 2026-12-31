@@ -205,7 +205,7 @@ The models deliver the following specifications:
   never drawn at an unknown size.
 - **The capture settings pin what a screenshot shows.** `gui.capture` holds the frozen clock, the locale, the time
   zone, the seconds a capture may take and the name of the capture driver, `playwright` by default, which is an entry
-  point of the group `hscaffold.captures` ([REQ-T12-08](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-08-capture-is-pluggable.md)).
+  point of the group `hscaffold.captures` ([REQ-T12-08](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-08-capture-is-pluggable.md)).
   Each has its default, and `CaptureConfig` checks each with its own pattern and refuses a bad value with its own
   exception, `SECaptureConfigInvalidDriver` for the driver. `GuiConfig.capture` is `None` when the file does not write
   the section, and the capture then keeps its defaults.
@@ -1068,6 +1068,12 @@ person's own configuration folder, so that nothing of it is shared. Its only key
 this machine, which must be an id of `team.people`. Credentials never go into it, and no value of it is logged
 ([BR-F9-06](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md),
 [E-F9-05](../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
+
+### Company models
+
+`CompanyReference` names a company repository and the commit or version it is pinned to. `CompanyConfig` is the parsed
+company `harness.yaml`, with its `locked` keys. `HarnessConfig.extends` holds the reference of the company the project
+extends, when it extends one (D61, [`REQ-T01-13`](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md), [`E-F3-04`](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)).
 
 ## 🕸️ Code graph
 

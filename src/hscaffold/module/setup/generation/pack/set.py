@@ -6,11 +6,14 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.config.company.company import CompanyLevelFile
+from hscaffold.engine.managed.override.company.company import CompanyOverrideFolder
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
+from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.model.extension.pack.lack.lack import PackLack
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid, SEPackSetPackUnknown
@@ -152,14 +155,39 @@ class PackSet:
             root (Path): The root folder of the scope.
 
         Returns:
-            OverrideFolder: The overrides folder of the scope.
+            OverrideFolder: The overrides folder of the scope, over the company's one when the configuration extends a
+                company that has overrides.
 
         Raises:
             SEPackSetPackInvalid: When a registered class is no language pack.
+            SECompanyLevelError: When the company level the configuration extends cannot be read.
         """
-        folder = OverrideFolder(root, comment_styles=self._comment_styles(config))
+        styles = self._comment_styles(config)
+        if config.company:
+            company = CompanyLevelFile(root).read(config.company)
+            if company.overrides is not None:
+                self.logger.debug("Gave the overrides folders of %s and of its company.", root)
+                return CompanyOverrideFolder(root, company_folder=company.overrides, comment_styles=styles)
         self.logger.debug("Gave the overrides folder of %s.", root)
-        return folder
+        return OverrideFolder(root, comment_styles=styles)
+
+    def project_override(self, report: OverrideReport, path: str) -> Optional[str]:
+        """Give the project's own override file that was merged into a target.
+
+        Args:
+            report (OverrideReport): The report of the merge.
+            path (str): The target path.
+
+        Returns:
+            Optional[str]: The path of the project's override relative to the root, ``None`` when none was merged.
+        """
+        override = f"{OverrideFolder.DEFAULT_FOLDER}/{path}"
+        layers = report.layers.get(path)
+        if path not in report.applied or (layers is not None and all(layer.path != override for layer in layers)):
+            self.logger.debug("No override of the project was merged into %s.", path)
+            return None
+        self.logger.debug("The override of the project was merged into %s.", path)
+        return override
 
     def toolchain(self, config: HarnessConfig, pack: LanguagePack) -> str:
         """Give the toolchain of a pack, the default one for a bare id.

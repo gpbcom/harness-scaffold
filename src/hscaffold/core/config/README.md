@@ -276,6 +276,34 @@ Its other part is:
 
 No value of the personal settings file is ever logged, only its path and the names of the errors.
 
+### Company level
+
+The engine reads `harness.yaml` in three levels, the engine's own defaults, then the company's, then the project's
+(D61, [`REQ-T01-13`](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)). `CompanyLevelFile` reads the company level of a project from its pack store. It reads the project's
+`hscaffold.lock` for the one company pin, which must be signed (`SECompanyLevelUnsignedError`) and have the source and
+version of `extends` (`SECompanyLevelPinError`). It hashes the folder of the pack with `FolderDigest` against the pinned
+hash (`SECompanyLevelHashError`), then parses the folder's `harness.yaml`, with its `locked` keys, and notes its
+`overrides/` folder. It pins nothing: `PackSource.install` writes the pin, and the company's own lock is read by
+`CompanyPins`. `HarnessConfigFile.load` then calls `resolve`, which overlays the project on the company and refuses a
+project that sets a key the company locked ([`BR-F3-11`](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md)): a locked key stays locked, and no level weakens a control.
+
+`FolderDigest`, in [`core/file/digest/`](../file/digest/digest.py), hashes a folder's tree; the company level and the
+extension registry use it to check what they read.
+
+A company repository holds one pack folder of kind `company`: its `harness.yaml`, with the `locked` keys the projects
+cannot change, an optional `overrides/` folder merged over the engine's files, and an optional `hscaffold.lock` that
+pins the packs the company offers, each with its hash (read by `CompanyPins`). The company pin and its signature live
+in the project's `hscaffold.lock`, the signature being the signed Git tag checked by `PackSource`. A project names the
+company with `extends`, as `<url>@<version>` (`CompanyReference`).
+
+```mermaid
+flowchart LR
+    E[Engine defaults] --> C[Company harness.yaml]
+    C -->|locked keys stay| P[Project harness.yaml]
+    P --> R[HarnessConfigFile.resolve]
+    R --> H[HarnessConfig]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of config](.graphify/graph.svg)

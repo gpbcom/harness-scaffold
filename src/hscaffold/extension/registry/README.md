@@ -250,6 +250,13 @@ Installed beside the engine, the package is found by the next command, with no c
 
 The engine holds no list of the names of packs and adapters: [NFR-MAINT-02](../../../../docs/specs/05-non-functional/maintainability.md) requires it, and [`tests/extension/registry/test_name_list.py`](../../../../tests/extension/registry/test_name_list.py) checks it.
 
+### Company packs
+
+The store hashes each pack folder through `FolderDigest` (see [`core/file/digest/`](../../core/file/digest/digest.py)),
+and a pack has the kind `company` as well as the kinds of the other packs (D61, [`E-F3-04`](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)). A company pin records that
+digest, so a changed company repository is seen before it is used. The pin and the lock of a company are described in
+[`E-F3-04`](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md).
+
 ## 🕸️ Code graph
 
 ![Code graph of the registry](.graphify/graph.svg)

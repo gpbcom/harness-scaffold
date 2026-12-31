@@ -808,6 +808,11 @@ The registry leaves out a stage whose folder does not exist yet, refuses a modul
 the order of `AdoptStage`. The flow itself, the scan and the other steps do not change. A step that
 must run after the question is one whose stage comes after `AdoptStage.SCAN`: the merge and the review are such steps.
 
+### Company question
+
+After the review, `ReviewStep` asks whether the project extends a company (D61, [`REQ-T01-13`](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)). The answer is written as
+`extends` in the built `harness.yaml`, and the company's locked keys then apply to the project ([`BR-F3-11`](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md)).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)

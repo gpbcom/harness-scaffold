@@ -6,7 +6,7 @@ configuration changes only through a pull request. Each person keeps their own c
 (BR-F9-06). The capability is specified in
 [F9 Team collaboration](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/README.md).
 
-The commands of this chapter are `whoami`, the `claim` group and the `credentials` group. A claim and `whoami` read the
+The commands of this chapter are `whoami`, the `claim` group, the `credentials` group and the `company` group. A claim and `whoami` read the
 verified account of the person on the Git host, and need the team section of `harness.yaml`, which the sample project
 does not have, so the transcripts of `whoami` and of the claim commands show what they print for `--help`.
 
@@ -217,3 +217,44 @@ person, not only one checkout (UC-F9-04 in the
 [use cases](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md)).
 The people and their roles are named in the project, as [UC-F9-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)
 sets out.
+
+## Follow the company configuration
+
+A project can extend a company configuration that the company keeps in its own repository, and its locked keys then
+apply to the project. `hscaffold company update` shows the newer version of that configuration: it lists the change of
+every resolved key and of every rendered file, and it writes nothing until you confirm. The change then reaches the
+project through a pull request, as [BR-F9-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)
+says. The option `--rollback` goes back to the previous pin of the configuration instead. The requirement is
+[REQ-T01-13](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md),
+whose criterion 6 sets the rollback.
+
+`hscaffold doctor` reports a newer company version when the company repository holds a newer signed tag whose engine
+range fits, and it never fails for it. The update is then taken with `hscaffold company update`, and the person
+confirms each change before it is written.
+
+```console
+$ hscaffold company --help
+Usage: hscaffold company [OPTIONS] COMMAND [ARGS]...
+
+  Manage the company configuration that harness.yaml extends.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  update  Show the newer company configuration and take it once you confirm.
+```
+
+```console
+$ hscaffold company update --help
+Usage: hscaffold company update [OPTIONS]
+
+  Show the newer company configuration and take it once you confirm.
+
+Options:
+  --rollback  Go back to the previous pin of the company configuration.
+  --help      Show this message and exit.
+```
+
+> **In a terminal:** the changes are printed one per line, and the colours of the terminal show what would be written.
+> The colours go when `NO_COLOR` is set.

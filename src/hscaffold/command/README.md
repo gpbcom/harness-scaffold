@@ -231,6 +231,10 @@ flowchart LR
     telemetry --> guard[ErrorReport.guard]
     guard --> app[HscaffoldCommand.application]
     app --> root[Root callback, --version]
+    app --> company[CompanyCommand.register, company group]
+    company --> companyupdate[CompanyCommand.update, --rollback]
+    companyupdate --> companymod[CompanyUpdate.update in module/lifecycle/company/update]
+    companymod --> leave
     app --> upgrade[UpgradeCommand.upgrade]
     upgrade --> upgrademod[Upgrade in module/lifecycle/upgrade]
     app --> uninstall[UninstallCommand.uninstall]
@@ -375,7 +379,9 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `BoardCommand`, as the group `board`, in [`board/board.py`](board/board.py);
    - `ClaimCommand`, as the group `claim`, in [`claim.py`](claim.py), whose `take`, `handover`, `release` and `idle`
      sub-commands call `TicketClaim` in [`module/board/claim/`](../module/board/claim/claim.py). Each sub-command runs
-     the coroutine of `TicketClaim` once with `asyncio.run`, since the claims await the Git host.
+     the coroutine of `TicketClaim` once with `asyncio.run`, since the claims await the Git host;
+   - `CompanyCommand`, as the group `company`, in [`company.py`](lifecycle/company/company.py), whose `update`
+     sub-command calls `CompanyUpdate` in [`module/lifecycle/company/update/`](../module/lifecycle/company/update/update.py).
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`). Each group does the same.
@@ -856,6 +862,15 @@ the replay fails, and `2` for neither or both of a fingerprint and `--item`, or 
 runner yet, so `--local` plays the script on this machine, with a warning. The commands of the group are described in
 [`qa/README.md`](qa/README.md) ([UC-F8-06](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
 
+### The company group
+
+`hscaffold company update` takes a newer version of the company configuration that `harness.yaml` extends
+([REQ-T01-13](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)).
+It shows the changed keys and override files and writes only once the person confirms. `--rollback` goes back to the
+previous pin. The command name is Proposed. [`CompanyCommand`](lifecycle/company/company.py) holds no logic: it runs
+`CompanyUpdate.update` of [`module/lifecycle/company/update/`](../module/lifecycle/company/update/update.py) once with
+`asyncio.run`, and leaves with the code it returns.
+
 ### The workflow group
 
 `hscaffold workflow` manages the workflow packs and the model catalogues of the project, in
@@ -899,6 +914,7 @@ The exit codes of the four commands, from the flow they call:
 | `UninstallCommand` | [`lifecycle/uninstall.py`](lifecycle/uninstall.py) | `LifecycleCommand` | `uninstall(ctx, scope, dry_run, assume_yes, purge_overrides)` |
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
 | `WhoamiCommand` | [`whoami.py`](whoami.py) | `LifecycleCommand` | `callback()` gives the method Typer runs, `whoami(ctx, handle)` |
+| `CompanyCommand` | [`lifecycle/company/company.py`](lifecycle/company/company.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `company`, `update(ctx, rollback)` |
 | `ClaimCommand` | [`claim.py`](claim.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `claim`, `take(ctx, tickets, take_over)`, `handover(ctx, ticket, to)`, `release(ctx, ticket)`, `idle(ctx)` |
 | `TelemetryCommand` | [`telemetry/telemetry.py`](telemetry/telemetry.py) | none | `register(app)`, `turn_on()`, `turn_off()` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
@@ -972,6 +988,7 @@ src/hscaffold/command/
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
 ├── lifecycle/         # The upgrade, doctor and uninstall commands, and their base
 │   ├── __init__.py    # Makes the folder a package
+│   ├── company/       # CompanyCommand: the company group, with update and --rollback, calling CompanyUpdate
 │   ├── doctor.py      # DoctorCommand: the doctor command, with --scope and --drift-only
 │   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
 │   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
@@ -1034,6 +1051,8 @@ uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
 uv run hscaffold whoami
 uv run hscaffold whoami --set ben
+uv run hscaffold company update
+uv run hscaffold company update --rollback
 uv run hscaffold telemetry on
 uv run hscaffold telemetry off
 uv run hscaffold qa personas

@@ -12,6 +12,7 @@ from hscaffold.model.module.adoption.state.state import AdoptState
 from hscaffold.model.module.adoption.step.enums import AdoptStage
 from hscaffold.module.adoption.review.review import RuleReview
 from hscaffold.module.adoption.step.step import AdoptStep
+from hscaffold.module.lifecycle.company.choice.choice import CompanyChoice
 
 
 class ReviewStep(AdoptStep):
@@ -51,7 +52,14 @@ class ReviewStep(AdoptStep):
     ############################
 
     async def perform(self) -> None:
-        """Review the rules of the state, keep the accepted ones and set the exit code."""
+        """Review the rules of the state, keep the accepted ones, ask for the company and set the exit code.
+
+        Raises:
+            SETerminalNonInteractiveError: When the input ends before an answer about the company.
+
+        Notes:
+            - A cancelled review asks nothing about the company.
+        """
         outcome = RuleReview(self.state.root, self.console).review(self.state.rules)
         self.state.rules = outcome.accepted
         if outcome.cancelled:
@@ -60,3 +68,8 @@ class ReviewStep(AdoptStep):
         else:
             self.logger.info("Kept %d accepted rules.", len(self.state.rules))
             self.exit_code = ExitCode.SUCCESS
+            choice = CompanyChoice(self.state.root, self.console)
+            pin = await choice.choose()
+            if pin is not None:
+                self.state.extends = choice.extends(pin)
+                self.logger.info("Kept the company configuration in the state.")

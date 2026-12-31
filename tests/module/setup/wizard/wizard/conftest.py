@@ -14,10 +14,10 @@ BUILT_MODULES = ("tickets", "specs", "board", "rules", "qa")
 
 # The welcome, the project name and description, typescript with its npm toolchain, the Git host and its two
 # branches, the project-management tool, codex (a project-only tool, so no scope question) and the default modules.
-FULL_ANSWERS = ["", "", "", "2", "npm", "", "", "", "", "3", ""]
+FULL_ANSWERS = ["", "", "", "2", "npm", "", "", "", "", "3", "", "n"]
 
 # The same, with the Git host kept from the interview.
-INTERVIEW_ANSWERS = ["", "", "", "2", "npm", "", "", "3", ""]
+INTERVIEW_ANSWERS = ["", "", "", "2", "npm", "", "", "3", "", "n"]
 
 
 class CancellingConsole(TerminalConsole):

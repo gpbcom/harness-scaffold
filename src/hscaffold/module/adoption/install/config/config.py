@@ -128,6 +128,7 @@ class AdoptedConfig:
                 "project-management": ProjectManagementConfig(tool=ProjectManagementTool.NONE),
                 "ai-tools": self._tools(scan),
                 "modules": ModulesConfig(),
+                "extends": state.extends,
             }
         )
         self.logger.info("Built the configuration from the scan.")

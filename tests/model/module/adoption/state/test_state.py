@@ -17,6 +17,7 @@ from hscaffold.model.module.adoption.scan.enums import GapKind, ScanPart
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidExtends,
     SEAdoptStateInvalidImportFrom,
     SEAdoptStateInvalidInference,
     SEAdoptStateInvalidNotRead,
@@ -49,6 +50,7 @@ class TestAdoptState:
         assert state.rules == []
         assert state.not_read == []
         assert state.inference == InferenceConfig()
+        assert state.extends is None
 
     def test_a_missing_root_is_refused(self) -> None:
         with pytest.raises(ValidationError):
@@ -236,6 +238,7 @@ class TestAdoptState:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEAdoptStateInvalidExtends,
             SEAdoptStateInvalidImportFrom,
             SEAdoptStateInvalidInference,
             SEAdoptStateInvalidNotRead,
@@ -248,3 +251,39 @@ class TestAdoptState:
         self, exception: Type[SEInvalidAdoptStateException]
     ) -> None:
         assert isinstance(exception("Invalid field: 'x'.", "Must be valid."), SEInvalidAdoptStateException)
+
+    @pytest.mark.parametrize(
+        "value",
+        ["https://github.com/acme/company.git@v1.2.0", "git@host:acme/company.git@v1.2.0"],
+    )
+    def test_an_exact_extends_is_kept(self, root: Path, value: str) -> None:
+        assert AdoptState.model_validate({"root": root, "extends": value}).extends == value
+
+    def test_none_for_extends_stays_none(self, root: Path) -> None:
+        assert AdoptState.model_validate({"root": root, "extends": None}).extends is None
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "https://github.com/acme/company.git@latest",
+            "https://github.com/acme/company.git@^1.2.0",
+            "https://github.com/acme/company.git@>=1.0.0",
+            "https://github.com/acme/company.git@1.x",
+            "https://github.com/acme/company.git",
+            "",
+            7,
+        ],
+    )
+    def test_an_extends_that_is_no_exact_version_is_refused(self, root: Path, value: Union[str, int]) -> None:
+        with pytest.raises(SEAdoptStateInvalidExtends):
+            AdoptState.model_validate({"root": root, "extends": value})
+
+    def test_extends_survives_a_round_trip(self, root: Path) -> None:
+        state = AdoptState(root=root, extends="https://github.com/acme/company.git@v1.2.0")
+        assert AdoptState.model_validate(state.model_dump(by_alias=True)) == state
+
+    def test_an_extends_assignment_is_validated(self, root: Path) -> None:
+        state = AdoptState(root=root)
+        field = "extends"
+        with pytest.raises(SEAdoptStateInvalidExtends):
+            setattr(state, field, "https://github.com/acme/company.git@latest")

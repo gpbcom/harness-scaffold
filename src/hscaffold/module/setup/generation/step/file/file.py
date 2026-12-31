@@ -16,7 +16,6 @@ from hscaffold.core.file.text.text import TextFile
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.generation.generation import Generation
-from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.engine.managed.render.render import AdapterFileRender
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
@@ -167,8 +166,14 @@ class StepFiles:
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]
-            override = f"{OverrideFolder.DEFAULT_FOLDER}/{path}" if path in report.applied else None
-            managed = ManagedFile(path=path, tool=tool, kind=kind, template=template_id, override=override)
+            managed = ManagedFile(
+                path=path,
+                tool=tool,
+                kind=kind,
+                template=template_id,
+                override=self.packs.project_override(report, path),
+                layers=report.layers.get(path),
+            )
             files.append((managed, report.merged[path].encode("utf-8")))
         self.logger.info("Rendered %d files under %s.", len(files), scope_root)
         return files

@@ -214,6 +214,7 @@ happened, so that each problem is closed once and never met twice
 | [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 | [L-213](#l-213) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
 | [L-214](#l-214) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
+| [L-215](#l-215) | 2026-12-31 | An outline part whose task lost its wave skipped every wave | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3285,3 +3286,23 @@ happened, so that each problem is closed once and never met twice
   reused as a full one. No time cap moved.
 - **Test:** `tests/harness/checks/selection/test_checks_select.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-215"></a>L-215: An outline part whose task lost its wave skipped every wave
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.28 run wf_d0668034-cc6
+- **What happened:** The haiku runner of outline part 1/2 relayed a valid JSON list but dropped the "wave" of task K14,
+  which plan.py outline had printed. The number of waves became NaN, the wave loop never ran, not even a Wave 1/7 log
+  line, and the run went to Verify and Review with no task integrated: the reviewer sent all 29 tasks to one fixer.
+- **Cause:** L-177 refused an outline part only when it did not read as a JSON list; a list whose tasks lost a field
+  counted, and nothing after the join checked that each task had an integer wave, so Math.max over a missing wave gave
+  NaN and the waves were skipped.
+- **Fix:** The outline parts declare json: 'tasks': runSteps refuses a part unless each task has a string id, title and
+  agent, an integer wave of at least 1, a depends_on list and its files (taskFlawOf), and asks the runner again, at most
+  RUNNER_ATTEMPTS times, the retry told which task lost which field. After the join, a task still without such a field,
+  or no whole number of waves, stops the run at its gate naming the task and the field. ticket-plan.js keeps the same
+  runner helpers. The drop was repeatable: run wf_8c75feb7-3ee lost K14's wave again in the same part, K14 being the one
+  task whose keys came in another order (wave after depends_on); plan.py outline now prints every task's keys in one
+  order, id, title, agent, wave, depends_on, files, then the others.
+- **Test:** `tests/harness/workflows/gate_output/test_outline_task_fields.py`, `tests/harness/plan/test_plan_outline.py`
+- **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)

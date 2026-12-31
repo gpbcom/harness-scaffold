@@ -220,15 +220,37 @@ function unreportedOf(parsed, steps) {
     .map(s => s.name)
     .filter(n => parsed[n].ran === false || parsed[n].exit_code === null)
 }
-// TKT-7, L-177: the steps that print a JSON list (``json: 'list'``), exited 0, and whose output the runner relayed so
-// that it no longer reads as one. T7.05's push run stopped twice at its gate while plan.py outline printed clean
-// lists: the haiku runner of part 11/11 dropped the leading [ of its one-task list, then the runner of part 6/11 added
-// a " after the closing ]. Such an answer is refused like a silence, so the part's runner is asked again.
+// TKT-7, L-177: why the steps that print a JSON list (``json: 'list'``), exited 0, had their output relayed so that it
+// no longer reads as one, each as "<step> so that ...". T7.05's push run stopped twice at its gate while plan.py outline
+// printed clean lists: the haiku runner of part 11/11 dropped the leading [ of its one-task list, then the runner of
+// part 6/11 added a " after the closing ]. Such an answer is refused like a silence, so the part's runner is asked again.
+// L-215: a step that prints a list of plan tasks (``json: 'tasks'``) is refused too when a task of it lost a field the
+// run reads (``taskFlawOf``): in T9.28 the runner of outline part 1/2 dropped the "wave" of K14, and the run skipped
+// every wave.
 function garbledOf(parsed, steps) {
   return steps
-    .filter(s => s.json === 'list' && parsed[s.name] && parsed[s.name].exit_code === 0)
-    .filter(s => !Array.isArray(jsonOf(parsed[s.name].output)))
-    .map(s => s.name)
+    .filter(s => (s.json === 'list' || s.json === 'tasks') && parsed[s.name] && parsed[s.name].exit_code === 0)
+    .map(s => {
+      const read = jsonOf(parsed[s.name].output)
+      if (!Array.isArray(read)) return `${s.name} so that it does not read as a JSON list`
+      const flaw = s.json === 'tasks' ? read.map(taskFlawOf).find(Boolean) : ''
+      return flaw ? `${s.name} so that ${flaw}` : ''
+    })
+    .filter(Boolean)
+}
+// TKT-7, L-215: what a task of a plan outline lacks of the fields the run reads, or '' when it has them all: a string
+// id, title and agent, an integer wave of at least 1, a depends_on list, and files as a list or grouped by folder in
+// an object. In T9.28's run the runner of outline part 1/2 relayed a valid JSON list without the "wave" of K14: the
+// number of waves became NaN, no wave ran, and the run went to its review with no task integrated.
+function taskFlawOf(task) {
+  if (!task || typeof task !== 'object' || Array.isArray(task)) return `a task is ${JSON.stringify(task)}, not an object`
+  if (typeof task.id !== 'string' || !task.id) return 'a task has no string id'
+  const name = `task ${task.id}`
+  for (const field of ['title', 'agent']) if (typeof task[field] !== 'string') return `${name} has no string ${field}`
+  if (!Number.isInteger(task.wave) || task.wave < 1) return `${name} has no integer wave of at least 1`
+  if (!Array.isArray(task.depends_on)) return `${name} has no depends_on list`
+  if (!task.files || typeof task.files !== 'object') return `${name} has no files, as a list or an object`
+  return ''
 }
 // TKT-7, L-112: why a runner's answer is refused, or '' when it counts. A batch prints a mark first and DONE_MARK last,
 // so an answer with neither came before its command's result: the T5.28 gate's runner called Bash and StructuredOutput
@@ -284,7 +306,7 @@ async function runSteps(dir, steps, opts) {
     const garbled = garbledOf(parsed, steps)
     const silence =
       silenceOf(ran, lines, unreportedOf(parsed, steps)) ||
-      (garbled.length ? `relayed the output of ${garbled.join(', ')} so that it does not read as a JSON list` : '')
+      (garbled.length ? `relayed the output of ${garbled.join(', ')}` : '')
     if (!silence) {
       delete RUNNER_SILENCES[label]
       return parsed
@@ -1663,7 +1685,7 @@ if (!Number.isInteger(partCount) || partCount < 1) {
   return { ticket: ID, stopped: 'The plan outline or the integrated tasks could not be read', problems: [`plan.py outline --parts gave no number of parts (exit ${gate.parts.exit_code})`, ...gate.parts.output] }
 }
 const outlineParts = await Promise.all(Array.from({ length: partCount }, (_, i) => runSteps('', [
-  { name: 'outline', json: 'list', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${partCount}` },
+  { name: 'outline', json: 'tasks', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${partCount}` },
 ], { label: `outline ${i + 1}/${partCount} ${ID}` })))
 const outlineRead = outlineParts.map(p => (p && p.outline.exit_code === 0 ? jsonOf(p.outline.output) : null))
 const outlineById = new Map()
@@ -1671,11 +1693,23 @@ outlineRead.forEach(p => (Array.isArray(p) ? p : []).forEach(t => { if (t && t.i
 const outline = outlineRead.every(Array.isArray) ? [...outlineById.values()] : null
 const integratedState = gate.integrated.exit_code === 0 ? jsonOf(gate.integrated.output) : null
 if (!Array.isArray(outline) || !outline.length || !integratedState) {
-  const outlineLines = outlineParts.flatMap((p, i) => (p ? p.outline.output : [`outline part ${i + 1}/${partCount}: its runner reported nothing in ${RUNNER_ATTEMPTS} attempts`]))
+  const outlineLines = outlineParts.flatMap((p, i) => (p ? p.outline.output : [`outline part ${i + 1}/${partCount}: its runner ${silenceText(RUNNER_SILENCES[`outline ${i + 1}/${partCount} ${ID}`])}`]))
   return { ticket: ID, stopped: 'The plan outline or the integrated tasks could not be read', problems: [...outlineLines, ...gate.integrated.output] }
 }
 // TKT-7: plan.py outline groups each task's files by folder ({ "dir/": ["name"] }) to stay under the runner's limit.
 const tasks = outline.map(t => ({ ...t, files: Array.isArray(t.files) ? t.files : Object.entries(t.files || {}).flatMap(([dir, names]) => names.map(n => dir + n)) }))
+// TKT-7, L-215: the joined outline must give every task the fields the run reads, and a number of waves. In T9.28 a task
+// without its "wave" made the number of waves NaN: the wave loop never ran, and the run went to Verify and Review with
+// no task integrated. The parts' runners are asked again for such a part (``json: 'tasks'``); if a task still lacks a
+// field, the run stops here, naming the task and the field, and never skips the waves.
+const taskFlaws = outline.map(taskFlawOf).filter(Boolean)
+const waveCount = Math.max(...tasks.map(t => t.wave))
+if (taskFlaws.length || !Number.isInteger(waveCount) || waveCount < 1) {
+  return { ticket: ID, stopped: 'The plan outline or the integrated tasks could not be read',
+    problems: taskFlaws.length ? taskFlaws.map(f => `plan outline: ${f}`) : [`plan outline: the tasks give no number of waves (${waveCount})`],
+    next: `Nothing was started. Check the json block of ${PLAN_FILE} with python3 .claude/scripts/tickets/check_plan.py ${ID}: ` +
+      `once it prints nothing, the outline was relayed without the field, so run /ticket-run ${ID} again (TKT-11).` }
+}
 const alreadyDone = new Set(Array.isArray(integratedState.integrated) ? integratedState.integrated : [])
 // TKT-12, LV-P0-07: the blocking findings the last review of an earlier run left open, and the tree it reviewed.
 const reviewState = gate.review.exit_code === 0 ? jsonOf(gate.review.output) : null
@@ -1701,7 +1735,6 @@ if (pushOnly) {
   log(`Push approved by the person (TKT-18): checks, then the commit and the pull request`)
   note('Push approved after the code review', '👤 person', '🟢')
 }
-const waveCount = Math.max(...tasks.map(t => t.wave))
 // L-126: a ticket whose own worktree conflicts with develop only on READMEs no longer stops at its gate. On 2026-12-19,
 // T3.13's merge stopped T3.35 and T3.26 there: prepare refused to move their worktrees for the sentence of the graph's
 // most connected nodes and for lines both added beside one both changed, in READMEs only, and the person merged them by

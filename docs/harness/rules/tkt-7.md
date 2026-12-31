@@ -63,6 +63,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   would take it past 8,000 characters (`PART_SIZE_CHARS_MAX` of `PlanCommand`), and a task larger than that is alone in
   its part, so the size of a part never grows with the plan. A part past the count prints `[]`, and fewer parts than
   the outline has are refused.
+- **A part counts only when it still reads as the tasks `plan.py` printed** (L-177, L-215). Each part's step declares
+  `json: 'tasks'`: `runSteps` refuses an answer whose part does not read as a JSON list, or whose list has a task
+  without a string `id`, `title` and `agent`, an integer `wave` of at least 1, a `depends_on` list and its `files` (a
+  list, or grouped by folder in an object), and asks the runner again, at most `RUNNER_ATTEMPTS` times, each retry told
+  which task lost which field. After the join, a task still without one of them, or no whole number of waves of at
+  least 1, stops the run at its gate with the task and the field, never a run that skips its waves. As a runner
+  drops a key the same way at each retry, `plan.py outline` prints every task's keys in one order: `id`, `title`,
+  `agent`, `wave`, `depends_on`, `files`, then any other key in plan order.
 - **The sonnet integrator is called only when `ticket_tree.py integrate` stops** (a conflict to resolve by hand, or any
   other refusal), with what it printed, and for `finish`. A wave that applies cleanly is integrated by the runner.
 - The planner has 40 turns: its facts are gathered before it runs (TKT-3), so it reads only the code the ticket
@@ -86,7 +94,11 @@ twice in a row, and answered `{"exit_code": 0, "output": []}` while the command 
 "The gate's runner returned no output twice", which did not say what had happened. In T7.05 (2026-12-24) the
 `DOC-PLAN.md` scribe sent to fix a `ticket refs` failure ran `ticket_refs.py sync`, which fixed it in seconds, then
 on its own the whole `checks.py --ticket T7.05`, which tests the whole ticket: it spent 10 minutes 12 s on it, until
-its Bash timeout, while the verifier was to run the same checks again after the round.
+its Bash timeout, while the verifier was to run the same checks again after the round. In T9.28 (2026-12-31) the
+runner of outline part 1/2 relayed a valid JSON list without the `wave` of task K14: the number of waves became NaN,
+no wave ran, and the run went to Verify and Review with no task integrated, the reviewer sending all 29 tasks to one
+fixer; the next run (wf_8c75feb7-3ee) lost the same `wave` in the same part, K14 being the one task whose keys came in
+another order, `wave` after `depends_on`, and the waves ran once the plan's keys were in one order.
 
 **Check:** the tiers, reasoning levels and turn limits match the catalogue and the agent files, in
 `tests/harness/wiring/tiers/test_agent_tiers.py` and `tests/harness/wiring/turns/test_agent_turn_limits.py`; the
@@ -102,7 +114,12 @@ reads and stays under 4,000 bytes, and the outline of 44 tasks and 300 long path
 plan of 117 tasks each stay under 8,000 characters and join into the whole outline in order, a task larger than that is
 alone in its part, and `--parts` prints only their number (`tests/harness/plan/test_plan_outline_parts.py`), and the
 gate reads that number and the run reads that many parts, each in its own runner call, stopping before any wave when
-the number or a part cannot be read (`tests/harness/workflows/gate_output/test_outline_parts.py`). A runner step that reports nothing is
+the number or a part cannot be read (`tests/harness/workflows/gate_output/test_outline_parts.py`); a part relayed so
+that it no longer reads as a JSON list is asked again (`tests/harness/workflows/gate_output/test_garbled_outline_parts.py`),
+and so is one whose task lost or bent a field the run reads, the retry told which task and field, a joined outline still
+without them stopping the run at its gate before any worker (`tests/harness/workflows/gate_output/test_outline_task_fields.py`),
+and every task of the outline prints its keys in one order, whatever their order in the plan
+(`tests/harness/plan/test_plan_outline.py`). A runner step that reports nothing is
 retried, at most three attempts, and never read as a verdict, one that ends without a result included; an answer
 without the closing `HS_DONE` line is refused, each retry is told why, the gate's stop says what the runner did, and
 every runner prompt gives its time limit and says to answer only after the Bash result, in both workflows

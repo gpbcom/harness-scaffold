@@ -112,6 +112,15 @@ class TestPlanOutline:
         outline = json.loads(outline_of(tmp_path, [task], capsys))
         assert outline[0]["files"] == {"": ["pyproject.toml"], "src/": ["a.py", "b.py"]}
 
+    def test_every_task_prints_its_keys_in_one_order_wave_before_its_files(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        shuffled = dict(reversed(list(a_task(2).items())))
+        unlisted = {**a_task(3), "note": "kept"}
+        outline = json.loads(outline_of(tmp_path, [a_task(1), shuffled, unlisted], capsys))
+        order = ["id", "title", "agent", "wave", "depends_on", "files"]
+        assert [list(entry) for entry in outline] == [order, order, [*order, "note"]]
+
     def test_the_outline_is_printed_compact(self, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
         printed = outline_of(tmp_path, [a_task(1)], capsys)
         assert ", " not in printed

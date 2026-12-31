@@ -27,13 +27,14 @@ from bootstrap_harness.models.json_types import JsonTypes
 
 
 class ChecksCommand(HarnessCommand):
-    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--render-plan]``: the done check (TKT-6).
+    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--push] [--render-plan]``, the done check.
 
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
         TICKET_OPTION (str): The option that names the ticket.
         BASE_OPTION (str): The option that names the base branch.
         NO_REUSE_OPTION (str): The option that runs every check whatever was recorded.
+        PUSH_OPTION (str): The option of the push run, which reuses the verdict of an unchanged own tree.
         PAGE_OPTION (str): The option that prints one page of the verdict file and runs no check.
         PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
         RENDER_PLAN_OPTION (str): The option that draws the view of ``PLAN.md`` in the tree of the checks.
@@ -79,6 +80,10 @@ class ChecksCommand(HarnessCommand):
         - A verdict that passed is recorded with the key of what it checked; a later run with the same key reuses it
           instead of running the code checks again (``"reused"`` in the verdict, TKT-18), and the ticket's documents
           are always checked again. ``--no-reuse`` runs every check whatever was recorded.
+        - **The push run** (``--push``) reuses the code checks of the last verdict that passed whenever the ticket's
+          own files and the code of the checks are those that passed, even if ``origin/develop`` or the other open
+          tickets moved: it runs only the merge onto ``develop``, the documents and ``tests/convention`` (mode
+          ``push``), and CI runs the whole suite on the merge. Any change to either runs every check (mode ``full``).
         - **The code checks queue for a heavy-work slot** (``HeavySlots``, TKT-16): from the clean tree to its
           removal, a run holds one of the ``HS_HEAVY_SLOTS`` slots (2 by default) of
           ``<git common dir>/erp/locks/heavy/``, and a third run waits, saying for whom. A reused verdict holds
@@ -108,7 +113,7 @@ class ChecksCommand(HarnessCommand):
     ] = """Run every applicable check of a ticket deterministically, save the evidence, and print the verdict as JSON.
 
 Usage, from the repository root, on the ticket branch:
-    python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse] [--push]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --render-plan [--base develop]
 
@@ -149,6 +154,11 @@ script and the tools on the ``PATH``, and the other open tickets' files. A later
 code checks again (``"reused"`` in the verdict, TKT-18); the ticket's documents are always checked again, since the
 documents change between runs. ``--no-reuse`` runs every check whatever was recorded.
 
+``--push`` is the push run, after the person approved the push: when the ticket's own files and the code of the checks
+are those of the last verdict that passed, its code checks are reused even if ``origin/develop`` or the other open
+tickets moved, and only ``onto develop``, the documents and ``tests/convention`` run (``"mode": "push"``); CI runs the
+whole suite on the merge. The verdict's ``mode`` is ``push``, ``reused`` (nothing moved at all) or ``full``.
+
 The verdict is also written to ``docs/tickets/<ID>/tests-evidences/verdict.json``, and a run clears the file of an
 earlier run before any check. ``--page <offset>`` runs no check and prints one page of that file as one JSON line;
 ``--page-size <chars>`` sets the page (20000 characters by default), and a page never cuts a check.
@@ -160,6 +170,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
     NO_REUSE_OPTION: ClassVar[str] = "--no-reuse"
+    PUSH_OPTION: ClassVar[str] = "--push"
     PAGE_OPTION: ClassVar[str] = "--page"
     PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
     RENDER_PLAN_OPTION: ClassVar[str] = "--render-plan"
@@ -316,7 +327,14 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
     # Publicly Exposed Methods #
     ############################
 
-    def code_verdict(self, ticket: str, base: str, changed: List[str], onto: CheckBase) -> JsonTypes.Object:
+    def code_verdict(
+        self,
+        ticket: str,
+        base: str,
+        changed: List[str],
+        onto: CheckBase,
+        recorded: Optional[JsonTypes.Object] = None,
+    ) -> JsonTypes.Object:
         """Run the code checks of a ticket in a heavy-work slot and its clean tree, and return their verdict.
 
         Args:
@@ -324,6 +342,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             base (str): The branch the ticket's branch left.
             changed (List[str]): The files the ticket changed.
             onto (CheckBase): The commits the changes are checked on.
+            recorded (Optional[JsonTypes.Object]): The verdict a push run reuses, whose code checks are not run again.
 
         Returns:
             JsonTypes.Object: The verdict: the checks', failed on the files that conflict when the changes do not
@@ -349,6 +368,8 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
                 try:
                     if tree != root:
                         self._refresh_derived(tree, changed)
+                    if recorded is not None:
+                        return self.verifier.push_checks(ticket, recorded, changed, tree, onto)
                     return self.verifier.run_checks(ticket, base, changed, tree, onto)
                 except Exception as error:
                     self.logger.error("The checks of %s stopped on %s.", ticket, type(error).__name__)
@@ -366,7 +387,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--render-plan]``, or
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--push] [--render-plan]``, or
                 ``--ticket <ID> --page <offset>``.
 
         Returns:
@@ -408,8 +429,11 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
                     self.trees.remove_tree(documents)
             print(json.dumps(verdict))
             return 0 if verdict["passed"] else 1
-        verdict = self.code_verdict(ticket, base, changed, onto)
-        if verdict["passed"]:
+        if self.PUSH_OPTION in args and self.NO_REUSE_OPTION not in args:
+            recorded = self.store.push_verdict(ticket, key)
+        self.logger.info("Checking %s in %s mode.", ticket, "push" if recorded is not None else "full")
+        verdict = self.code_verdict(ticket, base, changed, onto, recorded)
+        if verdict["passed"] and recorded is None:
             self.store.record_verdict(ticket, key, verdict, self.store.code_check_names(verdict))
         print(json.dumps(verdict))
         return 0 if verdict["passed"] else 1

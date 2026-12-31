@@ -57,15 +57,15 @@ At the end of P10, a [team lead](../../../01-users/personas/u01-team-lead.md) of
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-A sprint groups tickets for reading, with no fixed length or dates. A ticket starts as soon as its own prerequisites (the ticket graph) are merged and the start rule allows it, as many at once as possible, under the team's cap ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S35.
+A sprint groups tickets for reading, with no fixed length or dates. A ticket starts as soon as its own prerequisites (the ticket graph) are merged and the start rule allows it, as many at once as possible, under the team's cap ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S36.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [🗓️ S35](#s35) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
+| [🗓️ S36](#s36) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
 
-**Total: 5 tickets** (S35 5). T10.01, T10.02 and T10.04 start together once 1.0.0 is published (T9.70), T10.03 waits for the first two, and T10.05 for T10.03 (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
+**Total: 5 tickets** (S36 5). T10.01, T10.02 and T10.04 start together once 1.0.0 is published (T9.70), T10.03 waits for the first two, and T10.05 for T10.03 (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
 
-### <a id="s35"></a>S35: SimpleERP on the engine
+### <a id="s36"></a>S36: SimpleERP on the engine
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |

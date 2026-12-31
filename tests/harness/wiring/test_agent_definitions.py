@@ -134,7 +134,7 @@ class TestAgentDefinitions:
         assert "Never run checks.py a second time" in body
         assert '"environment": true' in body
         prompt = (
-            repo_text(".claude/workflows/ticket-run.js").split("function verifyPrompt()", 1)[-1].split("\n}\n", 1)[0]
+            repo_text(".claude/workflows/ticket-run.js").split("function verifyPrompt(", 1)[-1].split("\n}\n", 1)[0]
         )
         assert "Run it once, in the foreground" in prompt
         assert "timeout 7200000" in prompt
@@ -149,7 +149,7 @@ class TestAgentDefinitions:
         assert "One failure per offending file" in body
         assert "exact path" in body
         workflow = repo_text(".claude/workflows/ticket-run.js")
-        prompt = workflow.split("function verifyPrompt()", 1)[-1].split("\n}\n", 1)[0]
+        prompt = workflow.split("function verifyPrompt(", 1)[-1].split("\n}\n", 1)[0]
         assert "one per offending file" in prompt
         assert "exact path" in prompt
 

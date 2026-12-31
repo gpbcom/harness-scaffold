@@ -41,6 +41,10 @@ One page per item.
 | 📌 | REQ-T06-29 | [The watch follows a run until it really ends](req-t06-29-the-watch-follows-a-run-until-it-really-ends.md) | 🔄 |
 | 📌 | REQ-T06-30 | [Only a material change of an approved task runs it again](req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) | 🔄 |
 | 📌 | REQ-T06-31 | [Heavy checks never wait on themselves and keep their temporary files with their run](req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md) | 🔄 |
+| 📌 | REQ-T06-32 | [The push run reuses the passing verdict of the ticket's own tree](req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md) | 🔄 |
+| 📌 | REQ-T06-33 | [The queues of a run are measured](req-t06-33-the-queues-of-a-run-are-measured.md) | 🔄 |
+| 📌 | REQ-T06-34 | [Between full runs only what a fix changed is verified](req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md) | 🔄 |
+| 📌 | REQ-T06-35 | [A plan owns every file its tasks need](req-t06-35-a-plan-owns-every-file-its-tasks-need.md) | 🔄 |
 
 ---
 

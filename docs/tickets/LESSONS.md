@@ -209,6 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
+| [L-210](#l-210) | 2026-12-31 | The push run ran the whole suite again because develop had moved | 🟢 Closed |
 | [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -3201,6 +3202,21 @@ happened, so that each problem is closed once and never met twice
   of .claude/settings.json.
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-210"></a>L-210: The push run ran the whole suite again because develop had moved
+
+- **Status:** 🟢 Closed
+- **Seen:** P3 to P9 harness-efficiency reports: Verify after the push approval in every phase, 3 of 40 recent tickets
+  reused a verdict
+- **What happened:** The run after the person's push approval ran the whole suite again, about 30 minutes, on code that
+  had already passed.
+- **Cause:** The reuse key held the commit of origin/develop and a digest of the other open tickets' files, which nearly
+  always moved between the last verify and the push run.
+- **Fix:** checks.py --push, given by ticket-run.js to the push run's verifier, reuses the last verdict that passed
+  while the ticket's own files and the checks' code are unchanged, and runs only the merge onto develop, the documents
+  and tests/convention; CI runs the whole suite on the merge before automerge merges it.
+- **Test:** `tests/harness/checks/pre_push/test_checks_push_run.py`
+- **Rule:** [TKT-18](../../.claude/rules/tickets.md#tkt-18)
 
 ### <a id="l-212"></a>L-212: Nothing recorded where a verifier's time goes nor what the tickets wait for
 

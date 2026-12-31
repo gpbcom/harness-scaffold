@@ -13,10 +13,10 @@ interfaces (I). Each capability lists its item pages with their IDs.
 |---|---|---|---|---|
 | ⚙️ |  | [T1 Engine core](t01-engine-core/README.md) | 🔄 | 🟡 partly (E9.4, E9.6) |
 | 🧩 |  | [T2 Language packs](t02-language-packs/README.md) | 🔄 | 🟡 partly (E9.8) |
-| 🌿 |  | [T3 Git host adapters](t03-git-host-adapters/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.8) |
+| 🌿 |  | [T3 Git host adapters](t03-git-host-adapters/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.8, E9.10) |
 | 🗂️ |  | [T4 Project-management adapters](t04-project-management-adapters/README.md) | 🔄 | 🟡 partly (E9.4, E9.7) |
 | 🤖 |  | [T5 AI coding tool adapters](t05-ai-coding-tool-adapters/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.6) |
-| 🕸️ |  | [T6 Orchestrator](t06-orchestrator/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.6, E9.7) |
+| 🕸️ |  | [T6 Orchestrator](t06-orchestrator/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.6, E9.7, E9.10) |
 | 📄 |  | [T7 Templates and managed files](t07-templates-and-managed-files/README.md) | 🔄 | 🟡 partly (E9.6, E9.7) |
 | 🔐 |  | [T8 Credentials and safety](t08-credentials-and-safety/README.md) | 🔄 | 🟡 partly (E9.5, E9.6) |
 | 🖥️ |  | [T9 Terminal experience](t09-terminal-experience/README.md) | ✅ | ✅ built |

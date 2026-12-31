@@ -132,7 +132,8 @@ recently, as in [the rules of the runs](#the-rules-of-the-bars-and-the-runs). Th
 - **Live, waiting on a tool call:** an agent with a pending call is working until the call's deadline, so a long
   `Bash` or test does not make the run look stalled.
 - **Timeouts:** a call that gives no timeout is waited on for **600 s** (Bash's longest default). A call's own timeout
-  is honoured, but never more than **one hour** (`CALL_TIMEOUT_MAX_S`).
+  is honoured, but never more than **two hours** (`CALL_TIMEOUT_MAX_S`), the Bash tool's longest timeout
+  (`BASH_MAX_TIMEOUT_MS`), which the verifier's one call of `checks.py` uses.
 - **Silence threshold:** an agent with no row for **20 minutes** (`SILENT_AFTER_S`, the same 20 minutes after which a
   run counts as killed) and no call within its timeout is 🔇 silent. A row younger than that keeps it 🔄.
 

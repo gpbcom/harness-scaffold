@@ -208,6 +208,7 @@ happened, so that each problem is closed once and never met twice
 | [L-206](#l-206) | 2026-12-30 | A worker's own pytest runs used up /tmp's inodes | 🟢 Closed |
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
+| [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3182,3 +3183,20 @@ happened, so that each problem is closed once and never met twice
   until T9.40's evidence merges.
 - **Test:** `tests/harness/checks/load/test_timeout_room.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-209"></a>L-209: A verifier past an hour in its one call of checks.py was written stopped
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-31, T9.20: at 04:28 the watch wrote T9.20 '⏹️ stopped: open, but no run of it is live' while its
+  verifier round 1 was 62 minutes into its one Bash call of checks.py and pytest still ran
+- **What happened:** The milestone, the Live runs section and the start rule count a run live while an agent is inside a
+  tool call within its deadline, and AgentState.call_deadline capped every deadline at one hour. The verifier runs
+  checks.py in one Bash call with a 2-hour timeout, the Bash tool's longest (BASH_MAX_TIMEOUT_MS), so any round past 60
+  minutes made its run look killed: the report wrote it stopped, and the start rule could have let a second run start on
+  its ticket.
+- **Cause:** CALL_TIMEOUT_MAX_S was fixed at one hour by T3.16, before the checks' time caps grew past it (L-201, L-208)
+  and the verifier's call moved to 2 hours.
+- **Fix:** CALL_TIMEOUT_MAX_S is the Bash tool's longest timeout, two hours, and a test ties it to BASH_MAX_TIMEOUT_MS
+  of .claude/settings.json.
+- **Test:** `tests/harness/progress/live/test_agent_state.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

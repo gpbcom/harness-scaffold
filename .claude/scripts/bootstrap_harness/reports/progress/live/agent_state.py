@@ -22,14 +22,17 @@ class AgentState:
         DEADLOCKED (str): The icon of a task blocked by a cycle of files owned by blocked tasks.
         SILENT_AFTER_S (int): The quiet, in seconds, after which an agent is silent.
         CALL_TIMEOUT_DEFAULT_S (int): The seconds waited on a tool call that gives no timeout.
-        CALL_TIMEOUT_MAX_S (int): The most seconds any tool call is waited on.
+        CALL_TIMEOUT_MAX_S (int): The most seconds any tool call is waited on, the Bash tool's longest timeout.
         logger (Logger): Logger instance.
 
     Notes:
         - ``SILENT_AFTER_S`` is 20 minutes, the longest quiet the harness already allows a run
           (``LiveWorkflows.RUN_STALLED_S``). It stands for the Proposed ``orchestrator.silent-after-s``.
         - A call with no timeout gets 600 s, Bash's longest.
-        - No call is waited on longer than one hour.
+        - **No call is waited on longer than the Bash tool's longest timeout**, ``BASH_MAX_TIMEOUT_MS`` of
+          ``.claude/settings.json``: two hours. The verifier runs ``checks.py`` in one Bash call of that timeout,
+          and a cap of one hour wrote a ticket ``⏹️ stopped`` while its verifier still ran past 60 minutes
+          (2026-12-31, T9.20).
     """
 
     DONE: ClassVar[str] = "✅"
@@ -42,7 +45,7 @@ class AgentState:
     DEADLOCKED: ClassVar[str] = "🪢"
     SILENT_AFTER_S: ClassVar[int] = 20 * 60
     CALL_TIMEOUT_DEFAULT_S: ClassVar[int] = 600
-    CALL_TIMEOUT_MAX_S: ClassVar[int] = 60 * 60
+    CALL_TIMEOUT_MAX_S: ClassVar[int] = 2 * 60 * 60
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the rules.

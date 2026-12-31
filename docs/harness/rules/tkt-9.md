@@ -83,7 +83,7 @@ develop does not say so; when a worktree removed while the section reads it cost
 the other worktrees and the pull requests (L-138), or a worktree still on disk that git cannot read no longer fails the
 section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
 `tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one Bash
-call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it, or when the 📊 line counts
+call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it, `tests/harness/progress/live/test_agent_state.py` fails when a tool call is waited on for less than the Bash tool's longest timeout (`BASH_MAX_TIMEOUT_MS`), so that a verifier past 60 minutes into its one call of `checks.py` is no longer written stopped (L-209), or when the 📊 line counts
 an open ticket whose run was stopped by hand as running. `tests/harness/progress/report/sections/test_runs_section_states.py`
 fails when a run recorded as stopped by hand shows ⏳, an agent 🔄 or a pending call, its step cut ✅, or no reason
 (L-191), and when a run resumed after its hand stop still shows ⏹️ or lists its resumed agent twice (L-194);

@@ -214,6 +214,7 @@ get).
 | `JournalTask` | `tool` | `Optional[str]` | `None` | Kebab-case name of the tool the task last started on, stripped. Left out when unknown |
 | `JournalTask` | `definition` | `Optional[str]` | `None` | `sha256:` and 64 lowercase hexadecimal characters when given. Left out when unknown, as in an earlier engine's journal |
 | `JournalTask` | `shaping` | `Optional[StepShaping]` | `None` | A step shaping, or its kebab-case keys. Left out when unknown, as in a journal written before the key existed |
+| `JournalTask` | `credit_wait` | `Optional[CreditWait]` | `None` | The credit wait of the task's agent, with its task, provider and reason, or its kebab-case keys (`credit-wait`). Left out when the agent waits for no credit |
 | `TaskDigest` | `id` | `str` | required | Stripped, non-empty |
 | `TaskDigest` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 
@@ -247,6 +248,7 @@ value, and says what must hold. The task refusals are in
 | `SEJournalTaskInvalidHandoff` | `handoff` is given and is no string or is empty |
 | `SEJournalTaskInvalidTool` | `tool` is given and is no string or is not a kebab-case name |
 | `SEJournalTaskInvalidDefinition` | `definition` is given and is not a `sha256:` value of 64 lowercase hexadecimal characters |
+| `SEJournalTaskInvalidCreditWait` | `credit_wait` is given and is neither a credit wait nor its keys |
 | `SEJournalTaskEndedBeforeStarted` | `ended` is earlier than `started` |
 | `SEJournalTaskMissingStarted` | The task is `running` and has no `started` |
 | `SEJournalTaskMissingHandoff` | The task is `handed-off` or `integrated` and has no `handoff` |

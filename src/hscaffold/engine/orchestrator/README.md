@@ -392,10 +392,16 @@ file, changes it and saves it before it returns, so a killed run loses at most t
 | `task_started(task_id, tool)` | Records `running` with the start time and the AI coding tool the task starts on, which is `None` when no tool is given. An integrated task is refused, and a tool the model refuses raises `SEJournalTransitionRefused` |
 | `task_ended(id, state, handoff)` | Records `handed-off` (the hand-off is required), `blocked` or `failed`, for a running task only |
 | `task_integrated(id)` | Records `integrated` for a handed-off task. A task already integrated is returned as it is, so a second call changes nothing |
+| `task_waiting(id, wait)` | Records the credit wait of a task as `credit-wait` in `state.json`, with its provider and reason, or clears it when `wait` is `None`. An integrated task is refused, and so is a running one: a wait is only for an agent that has not started |
 
 The refusals: `SEJournalMissing` when a transition comes before `begin`, `SEJournalUnknownTask`,
 `SEJournalTaskIntegrated`, `SEJournalTransitionRefused` for an order other than start, end, integrate,
 `SEJournalPlanInvalid`, `SEJournalUnreadable` and `SEJournalUnwritable`. No content of the journal is logged.
+
+**The credit wait.** An agent that waits for its share of a provider's budget is shown in `state.json` as `credit-wait`, so
+the progress report can say why it has not started. The journal progress source shows `waiting for credit: <provider>, <why>`
+on the line of a waiting agent, with the reason in words: rate limited until a time, requests per minute spent, or tokens
+per minute spent. The wait is cleared once the agent has its share, or gives it up, so the line stops showing it.
 
 [`JournalResumePlanner`](run/journal/resume/resume.py) holds the logic of a resume and writes no file.
 

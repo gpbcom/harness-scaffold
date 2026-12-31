@@ -23,6 +23,7 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
     SEJournalUnwritable,
 )
 from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
+from hscaffold.model.engine.orchestrator.limit.credit.wait.wait import CreditWait
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.engine.orchestrator.run.journal.event.event import JournalEvent
@@ -58,6 +59,8 @@ class JournalRecorder:
         - The write goes through a temporary file and a rename, so a reader never sees a half-written journal.
         - **No content of the journal is ever logged**, only paths, ids, states and type names.
         - An ended task holds what shaped its agent (REQ-T06-27), and a task started again holds none.
+        - A task not running may hold the credit wait of its agent (REQ-T06-09),
+          which a start or an end of the task clears.
     """
 
     FILE_NAME: ClassVar[str] = "state.json"
@@ -241,6 +244,7 @@ class JournalRecorder:
         tool: Optional[str] = None,
         definition: Optional[str] = None,
         shaping: Optional[StepShaping] = None,
+        credit_wait: Optional[CreditWait] = None,
     ) -> JournalTask:
         """Build one validated task from kebab-case keys.
 
@@ -254,6 +258,7 @@ class JournalRecorder:
             tool (Optional[str]): The AI coding tool the task last started on.
             definition (Optional[str]): The digest of the task's material fields when it was approved.
             shaping (Optional[StepShaping]): What shaped the agent of the task's last step.
+            credit_wait (Optional[CreditWait]): The credit the agent of the task waits for.
 
         Returns:
             JournalTask: The validated task.
@@ -274,6 +279,8 @@ class JournalRecorder:
             data["definition"] = definition
         if shaping is not None:
             data["shaping"] = shaping.model_dump(mode="json", by_alias=True, exclude_none=True)
+        if credit_wait is not None:
+            data["credit-wait"] = credit_wait.model_dump(mode="json", by_alias=True, exclude_none=True)
         self.logger.debug("Building the task %s as %s.", task_id, state.value)
         try:
             return JournalTask.model_validate(data)
@@ -344,6 +351,7 @@ class JournalRecorder:
             tool=old.tool,
             definition=old.definition or definition,
             shaping=old.shaping,
+            credit_wait=old.credit_wait,
         )
 
     def _build_journal(
@@ -433,7 +441,7 @@ class JournalRecorder:
         return task
 
     def _refuse_integrated(self, task: JournalTask) -> None:
-        """Refuse a start or an end of an integrated task.
+        """Refuse a change to an integrated task.
 
         Args:
             task (JournalTask): The task.
@@ -777,6 +785,54 @@ class JournalRecorder:
             shaping=shaping,
         )
         return self._commit(journal, ended)
+
+    def task_waiting(self, task_id: str, wait: Optional[CreditWait]) -> RunJournal:
+        """Record, or clear, the credit wait of a task whose agent has not started.
+
+        Args:
+            task_id (str): The id of the task.
+            wait (Optional[CreditWait]): The credit the agent waits for, ``None`` to clear the wait.
+
+        Returns:
+            RunJournal: The saved journal.
+
+        Raises:
+            SEJournalMissing: If there is no journal.
+            SEJournalUnknownTask: If the id is not in the journal.
+            SEJournalTaskIntegrated: If the task is integrated.
+            SEJournalTransitionRefused: If the task is running.
+            SEJournalUnreadable: If the journal cannot be read.
+            SEJournalUnwritable: If the journal cannot be written.
+        """
+        journal = self._load(task_id)
+        task = self._find(journal, task_id)
+        self._refuse_integrated(task)
+        if task.state == JournalTaskState.RUNNING:
+            self._refuse(task, "A running task cannot wait for credit.")
+        waiting = self._build_task(
+            task.id,
+            task.digest,
+            task.state,
+            started=task.started.isoformat() if task.started else None,
+            ended=task.ended.isoformat() if task.ended else None,
+            handoff=task.handoff,
+            tool=task.tool,
+            definition=task.definition,
+            shaping=task.shaping,
+            credit_wait=wait,
+        )
+        updated = self._commit(journal, waiting)
+        if wait is None:
+            self.logger.info("Cleared the credit wait of the task %s of %s.", task_id, self.ticket)
+        else:
+            self.logger.info(
+                "Recorded the credit wait of the task %s of %s: %s on %s.",
+                task_id,
+                self.ticket,
+                wait.reason.value,
+                wait.provider,
+            )
+        return updated
 
     def task_integrated(self, task_id: str) -> RunJournal:
         """Record the integration of a handed-off task.

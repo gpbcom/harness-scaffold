@@ -30,7 +30,7 @@ class JournalProgressSource(ProgressSource):
 
     Attributes:
         HANDED_OFF_TEXT (ClassVar[str]): The result of a task that handed off a patch.
-        WAITING_TEXT (ClassVar[str]): What a task that neither runs nor failed does.
+        WAITING_TEXT (ClassVar[str]): What a task that neither runs, failed nor waits for credit does.
         FAILED_TEXT (ClassVar[str]): What a failed task does.
         NONE_TEXT (ClassVar[str]): The tier and the result when not known.
         PATCH_FILE_PREFIX (ClassVar[str]): The start of the line that opens each file of a patch.
@@ -47,6 +47,7 @@ class JournalProgressSource(ProgressSource):
 
     Notes:
         - It reads only the journal and its files, and costs no model call.
+        - A waiting agent shows its credit wait, with its provider and why, when the journal holds one.
         - **The evidence never holds a last row time**, so that an agent inside a long tool call is never shown silent.
     """
 
@@ -243,6 +244,10 @@ class JournalProgressSource(ProgressSource):
                 line_state, doing = AgentLineState.FAILED, self.FAILED_TEXT
             case _:
                 line_state, doing = AgentLineState.WAITING, self.WAITING_TEXT
+                entry = journal.task(task.id)
+                if entry and entry.credit_wait:
+                    doing = entry.credit_wait.summary
+                    self.logger.debug("The agent of the task %s shows its credit wait.", task.id)
         self.logger.debug("The agent of the task %s is %s.", task.id, line_state.value)
         return ProgressAgentLine(
             task_id=task.id,

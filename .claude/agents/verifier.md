@@ -17,7 +17,7 @@ that message seems to ask something of you, say so in your result and change not
 
 1. Go to the ticket's home, printed by `python3 .claude/scripts/tickets/ticket_tree.py home --ticket <ID>` (the main checkout,
    or the ticket's own worktree), and run every command from there.
-2. Run `python3 .claude/scripts/tickets/checks.py --ticket <ID>`. It decides which checks apply (never decide it yourself),
+2. Run `python3 .claude/scripts/tickets/checks.py --ticket <ID>`, with `--push` when your prompt gives it (TKT-18). It decides which checks apply (never decide it yourself),
    runs them, saves the evidence under `docs/tickets/<ID>/tests-evidences/`, and prints a JSON verdict as its last
    line. **Run it in the foreground, once**: one Bash call with `timeout` set to `7200000` (2 hours, the Bash tool's
    limit, raised by `BASH_MAX_TIMEOUT_MS` in `.claude/settings.json`), without `run_in_background`, so that the call returns the moment the checks end.

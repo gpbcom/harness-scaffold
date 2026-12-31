@@ -33,7 +33,7 @@ Something fishy in a plan costs a whole run when it is found late. V2 keeps toda
 
 ## 🚧 Exceptions
 
-None: the check never refuses. The refusals that exist today (a cycle, an unknown agent, a code task with no tests before it) stay as they are ([UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
+None for these questions: they never refuse. One refusal is added beside them, of a plan where a file of the ticket's areas that imports a changed public name has no owner ([REQ-T06-35](../../../03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)). The refusals that exist today (a cycle, an unknown agent, a code task with no tests before it) stay as they are ([UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
 
 ## 🎛️ Configurable
 

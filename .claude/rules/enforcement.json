@@ -1419,7 +1419,17 @@
    {
     "kind": "script",
     "path": ".claude/scripts/tickets/checks.py",
-    "what": "the push run reuses the verdict that passed while the key of the code it checked is unchanged (verified.json)"
+    "what": "the push run (--push) reuses the verdict that passed while the ticket's own files and the checks' code are unchanged (verified.json)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/pre_push/test_checks_push_run.py",
+    "what": "a develop or another ticket that moved does not run the suite again in the push run; a changed ticket file or checks code does"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/test_run_gate_and_integration.py",
+    "what": "only the push run's verifier is given --push"
    },
    {
     "kind": "test",

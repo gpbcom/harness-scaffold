@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import hashlib
 import json
+import os
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
@@ -20,6 +21,8 @@ class VerdictKey:
         CHECK_TOOLS (Tuple[str, ...]): The tools whose presence decides whether a check applies: a verdict made
             without one is not reused once it is there.
         PACKAGE (Path): The folder of the code of the checks, whose sources are part of the key.
+        PUSH_PARTS (Tuple[str, ...]): The parts of the key that must be equal for the push run to reuse a verdict:
+            the ticket's own files, by name and content, and the code of the checks.
         runner (CheckCommands): Runs git and looks the tools up.
         repository (CheckRepository): Reads the open tickets.
         trees (CleanTrees): Writes the tree of the ticket's changes.
@@ -32,10 +35,14 @@ class VerdictKey:
         older ``develop`` is never reused, since a rule merged on ``develop`` since may fail the same code (TKT-6). The
         code of the checks is every Python file of this package, as it was the bytes of ``checks.py`` before the
         script was converted (TKT-33).
+        The ``own`` part is the content of the ticket's own files, whatever ``HEAD`` holds: with ``files`` and
+        ``script``, it is what the push run compares (``PUSH_PARTS``), so that a ``develop`` or another ticket that
+        moved does not run the whole suite again (TKT-18).
     """
 
     CHECK_TOOLS: ClassVar[Tuple[str, ...]] = ("uv", "pnpm", "terraform", "helm", "docker", "trivy")
     PACKAGE: ClassVar[Path] = Path(__file__).resolve().parents[1]
+    PUSH_PARTS: ClassVar[Tuple[str, ...]] = ("own", "files", "script")
 
     def __init__(
         self,
@@ -71,6 +78,30 @@ class VerdictKey:
         for path in sorted(self.PACKAGE.rglob("*.py")):
             digest.update(str(path.relative_to(self.PACKAGE)).encode("utf-8") + b"\0" + path.read_bytes())
         self.logger.debug("Digested the code of the checks.")
+        return digest.hexdigest()
+
+    def _own_digest(self, files: List[str], root: Path) -> str:
+        """Return the digest of the ticket's own files as the checkout holds them, whatever ``HEAD`` holds.
+
+        Args:
+            files (List[str]): The ticket's changed files of code.
+            root (Path): The checkout.
+
+        Returns:
+            str: The hexadecimal SHA-256 digest of each file's name, kind and content, a deleted file included.
+        """
+        digest = hashlib.sha256()
+        for name in files:
+            path = root / name
+            if path.is_symlink():
+                kind, content = "link", os.readlink(path).encode("utf-8")
+            elif path.is_file():
+                kind = "executable" if os.access(path, os.X_OK) else "file"
+                content = path.read_bytes()
+            else:
+                kind, content = "gone", b""
+            digest.update(f"{name}\0{kind}\0{hashlib.sha256(content).hexdigest()}\n".encode())
+        self.logger.debug("Digested the ticket's %d own files.", len(files))
         return digest.hexdigest()
 
     ############################
@@ -130,6 +161,7 @@ class VerdictKey:
         others = {name: paths for name, paths in open_files.items() if name != ticket}
         parts = {
             "tree": self.ticket_tree_id(files, where),
+            "own": self._own_digest(files, where),
             "base": merge_base.strip(),
             "develop": develop,
             "files": hashlib.sha256("\n".join(files).encode("utf-8")).hexdigest(),

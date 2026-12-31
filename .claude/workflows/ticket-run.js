@@ -376,8 +376,10 @@ function inHome(text) {
 // The verifier runs checks.py once, in the foreground: a wait loop on `pgrep` and a pattern matched its own shell and
 // waited 55 x 10 s at every check round of T0.14, and on 2026-12-01 a verifier relaunched `nohup checks.py` after its
 // run was killed, on top of the first one's processes (TKT-27). A run that times out is an environment failure.
-function verifyPrompt() {
-  return inHome(`Verify ticket ${ID}: python3 .claude/scripts/tickets/checks.py --ticket ${ID} checks only its own files. ` +
+// TKT-18: the push run passes --push. checks.py then reuses the code checks of the last verdict that passed while the
+// ticket's own files and the checks' code are unchanged, even if develop moved, and CI runs the whole suite on the merge.
+function verifyPrompt(push) {
+  return inHome(`Verify ticket ${ID}: python3 .claude/scripts/tickets/checks.py --ticket ${ID}${push ? ' --push' : ''} checks only its own files. ` +
     'Run it once, in the foreground, in one Bash call with timeout 7200000, as your definition says; it may first wait for a heavy-work slot. ' +
     'Never run it again, in the background or otherwise: if the call times out, report it as one environment failure. ' +
     'Return every failure of its verdict as it printed it, one per offending file, each file its exact path: never merge, drop or shorten one (L-45).')
@@ -449,11 +451,13 @@ async function verdictFromFile(phaseName) {
   const passed = pages[0].passed === true && !checks.some(c => c.status === 'failed' || c.status === 'timed-out')
   const notApplicable = checks.filter(c => c.status === 'skipped').map(c => `${c.name}: ${c.reason}`)
   log(`Verify: routed from verdict.json, ${failures.length} failure(s) in ${pages.length} page(s) (REQ-T06-12)`)
-  return { passed, failures, not_applicable: notApplicable }
+  const mode = typeof pages[0].mode === 'string' ? pages[0].mode : ''
+  if (mode) log(`Verify: checks.py ran in ${mode} mode (TKT-18)`)
+  return { passed, failures, not_applicable: notApplicable, mode }
 }
 // REQ-T06-12: the verifier runs, then the verdict file decides; the verifier's report is the fallback.
-async function verify(label, phaseName) {
-  const reported = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
+async function verify(label, phaseName, push) {
+  const reported = await agent(verifyPrompt(push), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
   if (!reported) return reported // a verifier that gave no report ran no checks.py: verdict.json may be an earlier tree's (TKT-6)
   const fromFile = await verdictFromFile(phaseName)
   if (fromFile) return fromFile
@@ -2007,8 +2011,8 @@ for (let w = 1; w <= waveCount; w++) {
 phase('Verify')
 let verdict = null
 for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
-  verdict = await verify(`verifier round ${round + 1}`, 'Verify')
-  note(`Verify ${round + 1}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
+  verdict = await verify(`verifier round ${round + 1}`, 'Verify', pushOnly)
+  note(`Verify ${round + 1}${verdict && verdict.mode && verdict.mode !== 'full' ? ` (${verdict.mode} mode)` : ''}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
   if (!verdict || verdict.passed || round === MAX_FIX_ROUNDS) break
   // TKT-6: a missing tool or module is the environment's fault; fixers cannot repair it, so stop at once. So are
   // Playwright tests that ran out of time twice, the second time alone, on an overloaded machine (T1.40): a fixer

@@ -25,6 +25,7 @@ One file per decision.
 | 📜 | D59 | [One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md) | ✅ |
 | 📜 | D63 | [The bootstrap harness's improvements become the engine's](d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) | ✅ |
 | 📜 | D66 | [A model's field is never a dictionary](d66-a-model-s-field-is-never-a-dictionary.md) | ✅ |
+| 📜 | D67 | [Faster tickets with the same gates](d67-faster-tickets-with-the-same-gates.md) | ✅ |
 
 ---
 

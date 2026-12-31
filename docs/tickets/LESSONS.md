@@ -209,7 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
-| [L-210](#l-210) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
+| [L-212](#l-212) | 2026-12-31 | Nothing recorded where a verifier's time goes nor what the tickets wait for | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3202,7 +3202,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
-### <a id="l-210"></a>L-210: Nothing recorded where a verifier's time goes nor what the tickets wait for
+### <a id="l-212"></a>L-212: Nothing recorded where a verifier's time goes nor what the tickets wait for
 
 - **Status:** 🟢 Closed
 - **Seen:** docs/tickets/HARNESS-EFFICIENCY-P5.md to -P9.md (LV-P5-09, LV-P9-13)

@@ -230,6 +230,13 @@ by the uninstall and by the doctor's drift check.
 | `kept` | `team-owned, kept`: the manifest lists the file as team-owned ([the team-owned files](#the-team-owned-files)) | Nothing: never written, removed, backed up or asked about |
 | `unchanged` | The disk holds exactly the rendered bytes | Nothing |
 
+The upgrade renders each instruction file in the same order as `init`, so that both write the same bytes. The commands
+block of the project is placed first, then the rules ([`ScopeRender`](upgrade/render/render.py) calls
+[`CommandRender`](../rule/render/command/command.py) before [`RuleRender`](../rule/render/render.py)),
+and the person's overrides merge last. The preview therefore lists the changed instruction files with the commands the
+project now names, and every override still applies, as [REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)
+criterion 9 requires.
+
 ### How an upgrade treats the pipeline
 
 The CI pipeline of a project is a managed file of the project scope. It is not rendered by the adapters' templates
@@ -285,6 +292,22 @@ The common layer, `agents-md`, is not searched for on the machine, since it has 
 `common layer, <n> managed files`. Each of its lacks is a WARN line, and its message names the file or the rule that
 replaces what the tool lacks, as [REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 requires.
+
+The same section warns of two things about the adapters' files, each a WARN line with the subject of its file or tool:
+
+- **Long instruction and rule files.** [`InstructionLength`](doctor/length/length.py) counts the lines of each generated
+  instruction and rule file of a scope, and warns when a file has more lines than its tool asks for. Its limit is the
+  `INSTRUCTION_LINES_MAX` of the tool's rule layout, 200 lines for Claude Code. The line names the adapter of the tool
+  (`claude-code`) and the file's count, so it reads for instance `230 lines, more than the 200 lines` of `claude-code`. The file is read, never written, and no content is logged. The check
+  comes from [REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)
+  criterion 5. A tool that asks for no line limit is not counted.
+- **Guards that cannot fail closed.** When an adapter's guard hooks have no fail-closed form, the doctor warns: its WARN
+  line carries the lack's message, and the replacement that the adapter gives stays in the returned `Lack`, as its
+  `fail_closed_lack()` does. A tool that has such a form (`"onFailure":
+  "block"` for Claude Code, `failClosed` for Cursor) gives no line. This is the criterion 1 of
+  [REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md),
+  and the lack itself is reported as [REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+  requires.
 
 The commands that a language pack lacks come from the same kind of check. Each lack of a pack's `commands` is a WARN
 line, under the project scope, and its message names what replaces the command, as
@@ -568,6 +591,7 @@ The classes of the package are listed in [the classes](#the-classes), and the mo
 | [`Whoami`](whoami/whoami.py) | `whoami(handle)` | Shows the person the machine resolves to, or records the id given with `--set`. Its one write is `team.me` |
 | [`TeamCheck`](doctor/team/team.py) | `checks()`, `record()` | The Team section of the doctor, and the recording of `team.me` when it is not set |
 | [`CaptureCheck`](doctor/capture/capture.py) | `checks()` | The Capture section of the doctor: the installed drivers and what the chosen one cannot capture |
+| [`InstructionLength`](doctor/length/length.py) | `checks()` | The warnings of the Project section about instruction and rule files over their tool's line limit |
 | [`DoctorSection`](doctor/section/section.py) | `checks()` (abstract) | One section of the doctor report, which builds its own lines |
 | [`WorkflowUpdate`](workflow/update/update.py) | `plan()`, `plan_rollback(name)`, `update(rollback)` (async), `apply(plan)`, `discard(plan)` | Plans the newer versions of the pinned workflow packs and catalogues, or the previous version of one, previews them, asks once, and installs them as one write. It never writes `harness.yaml` and never reinstalls the engine |
 | [`CustomWorkflow`](workflow/custom/custom.py) | `folder()`, `packs(name)`, `new(source, name, copy)`, `check(name)`, `explain(name)` | The team's own workflow pack in `.hscaffold/workflows/`: writes an extension of a shipped pack once approved (a copy with `copy`), checks one, and says what it extends and draws its steps |
@@ -678,6 +702,8 @@ lifecycle/
 │   ├── doctor.py            # Doctor: diagnoses, prints its report, writes team.me at most
 │   ├── capture/
 │   │   └── capture.py       # CaptureCheck: the Capture section of the report, the drivers and the interfaces they cannot capture
+│   ├── length/
+│   │   └── length.py        # InstructionLength: warns of an instruction or rule file over its tool's line limit
 │   ├── section/
 │   │   └── section.py       # DoctorSection: one section of the report, which builds its own lines
 │   └── team/

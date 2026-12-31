@@ -157,6 +157,16 @@ The class declares each lack in `LACKS` as a capability, what replaces it and a 
 of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
 capability that the adapter neither implements nor lists as a lack fails the contract suite.
 
+Two constants of the rule layout and one of the hook mapping bound what the tool loads:
+
+- `rule_layout` gives the `SESSION_CAP_BYTES` of the layout, the most UTF-8 bytes the tool loads at a session start. Codex
+  sets 32,768 (its `project_doc_max_bytes`, a proposed value until checked against the vendor's page), and its rules are
+  never cut to it. `INSTRUCTION_LINES_MAX` is the most lines one instruction file holds: Claude Code sets 200.
+- `hook_mapping` declares `FAIL_CLOSED`, the key of a guard entry that makes the tool refuse the action when the hook
+  fails or times out: `onFailure` set to `block` for Claude Code, `failClosed` for Cursor and Grok Build. A tool without
+  that form has `fail_closed_lack()`, a lack of the hooks capability with its replacement, logged as a warning. It is not
+  one of the `hook_lacks()`.
+
 ### Rate-limit answers
 
 A run that ends on a rate-limit answer of its tool must be told apart from any other failed run, so that the

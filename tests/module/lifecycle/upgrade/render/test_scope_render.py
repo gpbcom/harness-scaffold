@@ -16,6 +16,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
 from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
+from hscaffold.module.rule.render.command.command import CommandRender
 from hscaffold.module.rule.render.render import RuleRender
 from tests.module.lifecycle.echo import EchoAdapter
 from tests.module.lifecycle.fixed_lookup import FixedLookup
@@ -32,6 +33,10 @@ class TestScopeRender:
                 "ai-tools": [{"id": "claude-code", "scope": "project"}],
             }
         )
+
+    def _greeting(self) -> str:
+        commands = CommandRender()
+        return commands.place("Hello acme-api\n", commands.block(self._config()))
 
     def _spec(self, path: str, template: str, kind: FileKind = FileKind.INSTRUCTIONS) -> FileSpec:
         return FileSpec(kind=kind, path=path, template=template, template_version="1.0.0")
@@ -51,7 +56,7 @@ class TestScopeRender:
         files, report = render.render(self._config())
         assert len(files) == 1
         managed, content = files[0]
-        assert content == b"Hello acme-api\n"
+        assert content == self._greeting().encode("utf-8")
         assert managed.path == "CLAUDE.md"
         assert managed.tool == "claude-code"
         assert managed.kind == ManagedFileKind.INSTRUCTIONS
@@ -100,7 +105,7 @@ class TestScopeRender:
         assert managed.template == RuleRender.TEMPLATE_ID
         assert managed.tool == "claude-code"
         assert content.decode("utf-8").startswith("<!-- hscaffold:rules:start -->")
-        assert by_path["CLAUDE.md"][1] == b"Hello acme-api\n"
+        assert by_path["CLAUDE.md"][1] == self._greeting().encode("utf-8")
 
     def test_the_rules_are_rendered_to_the_same_bytes_twice(self, tmp_path: Path) -> None:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")], RuleRender())
@@ -119,7 +124,7 @@ class TestScopeRender:
         overrides.mkdir(parents=True)
         (overrides / "CLAUDE.md").write_bytes(b"mine\n")
         raw = render.render_raw(self._config())
-        assert [(file.path, file.text) for file in raw] == [("CLAUDE.md", "Hello acme-api\n")]
+        assert [(file.path, file.text) for file in raw] == [("CLAUDE.md", self._greeting())]
         assert render.render(self._config())[0][0][1] == b"mine\n"
 
     def test_each_raw_file_names_the_tool_template_and_kind_it_comes_from(self, tmp_path: Path) -> None:

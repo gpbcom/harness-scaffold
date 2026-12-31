@@ -7,7 +7,8 @@
           {
             "type": "command",
             "command": "hscaffold hook guard-role --mode ci",
-            "timeout": 10
+            "timeout": 10,
+            "onFailure": "block"
           }
         ]
       }

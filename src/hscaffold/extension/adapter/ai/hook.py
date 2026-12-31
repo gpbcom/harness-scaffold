@@ -37,6 +37,10 @@ class HookMapping(ABC):
             lacks unless its mapping wires it or lists it in ``LACKS``.
         STATUS_LINE_LACK (ClassVar[Optional[Tuple[str, str]]]): The replacement and message when the tool has no
             status line.
+        FAIL_CLOSED (ClassVar[Optional[Tuple[str, JsonValue]]]): The key and value a guard hook entry of the tool's
+            settings carries so that the tool refuses the action when the hook fails or times out, ``None`` when the
+            tool has no such form.
+        FAIL_CLOSED_LACK (ClassVar[Tuple[str, str]]): The replacement and message when the tool has no such form.
         SHELL_EVENTS_ONLY (ClassVar[bool]): ``False`` when the event of ``guard-git`` and ``guard-confirm`` also
             comes for tools that are no shell.
         logger (Logger): The logger of the mapping.
@@ -59,6 +63,11 @@ class HookMapping(ABC):
         )
     }
     STATUS_LINE_LACK: ClassVar[Optional[Tuple[str, str]]] = None
+    FAIL_CLOSED: ClassVar[Optional[Tuple[str, JsonValue]]] = None
+    FAIL_CLOSED_LACK: ClassVar[Tuple[str, str]] = (
+        "The Git hooks refuse a commit or a push that a failed guard let through.",
+        "The tool has no setting that refuses an action when a guard hook fails or times out.",
+    )
     SHELL_EVENTS_ONLY: ClassVar[bool] = True
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -214,6 +223,19 @@ class HookMapping(ABC):
             lacks.append(Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message))
         self.logger.debug("Found %d lacks of the hooks of %s.", len(lacks), self.TOOL_ID)
         return lacks
+
+    def fail_closed_lack(self) -> Optional[Lack]:
+        """Give what the tool lacks to refuse an action when a guard hook fails.
+
+        Returns:
+            Optional[Lack]: The lack, for the hooks capability, ``None`` when the tool has a fail-closed form.
+        """
+        if self.FAIL_CLOSED is not None:
+            self.logger.debug("The guard hooks of %s fail closed.", self.TOOL_ID)
+            return None
+        replacement, message = self.FAIL_CLOSED_LACK
+        self.logger.warning("The guard hooks of %s cannot fail closed.", self.TOOL_ID)
+        return Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message)
 
     def read_event(self, name: HookName, raw: str, mode: HookMode = HookMode.LOCAL) -> HookEvent:
         """Read the event a tool sent to a hook.

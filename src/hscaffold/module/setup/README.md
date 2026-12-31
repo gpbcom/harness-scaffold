@@ -533,8 +533,13 @@ flowchart TD
 6. **Write each AI tool's harness.** [`StepFiles.render_harness()`](generation/step/file/file.py) renders the templates of the adapter at its
    scope, each adapter file through [`AdapterFileRender`](../../engine/managed/render/render.py): the neutral override of
    its agent or skill first, then the tool's shaping, then the per-tool override, the same order as an upgrade, so that
-   both write the same bytes ([REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), [D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)). Then [`RuleRender`](../rule/render/render.py) places the rules of the project and of its chosen language packs into
-   the instruction file of each chosen tool, shortened to the tool's limit, before the overrides merge. The rules are
+   both write the same bytes ([REQ-T05-15](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md), [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), [D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)). First, [`CommandRender`](../rule/render/command/command.py) places the block naming the project's format, check and test
+   commands, from the chosen language packs, in the instruction file of each chosen tool. Then [`RuleRender`](../rule/render/render.py)
+   places the rules of the project and of its chosen language packs into the same file, shortened to the tool's limit,
+   so that the limit counts the block, and both come before the overrides merge. The instruction files then carry the
+   line on untrusted content for the person's own sessions too ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)
+   criterion 4). A project whose pack declares no command says so in its file, as [REQ-T13-13](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)
+   criterion 3 requires. The rules are
    written at the project scope only, never at the global one, as [BR-F7-04](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
    requires. Each rendered file is listed in the manifest with its template and kind, as [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
    requires, and [`StepFiles.write()`](generation/step/file/file.py) writes them. A file that exists, holds other bytes and that the manifest does

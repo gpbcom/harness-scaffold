@@ -86,7 +86,10 @@ class TestClaudeCodeAdapterSettings:
         entries = self._entries_of(harness_settings, name)
 
         assert len(entries) == 1
-        assert {"type": "command", "command": f"hscaffold hook {name}", "timeout": timeout_s} in entries[0]["hooks"]  # type: ignore[operator]
+        expected: Dict[str, JsonValue] = {"type": "command", "command": f"hscaffold hook {name}", "timeout": timeout_s}
+        if name.startswith("guard-"):
+            expected["onFailure"] = "block"
+        assert expected in entries[0]["hooks"]  # type: ignore[operator]
 
     def test_the_format_edited_hook_has_no_timeout(self, harness_settings: Dict[str, JsonValue]) -> None:
         entries = self._entries_of(harness_settings, "format-edited")
@@ -118,7 +121,14 @@ class TestClaudeCodeAdapterSettings:
         assert settings["hooks"]["PreToolUse"] == [
             {
                 "matcher": "*",
-                "hooks": [{"type": "command", "command": "hscaffold hook guard-role --mode ci", "timeout": 10}],
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "hscaffold hook guard-role --mode ci",
+                        "timeout": 10,
+                        "onFailure": "block",
+                    }
+                ],
             }
         ]
 
@@ -131,8 +141,8 @@ class TestClaudeCodeAdapterSettings:
         assert len(entries) == 1
         assert entries[0]["matcher"] == "Bash"
         assert entries[0]["hooks"][-2:] == [  # type: ignore[index]
-            {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10},
-            {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10},
+            {"type": "command", "command": "hscaffold hook guard-git", "timeout": 10, "onFailure": "block"},
+            {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10, "onFailure": "block"},
         ]
 
     def test_the_ci_settings_stay_without_guard_confirm(

@@ -1,0 +1,4 @@
+# checks.py
+(the code checks were not run again (TKT-18), on the ticket's own files only)
+
+Push mode: reused the code checks of the verdict of 2026-12-31 19:46:57, the ticket's own files and the checks' code unchanged since. Run again: onto develop, the documents and the convention tests. CI runs the whole suite on the merge before automerge.yml merges it (TKT-15).

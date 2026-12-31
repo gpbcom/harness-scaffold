@@ -66,6 +66,7 @@ class FindingKind(StrEnum):
     Attributes:
         BACKLOG_OPEN: A file is left in the backlog of a rule that is an error.
         BROKEN_EXAMPLE_PASSES: A broken example of a rule passes its enforcer.
+        BUDGET_CAP_EXCEEDED: What every session loads is strictly above the documented cap of a chosen tool.
         BUDGET_FILE_MISSING: A file that the byte budget counts does not exist.
         BUDGET_FILE_UNREADABLE: A file that the byte budget counts cannot be read.
         BUDGET_INDEX_EXCEEDED: The index is strictly above its byte limit.
@@ -102,6 +103,7 @@ class FindingKind(StrEnum):
 
     BACKLOG_OPEN = "backlog-open"
     BROKEN_EXAMPLE_PASSES = "broken-example-passes"
+    BUDGET_CAP_EXCEEDED = "budget-cap-exceeded"
     BUDGET_FILE_MISSING = "budget-file-missing"
     BUDGET_FILE_UNREADABLE = "budget-file-unreadable"
     BUDGET_INDEX_EXCEEDED = "budget-index-exceeded"

@@ -80,7 +80,8 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
 - **A lack is reported, never dropped silently** ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
   Cursor lacks three things, listed below, and each one has a stated replacement.
 - **The guard hook refuses on failure.** The `guard-git` hook, run before a shell command, is marked `failClosed`,
-  so when the guard cannot run, the command is refused rather than allowed. The formatter and the check at stop
+  so when the guard cannot run, the command is refused rather than allowed. The mapping's `FAIL_CLOSED` is this
+  `failClosed` key, which Cursor and Grok Build both read. The formatter and the check at stop
   do not set it. The forbidden actions are `git commit`, `git merge`, `git rebase`, `git stash`, `git reset` and
   `git push`: the same six as the other adapters (the list is `FORBIDDEN_ACTIONS`, which nothing enforces yet).
 - **What the engine owns here.** At project scope the engine owns the `.cursor/` and `.grok/` folders

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import List
+from typing import List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, f
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.rule.budget.config import RuleBudgetConfig
+from hscaffold.model.module.rule.budget.cap.cap import SessionCap
 from hscaffold.model.module.rule.budget.file.file import BudgetFile
 from hscaffold.model.module.rule.budget.measure.exception import (
+    SEBudgetMeasureInvalidCaps,
     SEBudgetMeasureInvalidFiles,
     SEBudgetMeasureInvalidFindings,
     SEBudgetMeasureInvalidIndexPath,
@@ -26,6 +28,7 @@ class BudgetMeasure(BaseModel):
         files (List[BudgetFile]): The files every session loads, with their sizes.
         index_path (str): The project-relative path of the index among the files.
         limits (RuleBudgetConfig): The limits the sizes are held against.
+        caps (List[SessionCap]): The documented caps of the chosen tools.
         findings (List[RuleFinding]): The gaps found, in order.
     """
 
@@ -38,6 +41,7 @@ class BudgetMeasure(BaseModel):
     limits: RuleBudgetConfig = Field(
         default_factory=RuleBudgetConfig, description="The limits the sizes are held against."
     )
+    caps: List[SessionCap] = Field(default_factory=list, description="The documented caps of the chosen tools.")
     findings: List[RuleFinding] = Field(default_factory=list, description="The gaps found, in order.")
 
     ############################
@@ -114,6 +118,31 @@ class BudgetMeasure(BaseModel):
                 f"Invalid limits: {value!r}.", "Must be a budget configuration."
             ) from error
 
+    @field_validator("caps", mode="before")
+    def validate_caps(cls, value: JsonValue) -> List[SessionCap]:
+        """Check that ``caps`` is a list of session caps, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[SessionCap]: The caps.
+
+        Raises:
+            SEBudgetMeasureInvalidCaps: If the value is no list or an item is no session cap.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SEBudgetMeasureInvalidCaps(f"Invalid caps: {value!r}.", "Must be a list of session caps.")
+        caps: List[SessionCap] = []
+        for item in value:
+            try:
+                caps.append(SessionCap.model_validate(item))
+            except (SEInvalidModelException, ValidationError) as error:
+                raise SEBudgetMeasureInvalidCaps(f"Invalid cap: {item!r}.", "Must be a session cap.") from error
+        return caps
+
     @field_validator("findings", mode="before")
     def validate_findings(cls, value: JsonValue) -> List[RuleFinding]:
         """Check that ``findings`` is a list of findings, ``None`` giving an empty list.
@@ -167,13 +196,35 @@ class BudgetMeasure(BaseModel):
         return self.index_bytes > self.limits.index_bytes
 
     @property
+    def session_limit_bytes(self) -> int:
+        """Return the most bytes every session may load.
+
+        Returns:
+            int: The smallest of the session limit and the cap of every chosen tool.
+        """
+        return min([self.limits.session_bytes, *(cap.cap_bytes for cap in self.caps)])
+
+    @property
+    def binding_cap(self) -> Optional[SessionCap]:
+        """Return the cap that lowers the session limit.
+
+        Returns:
+            Optional[SessionCap]: The smallest cap, the first in list order on a tie, when it is strictly below the
+                session limit of the budget, else ``None``.
+        """
+        smallest = min(self.caps, key=lambda cap: cap.cap_bytes, default=None)
+        if smallest is None or smallest.cap_bytes >= self.limits.session_bytes:
+            return None
+        return smallest
+
+    @property
     def session_exceeded(self) -> bool:
         """Tell whether what every session loads is strictly above its limit.
 
         Returns:
-            bool: ``True`` when ``session_bytes`` is above the session limit.
+            bool: ``True`` when ``session_bytes`` is above ``session_limit_bytes``.
         """
-        return self.session_bytes > self.limits.session_bytes
+        return self.session_bytes > self.session_limit_bytes
 
     @property
     def passed(self) -> bool:

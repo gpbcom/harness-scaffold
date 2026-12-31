@@ -13,6 +13,10 @@ class RuleLayout(ABC):
         TOOL_ID (ClassVar[str]): The ID of the adapter it lays out.
         PATH (ClassVar[str]): The project-scope POSIX path of the file the rules go in.
         BYTES_MAX (ClassVar[Optional[int]]): The most UTF-8 bytes the whole file may hold, ``None`` for no limit.
+        SESSION_CAP_BYTES (ClassVar[Optional[int]]): The most UTF-8 bytes the tool loads at a session start, as its
+            vendor documents it, ``None`` when the vendor documents no cap.
+        INSTRUCTION_LINES_MAX (ClassVar[Optional[int]]): The most lines the vendor asks one instruction file to hold,
+            ``None`` when it asks for no limit.
         START_MARKER (ClassVar[str]): The line opening the span the engine owns.
         END_MARKER (ClassVar[str]): The line closing the span the engine owns.
         logger (Logger): The logger of the class.
@@ -25,6 +29,8 @@ class RuleLayout(ABC):
     TOOL_ID: ClassVar[str]
     PATH: ClassVar[str]
     BYTES_MAX: ClassVar[Optional[int]] = None
+    SESSION_CAP_BYTES: ClassVar[Optional[int]] = None
+    INSTRUCTION_LINES_MAX: ClassVar[Optional[int]] = None
     START_MARKER: ClassVar[str] = "<!-- hscaffold:rules:start -->"
     END_MARKER: ClassVar[str] = "<!-- hscaffold:rules:end -->"
 

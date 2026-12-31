@@ -171,7 +171,8 @@ class TestClaudeCodeAdapterFiles:
         entries = [
             entry
             for entry in settings["hooks"]["PreToolUse"]
-            if {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10} in entry["hooks"]
+            if {"type": "command", "command": "hscaffold hook guard-confirm", "timeout": 10, "onFailure": "block"}
+            in entry["hooks"]
         ]
         assert [entry["matcher"] for entry in entries] == ["Bash"]
 

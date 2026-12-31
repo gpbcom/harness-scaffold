@@ -24,6 +24,7 @@ from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.override.report import OverrideReport
 from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.issue.form.form import IssueFormRender
+from hscaffold.module.rule.render.command.command import CommandRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
@@ -39,12 +40,14 @@ class ScopeRender:
         rules (RuleRender): The renderer of the rules into each tool's instruction file.
         packs (PackSet): The language packs of the configuration.
         files (AdapterFileRender): The renderer of the text of each adapter file.
+        commands (CommandRender): The renderer of the block naming the project's commands.
         logger (Logger): Logger instance.
 
     Notes:
         - Nothing is written.
         - Agents come from the resolved neutral pack, and the neutral overrides apply before the tool's shaping.
-        - The rules are placed in the instruction files before the overrides merge, as ``init`` does.
+        - The commands block, then the rules, are placed in the instruction files before the overrides merge, as
+          ``init`` does, so an override still applies.
         - A template whose file is absent is not given to the renderer, which then refuses its id.
         - A template is found where the adapter keeps it: its own ``templates()`` when it has one, the
           catalogue of its section of ``app.yaml``, a ``templates.yaml`` of its folder, or a file of its folder
@@ -65,6 +68,7 @@ class ScopeRender:
         rules: Optional[RuleRender] = None,
         packs: Optional[PackSet] = None,
         files: Optional[AdapterFileRender] = None,
+        commands: Optional[CommandRender] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the renderer.
@@ -76,6 +80,7 @@ class ScopeRender:
             rules (Optional[RuleRender]): The rule renderer, a new one when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             files (Optional[AdapterFileRender]): The adapter file renderer, one of ``scope_root`` when ``None``.
+            commands (Optional[CommandRender]): The commands block renderer, one of ``packs`` when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         self.scope_root = scope_root
@@ -84,6 +89,7 @@ class ScopeRender:
         self.rules = rules if rules else RuleRender()
         self.packs = packs if packs else PackSet()
         self.files = files if files else AdapterFileRender(scope_root)
+        self.commands = commands if commands else CommandRender(self.packs)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -191,6 +197,10 @@ class ScopeRender:
         offered = [
             layout for tool in self.lookup.ai_tools(config, self.scope, self.scope) if (layout := tool.rule_layout())
         ]
+        for adapter in adapters:
+            for rendering in self.commands.renderings(config, adapter, self.scope, texts):
+                texts[rendering.path] = rendering.text
+                self.logger.debug("Placed the commands in %s for %s.", rendering.path, adapter.ID)
         for adapter in adapters:
             for rendering in self.rules.renderings(config, adapter.ID, self.scope, self.scope_root, texts, offered):
                 texts[rendering.path] = rendering.text

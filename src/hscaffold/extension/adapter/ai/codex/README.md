@@ -202,6 +202,9 @@ The shared base class [`HookMapping`](../hook.py) reads each event and writes ea
 `SHELL_EVENTS_ONLY` is `False`: the `PreToolUse` event of Codex has no matcher, so `guard-git` and `guard-confirm` also see the tools that
 are no shell.
 
+Codex has no fail-closed form, so a guard hook that fails or times out lets its action through. `fail_closed_lack()`
+reports that lack for the hooks capability and logs it at `WARNING`; it is kept apart from `hook_lacks()`.
+
 The hooks Codex lacks, each with its replacement ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)):
 
 | Hook or line | Replacement | Lack |
@@ -266,6 +269,13 @@ flowchart LR
     C[.codex/ Markdown] --> D
     D -->|no include followed| E[rules of the project]
 ```
+
+### Rule size
+
+The `AGENTS.md` of Codex has a session cap of `SESSION_CAP_BYTES`, 32,768 bytes: the most Codex loads at a session
+start, from its `project_doc_max_bytes` ([REQ-T13-13](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
+The value is proposed until it is checked against the vendor's page. The layout's `BYTES_MAX` is none, so the rules
+are never cut to the cap: the budget refuses instead. `INSTRUCTION_LINES_MAX` is none too.
 
 ### Classes and methods
 

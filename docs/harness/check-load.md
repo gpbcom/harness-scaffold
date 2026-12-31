@@ -30,6 +30,7 @@ On 2026-12-01, with one or two tickets verifying, the load of the machine reache
 | The end-to-end step of `checks.py` | `checks.py` | `compose up` of every image, Playwright on 4 workers | holds the end-to-end lock as well, inside its slot |
 | The SubagentStop hook, `check_touched.py` | every worker and fixer that stops | ruff, mypy, pytest, pnpm on the worker's change | runs in the worker's worktree, only the changed parts' checks, holding a slot |
 | A reused verdict of `checks.py` | the verifier | nothing: the documents only | holds no slot |
+| A push run of `checks.py --push` on an unchanged own tree | the verifier, after the push approval | a clean tree merged onto `origin/develop` and `tests/convention` only | holds a heavy-work slot |
 | A hook run on documentation only | a doc-writer that stops | nothing | runs nothing |
 
 ## The slot queue
@@ -59,7 +60,7 @@ note, and leaves the checks to the verifier, before Claude Code's own timeout of
 
 ```mermaid
 flowchart TD
-    V["verifier: checks.py --ticket ID<br/>(foreground, once)"] --> R{"verdict reused?"}
+    V["verifier: checks.py --ticket ID<br/>(foreground, once, --push after the approval)"] --> R{"verdict reused whole?"}
     R -- yes --> D["documents checked, no slot"]
     R -- no --> Q
     W["worker stops:<br/>check_touched.py"] --> O{"only documentation?"}

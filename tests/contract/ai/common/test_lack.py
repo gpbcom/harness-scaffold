@@ -18,6 +18,7 @@ class TestAgentsMdLack:
 
         assert len(found) == len(expected)
         assert set(found) == expected
+        assert found.count(AdapterCapability.RATE_LIMIT_ANSWER) == 1
 
     def test_the_five_default_desktop_lacks_end_the_list_and_the_profile_has_none(self) -> None:
         adapter = AgentsMdAdapter()

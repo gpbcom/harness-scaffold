@@ -50,7 +50,7 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         TOOL_NAMES (ClassVar[Dict[AgentTool, Tuple[str, ...]]]): The tool names of Antigravity CLI for each tool.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the permissions, the
-            structured output and the tool limits.
+            structured output, the tool limits and the rate-limit answer.
         CI_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The headless mode, which has no
             documented sign-in for CI.
         output_reader (AntigravityOutputReader): The reader of the output of a headless run.
@@ -149,6 +149,12 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
             "Each agent of .agents/agents/ lists its tools, and the orchestrator's checks "
             "at hand-back catch a change an agent was not allowed to make.",
             "The agy -p command takes no documented tool list for one run.",
+        ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "Antigravity CLI does not tell a rate-limit answer. A rate-limited run ends as a failed run, "
+            "and no hold is reported from the tool.",
         ),
     )
     CI_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (

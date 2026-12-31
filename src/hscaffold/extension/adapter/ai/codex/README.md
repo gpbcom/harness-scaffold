@@ -182,6 +182,7 @@ The values of the levels are the catalogue's, as the owner confirms them.
 | --- | --- | --- |
 | Commands | Codex has no custom commands | Each person command is a skill in `.agents/skills/<name>/SKILL.md` |
 | Structured output | Codex returns text only | A JSON object read from the last agent message |
+| Rate-limit answer | Codex does not tell a rate-limit answer | A rate-limited run ends as a failed run, and no hold is reported from the tool |
 | Tool limits | Codex cannot limit the tools of one agent | The read-only or workspace-write sandbox, the checks at hand-back and the Git hooks |
 | Turn limit | The adapter passes no turn limit to `codex exec` | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 
@@ -270,7 +271,7 @@ flowchart LR
 
 | Class | File | Role |
 | --- | --- | --- |
-| `CodexAdapter` | [`codex.py`](codex.py) | The adapter. Subclasses `AiToolAdapter[CodexOutputReader]`. Its capabilities are the instructions, agents, skills, hooks, permissions, headless mode, tiers and reasoning levels. Its `LACKS` are the commands, the structured output and the tool limits |
+| `CodexAdapter` | [`codex.py`](codex.py) | The adapter. Subclasses `AiToolAdapter[CodexOutputReader]`. Its capabilities are the instructions, agents, skills, hooks, permissions, headless mode, tiers and reasoning levels. Its `LACKS` are the commands, the structured output, the tool limits and the rate-limit answer |
 | `CodexOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON Lines of `codex exec --json` |
 | `CodexRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `AGENTS.md`, with no size limit and no front matter: a new file is the block alone |
 

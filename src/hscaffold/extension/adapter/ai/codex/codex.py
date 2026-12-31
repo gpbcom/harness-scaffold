@@ -67,8 +67,8 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         WRITE_SANDBOX (ClassVar[str]): The sandbox of a run that writes.
         WRITING_TOOLS (ClassVar[FrozenSet[AgentTool]]): The tools that need the writing sandbox.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
-        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the structured output and
-            the tool limits.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The commands, the structured output,
+            the tool limits and the rate-limit answer.
         NOTIFY_LINE (ClassVar[str]): The line the person may add to their own ``~/.codex/config.toml``.
         DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The notification, the scheduled
             run and the conversation.
@@ -169,6 +169,12 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             AdapterCapability.TOOL_LIMITS,
             "The read-only or workspace-write sandbox, with the checks at hand-back and the Git hooks.",
             "Codex cannot limit the tools of one agent, so the sandbox and the checks limit its work.",
+        ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "Codex does not tell a rate-limit answer. "
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
         ),
     )
     NOTIFY_LINE: ClassVar[str] = 'notify = ["hscaffold", "hook", "notify", "--tool", "codex"]'

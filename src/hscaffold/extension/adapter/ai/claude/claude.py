@@ -36,8 +36,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         ID (ClassVar[str]): ``claude-code``.
         DISPLAY_NAME (ClassVar[str]): ``Claude Code``.
         EXECUTABLE (ClassVar[str]): ``claude``.
-        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the scheduled run and
-            the conversation.
+        CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the rate-limit answer,
+            the scheduled run and the conversation.
         CATALOG_PROVIDER (ClassVar[Optional[str]]): ``anthropic``, the catalogue that holds the models of the tiers.
         REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--effort`` and its value.
         TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--max-turns`` and its value.
@@ -74,6 +74,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         KEY_MANAGED_PATHS (ClassVar[Dict[AiToolScope, Tuple[str, ...]]]): The settings and MCP files at the
             project scope.
         INSTRUCTION_PATHS (ClassVar[Tuple[str, ...]]): ``CLAUDE.md`` and ``.claude``.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The rate-limit answer.
         DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The scheduled run and the
             conversation.
         output_reader (ClaudeCodeOutputReader): The reader of the output of a headless run.
@@ -81,7 +82,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
 
     Notes:
         - ``instruction_reader`` gives the ``ClaudeCodeInstructionReader``, which follows the ``@path`` includes.
-        - Claude Code lacks only desktop capabilities, so ``LACKS`` stays empty.
+        - Beside its desktop capabilities, Claude Code lacks only the rate-limit answer, since no recorded answer
+          exists.
         - The desktop capabilities are those the vendor documented on 2026-12-29 (REQ-T05-13): the plugin and the
           MCP file in https://code.claude.com/docs/en/plugins-reference.md, the ``Notification`` event in
           https://code.claude.com/docs/en/hooks.md, scheduled tasks in
@@ -96,6 +98,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     DISPLAY_NAME: ClassVar[str] = "Claude Code"
     EXECUTABLE: ClassVar[str] = "claude"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability) - {
+        AdapterCapability.RATE_LIMIT_ANSWER,
         AdapterCapability.SCHEDULED_RUN,
         AdapterCapability.CONVERSATION,
     }
@@ -199,6 +202,14 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     }
     KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]] = {AiToolScope.PROJECT: (SETTINGS_PATH, MCP_PATH)}
     INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]] = (INSTRUCTIONS_FILE, GLOBAL_FOLDER)
+    LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "Claude Code does not tell a rate-limit answer. "
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+        ),
+    )
     DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]] = (
         (
             AdapterCapability.SCHEDULED_RUN,

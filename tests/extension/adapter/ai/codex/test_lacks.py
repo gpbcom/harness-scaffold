@@ -12,6 +12,7 @@ from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLevel
 
@@ -24,6 +25,7 @@ class TestCodexAdapterLacks:
             "commands",
             "structured-output",
             "tool-limits",
+            "rate-limit-answer",
             "turn-limit",
             "notify",
             "scheduled-run",
@@ -36,6 +38,22 @@ class TestCodexAdapterLacks:
 
         assert lack.replacement == "The engine's time limit, the timeout_s of the request, stands in for the turns."
         assert lack.message == "Codex has no turn limit, so the engine's time limit stands in for it."
+
+    def test_the_missing_rate_limit_answer_is_listed_as_a_lack_and_nothing_is_marked(self) -> None:
+        adapter = CodexAdapter()
+        found = [lack for lack in adapter.lacks() if lack.capability == AdapterCapability.RATE_LIMIT_ANSWER]
+
+        assert found == [
+            Lack(
+                capability=AdapterCapability.RATE_LIMIT_ANSWER,
+                replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+                message=(
+                    "Codex does not tell a rate-limit answer. "
+                    "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+                ),
+            )
+        ]
+        assert adapter.output_reader.tells_rate_limit() is False
 
     def test_reasoning_levels_are_a_capability(self) -> None:
         assert AdapterCapability.REASONING_LEVELS in CodexAdapter.CAPABILITIES

@@ -135,6 +135,7 @@ is a dictionary. The answer is the last text of the run, and the tokens are read
 | Hooks | The permissions of `opencode.json` and the engine's own checks of each run. |
 | Tool limits | The permissions of `opencode.json` deny the forbidden actions, since OpenCode takes no list of allowed tools on its command line. |
 | Structured output | The reader takes the last text of the events, and OpenCode cannot hold its answer to a JSON schema. |
+| Rate-limit answer | A rate-limited run ends as a failed run, and no hold is reported from the tool. |
 | Tiers with no named provider | Every tier runs on OpenCode's configured model. |
 
 The reasoning levels and the turn limit are reported by the base adapter as lacks as well. `AgentRun` reports the lacks

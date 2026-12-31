@@ -33,7 +33,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         DISPLAY_NAME (ClassVar[str]): ``Gemini CLI``.
         EXECUTABLE (ClassVar[str]): ``gemini``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability but the structured output, the
-            reasoning levels, the turn limit, the skill invocation and the five desktop capabilities.
+            reasoning levels, the turn limit, the skill invocation, the rate-limit answer and the five desktop
+            capabilities.
         GLOBAL_ROOT (ClassVar[Optional[str]]): The root of the global scope.
         TOOL_FOLDER (ClassVar[str]): The folder of the tool files at the project scope.
         INSTRUCTIONS_FILE (ClassVar[str]): The instructions file.
@@ -58,7 +59,8 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         ALLOWED_TOOLS_OPTION (ClassVar[str]): The option that lists the allowed tools.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
-        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The structured output and the rate-limit
+            answer.
         output_reader (GeminiOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -80,6 +82,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         AdapterCapability.REASONING_LEVELS,
         AdapterCapability.TURN_LIMIT,
         AdapterCapability.SKILL_INVOCATION,
+        AdapterCapability.RATE_LIMIT_ANSWER,
         AdapterCapability.PLUGIN_BUNDLE,
         AdapterCapability.MCP_CLIENT,
         AdapterCapability.NOTIFY,
@@ -142,6 +145,12 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             "The orchestrator reads the JSON envelope of gemini -p --output-format json "
             "and parses the answer text as the result.",
             "Gemini CLI cannot hold its answer to a JSON schema.",
+        ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "Gemini CLI does not tell a rate-limit answer. "
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
         ),
     )
 

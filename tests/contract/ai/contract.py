@@ -140,6 +140,23 @@ class AiAdapterContract:
                 f"the lack of {lack.capability.value} has no replacement or message.",
             )
 
+    def check_rate_limit(self, adapter: AiToolAdapter) -> None:
+        """Check that a rate-limit answer is told by the output reader or listed as a lack."""
+        declared = AdapterCapability.RATE_LIMIT_ANSWER in adapter.CAPABILITIES
+        told = adapter.output_reader.tells_rate_limit()
+        if declared and not told:
+            self._fail(adapter, "it declares rate-limit-answer but its output reader tells no rate-limit answer.")
+        if told and not declared:
+            self._fail(
+                adapter, "its output reader tells a rate-limit answer but it does not declare rate-limit-answer."
+            )
+        if not told:
+            self._require(
+                adapter,
+                any(lack.capability == AdapterCapability.RATE_LIMIT_ANSWER for lack in adapter.lacks()),
+                "it neither tells a rate-limit answer nor lists the lack of rate-limit-answer.",
+            )
+
     def check_headless_commands(self, adapter_class: Type[AiToolAdapter], request_builder: RequestBuilder) -> None:
         """Check the headless command of each tier, for the read-only and the editing agent."""
         adapter: AiToolAdapter = adapter_class(executable=sys.executable)

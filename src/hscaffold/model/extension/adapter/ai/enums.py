@@ -27,6 +27,7 @@ class AdapterCapability(StrEnum):
         NOTIFY: The notification of the person.
         SCHEDULED_RUN: The run on a schedule.
         CONVERSATION: The naming and resuming of a conversation.
+        RATE_LIMIT_ANSWER: Telling a rate-limit answer of the tool apart from any other output.
     """
 
     INSTRUCTIONS = "instructions"
@@ -47,6 +48,7 @@ class AdapterCapability(StrEnum):
     NOTIFY = "notify"
     SCHEDULED_RUN = "scheduled-run"
     CONVERSATION = "conversation"
+    RATE_LIMIT_ANSWER = "rate-limit-answer"
 
 
 @unique

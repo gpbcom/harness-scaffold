@@ -56,8 +56,8 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
         EDITING_TOOLS (ClassVar[FrozenSet[AgentTool]]): The tools whose request is approved automatically.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes.
-        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The skills, hooks, tool limits and
-            structured output.
+        LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The skills, hooks, tool limits,
+            structured output and rate-limit answer.
         TIER_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the tiers of a run with no named
             provider, ``{name}`` standing for the display name.
         provider (Optional[str]): The named provider of the models, ``None`` when none is named.
@@ -152,6 +152,12 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
             AdapterCapability.STRUCTURED_OUTPUT,
             "The orchestrator reads the events of opencode run --format json and takes the last text as the answer.",
             "OpenCode cannot hold its answer to a JSON schema.",
+        ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            "OpenCode does not tell a rate-limit answer. A rate-limited run ends as a failed run, "
+            "and no hold is reported from the tool.",
         ),
     )
     TIER_LACK: ClassVar[Tuple[str, str]] = (

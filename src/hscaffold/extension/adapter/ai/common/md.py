@@ -133,6 +133,11 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
             "so it may start one with side effects. "
             "The description of a skill says when to use it, and the person starts it by naming it.",
         ),
+        (
+            AdapterCapability.RATE_LIMIT_ANSWER,
+            "No run is started, so no rate-limit answer is met.",
+            "The common layer tells no rate-limit answer. No run is started, so no rate-limit answer is met.",
+        ),
     )
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:

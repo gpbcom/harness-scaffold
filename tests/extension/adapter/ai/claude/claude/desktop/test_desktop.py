@@ -47,8 +47,12 @@ class TestClaudeCodeDesktopProfile:
     def test_the_adapter_lacks_what_its_profile_lacks(self) -> None:
         adapter = ClaudeCodeAdapter()
 
-        assert [lack.capability.value for lack in adapter.lacks()] == ["scheduled-run", "conversation"]
-        assert adapter.lacks() == adapter.desktop_profile().lacks
+        assert [lack.capability.value for lack in adapter.lacks()] == [
+            "rate-limit-answer",
+            "scheduled-run",
+            "conversation",
+        ]
+        assert adapter.lacks()[1:] == adapter.desktop_profile().lacks
         assert adapter.capability_gaps() == []
 
     @pytest.mark.parametrize("capability", ["scheduled-run", "conversation"])

@@ -238,7 +238,7 @@ flowchart LR
 
 | Class | File | Role |
 | --- | --- | --- |
-| `GeminiAdapter` | [`gemini.py`](gemini.py) | The adapter. Subclasses `AiToolAdapter[GeminiOutputReader]`. It has every capability but the structured output, the reasoning levels and the turn limit. Its own `LACKS` row is the structured output, and the base class adds the other two. It has no `templates()` method: its files come from `TEMPLATES` |
+| `GeminiAdapter` | [`gemini.py`](gemini.py) | The adapter. Subclasses `AiToolAdapter[GeminiOutputReader]`. It has every capability but the structured output, the rate-limit answer, the reasoning levels and the turn limit. Its own `LACKS` rows are the structured output and the rate-limit answer, and the base class adds the other two. It has no `templates()` method: its files come from `TEMPLATES` |
 | `GeminiOutputReader` | [`output/output.py`](output/output.py) | A `JsonEnvelopeReader` that only names its tool |
 | `GeminiRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `GEMINI.md`, with no size limit and no front matter: a new file is the block alone |
 
@@ -273,6 +273,7 @@ The budgets are the catalogue's, as the owner confirms them.
 | Capability | Lack | Replacement |
 | --- | --- | --- |
 | Structured output | Gemini CLI cannot hold its answer to a JSON schema | The orchestrator parses the answer text of the JSON envelope as the result |
+| Rate-limit answer | Gemini CLI does not tell a rate-limit answer | A rate-limited run ends as a failed run, and no hold is reported from the tool |
 | Reasoning levels | Gemini CLI has no option for a thinking budget | The level is ignored, and the Gemini CLI uses its own default |
 | Turn limit | Gemini CLI has no turn-limit option | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
 

@@ -15,6 +15,7 @@ from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.catalog.enums import ReasoningKind, ReasoningLevel
@@ -43,13 +44,22 @@ class TestClaudeCodeAdapterTool:
         assert description.scopes == [AiToolScope.PROJECT, AiToolScope.GLOBAL]
         capabilities = {capability.value for capability in description.capabilities}
         every = {capability.value for capability in AdapterCapability}
-        assert capabilities == every - {"scheduled-run", "conversation"}
+        assert capabilities == every - {"rate-limit-answer", "scheduled-run", "conversation"}
         assert {"plugin-bundle", "mcp-client", "notify"} <= capabilities
 
-    def test_only_the_scheduled_run_and_the_conversation_are_lacking(self) -> None:
+    def test_only_the_rate_limit_answer_the_scheduled_run_and_the_conversation_are_lacking(self) -> None:
         adapter = ClaudeCodeAdapter()
 
-        assert [lack.capability.value for lack in adapter.lacks()] == ["scheduled-run", "conversation"]
+        lacks = adapter.lacks()
+        assert [lack.capability.value for lack in lacks] == ["rate-limit-answer", "scheduled-run", "conversation"]
+        assert lacks[0] == Lack(
+            capability=AdapterCapability.RATE_LIMIT_ANSWER,
+            replacement="A rate-limited run ends as a failed run, and no hold is reported from the tool.",
+            message=(
+                "Claude Code does not tell a rate-limit answer. "
+                "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+            ),
+        )
         assert adapter.capability_gaps() == []
 
     def test_the_models_come_from_the_anthropic_catalogue(self) -> None:

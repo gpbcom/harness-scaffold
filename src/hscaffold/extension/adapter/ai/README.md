@@ -191,10 +191,28 @@ The base classes work in four steps:
    with no catalogue. `setting_for_reasoning(level)` gives the provider's setting for the level, or `None`.
    `lacks_for(request)` lists the lacks of what one request asks for and the tool cannot take.
    `forbidden_actions()` reads `FORBIDDEN_ACTIONS`. `rule_layout()` gives the tool's `RuleLayout`, or `None`.
-4. **Read the run.** `read_output()` hands the output to the adapter's reader. `AgentOutputReader.read` checks the
-   exit code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text,
-   the structured result and the tokens, and refuses an output that is no valid agent output. No content of the
-   output is logged.
+4. **Read the run.** `read_output()` first marks a rate-limit answer: when the output matches one of the adapter's
+   `RATE_LIMIT_PATTERNS`, the `rate_limited` field of the agent output is set, before the exit code is read. An adapter
+   that cannot tell a rate-limit answer (`tells_rate_limit()` is false) lists the `RATE_LIMIT_ANSWER` lack in `LACKS`,
+   and its run then ends as a failed run, with no hold reported from the tool. The back-off of `CreditPolicy` applies
+   only to a marked answer that gives no delay. `AgentOutputReader.read` does both steps: on a match it returns an
+   `AgentOutput` that holds only the rate-limit mark, with no exit-code check and no parse. Otherwise it checks the exit
+   code (Claude Code only warns, as its object says whether the run failed), parses the payload, takes the text, the
+   structured result and the tokens, and refuses an output that is no valid agent output. No content of the output is
+   logged.
+
+```mermaid
+flowchart TD
+    run[Headless run ends] --> match{Output matches RATE_LIMIT_PATTERNS?}
+    match -- yes --> marked[AgentOutput with rate_limited set to true]
+    match -- no --> code{Exit code zero?}
+    code -- no --> reader[Reader warns or refuses the output]
+    code -- yes --> parse[Reader parses the payload, text and tokens]
+    parse --> output[AgentOutput returned]
+    reader --> output
+    marked --> output
+    lack[RATE_LIMIT_ANSWER lack when tells_rate_limit is false] -.-> match
+```
 
 ### What each adapter gives its tool
 
@@ -277,8 +295,6 @@ line the skill runs, with the arguments passed through. The base class writes th
 
 A tool that offers neither form has the commands listed as a lack of the `skills` capability, with the replacement and
 message of `COMMAND_LACK`, so no command is dropped silently.
-
-### The readers of a headless run
 
 ### The readers of a headless run
 

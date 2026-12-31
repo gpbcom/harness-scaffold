@@ -35,7 +35,7 @@ class TestOpenCodeLacks:
             max_turns=max_turns,
         )
 
-    def test_the_lacks_are_exactly_the_twelve_capabilities_opencode_is_missing(self) -> None:
+    def test_the_lacks_are_exactly_the_thirteen_capabilities_opencode_is_missing(self) -> None:
         capabilities = [lack.capability.value for lack in OpenCodeAdapter().lacks()]
 
         assert sorted(capabilities) == [
@@ -44,6 +44,7 @@ class TestOpenCodeLacks:
             "mcp-client",
             "notify",
             "plugin-bundle",
+            "rate-limit-answer",
             "reasoning-levels",
             "scheduled-run",
             "skill-invocation",
@@ -75,6 +76,16 @@ class TestOpenCodeLacks:
 
         assert lacks
         assert all(lack.replacement.strip() and lack.message.strip() for lack in lacks)
+
+    def test_the_rate_limit_lack_says_what_replaces_the_answer_opencode_does_not_tell(self) -> None:
+        found = [lack for lack in OpenCodeAdapter().lacks() if lack.capability == AdapterCapability.RATE_LIMIT_ANSWER]
+
+        assert len(found) == 1
+        assert found[0].replacement == "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+        assert found[0].message == (
+            "OpenCode does not tell a rate-limit answer. "
+            "A rate-limited run ends as a failed run, and no hold is reported from the tool."
+        )
 
     def test_no_capability_is_both_implemented_and_lacking(self) -> None:
         lacking = {lack.capability for lack in OpenCodeAdapter().lacks()}

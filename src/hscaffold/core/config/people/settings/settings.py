@@ -36,6 +36,7 @@ class PersonalSettingsFile:
         - **No value of the file is ever logged**, only its path and the names of the errors.
         - The file is ``<home>/.config/hscaffold/settings.yaml`` on Linux and other systems, under
           ``Library/Application Support`` on macOS, and in ``APPDATA`` on Windows.
+        - Recording the person replaces ``team.me`` only: the other sections, ``method`` included, are kept.
     """
 
     def __init__(
@@ -129,7 +130,7 @@ class PersonalSettingsFile:
         self.logger.debug("Recording the person at the machine in %s.", path)
         current = self.read()
         try:
-            settings = PersonalSettings(team=PersonalTeam(me=person_id))
+            settings = current.model_copy(update={"team": PersonalTeam(me=person_id)})
         except SEInvalidHarnessConfigException as error:
             self.logger.error("Refused the id to record in %s: %s.", path, type(error).__name__)
             raise SEPersonalSettingsInvalid(f"{path}: {error.cause}", error.action) from error

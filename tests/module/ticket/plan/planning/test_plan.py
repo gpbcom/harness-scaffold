@@ -5,6 +5,9 @@ from pathlib import Path
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.engine.orchestrator.run.graph.graph import TaskGraph
+from hscaffold.model.core.config.personal.variant.enums import VariantPartKind
+from hscaffold.model.core.config.personal.variant.part.part import VariantPart
+from hscaffold.model.core.config.personal.variant.variant import PersonalVariant
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.planning import TicketPlanning
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
@@ -21,6 +24,7 @@ from tests.module.ticket.plan.planning.helpers import (
     prompts,
     valid_tasks,
 )
+from tests.module.ticket.plan.question.conftest import terminal
 
 
 class TestTicketPlanning:
@@ -87,3 +91,17 @@ class TestTicketPlanning:
         assert (folder / "PLAN.md").read_bytes() == before
         assert prompts(tmp_path, "second", "planner") == []
         assert TICKET in stream.getvalue()
+
+    def test_an_applied_answer_keeps_the_personal_variant_the_plan_records(self, tmp_path: Path) -> None:
+        folder = project(tmp_path)
+        plan(tmp_path, adapter(tmp_path, "first", [an_answer(valid_tasks())]))
+        written = TicketPlanFile(folder)
+        part = VariantPart(kind=VariantPartKind.RULE, name="my-rule", hash="sha256:" + "c" * 64)
+        written.write_variant(PersonalVariant(parts=[part]))
+        lines, digest = written.variant_lines(), written.variant_digest()
+        console, _ = terminal(["add-covers", "K02", "yes"], True)
+        tool = adapter(tmp_path, "second", [an_answer(valid_tasks())])
+        assert run(TicketPlanning(tmp_path, console=console, adapter=tool).plan(TICKET)) == ExitCode.SUCCESS
+        assert written.tasks()[1].covers
+        assert written.variant_lines() == lines
+        assert written.variant_digest() == digest

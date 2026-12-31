@@ -266,7 +266,8 @@ Its other part is:
 
 - [`settings/`](people/settings/settings.py), `PersonalSettingsFile`, which reads and writes the personal settings
   file, outside every project. `team.me` holds the id of the person at this machine. A missing file is an empty
-  one, and a write happens only when the id changes. The file is:
+  one, and a write happens only when the id changes. `record_me` changes only `team.me`: every other section of the
+  file, such as `method`, is kept as it was read, so recording the person never drops the personal method. The file is:
 
 | System | Path of `settings.yaml` |
 | --- | --- |

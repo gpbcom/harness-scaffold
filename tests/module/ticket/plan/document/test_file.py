@@ -12,6 +12,9 @@ import pytest
 # First-party imports
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphCycle
 from hscaffold.engine.orchestrator.run.graph.graph import TaskGraph
+from hscaffold.model.core.config.personal.variant.enums import VariantPartKind
+from hscaffold.model.core.config.personal.variant.part.part import VariantPart
+from hscaffold.model.core.config.personal.variant.variant import PersonalVariant
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
@@ -27,6 +30,10 @@ def a_file(folder: Path, tasks: List[PlanTask]) -> TicketPlanFile:
     return plan
 
 
+def a_variant() -> PersonalVariant:
+    return PersonalVariant(parts=[VariantPart(kind=VariantPartKind.RULE, name="my-rule", hash="sha256:" + "c" * 64)])
+
+
 def block_of(text: str) -> str:
     match = BLOCK.search(text)
     assert match is not None
@@ -38,6 +45,20 @@ class TestTicketPlanFile:
         plan = TicketPlanFile(tmp_path)
         assert plan.path == tmp_path / "PLAN.md"
         assert not plan.exists()
+
+    def test_a_plan_that_keeps_its_variant_keeps_it_when_written_again_without_one(self, tmp_path: Path) -> None:
+        TicketPlanFile(tmp_path).write("A title", a_plan(), variant=a_variant())
+        plan = TicketPlanFile(tmp_path, keeps_variant=True)
+        lines, digest = plan.variant_lines(), plan.variant_digest()
+        plan.write("A title", a_plan()[:1])
+        assert plan.variant_lines() == lines
+        assert plan.variant_digest() == digest
+
+    def test_a_plan_written_again_without_a_variant_records_none(self, tmp_path: Path) -> None:
+        plan = TicketPlanFile(tmp_path)
+        plan.write("A title", a_plan(), variant=a_variant())
+        plan.write("A title", a_plan())
+        assert plan.variant_digest() == plan.section.NONE_DIGEST
 
     def test_the_first_line_written_is_awaiting_approval(self, tmp_path: Path) -> None:
         plan = a_file(tmp_path, a_plan())

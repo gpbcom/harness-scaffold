@@ -96,6 +96,8 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`team/step/`](team/step/) | `ApprovalStep`, one kind of step and the roles that approve it | returned by `TeamApprovers.by_kind()`, never read from the file |
 | [`personal/`](personal/) | `PersonalSettings`, the personal settings file of a machine | the whole `settings.yaml` |
 | [`personal/team/`](personal/team/) | `PersonalTeam`, the id of the person at the machine | `team` of `settings.yaml` |
+| [`personal/method/`](personal/method/) | `PersonalMethod`, the personal `method` section: the workflow pack, the overrides folder and the rule files | `method` of `settings.yaml` |
+| [`personal/variant/`](personal/variant/) | `PersonalVariant`, the resolved variant of the person, with its `VariantPart`s, `VariantBrief`s and `VariantPartKind` | never read from the file, resolved from `method` |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -1064,10 +1066,33 @@ approvers without a dictionary ([`team/step/step.py`](team/step/step.py)).
 ### The personal settings
 
 `PersonalSettings` is the personal settings file of the person at a machine. It lives outside every project, under the
-person's own configuration folder, so that nothing of it is shared. Its only key is `team.me`, the id of the person at
-this machine, which must be an id of `team.people`. Credentials never go into it, and no value of it is logged
+person's own configuration folder, so that nothing of it is shared. It has two sections. `team.me` is the id of the
+person at this machine, which must be an id of `team.people`. `method` is the person's own level of the method, read
+by [`PersonalMethod`](personal/method/method.py): the name of the workflow pack (`workflow`), the folder of the personal
+overrides (`overrides-dir`), and the personal rule files (`rules`). Each path of `method` is absolute or starts with
+`~`, and each rule file is a YAML file. Credentials never go into it, and no value of it is logged
 ([BR-F9-06](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md),
 [E-F9-05](../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
+
+Each personal method is one level of the method on the person's own tickets, as decided by
+[D61](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)
+and [REQ-T01-14](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-14-a-personal-level-for-the-method-on-one-s-own-tickets.md).
+A resolved variant is what that level changes, as a set of models that never hold a raw dictionary:
+
+- [`PersonalVariant`](personal/variant/variant.py) gathers the parts, the briefs and the workflow pack of the variant.
+  It is frozen and forbids extra keys, and its `empty` property tells whether the variant changes nothing.
+- [`VariantPart`](personal/variant/part/part.py) is one part, of the kind [`VariantPartKind`](personal/variant/enums.py)
+  gives: an `override` of a file of the project's method, a `rule`, or the `workflow` pack the person chose. A part
+  names a file below the overrides folder with `/`, never an absolute, home or `..` path. It carries a `sha256` hash
+  of the file, except for an installed workflow pack, and a `version` only for a workflow pack.
+- [`VariantBrief`](personal/variant/brief/brief.py) is the personal text added to the brief of one agent kind.
+
+The errors of these models are under [`personal/`](personal/exception/personal_settings_exceptions.py),
+[`personal/method/`](personal/method/exception/personal_method_exceptions.py) and
+[`personal/variant/`](personal/variant/exception/personal_variant_exceptions.py), each a subclass of its family's
+invalid exception: an invalid method (`SEPersonalMethodInvalidWorkflow`, `SEPersonalMethodInvalidOverridesDir`,
+`SEPersonalMethodInvalidRules`), an invalid part (`SEVariantPartInvalidKind`, `SEVariantPartInvalidName`,
+`SEVariantPartMissingHash`...) and an invalid brief (`SEVariantBriefInvalidKind`, `SEVariantBriefInvalidText`).
 
 ### Company models
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
+from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
 from hscaffold.core.terminal.exception import SETerminalNonInteractiveError
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
@@ -18,6 +19,7 @@ from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
 from hscaffold.module.ticket.pack.exception import SETicketPackRefused
 from hscaffold.module.ticket.pack.proposal.proposal import WorkflowPackProposal
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.plan.variant.variant import PersonalVariantResolver
 
 
 class TicketPackSelection:
@@ -28,13 +30,17 @@ class TicketPackSelection:
         QUESTION (ClassVar[str]): The question that proposes a pack, with its ticket and pack to fill in.
         PROPOSAL_WARNING (ClassVar[str]): The warning of a proposal nobody confirmed, with its ticket, pack and
             current pack to fill in.
+        root (Path): The project root.
         console (TerminalConsole): The console that asks and warns.
         packs (WorkflowPackFile): The reader of the packs.
         proposal (WorkflowPackProposal): The proposal of a pack from the size of a ticket.
+        personal (Optional[WorkflowPackFile]): The reader of the person's own packs, built from their settings when
+            ``None``.
         logger (Logger): The logger of the selection.
 
     Notes:
         - **A ticket never changes pack without the person's confirmation** (BR-F5-12).
+        - **The personal settings are read only for a plan that records a personal pack** (REQ-T01-14).
     """
 
     ANSWER_FROM: ClassVar[str] = "--workflow"
@@ -49,6 +55,7 @@ class TicketPackSelection:
         console: Optional[TerminalConsole] = None,
         packs: Optional[WorkflowPackFile] = None,
         proposal: Optional[WorkflowPackProposal] = None,
+        personal: Optional[WorkflowPackFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the selection.
@@ -58,11 +65,15 @@ class TicketPackSelection:
             console (Optional[TerminalConsole]): The console, a new one when ``None``.
             packs (Optional[WorkflowPackFile]): The reader of the packs, that of the shipped packs when ``None``.
             proposal (Optional[WorkflowPackProposal]): The proposal, one of ``root`` when ``None``.
+            personal (Optional[WorkflowPackFile]): The reader of the person's own packs, built only when needed when
+                ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
+        self.root = root
         self.console = console if console else TerminalConsole()
         self.packs = packs if packs else WorkflowPackFile()
         self.proposal = proposal if proposal else WorkflowPackProposal(root)
+        self.personal = personal
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -91,6 +102,64 @@ class TicketPackSelection:
                 error.action,
             ) from error
         self.logger.info("Chose the workflow pack %s.", pack.name)
+        return pack
+
+    def _personal_reader(self, name: str) -> WorkflowPackFile:
+        """Give the reader of the person's own packs.
+
+        Args:
+            name (str): The name of the personal pack to read.
+
+        Returns:
+            WorkflowPackFile: The given reader, else one of the packs folder of the personal settings.
+
+        Raises:
+            SETicketPackRefused: If the settings name no folder of personal packs.
+            SEPersonalSettingsUnreadable: If the personal settings cannot be read.
+            SEPersonalSettingsInvalid: If the personal settings are refused.
+        """
+        if self.personal is not None:
+            self.logger.debug("Using the given reader of the personal packs.")
+            return self.personal
+        folder = PersonalVariantResolver(self.root).packs_folder(PersonalSettingsFile().read().method)
+        if folder is None:
+            self.logger.error("Refused the workflow pack %s: no personal folder.", name)
+            raise SETicketPackRefused(
+                f"Cannot use the personal workflow pack {name}. "  # noqa: E501
+                "No folder of personal packs is set.",
+                "Set method.overrides-dir to the folder that holds the pack, or plan the ticket again.",
+            )
+        self.logger.debug("Reading the personal packs from the settings.")
+        return WorkflowPackFile(folder=folder)
+
+    def _read_personal(self, name: str) -> WorkflowPack:
+        """Read the personal pack that a plan records.
+
+        Args:
+            name (str): The name of the pack.
+
+        Returns:
+            WorkflowPack: The checked pack.
+
+        Raises:
+            SETicketPackRefused: If there is no personal folder, or the pack is missing or refused.
+            SEPersonalSettingsUnreadable: If the personal settings cannot be read.
+            SEPersonalSettingsInvalid: If the personal settings are refused.
+
+        Notes:
+            - The message leaves out the cause of the reader, which may hold a path of the home folder.
+        """
+        reader = self._personal_reader(name)
+        try:
+            pack = reader.read(name)
+        except SEWorkflowPackError as error:
+            self.logger.error("Refused the workflow pack %s: %s.", name, type(error).__name__)
+            raise SETicketPackRefused(
+                f"Cannot use the personal workflow pack {name}. "  # noqa: E501
+                "It is missing or refused.",
+                error.action,
+            ) from error
+        self.logger.info("Chose the personal workflow pack %s.", pack.name)
         return pack
 
     def _keep(self, current: str, warning: str) -> WorkflowPack:
@@ -181,7 +250,11 @@ class TicketPackSelection:
         Raises:
             SETicketPackRefused: If the pack cannot be used.
             SETicketPlanUnreadable: If the plan exists but cannot be read.
+            SEPersonalSettingsUnreadable: If a personal pack is recorded and the personal settings cannot be read.
+            SEPersonalSettingsInvalid: If a personal pack is recorded and the personal settings are refused.
         """
         workflow = plan.workflow()
         self.logger.debug("Reading the pack that the plan records.")
+        if workflow and plan.section.personal_workflow(plan.variant_lines()) == workflow[0]:
+            return self._read_personal(workflow[0])
         return self._read(workflow[0] if workflow else WorkflowPackChoice.DEFAULT)

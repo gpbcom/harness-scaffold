@@ -252,6 +252,15 @@ the run has, the turn limit first (`Turn limit: N turns.`), then the time limit 
 the agent to give its answer before it is reached. A run with neither limit keeps its prompt as it is. `build` calls it
 for every prompt that is not blank, so the agent reads its limits last.
 
+A person can add their own text to the brief of an agent kind, for their own tickets ([REQ-T01-14](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-14-a-personal-level-for-the-method-on-one-s-own-tickets.md)).
+`apply_briefs(briefs)` replaces the additions held by the builder with the given ones, keyed by agent kind: each text is
+stripped, and a blank one is dropped, so that no empty heading reaches a prompt. The text itself is never logged.
+`brief_for(kind)` returns the addition of a kind, or `None` when it has none. `personal(prompt, kind)` appends the
+addition to the prompt, under the heading `Personal additions to this brief:`, after a blank line. `build` applies
+`personal` before `instruction`, so the addition comes after the prompt and before the limit lines, and the agent still
+reads its limits last. Without an addition, `personal` returns the prompt unchanged and every request is built as it is
+today ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+
 ### The routing of the agent kinds
 
 The routing of `routing/` decides which AI coding tool runs each agent kind, so that a project can spend a planner on

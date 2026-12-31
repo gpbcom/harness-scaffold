@@ -1,0 +1,110 @@
+{
+ "ticket": "T9.49",
+ "passed": true,
+ "checks": [
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-31 21:09:25",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-31 21:09:25",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-31 21:09:25",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-31 21:09:25",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.49/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/convention -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2643169-zqrjukuq-pytest/tests-convention",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.49/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T21:18:53+01:00",
+   "ended": "2026-12-31T21:20:24+01:00",
+   "duration_s": 91.0
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.49",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.49/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T21:20:24+01:00",
+   "ended": "2026-12-31T21:20:24+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.49",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.49/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2026-12-31T21:20:24+01:00",
+   "ended": "2026-12-31T21:20:24+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "reused": {
+  "tree": "9f302efb90a41d46a60edb7359691979a5be8a02",
+  "at": "2026-12-31 21:09:25"
+ },
+ "mode": "push",
+ "selection": {
+  "mode": "full",
+  "reason": "push: reused the full verdict of 2026-12-31 21:09:25",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

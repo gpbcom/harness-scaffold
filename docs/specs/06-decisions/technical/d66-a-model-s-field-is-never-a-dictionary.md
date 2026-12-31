@@ -89,4 +89,4 @@ running tickets left unchanged, and the three kinds of replacement above.
 
 ---
 
-⬅️ [D63 The bootstrap harness's improvements become the engine's](d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) · ⬆️ [Up](README.md)
+⬅️ [D63 The bootstrap harness's improvements become the engine's](d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) · ⬆️ [Up](README.md) · ➡️ [D67 Faster tickets with the same gates](d67-faster-tickets-with-the-same-gates.md)

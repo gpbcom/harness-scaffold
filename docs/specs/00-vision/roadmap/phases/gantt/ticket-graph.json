@@ -1,5 +1,5 @@
 {
-  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65), and T9.71 the same day (D66).",
+  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65), and T9.71 the same day (D66); the P9 epic E9.10, T9.72 to T9.76, on 2026-12-31 (D67).",
   "hours": {
     "agent": {
       "S": 0.28,
@@ -2435,6 +2435,70 @@
       "size": "M",
       "sprint": "S33"
     },
+    "T9.72": {
+      "deps": [
+        "T9.28",
+        "T9.47",
+        "T9.59",
+        "T9.69",
+        "T9.71"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/ticket/done/, src/hscaffold/module/ticket/verdict/, src/hscaffold/module/ticket/finish/, src/hscaffold/module/ticket/push/, src/hscaffold/model/module/ticket/verdict/, tests/module/ticket/done/, tests/module/ticket/verdict/, tests/module/ticket/finish/",
+      "size": "M",
+      "sprint": "S34"
+    },
+    "T9.73": {
+      "deps": [
+        "T9.28",
+        "T9.47",
+        "T9.69",
+        "T9.71"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/ticket/done/, src/hscaffold/model/module/ticket/done/, src/hscaffold/engine/orchestrator/limit/, src/hscaffold/module/ticket/start/, src/hscaffold/module/rule/hook/, src/hscaffold/module/rule/efficiency/, tests/module/ticket/start/, tests/engine/orchestrator/limit/, tests/module/rule/efficiency/",
+      "size": "M",
+      "sprint": "S34"
+    },
+    "T9.74": {
+      "deps": [
+        "T9.28",
+        "T9.47",
+        "T9.59",
+        "T9.69",
+        "T9.71"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/ticket/done/, src/hscaffold/module/ticket/run/, src/hscaffold/model/module/ticket/done/, src/hscaffold/extension/pack/, src/hscaffold/model/extension/pack/, tests/module/ticket/done/, tests/module/ticket/run/, tests/extension/pack/",
+      "size": "L",
+      "sprint": "S34"
+    },
+    "T9.75": {
+      "deps": [
+        "T9.28",
+        "T9.47",
+        "T9.55",
+        "T9.56",
+        "T9.69",
+        "T9.71"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/ticket/plan/, src/hscaffold/module/ticket/run/, src/hscaffold/engine/orchestrator/fix/, src/hscaffold/engine/orchestrator/worktree/handoff/, src/hscaffold/extension/pack/, tests/module/ticket/plan/, tests/engine/orchestrator/fix/",
+      "size": "M",
+      "sprint": "S34"
+    },
+    "T9.76": {
+      "deps": [
+        "T9.28",
+        "T9.47",
+        "T9.69",
+        "T9.71"
+      ],
+      "external": [],
+      "area": "src/hscaffold/conf/templates/adapter/git/github/pipeline/, src/hscaffold/conf/templates/adapter/git/gitlab/pipeline/, src/hscaffold/conf/templates/adapter/git/bitbucket/pipeline/, src/hscaffold/extension/adapter/git/, src/hscaffold/extension/pack/, src/hscaffold/model/core/config/git/, tests/extension/adapter/git/",
+      "size": "M",
+      "sprint": "S34"
+    },
     "T9.70": {
       "deps": [
         "T9.16",
@@ -2491,12 +2555,17 @@
         "T9.67",
         "T9.68",
         "T9.69",
-        "T9.71"
+        "T9.71",
+        "T9.72",
+        "T9.73",
+        "T9.74",
+        "T9.75",
+        "T9.76"
       ],
       "external": [],
       "area": "CHANGELOG.md, docs/releases/, docs/head-to-head/",
       "size": "M",
-      "sprint": "S34"
+      "sprint": "S35"
     },
     "T9.71": {
       "deps": [
@@ -2528,7 +2597,7 @@
       "external": [],
       "area": ".claude/harness.json, .claude/github.json, .claude/roles.json, .claude/settings.json, harness.yaml, docs/migration/",
       "size": "M",
-      "sprint": "S35"
+      "sprint": "S36"
     },
     "T10.02": {
       "deps": [
@@ -2537,7 +2606,7 @@
       "external": [],
       "area": "docs/harness/rules/, .claude/rules/",
       "size": "M",
-      "sprint": "S35"
+      "sprint": "S36"
     },
     "T10.03": {
       "deps": [
@@ -2547,7 +2616,7 @@
       "external": [],
       "area": ".claude/scripts/, .claude/hooks/, .claude/workflows/, .claude/agents/, .claude/skills/, .github/scripts/, tests/harness/",
       "size": "M",
-      "sprint": "S35"
+      "sprint": "S36"
     },
     "T10.04": {
       "deps": [
@@ -2556,7 +2625,7 @@
       "external": [],
       "area": "qa/",
       "size": "M",
-      "sprint": "S35"
+      "sprint": "S36"
     },
     "T10.05": {
       "deps": [
@@ -2569,7 +2638,7 @@
       "external": [],
       "area": "docs/tickets/<ID>/, tests/e2e/simpleerp/ticket/",
       "size": "M",
-      "sprint": "S35"
+      "sprint": "S36"
     }
   }
 }

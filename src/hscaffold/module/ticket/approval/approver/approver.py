@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Mapping, Optional, Tuple
@@ -98,7 +97,7 @@ class Approver:
             SEApprovalNotInTeam: When the account is no active person.
         """
         try:
-            account = await asyncio.to_thread(self.adapter.current_account)
+            account = await self.adapter.current_account()
         except (SEGitHostUnauthorizedError, SECredentialError) as error:
             self.logger.error("The credential cannot be used (%s).", type(error).__name__)
             raise SEApprovalCredentialMissing(

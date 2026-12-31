@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List, Optional, Sequence
 
@@ -32,20 +33,20 @@ class TestGitLabSecrecy:
         person = GitLabAdapter(gitlab_config, GitCaller.PERSON)
         agent = GitLabAdapter(gitlab_config, GitCaller.AGENT)
         answers: Sequence[Optional[BaseModel]] = [
-            person.check_access(),
-            person.current_account(),
-            person.open_pull_request("feature", "main", "title", "body"),
-            person.enable_automerge(1),
-            person.merge_pull_request(1),
-            person.set_branch_protection("feature", BranchProtection(branch="feature")),
-            person.start_workflow("ci", "feature", {}),
-            person.create_release("v1", "notes"),
+            asyncio.run(person.check_access()),
+            asyncio.run(person.current_account()),
+            asyncio.run(person.open_pull_request("feature", "main", "title", "body")),
+            asyncio.run(person.enable_automerge(1)),
+            asyncio.run(person.merge_pull_request(1)),
+            asyncio.run(person.set_branch_protection("feature", BranchProtection(branch="feature"))),
+            asyncio.run(person.start_workflow("ci", "feature", {})),
+            asyncio.run(person.create_release("v1", "notes")),
         ]
         texts: List[str] = [self._json(answer) for answer in answers]
         with pytest.raises(SEGitHostError) as reserved:
-            agent.merge_pull_request(1)
+            asyncio.run(agent.merge_pull_request(1))
         with pytest.raises(SEGitHostUnauthorizedError) as refused:
-            person.find_account("stranger")
+            asyncio.run(person.find_account("stranger"))
         texts.extend([str(reserved.value), str(refused.value)])
 
         assert recorded_gitlab.unmatched == []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import socket
 import subprocess
 from pathlib import Path
@@ -61,7 +62,7 @@ class TestGitHubBranches:
             ]
         )
 
-        found = adapter(server.site).list_branches()
+        found = asyncio.run(adapter(server.site).list_branches())
 
         assert isinstance(found, list)
         assert [branch.name for branch in found] == ["develop", "feature-x"]
@@ -72,7 +73,7 @@ class TestGitHubBranches:
             probe.bind(("127.0.0.1", 0))
             port = probe.getsockname()[1]
 
-        found = adapter(f"http://127.0.0.1:{port}").list_branches()
+        found = asyncio.run(adapter(f"http://127.0.0.1:{port}").list_branches())
 
         assert isinstance(found, Degradation)
         assert found.operation == "list_branches"
@@ -86,7 +87,7 @@ class TestGitHubBranches:
     ) -> None:
         server = replay([exchange("DELETE", "/repos/octo/demo/git/refs/heads/fix-typo", status=204)])
 
-        done = adapter(server.site).delete_branch("fix-typo")
+        done = asyncio.run(adapter(server.site).delete_branch("fix-typo"))
 
         assert done is None
         assert calls(server) == ["DELETE /repos/octo/demo/git/refs/heads/fix-typo"]
@@ -108,7 +109,7 @@ class TestGitHubBranches:
             ]
         )
 
-        done = adapter(server.site).delete_branch("fix-typo")
+        done = asyncio.run(adapter(server.site).delete_branch("fix-typo"))
 
         assert isinstance(done, Degradation)
         assert done.operation == "delete_branch"
@@ -131,7 +132,7 @@ class TestGitHubBranches:
         sha = self._git(clone, "rev-parse", "feature/x")
         server = replay([])
 
-        pushed = adapter(server.site, folder=clone).push_branch("feature/x")
+        pushed = asyncio.run(adapter(server.site, folder=clone).push_branch("feature/x"))
 
         assert isinstance(pushed, GitBranch)
         assert pushed.name == "feature/x"

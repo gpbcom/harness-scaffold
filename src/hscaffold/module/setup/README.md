@@ -67,6 +67,7 @@ The replay is the other way into `hscaffold init`. Given `--config harness.yaml`
 starts [`SetupReplay`](init/replay/replay.py), which reads the file, checks it and generates the project without a question.
 It is the setup of [UC-F1-08](../../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md),
 run in CI by [FL-F1-02](../../../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md).
+With no registry given, `InitFlow` and its replay build one with the Git host contract of interface version 2 (`GitHostAdapter.CONTRACT`), so the shipped Git host adapters load.
 
 The summary is built, shown and confirmed by [`SummaryFlow`](init/summary/summary.py). The folder sits in the `hscaffold` package of the
 [repository layout](../../../../docs/specs/03-technical/repository-layout.md), with its command under
@@ -367,7 +368,7 @@ The summary and the confirmation, built by T2.06 and called by `InitFlow.confirm
 
 `hscaffold init --config harness.yaml` never reaches the wizard. [`InitFlow.launch()`](init/init.py) picks the
 replay when a file is given, and [`SetupReplay.replay()`](init/replay/replay.py) runs the order below. Every refusal stops
-the replay before any file is written.
+the replay before any file is written. With no registry given, the replay builds one with the Git host contract of interface version 2 (`GitHostAdapter.CONTRACT`), so the shipped Git host adapters load.
 
 ```mermaid
 flowchart TD

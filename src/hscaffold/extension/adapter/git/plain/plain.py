@@ -96,7 +96,7 @@ class PlainGitAdapter(GitHostAdapter):
     # Internal Helpers Methods #
     ############################
 
-    def _resolve(self, name: str, remote: Optional[str]) -> Optional[str]:
+    async def _resolve(self, name: str, remote: Optional[str]) -> Optional[str]:
         """Resolve a branch name to its local ref, else to its remote ref.
 
         Args:
@@ -106,16 +106,16 @@ class PlainGitAdapter(GitHostAdapter):
         Returns:
             Optional[str]: The ref that exists, or ``None`` when neither does.
         """
-        if self.repository.has_ref(name):
+        if await self.repository.has_ref(name):
             self.logger.debug("Branch %s found locally.", name)
             return name
-        if remote is not None and self.repository.has_ref(f"{remote}/{name}"):
+        if remote is not None and await self.repository.has_ref(f"{remote}/{name}"):
             self.logger.debug("Branch %s found on the remote %s.", name, remote)
             return f"{remote}/{name}"
         self.logger.debug("Branch %s found nowhere.", name)
         return None
 
-    def _require(self, name: str, remote: Optional[str]) -> str:
+    async def _require(self, name: str, remote: Optional[str]) -> str:
         """Resolve a branch name, or refuse when it is nowhere.
 
         Args:
@@ -128,7 +128,7 @@ class PlainGitAdapter(GitHostAdapter):
         Raises:
             SEGitHostNotFoundError: When the branch is neither local nor on a remote.
         """
-        ref = self._resolve(name, remote)
+        ref = await self._resolve(name, remote)
         if ref is None:
             self.logger.error("The branch %s is neither local nor on a remote.", name)
             raise SEGitHostNotFoundError(
@@ -139,7 +139,7 @@ class PlainGitAdapter(GitHostAdapter):
             )
         return ref
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         """Push one branch to the remote, when there is one.
 
         Args:
@@ -148,13 +148,13 @@ class PlainGitAdapter(GitHostAdapter):
         Returns:
             Union[GitBranch, Degradation]: The pushed branch, or the degradation when there is no remote.
         """
-        remote = self.repository.remote()
+        remote = await self.repository.remote()
         if remote is None:
             return self.degrade("push_branch", self.NO_REMOTE, self.ADD_REMOTE)
         self.logger.info("Pushing the branch %s to %s.", branch, remote)
-        return self.repository.push(branch, remote)
+        return await self.repository.push(branch, remote)
 
-    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
         """Push one branch with a lease to the remote, when there is one.
 
         Args:
@@ -164,13 +164,13 @@ class PlainGitAdapter(GitHostAdapter):
         Returns:
             Union[GitBranch, Degradation]: The pushed branch, or the degradation when there is no remote.
         """
-        remote = self.repository.remote()
+        remote = await self.repository.remote()
         if remote is None:
             return self.degrade("push_branch", self.NO_REMOTE, self.ADD_REMOTE)
         self.logger.info("Pushing the branch %s to %s with a lease.", branch, remote)
-        return self.repository.push(branch, remote, lease)
+        return await self.repository.push(branch, remote, lease)
 
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch on the remote, when there is one.
 
         Args:
@@ -179,18 +179,18 @@ class PlainGitAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: ``None`` when done, or the degradation when there is no remote.
         """
-        remote = self.repository.remote()
+        remote = await self.repository.remote()
         if remote is None:
             return self.degrade(
                 "delete_branch",
                 "The repository has no remote: nothing is deleted.",
                 f"Delete the local branch with git branch -d {name}.",
             )
-        self.repository.delete(name, remote)
+        await self.repository.delete(name, remote)
         self.logger.info("Deleted the branch %s on %s.", name, remote)
         return None
 
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Answer that merging a pull request is off.
 
         Args:
@@ -201,7 +201,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("merge_pull_request")
 
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Answer that setting a branch protection is off.
 
         Args:
@@ -213,7 +213,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("set_branch_protection")
 
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         """Answer that starting a workflow is off.
 
         Args:
@@ -226,7 +226,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("start_workflow")
 
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         """Answer that creating a release is off.
 
         Args:
@@ -238,7 +238,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("create_release")
 
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         """Answer that creating a release is off, so no file is attached.
 
         Args:
@@ -313,274 +313,6 @@ class PlainGitAdapter(GitHostAdapter):
             f"Type git switch {self.config.development_branch}, then git merge --no-ff {branch}, then git push."
         )
 
-    def base_branch(self) -> str:
-        """Give the branch a feature branch is merged into.
-
-        Returns:
-            str: The development branch when the repository has it, else the main branch.
-
-        Raises:
-            SEGitHostNotFoundError: When the repository has neither.
-        """
-        remote = self.repository.remote()
-        for name in (self.config.development_branch, self.config.main_branch):
-            if self._resolve(name, remote) is not None:
-                self.logger.debug("The base branch is %s.", name)
-                return name
-        self.logger.error(
-            "The repository has neither %s nor %s.", self.config.development_branch, self.config.main_branch
-        )
-        raise SEGitHostNotFoundError(
-            self.ID,
-            "base_branch",
-            "The repository has neither the development branch nor the main branch.",
-            "Create one of them, or fetch it from the remote.",
-        )
-
-    def is_merged(self, branch: str, base: Optional[str] = None) -> bool:
-        """Tell whether a branch is merged into its base.
-
-        Args:
-            branch (str): The branch.
-            base (Optional[str]): The base, ``base_branch()`` when ``None``.
-
-        Returns:
-            bool: ``True`` when the branch is an ancestor of the base.
-
-        Raises:
-            SEGitHostNotFoundError: When the branch or the base is in neither place.
-        """
-        base_name = base if base is not None else self.base_branch()
-        remote = self.repository.remote()
-        branch_ref = self._require(branch, remote)
-        base_ref = self._require(base_name, remote)
-        self.logger.debug("Checking whether %s is an ancestor of %s.", branch_ref, base_ref)
-        return self.repository.is_ancestor(branch_ref, base_ref)
-
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
-        """List the branches of the repository.
-
-        Returns:
-            Union[List[GitBranch], Degradation]: The remote branches, else the local ones.
-        """
-        remote = self.repository.remote()
-        if remote is None:
-            return self.repository.branches(None)
-        try:
-            return self.repository.branches(remote)
-        except SEGitHostUnreachableError as error:
-            self.logger.warning("The remote %s is unreachable: %s", remote, type(error).__name__)
-            return self.repository.branches(None)
-
-    def check_access(self) -> Union[GitAccess, Degradation]:
-        """Answer that the access check is off.
-
-        Returns:
-            Union[GitAccess, Degradation]: The off degradation.
-        """
-        return self.off("check_access")
-
-    def current_account(self) -> Union[GitAccount, Degradation]:
-        """Give the account of the person who stated who they are.
-
-        Returns:
-            Union[GitAccount, Degradation]: The stated account, else the off degradation telling how to state it.
-        """
-        account = self.account.read()
-        if account is not None:
-            self.logger.debug("The current account is the stated one.")
-            return account
-        self.logger.debug("No account is stated.")
-        return self.off(
-            "current_account", "State who you are once: hscaffold whoami --set <handle>, an id of team.people."
-        )
-
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
-        """Answer that accounts are off.
-
-        Args:
-            handle (str): The handle to look for.
-
-        Returns:
-            Optional[Union[GitAccount, Degradation]]: The off degradation.
-        """
-        return self.off("find_account")
-
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
-        """Answer that pull requests are off, with the merge instructions.
-
-        Args:
-            branch (str): The head branch.
-
-        Returns:
-            Optional[Union[PullRequest, Degradation]]: The off degradation.
-        """
-        return self.off("find_pull_request", self.merge_instructions(branch))
-
-    def open_pull_request(
-        self, branch: str, base: str, title: str, body: str, draft: bool = False
-    ) -> Union[PullRequest, Degradation]:
-        """Answer that pull requests are off, with the merge instructions.
-
-        Args:
-            branch (str): The head branch.
-            base (str): The base branch.
-            title (str): The title.
-            body (str): The description.
-            draft (bool): Whether it opens as a draft.
-
-        Returns:
-            Union[PullRequest, Degradation]: The off degradation.
-        """
-        return self.off("open_pull_request", self.merge_instructions(branch))
-
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        """Answer that pull requests are off.
-
-        Args:
-            number (int): The number of the pull request.
-
-        Returns:
-            Union[PullRequest, Degradation]: The off degradation.
-        """
-        return self.off("get_pull_request")
-
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
-        """Answer that pull requests are off.
-
-        Args:
-            state (PullRequestState): The state to list.
-
-        Returns:
-            Union[List[PullRequest], Degradation]: The off degradation.
-        """
-        return self.off("list_pull_requests")
-
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
-        """Answer that labels are off.
-
-        Args:
-            name (str): The label name.
-            colour (str): The label colour.
-
-        Returns:
-            Optional[Degradation]: The off degradation.
-        """
-        return self.off("ensure_label")
-
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
-        """Answer that labels are off.
-
-        Args:
-            number (int): The number of the pull request.
-            label (str): The label name.
-
-        Returns:
-            Optional[Degradation]: The off degradation.
-        """
-        return self.off("label_pull_request")
-
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
-        """Answer that automerge is off.
-
-        Args:
-            number (int): The number of the pull request.
-
-        Returns:
-            Optional[Degradation]: The off degradation.
-        """
-        return self.off("enable_automerge")
-
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
-        """Answer that check status is off.
-
-        Args:
-            ref (str): The branch, tag or commit.
-
-        Returns:
-            Union[List[CheckRun], Degradation]: The off degradation.
-        """
-        return self.off("check_status")
-
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
-        """Answer that branch protection is off.
-
-        Args:
-            branch (str): The branch.
-
-        Returns:
-            Union[BranchProtection, Degradation]: The off degradation.
-        """
-        return self.off("read_branch_protection")
-
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
-        """Answer that approvals are off.
-
-        Args:
-            number (int): The number of the pull request.
-
-        Returns:
-            Union[List[Approval], Degradation]: The off degradation.
-        """
-        return self.off("approvals")
-
-    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
-        """Answer that review comments are off.
-
-        Args:
-            number (int): The number of the pull request.
-            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
-
-        Returns:
-            Union[List[ReviewComment], Degradation]: The off degradation.
-        """
-        return self.off("review_comments")
-
-    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
-        """Answer that replying to a review comment is off.
-
-        Args:
-            number (int): The number of the pull request.
-            comment (ReviewComment): The comment answered.
-            body (str): The text of the answer.
-
-        Returns:
-            Union[ReviewComment, Degradation]: The off degradation.
-        """
-        return self.off("reply_to_comment")
-
-    def milestones(self) -> Union[List[str], Degradation]:
-        """Answer that milestones are off.
-
-        Returns:
-            Union[List[str], Degradation]: The off degradation.
-        """
-        return self.off("milestones")
-
-    def close_milestone(self, name: str) -> Optional[Degradation]:
-        """Answer that milestones are off.
-
-        Args:
-            name (str): The milestone name.
-
-        Returns:
-            Optional[Degradation]: The off degradation.
-        """
-        return self.off("close_milestone")
-
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
-        """Answer that issues are off.
-
-        Args:
-            title (str): The title.
-            body (str): The description.
-            labels (List[str]): The labels to put on it.
-
-        Returns:
-            Union[GitIssue, Degradation]: The off degradation.
-        """
-        return self.off("create_issue")
-
     def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
         """Answer that issue forms are off.
 
@@ -600,7 +332,279 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("pipeline_files")
 
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def base_branch(self) -> str:
+        """Give the branch a feature branch is merged into.
+
+        Returns:
+            str: The development branch when the repository has it, else the main branch.
+
+        Raises:
+            SEGitHostNotFoundError: When the repository has neither.
+        """
+        remote = await self.repository.remote()
+        for name in (self.config.development_branch, self.config.main_branch):
+            if await self._resolve(name, remote) is not None:
+                self.logger.debug("The base branch is %s.", name)
+                return name
+        self.logger.error(
+            "The repository has neither %s nor %s.", self.config.development_branch, self.config.main_branch
+        )
+        raise SEGitHostNotFoundError(
+            self.ID,
+            "base_branch",
+            "The repository has neither the development branch nor the main branch.",
+            "Create one of them, or fetch it from the remote.",
+        )
+
+    async def is_merged(self, branch: str, base: Optional[str] = None) -> bool:
+        """Tell whether a branch is merged into its base.
+
+        Args:
+            branch (str): The branch.
+            base (Optional[str]): The base, ``base_branch()`` when ``None``.
+
+        Returns:
+            bool: ``True`` when the branch is an ancestor of the base.
+
+        Raises:
+            SEGitHostNotFoundError: When the branch or the base is in neither place.
+        """
+        base_name = base if base is not None else await self.base_branch()
+        remote = await self.repository.remote()
+        branch_ref = await self._require(branch, remote)
+        base_ref = await self._require(base_name, remote)
+        self.logger.debug("Checking whether %s is an ancestor of %s.", branch_ref, base_ref)
+        return await self.repository.is_ancestor(branch_ref, base_ref)
+
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        """List the branches of the repository.
+
+        Returns:
+            Union[List[GitBranch], Degradation]: The remote branches, else the local ones.
+        """
+        remote = await self.repository.remote()
+        if remote is None:
+            return await self.repository.branches(None)
+        try:
+            return await self.repository.branches(remote)
+        except SEGitHostUnreachableError as error:
+            self.logger.warning("The remote %s is unreachable: %s", remote, type(error).__name__)
+            return await self.repository.branches(None)
+
+    async def check_access(self) -> Union[GitAccess, Degradation]:
+        """Answer that the access check is off.
+
+        Returns:
+            Union[GitAccess, Degradation]: The off degradation.
+        """
+        return self.off("check_access")
+
+    async def current_account(self) -> Union[GitAccount, Degradation]:
+        """Give the account of the person who stated who they are.
+
+        Returns:
+            Union[GitAccount, Degradation]: The stated account, else the off degradation telling how to state it.
+        """
+        account = self.account.read()
+        if account is not None:
+            self.logger.debug("The current account is the stated one.")
+            return account
+        self.logger.debug("No account is stated.")
+        return self.off(
+            "current_account", "State who you are once: hscaffold whoami --set <handle>, an id of team.people."
+        )
+
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        """Answer that accounts are off.
+
+        Args:
+            handle (str): The handle to look for.
+
+        Returns:
+            Optional[Union[GitAccount, Degradation]]: The off degradation.
+        """
+        return self.off("find_account")
+
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        """Answer that pull requests are off, with the merge instructions.
+
+        Args:
+            branch (str): The head branch.
+
+        Returns:
+            Optional[Union[PullRequest, Degradation]]: The off degradation.
+        """
+        return self.off("find_pull_request", self.merge_instructions(branch))
+
+    async def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        """Answer that pull requests are off, with the merge instructions.
+
+        Args:
+            branch (str): The head branch.
+            base (str): The base branch.
+            title (str): The title.
+            body (str): The description.
+            draft (bool): Whether it opens as a draft.
+
+        Returns:
+            Union[PullRequest, Degradation]: The off degradation.
+        """
+        return self.off("open_pull_request", self.merge_instructions(branch))
+
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Answer that pull requests are off.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The off degradation.
+        """
+        return self.off("get_pull_request")
+
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        """Answer that pull requests are off.
+
+        Args:
+            state (PullRequestState): The state to list.
+
+        Returns:
+            Union[List[PullRequest], Degradation]: The off degradation.
+        """
+        return self.off("list_pull_requests")
+
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        """Answer that labels are off.
+
+        Args:
+            name (str): The label name.
+            colour (str): The label colour.
+
+        Returns:
+            Optional[Degradation]: The off degradation.
+        """
+        return self.off("ensure_label")
+
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        """Answer that labels are off.
+
+        Args:
+            number (int): The number of the pull request.
+            label (str): The label name.
+
+        Returns:
+            Optional[Degradation]: The off degradation.
+        """
+        return self.off("label_pull_request")
+
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
+        """Answer that automerge is off.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Optional[Degradation]: The off degradation.
+        """
+        return self.off("enable_automerge")
+
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        """Answer that check status is off.
+
+        Args:
+            ref (str): The branch, tag or commit.
+
+        Returns:
+            Union[List[CheckRun], Degradation]: The off degradation.
+        """
+        return self.off("check_status")
+
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        """Answer that branch protection is off.
+
+        Args:
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The off degradation.
+        """
+        return self.off("read_branch_protection")
+
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        """Answer that approvals are off.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            Union[List[Approval], Degradation]: The off degradation.
+        """
+        return self.off("approvals")
+
+    async def review_comments(
+        self, number: int, since: Optional[datetime] = None
+    ) -> Union[List[ReviewComment], Degradation]:
+        """Answer that review comments are off.
+
+        Args:
+            number (int): The number of the pull request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The off degradation.
+        """
+        return self.off("review_comments")
+
+    async def reply_to_comment(
+        self, number: int, comment: ReviewComment, body: str
+    ) -> Union[ReviewComment, Degradation]:
+        """Answer that replying to a review comment is off.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The off degradation.
+        """
+        return self.off("reply_to_comment")
+
+    async def milestones(self) -> Union[List[str], Degradation]:
+        """Answer that milestones are off.
+
+        Returns:
+            Union[List[str], Degradation]: The off degradation.
+        """
+        return self.off("milestones")
+
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
+        """Answer that milestones are off.
+
+        Args:
+            name (str): The milestone name.
+
+        Returns:
+            Optional[Degradation]: The off degradation.
+        """
+        return self.off("close_milestone")
+
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        """Answer that issues are off.
+
+        Args:
+            title (str): The title.
+            body (str): The description.
+            labels (List[str]): The labels to put on it.
+
+        Returns:
+            Union[GitIssue, Degradation]: The off degradation.
+        """
+        return self.off("create_issue")
+
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Answer that workflows are off.
 
         Args:
@@ -611,7 +615,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("follow_run")
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         """Answer that the files of a release are off.
 
         Args:
@@ -622,7 +626,7 @@ class PlainGitAdapter(GitHostAdapter):
         """
         return self.off("release_assets")
 
-    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+    async def secret_exists(self, name: str) -> Union[bool, Degradation]:
         """Answer that the CI secrets are off: none is read.
 
         Args:

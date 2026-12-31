@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, List, Mapping, Optional, Sequence
@@ -167,10 +166,10 @@ class ReleaseHostJob:
         tag = f"v{version}"
         folder = self.out_dir(version)
         assets = [folder / record.file for record in records]
-        degradation = await asyncio.to_thread(self.adapter.create_release, tag, notes, assets)
+        degradation = await self.adapter.create_release(tag, notes, assets)
         if degradation is not None:
             self._warn(degradation)
-        listed = await asyncio.to_thread(self.adapter.release_assets, tag)
+        listed = await self.adapter.release_assets(tag)
         if isinstance(listed, Degradation):
             self._warn(listed)
             listed = []

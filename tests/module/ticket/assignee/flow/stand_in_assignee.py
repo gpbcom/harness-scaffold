@@ -27,8 +27,11 @@ class StandInAssignee(TicketAssignee):
     def active(self) -> bool:
         return True
 
-    def ensure(self, ticket_ids: Sequence[str]) -> List[str]:
+    async def ensure(self, ticket_ids: Sequence[str]) -> List[str]:
         self.calls.append(list(ticket_ids))
         if self.error is not None:
             raise self.error
         return [ticket_id for ticket_id in ticket_ids if self.own is None or ticket_id in self.own]
+
+    async def require(self, ticket_id: str) -> None:
+        await super().require(ticket_id)

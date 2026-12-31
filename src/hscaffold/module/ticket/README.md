@@ -368,7 +368,8 @@ flowchart TD
 before it is planned or run ([BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 `TicketPlanning` calls `require` for one ticket, which refuses a ticket of someone else. `TicketGroupPlanning` calls
 `ensure` once for the whole group, then plans each ticket, and `TicketGroupRun` calls `ensure` before the start rule
-judges the group, so that the start rule's assignee condition knows the tickets the person holds. Its steps are:
+judges the group, so that the start rule's assignee condition knows the tickets the person holds. The verified account is
+awaited on the Git host; the project tool's reads and the questions run in one thread. Its steps are:
 
 1. **The team.** Without a team section in `harness.yaml`, no ticket is claimed: every ticket is kept, and a warning is
    logged. With a team, the verified person is found ([`Claimant`](../board/claim/person/person.py)). The account must be
@@ -546,7 +547,7 @@ sequenceDiagram
 ```
 
 - **The identity.** [`Approver`](approval/approver/approver.py) takes the verified account of the person's own host
-  credential ([REQ-T03-07](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
+  credential, awaited on the host adapter with no thread ([REQ-T03-07](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
   When the host cannot tell the account, the email of `git config user.email` decides, and the person is the active
   member of the team with that email. A host credential that is missing or refused is refused, never replaced by the
   Git user.
@@ -911,7 +912,8 @@ configuration can turn it off.
 
 10. **Team.** With a team section, [`StartTeam`](start/rule/team/team.py) holds a ticket whose files overlap the open
     tickets and pull requests of other people, or whose prerequisite another person has not finished. It is described in
-    [The start rule across the team](#the-start-rule-across-the-team).
+    [The start rule across the team](#the-start-rule-across-the-team). The open pull requests of the host are awaited
+    directly, with no thread.
 
 Otherwise the ticket is `READY`, in the main checkout or in a worktree. Two paths overlap when they are equal, or when one
 is a folder (ending with `/`) that holds the other. The mergeable files come from the language packs and `app.yaml`.
@@ -1194,7 +1196,7 @@ has ended with the push approved. The steps are:
    file with the development text, writes each generated file again, and refuses a file that no rule merges
    ([D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
    An existing commit of the ticket is reused instead.
-5. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter: a coroutine calls its synchronous method through `asyncio.to_thread`, and the HTTP client sends through `HttpExchange`, with the retries of `AdapterCallGuard`. A failed push is retried once,
+5. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter: the flow awaits the host adapter's `push_branch` coroutine directly, with no thread, and the HTTP client sends through `HttpExchange`, with the retries of `AdapterCallGuard`. A failed push is retried once,
    after a fetch of `origin`, and a second failure stops the finish.
 6. **The pull request.** `FinishPublish.open_pull_request` finds or opens the pull request from the branch to the
    development branch, with the ticket's `TICKET.md` as its description. It puts the label of `git.automerge-label`
@@ -1787,8 +1789,8 @@ on to its waves, its integrator and its review. The routing changes no configura
 | | `arrange(tasks)` | Makes a task that shares a file with an earlier task of its wave depend on it, and returns the tasks and one sentence per move |
 | `TicketPlanning` | `plan(id)` | Is `ticket plan`: claims the ticket (`require`), writes `PLAN.md` awaiting approval and prints its view |
 | `TicketAssignee` | `active()` | Tells whether the project has a team section, so that tickets are claimed |
-| `TicketAssignee` | `ensure(ids)` | Makes the verified person hold the tickets: leaves others', asks once, claims the unassigned, returns the ones held |
-| `TicketAssignee` | `require(id)` | Makes the verified person hold one ticket, else raises `SETicketAssigneeHeld` with its holder |
+| `TicketAssignee` | `ensure(ids)` (coroutine) | Makes the verified person hold the tickets: leaves others', asks once, claims the unassigned, returns the ones held |
+| `TicketAssignee` | `require(id)` (coroutine) | Makes the verified person hold one ticket, else raises `SETicketAssigneeHeld` with its holder |
 | `TicketAssignee` | `write_line(id)` | Writes the assignee line a claim left to a `TICKET.md` that did not exist yet |
 | `TicketPlanFile` | `exists()`, `write(title, tasks)` | Tell whether `PLAN.md` exists, and write it awaiting approval once the graph is accepted |
 | | `tasks()`, `waves()` | Read the tasks from the single json block, and split them into waves |

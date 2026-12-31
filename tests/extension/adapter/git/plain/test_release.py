@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Coroutine, Dict, List, Optional, Sequence, Union
 
 # Third-party imports
 import pytest
+from pydantic import BaseModel
 
 # First-party imports
 from hscaffold.extension.adapter.git.plain.plain import PlainGitAdapter
@@ -14,7 +16,10 @@ from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.enums import GitCaller
 
-Call = Callable[[PlainGitAdapter, List[Path]], Optional[object]]
+Call = Callable[
+    [PlainGitAdapter, List[Path]],
+    Coroutine[None, None, Optional[Union[BaseModel, Sequence[BaseModel], Sequence[str], bool]]],
+]
 
 RELEASE_CALLS: Dict[str, Call] = {
     "create_release": lambda adapter, assets: adapter.create_release("v1.0.0", "Notes", assets),
@@ -44,7 +49,7 @@ class TestPlainRelease:
     def test_each_release_call_gives_its_off_degradation(
         self, adapter: PlainGitAdapter, assets: List[Path], operation: str
     ) -> None:
-        answer = RELEASE_CALLS[operation](adapter, assets)
+        answer = asyncio.run(RELEASE_CALLS[operation](adapter, assets))
         assert isinstance(answer, Degradation)
         assert answer.off is True
         assert answer.operation == operation
@@ -55,7 +60,7 @@ class TestPlainRelease:
         self, adapter: PlainGitAdapter, assets: List[Path], caplog: pytest.LogCaptureFixture
     ) -> None:
         with caplog.at_level(logging.DEBUG):
-            answer = adapter.create_release("v1.0.0", "Notes", assets)
+            answer = asyncio.run(adapter.create_release("v1.0.0", "Notes", assets))
         assert isinstance(answer, Degradation)
         assert answer.operation == "create_release"
         assert not [record for record in caplog.records if record.levelno >= logging.WARNING]

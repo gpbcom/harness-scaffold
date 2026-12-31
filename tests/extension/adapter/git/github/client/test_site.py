@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List, Optional, Tuple
 
 # Third-party imports
@@ -39,7 +40,7 @@ class TestGitHubClientSite:
         client, server = connect(
             [{"method": "GET", "path": "/api/v3/repos/octo/demo", "status": 200, "body": {"name": "demo"}}]
         )
-        assert client.request("read", "GET", client.repository_path("read")) == {"name": "demo"}
+        assert asyncio.run(client.request("read", "GET", client.repository_path("read"))) == {"name": "demo"}
         assert server.requests[0]["path"] == "/api/v3/repos/octo/demo"
         assert server.unmatched == []
 

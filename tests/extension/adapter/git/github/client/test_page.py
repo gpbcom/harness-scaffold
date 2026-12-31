@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List, Tuple
 
 # Third-party imports
@@ -35,7 +36,7 @@ class TestGitHubClientPages:
                 },
             ]
         )
-        result = client.pages("list-pulls", "/repos/octo/demo/pulls", {"state": "open"})
+        result = asyncio.run(client.pages("list-pulls", "/repos/octo/demo/pulls", {"state": "open"}))
         assert result == [{"number": 1}, {"number": 2}, {"number": 3}]
         assert server.requests[0]["query"] == {"state": "open", "per_page": "100"}
         assert len(server.requests) == 2
@@ -43,9 +44,9 @@ class TestGitHubClientPages:
 
     def test_a_single_page_is_returned_as_it_is(self, connect: Connect) -> None:
         client, server = connect([{"method": "GET", "path": PATH, "status": 200, "body": [{"number": 1}]}])
-        assert client.pages("list-pulls", "/repos/octo/demo/pulls") == [{"number": 1}]
+        assert asyncio.run(client.pages("list-pulls", "/repos/octo/demo/pulls")) == [{"number": 1}]
         assert server.requests[0]["query"] == {"per_page": "100"}
 
     def test_an_empty_body_is_none(self, connect: Connect) -> None:
         client, _ = connect([{"method": "DELETE", "path": PATH, "status": 204}])
-        assert client.request("delete", "DELETE", "/repos/octo/demo/pulls") is None
+        assert asyncio.run(client.request("delete", "DELETE", "/repos/octo/demo/pulls")) is None

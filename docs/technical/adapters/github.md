@@ -6,6 +6,9 @@ on the GitHub REST and GraphQL APIs, as [REQ-T03-02](https://github.com/gpbcom/h
 states. Its code is in `src/hscaffold/extension/adapter/git/github/`, and its least-privilege token scopes are listed below, as
 [REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md) asks.
 
+Its operations are coroutines: the engine awaits each one, and the adapter awaits its HTTP client, as
+[the Git host interface](../interfaces/git-host.md) states.
+
 ## Configuration
 
 | Key | Value | Use |

@@ -8,6 +8,9 @@ states. Its code is in `src/hscaffold/extension/adapter/git/gitlab/`, and its le
 [REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 asks.
 
+Its operations are coroutines: the engine awaits each one, and the adapter awaits its HTTP client, as
+[the Git host interface](../interfaces/git-host.md) states.
+
 ## What the adapter does
 
 GitLab names its objects differently from GitHub, and the adapter hides the difference behind the interface:

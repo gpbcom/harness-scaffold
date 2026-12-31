@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Optional
 
@@ -54,14 +55,14 @@ class TestClaimant:
 
     def test_a_stated_person_is_verified_as_stated(self, team: TeamConfig, settings: PersonalSettingsFile) -> None:
         settings.record_me("bob")
-        person, verification = self._claimant(team, settings, accounts=False).verified()
+        person, verification = asyncio.run(self._claimant(team, settings, accounts=False).verified())
         assert person.id == "bob"
         assert verification == ClaimVerification.STATED
 
     def test_a_host_account_that_resolves_is_verified_by_the_host_credential(
         self, team: TeamConfig, settings: PersonalSettingsFile
     ) -> None:
-        person, verification = self._claimant(team, settings, "ana-martin").verified()
+        person, verification = asyncio.run(self._claimant(team, settings, "ana-martin").verified())
         assert person.id == "ana"
         assert verification == ClaimVerification.HOST_CREDENTIAL
 
@@ -69,21 +70,21 @@ class TestClaimant:
         self, team: TeamConfig, settings: PersonalSettingsFile
     ) -> None:
         with pytest.raises(SEClaimAccountUnverified) as caught:
-            self._claimant(team, settings, accounts=False).verified()
+            asyncio.run(self._claimant(team, settings, accounts=False).verified())
         assert "hscaffold whoami --set" in caught.value.action
 
     def test_a_host_without_a_credential_account_is_unverified(
         self, team: TeamConfig, settings: PersonalSettingsFile
     ) -> None:
         with pytest.raises(SEClaimAccountUnverified):
-            self._claimant(team, settings, accounts=False).verified()
+            asyncio.run(self._claimant(team, settings, accounts=False).verified())
 
     @pytest.mark.parametrize("login", ["stranger", "cleo-lee"])
     def test_an_account_of_no_active_person_is_an_unknown_person(
         self, team: TeamConfig, settings: PersonalSettingsFile, login: str
     ) -> None:
         with pytest.raises(SEClaimPersonUnknown):
-            self._claimant(team, settings, login).verified()
+            asyncio.run(self._claimant(team, settings, login).verified())
 
     @pytest.mark.parametrize("stated", ["stranger", "cleo"])
     def test_a_stated_id_of_no_active_person_is_refused(
@@ -91,7 +92,7 @@ class TestClaimant:
     ) -> None:
         settings.record_me(stated)
         with pytest.raises((SEClaimPersonUnknown, SEClaimAccountUnverified)):
-            self._claimant(team, settings, accounts=False).verified()
+            asyncio.run(self._claimant(team, settings, accounts=False).verified())
 
     def test_the_receiver_is_the_active_person_of_the_id(
         self, team: TeamConfig, settings: PersonalSettingsFile

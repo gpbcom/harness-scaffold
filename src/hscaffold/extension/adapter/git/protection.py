@@ -146,24 +146,6 @@ class ProtectionReader(ABC):
         self.logger.debug("Masked a command of %d characters.", len(command))
         return "".join(words)
 
-    def read_protection(self, adapter: GitHostAdapter, branch: str) -> Union[BranchProtection, Degradation]:
-        """Read the protection of one branch, degrading when the host refuses.
-
-        Args:
-            adapter (GitHostAdapter): The adapter of the host.
-            branch (str): The branch.
-
-        Returns:
-            Union[BranchProtection, Degradation]: The protection, or the degradation naming the token to give.
-        """
-        try:
-            return adapter.read_branch_protection(branch)
-        except SEGitHostError as error:
-            self.logger.warning(
-                "Branch protection of %s is not readable: %s.", self.resource(branch), type(error).__name__
-            )
-            return adapter.degrade(self.OPERATION, error.cause, f"Give {self.TOKEN_HINT}.")
-
     @abstractmethod
     def read_jobs(self, root: Path, path: str) -> List[PipelineJob]:
         """Read one CI file of this host as text and never run it.
@@ -179,3 +161,21 @@ class ProtectionReader(ABC):
             SEPipelineReadUnreadableError: When the file cannot be read.
             SEPipelineReadUnparsableError: When the file is no valid YAML or not of the host's shape.
         """
+
+    async def read_protection(self, adapter: GitHostAdapter, branch: str) -> Union[BranchProtection, Degradation]:
+        """Read the protection of one branch, degrading when the host refuses.
+
+        Args:
+            adapter (GitHostAdapter): The adapter of the host.
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The protection, or the degradation naming the token to give.
+        """
+        try:
+            return await adapter.read_branch_protection(branch)
+        except SEGitHostError as error:
+            self.logger.warning(
+                "Branch protection of %s is not readable: %s.", self.resource(branch), type(error).__name__
+            )
+            return adapter.degrade(self.OPERATION, error.cause, f"Give {self.TOKEN_HINT}.")

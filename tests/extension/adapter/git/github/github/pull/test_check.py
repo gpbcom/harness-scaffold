@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List, Optional, Tuple
 
 # Third-party imports
@@ -60,7 +61,7 @@ class TestGitHubCheckStatus:
     ) -> None:
         recorded = [self.run("build", conclusion, minute) for conclusion, minute in runs]
         adapter, _ = host_for(self.exchanges(recorded, ref="feature/x"))
-        result = adapter.check_status("feature/x")
+        result = asyncio.run(adapter.check_status("feature/x"))
         assert isinstance(result, list)
         assert [(check.name, check.state) for check in result] == [("build", expected)]
 
@@ -75,7 +76,7 @@ class TestGitHubCheckStatus:
         ]
         runs = [self.run("lint", "success", 1), self.run("build", "success", 2)]
         adapter, _ = host_for(self.exchanges(runs, statuses, ref="feature/x"))
-        result = adapter.check_status("feature/x")
+        result = asyncio.run(adapter.check_status("feature/x"))
         assert isinstance(result, list)
         assert [(check.name, check.state) for check in result] == [
             ("build", CheckState.SUCCESS),
@@ -91,7 +92,7 @@ class TestGitHubCheckStatus:
         ]
         recorded = [self.run("build", "failure", 1)]
         adapter, replay = host_for(read + self.exchanges(recorded, ref="deadbeef"))
-        result = adapter.check_status("7")
+        result = asyncio.run(adapter.check_status("7"))
         assert isinstance(result, list)
         assert [(check.name, check.state) for check in result] == [("build", CheckState.FAILURE)]
         assert replay.requests[0]["path"] == f"{REPO}/pulls/7"

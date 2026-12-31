@@ -78,7 +78,7 @@ flowchart LR
     adapter -->|off answers| degradation[Degradation, off]
     adapter --> repository[PlainRepository]
     repository --> factory[GitCommandFactory]
-    factory --> git[Git executable]
+    factory -->|await, no shell| git[Git executable]
     git --> local[(Local repository)]
     git -->|push and delete| remote[(Remote, when there is one)]
     repository -->|refusal| error[SEGitHostRefusedError]
@@ -100,8 +100,8 @@ flowchart LR
 6. **Merged is an ancestry test.** `is_merged` resolves the branch and its base, then asks
    `PlainRepository.is_ancestor` whether the branch's commit is an ancestor of the base's commit.
 7. **Git runs without a shell.** [`PlainRepository`](repository/repository.py) builds each Git invocation with
-   `GitCommandFactory`, one list item per argument, a timeout of `GIT_TIMEOUT_S` seconds, and runs it in the
-   repository folder. It lists branches (`branches`), reads the remote (`remote`), checks references (`has_ref`,
+   `GitCommandFactory`, one list item per argument, a timeout of `GIT_TIMEOUT_S` seconds, and awaits it in the
+   repository folder, as every operation of the repository is a coroutine. It lists branches (`branches`), reads the remote (`remote`), checks references (`has_ref`,
    `commit_of`), pushes (`push`), deletes (`delete`) and tests ancestry (`is_ancestor`).
 8. **A refusal is an error.** When Git refuses a push or a delete, `_refuse` logs at `ERROR` the operation, the branch
    and the remote, then raises `SEGitHostRefusedError`. It is that error which quotes the first line of Git's output,

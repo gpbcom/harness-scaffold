@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from datetime import UTC, datetime
 from pathlib import Path
@@ -31,38 +32,46 @@ class TestPlainGitContract:
     ) -> Tuple[Tuple[str, str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]], ...]:
         comment = ReviewComment(id="1", author="someone", thread="1", posted_at=datetime(2026, 1, 1, tzinfo=UTC))
         return (
-            ("check_access", "accounts", lambda: adapter.check_access()),
-            ("current_account", "accounts", lambda: adapter.current_account()),
-            ("find_account", "accounts", lambda: adapter.find_account("someone")),
-            ("approvals", "accounts", lambda: adapter.approvals(1)),
-            ("review_comments", "review-comments", lambda: adapter.review_comments(1)),
-            ("reply_to_comment", "review-comments", lambda: adapter.reply_to_comment(1, comment, "Done.")),
-            ("enable_automerge", "automerge", lambda: adapter.enable_automerge(1)),
-            ("read_branch_protection", "branch-protection", lambda: adapter.read_branch_protection("feature")),
+            ("check_access", "accounts", lambda: asyncio.run(adapter.check_access())),
+            ("current_account", "accounts", lambda: asyncio.run(adapter.current_account())),
+            ("find_account", "accounts", lambda: asyncio.run(adapter.find_account("someone"))),
+            ("approvals", "accounts", lambda: asyncio.run(adapter.approvals(1))),
+            ("review_comments", "review-comments", lambda: asyncio.run(adapter.review_comments(1))),
+            ("reply_to_comment", "review-comments", lambda: asyncio.run(adapter.reply_to_comment(1, comment, "Done."))),
+            ("enable_automerge", "automerge", lambda: asyncio.run(adapter.enable_automerge(1))),
+            (
+                "read_branch_protection",
+                "branch-protection",
+                lambda: asyncio.run(adapter.read_branch_protection("feature")),
+            ),
             (
                 "set_branch_protection",
                 "branch-protection",
-                lambda: adapter.set_branch_protection("feature", BranchProtection(branch="feature")),
+                lambda: asyncio.run(adapter.set_branch_protection("feature", BranchProtection(branch="feature"))),
             ),
-            ("check_status", "check-status", lambda: adapter.check_status("feature")),
+            ("check_status", "check-status", lambda: asyncio.run(adapter.check_status("feature"))),
             ("issue_form_files", "issue-forms", lambda: adapter.issue_form_files()),
-            ("create_issue", "issue-forms", lambda: adapter.create_issue("title", "body", [])),
-            ("ensure_label", "labels", lambda: adapter.ensure_label("label", "ffffff")),
-            ("label_pull_request", "labels", lambda: adapter.label_pull_request(1, "label")),
-            ("find_pull_request", "pull-requests", lambda: adapter.find_pull_request("feature")),
+            ("create_issue", "issue-forms", lambda: asyncio.run(adapter.create_issue("title", "body", []))),
+            ("ensure_label", "labels", lambda: asyncio.run(adapter.ensure_label("label", "ffffff"))),
+            ("label_pull_request", "labels", lambda: asyncio.run(adapter.label_pull_request(1, "label"))),
+            ("find_pull_request", "pull-requests", lambda: asyncio.run(adapter.find_pull_request("feature"))),
             (
                 "open_pull_request",
                 "pull-requests",
-                lambda: adapter.open_pull_request("feature", "develop", "title", "body"),
+                lambda: asyncio.run(adapter.open_pull_request("feature", "develop", "title", "body")),
             ),
-            ("get_pull_request", "pull-requests", lambda: adapter.get_pull_request(1)),
-            ("list_pull_requests", "pull-requests", lambda: adapter.list_pull_requests(PullRequestState.OPEN)),
-            ("merge_pull_request", "pull-requests", lambda: adapter.merge_pull_request(1)),
-            ("start_workflow", "workflows", lambda: adapter.start_workflow("ci", "feature", {})),
-            ("follow_run", "workflows", lambda: adapter.follow_run(WorkflowRun(id="1", workflow="ci"))),
-            ("milestones", "milestones", lambda: adapter.milestones()),
-            ("close_milestone", "milestones", lambda: adapter.close_milestone("v1")),
-            ("create_release", "releases", lambda: adapter.create_release("v1", "notes")),
+            ("get_pull_request", "pull-requests", lambda: asyncio.run(adapter.get_pull_request(1))),
+            (
+                "list_pull_requests",
+                "pull-requests",
+                lambda: asyncio.run(adapter.list_pull_requests(PullRequestState.OPEN)),
+            ),
+            ("merge_pull_request", "pull-requests", lambda: asyncio.run(adapter.merge_pull_request(1))),
+            ("start_workflow", "workflows", lambda: asyncio.run(adapter.start_workflow("ci", "feature", {}))),
+            ("follow_run", "workflows", lambda: asyncio.run(adapter.follow_run(WorkflowRun(id="1", workflow="ci")))),
+            ("milestones", "milestones", lambda: asyncio.run(adapter.milestones())),
+            ("close_milestone", "milestones", lambda: asyncio.run(adapter.close_milestone("v1"))),
+            ("create_release", "releases", lambda: asyncio.run(adapter.create_release("v1", "notes"))),
         )
 
     def test_every_operation_and_hook_is_present_callable_and_not_abstract(self) -> None:
@@ -145,4 +154,4 @@ class TestPlainGitContract:
     ) -> None:
         agent = make_adapter(clone, GitCaller.AGENT)
 
-        assert isinstance(agent.check_access(), Degradation)
+        assert isinstance(asyncio.run(agent.check_access()), Degradation)

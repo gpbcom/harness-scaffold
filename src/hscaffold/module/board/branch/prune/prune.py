@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional
@@ -133,7 +132,7 @@ class BranchPrune(BoardFlow):
             Optional[str]: Why the host kept it, ``None`` when it is deleted.
         """
         try:
-            outcome = await asyncio.to_thread(adapter.delete_branch, verdict.branch)
+            outcome = await adapter.delete_branch(verdict.branch)
         except (SEGitHostError, SECredentialError) as error:
             self.logger.warning("The host refused to delete %s (%s).", verdict.branch, type(error).__name__)
             return f"the host refused to delete it ({type(error).__name__})."

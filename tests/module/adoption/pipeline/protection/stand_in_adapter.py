@@ -15,7 +15,7 @@ class StandInAdapter(GitLabAdapter):
         super().__init__(GitConfig.model_validate({"host": "gitlab", "repository": "acme/api"}), GitCaller.AGENT)
         self.answers = answers
 
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         answer = self.answers[branch]
         if isinstance(answer, SEGitHostError):
             raise answer

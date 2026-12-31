@@ -113,57 +113,6 @@ class TeamCheck(DoctorSection):
         """
         return ", ".join(person.roles)
 
-    def _person_line(self, index: int, person: TeamPerson, blocked: bool) -> Tuple[DoctorCheck, bool]:
-        """Check one person against the host.
-
-        Args:
-            index (int): The position of the person in the file.
-            person (TeamPerson): The person.
-            blocked (bool): Whether the host already failed, so that it is not called again.
-
-        Returns:
-            Tuple[DoctorCheck, bool]: The line and whether the host is now blocked.
-        """
-        if not person.active:
-            self.logger.debug("The person %s left the project.", person.id)
-            return self._check(CheckStatus.INFO, person.id, f"{person.name}, left the project"), blocked
-        base = f"{person.name}, roles {self._roles(person)}, account {person.git_account}"
-        if blocked:
-            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), True
-        try:
-            found = self.adapter.find_account(person.git_account)
-        except SEGitHostError as error:
-            self.logger.warning("The account of the person %s is not checked: %s.", person.id, type(error).__name__)
-            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), True
-        if isinstance(found, Degradation):
-            self.logger.info("The host cannot look up the account of the person %s.", person.id)
-            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), blocked
-        where = self._line(("team", "people", index, "git-account"))
-        if found is None:
-            self.logger.warning("The host does not know the account of the person %s.", person.id)
-            detail = f"{base}, unknown to the host ({where})"
-            return self._check(CheckStatus.WARN, person.id, detail, self.ACCOUNT_FIX), blocked
-        if found.kind == GitAccountKind.AUTOMATION:
-            self.logger.warning("The account of the person %s is an automation.", person.id)
-            detail = f"{base}, an automation and not a person ({where})"
-            return self._check(CheckStatus.WARN, person.id, detail, self.ACCOUNT_FIX), blocked
-        self.logger.debug("The account of the person %s is known.", person.id)
-        return self._check(CheckStatus.OK, person.id, base), blocked
-
-    def _people_checks(self) -> List[DoctorCheck]:
-        """Check each person, in the order of the file.
-
-        Returns:
-            List[DoctorCheck]: One line per person.
-        """
-        lines: List[DoctorCheck] = []
-        blocked = False
-        for index, person in enumerate(self.team.people):
-            line, blocked = self._person_line(index, person, blocked)
-            lines.append(line)
-        self.logger.debug("Checked %d people.", len(lines))
-        return lines
-
     def _approver_checks(self) -> List[DoctorCheck]:
         """Report the approver roles no active person holds.
 
@@ -244,7 +193,58 @@ class TeamCheck(DoctorSection):
             )
         return lines
 
-    def _user_checks(self) -> List[DoctorCheck]:
+    async def _person_line(self, index: int, person: TeamPerson, blocked: bool) -> Tuple[DoctorCheck, bool]:
+        """Check one person against the host.
+
+        Args:
+            index (int): The position of the person in the file.
+            person (TeamPerson): The person.
+            blocked (bool): Whether the host already failed, so that it is not called again.
+
+        Returns:
+            Tuple[DoctorCheck, bool]: The line and whether the host is now blocked.
+        """
+        if not person.active:
+            self.logger.debug("The person %s left the project.", person.id)
+            return self._check(CheckStatus.INFO, person.id, f"{person.name}, left the project"), blocked
+        base = f"{person.name}, roles {self._roles(person)}, account {person.git_account}"
+        if blocked:
+            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), True
+        try:
+            found = await self.adapter.find_account(person.git_account)
+        except SEGitHostError as error:
+            self.logger.warning("The account of the person %s is not checked: %s.", person.id, type(error).__name__)
+            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), True
+        if isinstance(found, Degradation):
+            self.logger.info("The host cannot look up the account of the person %s.", person.id)
+            return self._check(CheckStatus.INFO, person.id, f"{base}, account not checked"), blocked
+        where = self._line(("team", "people", index, "git-account"))
+        if found is None:
+            self.logger.warning("The host does not know the account of the person %s.", person.id)
+            detail = f"{base}, unknown to the host ({where})"
+            return self._check(CheckStatus.WARN, person.id, detail, self.ACCOUNT_FIX), blocked
+        if found.kind == GitAccountKind.AUTOMATION:
+            self.logger.warning("The account of the person %s is an automation.", person.id)
+            detail = f"{base}, an automation and not a person ({where})"
+            return self._check(CheckStatus.WARN, person.id, detail, self.ACCOUNT_FIX), blocked
+        self.logger.debug("The account of the person %s is known.", person.id)
+        return self._check(CheckStatus.OK, person.id, base), blocked
+
+    async def _people_checks(self) -> List[DoctorCheck]:
+        """Check each person, in the order of the file.
+
+        Returns:
+            List[DoctorCheck]: One line per person.
+        """
+        lines: List[DoctorCheck] = []
+        blocked = False
+        for index, person in enumerate(self.team.people):
+            line, blocked = await self._person_line(index, person, blocked)
+            lines.append(line)
+        self.logger.debug("Checked %d people.", len(lines))
+        return lines
+
+    async def _user_checks(self) -> List[DoctorCheck]:
         """Tell who the user of the machine is.
 
         Returns:
@@ -252,7 +252,7 @@ class TeamCheck(DoctorSection):
         """
         lines: List[DoctorCheck] = []
         try:
-            account, person = self.identity.resolve()
+            account, person = await self.identity.resolve()
             if self.identity.self_stated():
                 return self._stated_line(person)
             if account is None:
@@ -271,22 +271,6 @@ class TeamCheck(DoctorSection):
     # Publicly Exposed Methods #
     ############################
 
-    def checks(self) -> List[DoctorCheck]:
-        """Check the people of the team, their approver roles and the user of the machine.
-
-        Returns:
-            List[DoctorCheck]: The lines of the section, people first, then unheld approvers, then the user.
-
-        Notes:
-            - Nothing is written, and ``person`` is set when the user is a person of the team.
-        """
-        self.person = None
-        lines = self._people_checks()
-        lines.extend(self._approver_checks())
-        lines.extend(self._user_checks())
-        self.logger.info("Checked the team with %d lines.", len(lines))
-        return lines
-
     def record(self) -> bool:
         """Record the resolved person as ``team.me`` when nobody is recorded yet.
 
@@ -304,3 +288,19 @@ class TeamCheck(DoctorSection):
         except SEPersonalSettingsError as error:
             self.logger.warning("The person is not recorded: %s.", type(error).__name__)
             return False
+
+    async def checks(self) -> List[DoctorCheck]:
+        """Check the people of the team, their approver roles and the user of the machine.
+
+        Returns:
+            List[DoctorCheck]: The lines of the section, people first, then unheld approvers, then the user.
+
+        Notes:
+            - Nothing is written, and ``person`` is set when the user is a person of the team.
+        """
+        self.person = None
+        lines = await self._people_checks()
+        lines.extend(self._approver_checks())
+        lines.extend(await self._user_checks())
+        self.logger.info("Checked the team with %d lines.", len(lines))
+        return lines

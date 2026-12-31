@@ -88,9 +88,9 @@ The adapter protects the company's work on GitHub, in business terms:
 
 ## ⚙️ How it works
 
-The engine calls one operation of `GitHubAdapter`. The adapter reads the state through `GitHubClient`, which sends the
-REST or GraphQL call with the token of the store, and `GitHubAnswer` turns GitHub's body into the models of the engine.
-The diagram follows an `open_pull_request`, the most used operation.
+The engine awaits one operation of `GitHubAdapter`, a coroutine. The adapter awaits the calls of `GitHubClient`, which
+sends the REST or GraphQL call with the token of the store, and `GitHubAnswer` turns GitHub's body into the models of
+the engine. The diagram follows an `open_pull_request`, the most used operation, and every call in it is awaited.
 
 ```mermaid
 sequenceDiagram
@@ -101,8 +101,8 @@ sequenceDiagram
     participant Answer as GitHubAnswer
     participant GitHub as GitHub API
 
-    Engine->>Adapter: open_pull_request(branch, base, title, body)
-    Adapter->>Client: GET the open pulls of the branch
+    Engine->>Adapter: await open_pull_request(branch, base, title, body)
+    Adapter->>Client: await GET the open pulls of the branch
     Client->>GitHub: request with the bearer token
     GitHub-->>Client: open pull requests
     Client-->>Adapter: body
@@ -110,7 +110,7 @@ sequenceDiagram
     alt a pull request is already open for the branch
         Answer-->>Adapter: PullRequest, returned as it is or with the label
     else none is open
-        Adapter->>Client: POST the new pull request
+        Adapter->>Client: await POST the new pull request
         Client->>GitHub: create it with the base and the title
         GitHub-->>Client: created pull request
         Client-->>Adapter: body

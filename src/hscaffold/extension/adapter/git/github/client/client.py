@@ -211,7 +211,7 @@ class GitHubClient(GitHostClient):
             )
         return "/repos/" + self.config.repository
 
-    def pages(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
+    async def pages(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[JsonValue]:
         """Read every page of a list.
 
         Args:
@@ -231,7 +231,7 @@ class GitHubClient(GitHostClient):
         url: Optional[str] = self._url(path, asked)
         items: List[JsonValue] = []
         while url is not None:
-            body, headers = self._call(operation, "GET", url)
+            body, headers = await self._call(operation, "GET", url)
             if not isinstance(body, list):
                 raise self._unsupported(
                     SEGitHostRefusedError,
@@ -244,7 +244,7 @@ class GitHubClient(GitHostClient):
             url = self._next_url(operation, found.group(1) if found else None)
         return items
 
-    def graphql(self, operation: str, query: str, variables: Dict[str, JsonValue]) -> JsonValue:
+    async def graphql(self, operation: str, query: str, variables: Dict[str, JsonValue]) -> JsonValue:
         """Make one GraphQL call.
 
         Args:
@@ -260,7 +260,7 @@ class GitHubClient(GitHostClient):
         """
         self.logger.debug("Calling GraphQL for %s.", operation)
         payload: JsonValue = {"query": query, "variables": variables}
-        body = self._call(operation, "POST", self.graphql_address, payload)[0]
+        body = (await self._call(operation, "POST", self.graphql_address, payload))[0]
         if not isinstance(body, dict):
             raise self._unsupported(
                 SEGitHostRefusedError,

@@ -137,6 +137,6 @@ class TestAssigneeParity:
             lookup=StandInLookup(StandInHost("ana"), tool),
             console=console([]),
         )
-        assert claim.take(["T1.01"]) == code
+        assert asyncio.run(claim.take(["T1.01"])) == code
         assert tool.items["1"] == after
         assert self._claimed_by(root) == (["T1.01:ana"] if holder is None else [])

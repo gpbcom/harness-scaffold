@@ -20,7 +20,7 @@ class AssetHost(StandInHost):
         super().__init__(final=final)
         self.uploads: List[str] = []
 
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         held = self.attached.setdefault(tag, [])
         for asset in assets:
             assert asset.is_file(), asset
@@ -29,8 +29,8 @@ class AssetHost(StandInHost):
                 self.uploads.append(asset.name)
         return None
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         return sorted(path.name for path in self.attached.get(tag, []))
 
-    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+    async def secret_exists(self, name: str) -> Union[bool, Degradation]:
         return True

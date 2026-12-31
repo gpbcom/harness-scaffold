@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -19,7 +20,7 @@ class TestPlainGitDone:
     def test_the_base_branch_is_develop_when_it_exists_locally(
         self, make_adapter: Callable[..., PlainGitAdapter], clone: Path
     ) -> None:
-        assert make_adapter(clone).base_branch() == "develop"
+        assert asyncio.run(make_adapter(clone).base_branch()) == "develop"
 
     def test_the_base_branch_is_develop_when_it_exists_only_on_the_remote(
         self, make_adapter: Callable[..., PlainGitAdapter], clone: Path, git: Callable[..., str]
@@ -27,12 +28,12 @@ class TestPlainGitDone:
         git(clone, "switch", "main")
         git(clone, "branch", "--delete", "--force", "develop")
 
-        assert make_adapter(clone).base_branch() == "develop"
+        assert asyncio.run(make_adapter(clone).base_branch()) == "develop"
 
     def test_the_base_branch_is_main_when_develop_is_missing(
         self, make_adapter: Callable[..., PlainGitAdapter], lonely: Path
     ) -> None:
-        assert make_adapter(lonely).base_branch() == "main"
+        assert asyncio.run(make_adapter(lonely).base_branch()) == "main"
 
     def test_the_base_branch_of_a_repository_with_neither_is_not_found(
         self, make_adapter: Callable[..., PlainGitAdapter], lonely: Path, git: Callable[..., str]
@@ -40,7 +41,7 @@ class TestPlainGitDone:
         git(lonely, "branch", "--move", "trunk")
 
         with pytest.raises(SEGitHostNotFoundError) as raised:
-            make_adapter(lonely).base_branch()
+            asyncio.run(make_adapter(lonely).base_branch())
 
         assert raised.value.operation == "base_branch"
 
@@ -56,11 +57,11 @@ class TestPlainGitDone:
         git(clone, "switch", "develop")
         adapter = make_adapter(clone)
 
-        assert adapter.is_merged("feature/one") is False
+        assert asyncio.run(adapter.is_merged("feature/one")) is False
 
         git(clone, "merge", "--no-ff", "--message", "merge one", "feature/one")
 
-        assert adapter.is_merged("feature/one") is True
+        assert asyncio.run(adapter.is_merged("feature/one")) is True
 
     def test_a_branch_is_merged_after_a_fast_forward(
         self,
@@ -74,15 +75,15 @@ class TestPlainGitDone:
         git(clone, "switch", "develop")
         adapter = make_adapter(clone)
 
-        assert adapter.is_merged("feature/two") is False
+        assert asyncio.run(adapter.is_merged("feature/two")) is False
 
         git(clone, "merge", "--ff-only", "feature/two")
 
-        assert adapter.is_merged("feature/two") is True
+        assert asyncio.run(adapter.is_merged("feature/two")) is True
 
     def test_an_unknown_branch_is_not_found(self, make_adapter: Callable[..., PlainGitAdapter], clone: Path) -> None:
         with pytest.raises(SEGitHostNotFoundError) as raised:
-            make_adapter(clone).is_merged("feature/missing")
+            asyncio.run(make_adapter(clone).is_merged("feature/missing"))
 
         assert raised.value.operation == "is_merged"
 

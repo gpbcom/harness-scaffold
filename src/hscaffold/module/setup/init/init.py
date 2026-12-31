@@ -12,6 +12,7 @@ from typing import Callable, ClassVar, List, Mapping, Optional, Sequence
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -84,7 +85,7 @@ class InitFlow:
             config_path (Optional[Path]): The configuration file to replay, ``None`` for the wizard.
             version (str): The engine version.
             home (Optional[Path]): The home folder, the person's one when ``None``.
-            registry (Optional[Registry]): The registry, a default one when ``None``.
+            registry (Optional[Registry]): The registry, one with the Git host contract when ``None``.
             console (Optional[TerminalConsole]): The console, a default one when ``None``.
             environment (Optional[Mapping[str, str]]): The environment, the process one when ``None``.
             built_modules (Optional[Sequence[str]]): The modules this version builds.
@@ -95,7 +96,7 @@ class InitFlow:
         self.config_path = config_path
         self.version = version
         self.roots = ScopeRoots(project=self.folder.resolve(), home=home if home else Path.home())
-        self.registry = registry if registry else Registry()
+        self.registry = registry if registry else Registry([GitHostAdapter.CONTRACT])
         self.console = console if console else TerminalConsole()
         self.environment: Mapping[str, str] = environment if environment is not None else os.environ
         self.built_modules = built_modules

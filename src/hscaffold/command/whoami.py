@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -63,5 +64,5 @@ class WhoamiCommand(LifecycleCommand):
             handle (Optional[str]): Handle to record, nothing is recorded when ``None``.
         """
         self.logger.debug("Whoami, set %s.", handle)
-        code = Whoami(self._roots(), self.lookup).whoami(handle)
+        code = asyncio.run(Whoami(self._roots(), self.lookup).whoami(handle))
         self._leave(ctx, code)

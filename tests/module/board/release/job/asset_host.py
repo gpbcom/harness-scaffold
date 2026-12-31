@@ -29,7 +29,7 @@ class AssetHost(StandInHost):
         self.held: Dict[str, List[str]] = {}
         self.uploads: List[str] = []
 
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         if self.degraded:
             return Degradation(operation="create_release", reason=self.ATTACH_REASON, instead=self.ATTACH_INSTEAD)
         held = self.held.setdefault(tag, [])
@@ -40,11 +40,13 @@ class AssetHost(StandInHost):
                 self.uploads.append(asset.name)
         return None
 
-    def create_release(self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None) -> Optional[Degradation]:
+    async def create_release(
+        self, tag: str, notes: str, assets: Optional[Sequence[Path]] = None
+    ) -> Optional[Degradation]:
         self.releases.append((tag, notes, list(assets or [])))
-        return super().create_release(tag, notes, assets)
+        return await super().create_release(tag, notes, assets)
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         if self.degraded:
             return Degradation(operation="release_assets", reason=self.LIST_REASON, instead=self.LIST_INSTEAD)
         return sorted(self.held.get(tag, []))

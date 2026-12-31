@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 
 # Third-party imports
@@ -58,7 +59,7 @@ class TestGitLabLease:
         lease = self._remote(pair)
         head = self._commit(pair.clone, "second")
 
-        pushed = self._adapter().push_branch(BRANCH, lease)
+        pushed = asyncio.run(self._adapter().push_branch(BRANCH, lease))
 
         assert pushed == GitBranch(name=BRANCH, commit=head)
         assert self._remote(pair) == head
@@ -73,7 +74,7 @@ class TestGitLabLease:
         self._commit(pair.clone, "ours")
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            self._adapter().push_branch(BRANCH, lease)
+            asyncio.run(self._adapter().push_branch(BRANCH, lease))
 
         assert "moved" in raised.value.cause
         assert (raised.value.adapter_id, raised.value.operation) == ("gitlab", "push_branch")
@@ -84,7 +85,7 @@ class TestGitLabLease:
         git(pair.clone, "commit", "-q", "--amend", "-m", "rewritten")
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            self._adapter().push_branch(BRANCH, lease)
+            asyncio.run(self._adapter().push_branch(BRANCH, lease))
 
         assert "rewrite" in raised.value.cause
         assert self._remote(pair) == lease
@@ -95,6 +96,6 @@ class TestGitLabLease:
         git(pair.clone, "branch", branch)
 
         with pytest.raises(SEGitHostReservedError):
-            self._adapter().push_branch(branch, lease)
+            asyncio.run(self._adapter().push_branch(branch, lease))
 
         assert git(pair.origin, "for-each-ref", "--format=%(refname)") == f"refs/heads/{BRANCH}"

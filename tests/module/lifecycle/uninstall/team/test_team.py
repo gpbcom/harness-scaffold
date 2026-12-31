@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Callable, Dict, List
@@ -48,7 +49,7 @@ class TestUninstallTeamOwned:
         self, installed: ScopeRoots, console_for: Callable[..., TerminalConsole]
     ) -> None:
         self._mark_team_owned(installed.project)
-        Uninstall(installed, AiToolScope.PROJECT, console=console_for("y\n")).uninstall()
+        asyncio.run(Uninstall(installed, AiToolScope.PROJECT, console=console_for("y\n")).uninstall())
         for path, content in self.TEAM.items():
             assert (installed.project / path).read_bytes() == content
         for path in MANAGED_PATHS:
@@ -60,7 +61,7 @@ class TestUninstallTeamOwned:
     ) -> None:
         self._mark_team_owned(installed.project)
         console = console_for("y\n")
-        Uninstall(installed, AiToolScope.PROJECT, dry_run=dry_run, console=console).uninstall()
+        asyncio.run(Uninstall(installed, AiToolScope.PROJECT, dry_run=dry_run, console=console).uninstall())
         lines = output_of(console).splitlines()
         for path in self.TEAM:
             assert any("kept" in line and path in line and self.REASON in line for line in lines)
@@ -71,7 +72,7 @@ class TestUninstallTeamOwned:
         self._mark_team_owned(installed.project)
         (installed.project / UNMANAGED_PATH).write_bytes(b"changed by the team\n")
         console = console_for("y\n")
-        Uninstall(installed, AiToolScope.PROJECT, console=console).uninstall()
+        asyncio.run(Uninstall(installed, AiToolScope.PROJECT, console=console).uninstall())
         output = output_of(console)
         assert f"Remove {UNMANAGED_PATH}" not in output
         assert "edited by hand" not in output
@@ -86,7 +87,7 @@ class TestUninstallTeamOwned:
         if changed:
             (installed.project / UNMANAGED_PATH).write_bytes(b"changed by the team\n")
         console = console_for("y\n")
-        code = Uninstall(installed, AiToolScope.PROJECT, console=console).uninstall()
+        code = asyncio.run(Uninstall(installed, AiToolScope.PROJECT, console=console).uninstall())
         assert code == ExitCode.SUCCESS
         output = output_of(console)
         assert f"Removed: {len(MANAGED_PATHS)} files. Kept: 0." in output
@@ -96,7 +97,7 @@ class TestUninstallTeamOwned:
         self, installed: ScopeRoots, console_for: Callable[..., TerminalConsole]
     ) -> None:
         self._mark_team_owned(installed.project)
-        Uninstall(installed, AiToolScope.PROJECT, console=console_for("y\n")).uninstall()
+        asyncio.run(Uninstall(installed, AiToolScope.PROJECT, console=console_for("y\n")).uninstall())
         assert not ManifestFile().location(installed.project).exists()
 
     def test_the_manifest_keeps_every_team_owned_entry_when_an_engine_file_is_kept(
@@ -104,7 +105,7 @@ class TestUninstallTeamOwned:
     ) -> None:
         self._mark_team_owned(installed.project)
         (installed.project / "CLAUDE.md").write_bytes(b"# Edited by hand\n")
-        code = Uninstall(installed, AiToolScope.PROJECT, console=console_for("n\ny\n")).uninstall()
+        code = asyncio.run(Uninstall(installed, AiToolScope.PROJECT, console=console_for("n\ny\n")).uninstall())
         assert code == ExitCode.FAILURE
         assert self._listed(installed.project) == sorted(["CLAUDE.md", *self.TEAM])
 
@@ -113,6 +114,6 @@ class TestUninstallTeamOwned:
     ) -> None:
         self._mark_team_owned(installed.project)
         before = snapshot(installed.project)
-        code = Uninstall(installed, AiToolScope.PROJECT, dry_run=True, console=console_for("")).uninstall()
+        code = asyncio.run(Uninstall(installed, AiToolScope.PROJECT, dry_run=True, console=console_for("")).uninstall())
         assert code == ExitCode.SUCCESS
         assert snapshot(installed.project) == before

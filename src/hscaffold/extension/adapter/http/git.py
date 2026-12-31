@@ -234,7 +234,7 @@ class GitHostClient(HttpClient[SEGitHostError]):
             "Check the call, the token scopes and the repository settings.",
         )
 
-    def _call(
+    async def _call(
         self, operation: str, method: str, url: str, body: Optional[JsonValue] = None
     ) -> Tuple[JsonValue, Dict[str, str]]:
         """Send one JSON request and read its answer.
@@ -264,7 +264,7 @@ class GitHostClient(HttpClient[SEGitHostError]):
         if body is not None:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
-        status, answered, raw = self._send(operation, method, url, headers, data)
+        status, answered, raw = await self._send_async(operation, method, url, headers, data)
         if not 200 <= status < 300:
             self._failure(operation, method, url, status, self._loaded(raw))
         return self._decoded(operation, status, raw), answered
@@ -273,7 +273,7 @@ class GitHostClient(HttpClient[SEGitHostError]):
     # Publicly Exposed Methods #
     ############################
 
-    def request(
+    async def request(
         self,
         operation: str,
         method: str,
@@ -293,9 +293,9 @@ class GitHostClient(HttpClient[SEGitHostError]):
         Returns:
             JsonValue: The parsed answer, ``None`` for an empty one.
         """
-        return self._call(operation, method, self._url(path, query), body)[0]
+        return (await self._call(operation, method, self._url(path, query), body))[0]
 
-    def upload(self, operation: str, method: str, url: str, content_type: str, data: bytes) -> JsonValue:
+    async def upload(self, operation: str, method: str, url: str, content_type: str, data: bytes) -> JsonValue:
         """Send bytes, such as a release asset, with the token to an absolute address.
 
         Args:
@@ -311,14 +311,14 @@ class GitHostClient(HttpClient[SEGitHostError]):
         host = self._upload_host(operation, url)
         self.logger.debug("Uploading for %s: %s to %s, %d bytes.", operation, method, host, len(data))
         headers = {**self._headers(self._token(operation)), "Content-Type": content_type}
-        status, _, raw = self._send(operation, method, url, headers, data)
+        status, _, raw = await self._send_async(operation, method, url, headers, data)
         if not 200 <= status < 300:
             self._failure(operation, method, url, status, self._loaded(raw))
         answer = self._decoded(operation, status, raw)
         self.logger.info("Uploaded for %s: %s to %s, %d bytes.", operation, method, host, len(data))
         return answer
 
-    def user(self, operation: str) -> Tuple[JsonValue, List[str]]:
+    async def user(self, operation: str) -> Tuple[JsonValue, List[str]]:
         """Read the account of the token and the scopes the host lists for it.
 
         Args:
@@ -327,7 +327,7 @@ class GitHostClient(HttpClient[SEGitHostError]):
         Returns:
             Tuple[JsonValue, List[str]]: The account, and the scopes, none when the host lists none.
         """
-        body, headers = self._call(operation, "GET", self._url("/user"))
+        body, headers = await self._call(operation, "GET", self._url("/user"))
         scopes = [scope.strip() for scope in headers.get(self.SCOPES_HEADER, "").split(",") if scope.strip()]
         self.logger.debug("The token has %d scopes.", len(scopes))
         return body, scopes

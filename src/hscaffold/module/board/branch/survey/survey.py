@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
@@ -140,7 +139,7 @@ class BranchSurvey:
             return None
         adapter = self.adapter()
         try:
-            outcome = await asyncio.to_thread(adapter.list_branches)
+            outcome = await adapter.list_branches()
         except (SEGitHostError, SECredentialError) as error:
             self.logger.warning("The host did not list its branches (%s).", type(error).__name__)
             notes.append(not_read)

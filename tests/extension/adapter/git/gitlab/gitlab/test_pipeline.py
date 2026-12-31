@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import inspect
 from pathlib import Path
 from typing import Callable, List
@@ -31,7 +32,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        checks = adapter(server).check_status("feature-a")
+        checks = asyncio.run(adapter(server).check_status("feature-a"))
 
         assert isinstance(checks, list)
         assert {check.name for check in checks} == {"lint", "test"}
@@ -45,7 +46,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        checks = adapter(server).check_status("feature-a")
+        checks = asyncio.run(adapter(server).check_status("feature-a"))
 
         assert isinstance(checks, list)
         assert [check.name for check in checks].count("test") == 1
@@ -58,7 +59,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        checks = adapter(server).check_status("c" * 40)
+        checks = asyncio.run(adapter(server).check_status("c" * 40))
 
         assert isinstance(checks, list)
         assert [(check.name, check.state) for check in checks] == [("build", CheckState.FAILURE)]
@@ -72,7 +73,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        checks = adapter(server).check_status("7")
+        checks = asyncio.run(adapter(server).check_status("7"))
 
         assert isinstance(checks, list)
         assert [(check.name, check.state) for check in checks] == [("deploy", CheckState.PENDING)]
@@ -85,7 +86,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        assert adapter(server).check_status("feature-empty") == []
+        assert asyncio.run(adapter(server).check_status("feature-empty")) == []
 
     def test_a_person_starts_a_pipeline_with_its_inputs_as_sorted_variables(
         self,
@@ -95,7 +96,9 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        run = adapter(server, GitCaller.PERSON).start_workflow("release", "main", {"zeta": "2", "alpha": "1"})
+        run = asyncio.run(
+            adapter(server, GitCaller.PERSON).start_workflow("release", "main", {"zeta": "2", "alpha": "1"})
+        )
 
         assert isinstance(run, WorkflowRun)
         assert (run.id, run.workflow) == ("700", "release")
@@ -113,7 +116,7 @@ class TestGitLabAdapterPipelines:
     ) -> None:
         server = serve("pipeline")
 
-        followed = adapter(server, GitCaller.PERSON).follow_run(WorkflowRun(id="701", workflow="release"))
+        followed = asyncio.run(adapter(server, GitCaller.PERSON).follow_run(WorkflowRun(id="701", workflow="release")))
 
         assert isinstance(followed, WorkflowRun)
         assert (followed.id, followed.workflow, followed.state) == ("701", "release", CheckState.SUCCESS)
@@ -149,6 +152,6 @@ class TestGitLabAdapterPipelines:
         server = serve("pipeline")
 
         with pytest.raises(SEGitHostReservedError):
-            adapter(server).start_workflow("release", "main", {})
+            asyncio.run(adapter(server).start_workflow("release", "main", {}))
 
         assert server.received == []

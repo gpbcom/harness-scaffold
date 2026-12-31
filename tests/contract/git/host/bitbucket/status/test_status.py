@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import datetime
 from typing import Callable, Dict, List
 
@@ -14,7 +15,7 @@ from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbuck
 
 class TestBitbucketStatus:
     def _checks(self, host: RecordedBitbucketHost, ref: str) -> List[CheckRun]:
-        runs = host.check_status(ref)
+        runs = asyncio.run(host.check_status(ref))
         assert isinstance(runs, list)
         return runs
 

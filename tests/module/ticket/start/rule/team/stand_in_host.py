@@ -36,7 +36,7 @@ class StandInGitHost(StandInHost):
     # Publicly Exposed Methods #
     ############################
 
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
         """List the pull requests.
 
         Args:

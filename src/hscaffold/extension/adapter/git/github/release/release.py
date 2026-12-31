@@ -64,7 +64,7 @@ class GitHubRelease:
         self.logger.debug("Building the error of the answer of %s.", operation)
         return SEGitHostRefusedError(self.client.ADAPTER_ID, operation, cause, self.client.NOT_JSON_ACTION)
 
-    def _read(self, operation: str, tag: str) -> Dict[str, JsonValue]:
+    async def _read(self, operation: str, tag: str) -> Dict[str, JsonValue]:
         """Read the release of a tag.
 
         Args:
@@ -78,13 +78,13 @@ class GitHubRelease:
             SEGitHostRefusedError: If the answer is no object.
         """
         self.logger.debug("Reading the release %s for %s.", tag, operation)
-        found = self.client.request(operation, "GET", f"{self.repository}/releases/tags/{quote(tag, safe='')}")
+        found = await self.client.request(operation, "GET", f"{self.repository}/releases/tags/{quote(tag, safe='')}")
         if not isinstance(found, dict):
             self.logger.error("GitHub operation %s failed: the answer cannot be read.", operation)
             raise self._unreadable(operation, "The GitHub release is not an object.")
         return found
 
-    def _attached(self, operation: str, release: Dict[str, JsonValue]) -> List[str]:
+    async def _attached(self, operation: str, release: Dict[str, JsonValue]) -> List[str]:
         """Read the names of every file attached to a release, page by page.
 
         Args:
@@ -102,7 +102,7 @@ class GitHubRelease:
             self.logger.error("GitHub operation %s failed: the answer cannot be read.", operation)
             raise self._unreadable(operation, "The GitHub release has no id.")
         names: List[str] = []
-        for asset in self.client.pages(operation, f"{self.repository}/releases/{identifier}/assets"):
+        for asset in await self.client.pages(operation, f"{self.repository}/releases/{identifier}/assets"):
             name = asset.get("name") if isinstance(asset, dict) else None
             if not isinstance(name, str):
                 self.logger.error("GitHub operation %s failed: the answer cannot be read.", operation)
@@ -115,7 +115,7 @@ class GitHubRelease:
     # Publicly Exposed Methods #
     ############################
 
-    def create(self, tag: str, notes: str) -> None:
+    async def create(self, tag: str, notes: str) -> None:
         """Create the release of a tag, unless it exists, which is then kept unchanged.
 
         Args:
@@ -124,15 +124,15 @@ class GitHubRelease:
         """
         operation = "create_release"
         try:
-            self._read(operation, tag)
+            await self._read(operation, tag)
         except SEGitHostNotFoundError:
             body: JsonValue = {"tag_name": tag, "name": tag, "body": notes}
-            self.client.request(operation, "POST", f"{self.repository}/releases", body=body)
+            await self.client.request(operation, "POST", f"{self.repository}/releases", body=body)
             self.logger.info("Created the release %s.", tag)
             return
         self.logger.info("The release %s exists and is kept unchanged.", tag)
 
-    def names(self, tag: str) -> List[str]:
+    async def names(self, tag: str) -> List[str]:
         """List the files attached to the release of a tag.
 
         Args:
@@ -143,13 +143,13 @@ class GitHubRelease:
         """
         operation = "release_assets"
         try:
-            release = self._read(operation, tag)
+            release = await self._read(operation, tag)
         except SEGitHostNotFoundError:
             self.logger.debug("GitHub has no release %s.", tag)
             return []
-        return sorted(self._attached(operation, release))
+        return sorted(await self._attached(operation, release))
 
-    def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
+    async def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]:
         """Upload to the release of a tag each file it does not hold yet, in the order given.
 
         Args:
@@ -166,13 +166,13 @@ class GitHubRelease:
             - A refused file does not stop the next ones from being tried.
         """
         operation = "create_release"
-        release = self._read(operation, tag)
+        release = await self._read(operation, tag)
         address = release.get("upload_url")
         if not isinstance(address, str) or not address:
             self.logger.error("GitHub operation %s failed: the answer cannot be read.", operation)
             raise self._unreadable(operation, "The GitHub release has no upload address.")
         upload_url = address.partition("{")[0]
-        attached = set(self._attached(operation, release))
+        attached = set(await self._attached(operation, release))
         refused: List[str] = []
         for asset in assets:
             if asset.name in attached:
@@ -180,7 +180,7 @@ class GitHubRelease:
                 continue
             url = f"{upload_url}?name={quote(asset.name, safe='')}"
             try:
-                self.client.upload(operation, "POST", url, self.UPLOAD_CONTENT_TYPE, asset.read_bytes())
+                await self.client.upload(operation, "POST", url, self.UPLOAD_CONTENT_TYPE, asset.read_bytes())
             except SEGitHostError as error:
                 self.logger.warning(
                     "GitHub refused the file %s of the release %s: %s.", asset.name, tag, type(error).__name__
@@ -199,7 +199,7 @@ class GitHubRelease:
             instead=f"Attach {names} to the release {tag} by hand.",
         )
 
-    def secret_exists(self, name: str) -> bool:
+    async def secret_exists(self, name: str) -> bool:
         """Say whether the repository's CI holds a secret of a name.
 
         Args:
@@ -209,7 +209,9 @@ class GitHubRelease:
             bool: Whether GitHub finds it.
         """
         try:
-            self.client.request("secret_exists", "GET", f"{self.repository}/actions/secrets/{quote(name, safe='')}")
+            await self.client.request(
+                "secret_exists", "GET", f"{self.repository}/actions/secrets/{quote(name, safe='')}"
+            )
         except SEGitHostNotFoundError:
             self.logger.debug("GitHub has no secret %s.", name)
             return False

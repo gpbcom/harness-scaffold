@@ -60,11 +60,14 @@ class TestTeamOwnedJourney:
         self._drift_passes(roots)
 
         for _ in range(2):
-            assert Upgrade(roots, VERSION, assume_yes=True, console=self._console()).upgrade() == ExitCode.SUCCESS
+            assert (
+                asyncio.run(Upgrade(roots, VERSION, assume_yes=True, console=self._console()).upgrade())
+                == ExitCode.SUCCESS
+            )
             self._unchanged(project)
             self._drift_passes(roots)
 
         uninstall = Uninstall(roots, AiToolScope.PROJECT, assume_yes=True, console=self._console())
-        assert uninstall.uninstall() == ExitCode.SUCCESS
+        assert asyncio.run(uninstall.uninstall()) == ExitCode.SUCCESS
         self._unchanged(project)
         assert not (project / self.BOARD).exists()

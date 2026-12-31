@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Optional
 
@@ -21,7 +22,7 @@ class TestTicketAssigneeUnattended:
         subject = assignee(root, home, host, tool, console([], interactive=False))
 
         with pytest.raises(SETicketAssigneeUnattended):
-            subject.ensure(["T9.98"])
+            asyncio.run(subject.ensure(["T9.98"]))
 
         assert tool.assigns == []
         assert tool.unassigns == []
@@ -32,7 +33,7 @@ class TestTicketAssigneeUnattended:
     ) -> None:
         tool.items["item-98"] = "ana"
 
-        result = assignee(root, home, host, tool, console([], interactive=False)).ensure(["T9.98"])
+        result = asyncio.run(assignee(root, home, host, tool, console([], interactive=False)).ensure(["T9.98"]))
 
         assert result == ["T9.98"]
 
@@ -42,7 +43,7 @@ class TestTicketAssigneeUnattended:
         subject = assignee(root, home, host, tool, console(["n"]))
 
         with pytest.raises(SETicketAssigneeDeclined):
-            subject.ensure(["T9.98"])
+            asyncio.run(subject.ensure(["T9.98"]))
 
         assert tool.assigns == []
         assert ClaimFile(root).read().of("T9.98") is None

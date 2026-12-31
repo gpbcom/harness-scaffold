@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from pathlib import Path
 
@@ -39,7 +40,7 @@ class TestTicketAssigneeClaim:
     ) -> None:
         screen = console(["y"])
 
-        assignee(root, home, host, tool, screen).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, host, tool, screen).ensure(["T9.98"]))
 
         assert TicketAssignee.CONFIRM_QUESTION.format(tickets="T9.98", login="ana") in printed(screen)
 
@@ -48,7 +49,7 @@ class TestTicketAssigneeClaim:
     ) -> None:
         subject = assignee(root, home, host, tool, console(["y"]))
 
-        result = subject.ensure(["T9.98"])
+        result = asyncio.run(subject.ensure(["T9.98"]))
 
         assert result == ["T9.98"]
         assert tool.assigns == [("item-98", "ana")]
@@ -58,7 +59,7 @@ class TestTicketAssigneeClaim:
     def test_a_confirmed_claim_writes_the_record_of_the_person(
         self, root: Path, home: Path, host: StandInHost, tool: StandInTool
     ) -> None:
-        assignee(root, home, host, tool, console(["y"])).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, host, tool, console(["y"])).ensure(["T9.98"]))
 
         record = ClaimFile(root).read().of("T9.98")
 
@@ -72,7 +73,7 @@ class TestTicketAssigneeClaim:
     def test_a_person_stated_on_plain_git_claims_as_stated(self, root: Path, home: Path, tool: StandInTool) -> None:
         write_settings(home, "ana")
 
-        assignee(root, home, StandInHost("ana", accounts=False), tool, console(["y"])).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, StandInHost("ana", accounts=False), tool, console(["y"])).ensure(["T9.98"]))
 
         record = ClaimFile(root).read().of("T9.98")
         assert record is not None
@@ -83,7 +84,7 @@ class TestTicketAssigneeClaim:
     ) -> None:
         screen = console(["y"])
 
-        assignee(root, home, host, tool, screen).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, host, tool, screen).ensure(["T9.98"]))
 
         assert TicketAssignee.ASSIGNED_LINE.format(ticket="T9.98", login="ana") in printed(screen)
 
@@ -95,7 +96,7 @@ class TestTicketAssigneeClaim:
         screen = console([])
         subject = assignee(root, home, host, tool, screen)
 
-        result = subject.ensure(["T9.98"])
+        result = asyncio.run(subject.ensure(["T9.98"]))
 
         assert result == ["T9.98"]
         assert subject.kept == ["T9.98"]
@@ -108,9 +109,9 @@ class TestTicketAssigneeClaim:
     ) -> None:
         screen = console(["y"])
         subject = assignee(root, home, host, tool, screen)
-        subject.ensure(["T9.98"])
+        asyncio.run(subject.ensure(["T9.98"]))
 
-        result = subject.ensure(["T9.98"])
+        result = asyncio.run(subject.ensure(["T9.98"]))
 
         assert result == ["T9.98"]
         assert printed(screen).count("Confirm?") == 1
@@ -123,7 +124,7 @@ class TestTicketAssigneeClaim:
         self._claim_of(root, "T9.97", "ana")
         screen = console([])
 
-        result = assignee(root, home, host, tool, screen).ensure(["T9.98"])
+        result = asyncio.run(assignee(root, home, host, tool, screen).ensure(["T9.98"]))
 
         assert result == ["T9.98"]
         assert tool.assigns == [("item-98", "ana")]
@@ -135,7 +136,7 @@ class TestTicketAssigneeClaim:
         write_harness(root, ["ana"])
         screen = console(["y"])
 
-        assignee(root, home, host, tool, screen).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, host, tool, screen).ensure(["T9.98"]))
 
         assert printed(screen).count("Confirm?") == 1
 
@@ -146,7 +147,7 @@ class TestTicketAssigneeClaim:
         screen = console([])
         subject = assignee(root, home, host, tool, screen)
 
-        result = subject.ensure(["T9.98", "T9.99"])
+        result = asyncio.run(subject.ensure(["T9.98", "T9.99"]))
 
         assert subject.active() is False
         assert result == ["T9.98", "T9.99"]
@@ -172,7 +173,7 @@ class TestTicketAssigneeClaim:
         monkeypatch.setenv("GH_TOKEN", "ghp-secret-token-value")
         caplog.set_level(logging.DEBUG)
 
-        assignee(root, home, host, tool, console(["YeS"])).ensure(["T9.98"])
+        asyncio.run(assignee(root, home, host, tool, console(["YeS"])).ensure(["T9.98"]))
 
         assert tool.assigns == [("item-98", "ana")]
         assert "@example.com" not in caplog.text

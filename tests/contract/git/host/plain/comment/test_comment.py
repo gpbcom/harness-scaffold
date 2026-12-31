@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 import socket
 from datetime import UTC, datetime
@@ -35,9 +36,9 @@ class TestPlainComment:
 
     def _answers(self, adapter: PlainGitAdapter) -> List[Union[List[ReviewComment], ReviewComment, Degradation]]:
         return [
-            adapter.review_comments(1),
-            adapter.review_comments(1, since=datetime(2026, 1, 1, tzinfo=UTC)),
-            adapter.reply_to_comment(1, self._comment(), "Done."),
+            asyncio.run(adapter.review_comments(1)),
+            asyncio.run(adapter.review_comments(1, since=datetime(2026, 1, 1, tzinfo=UTC))),
+            asyncio.run(adapter.reply_to_comment(1, self._comment(), "Done.")),
         ]
 
     def test_the_comment_calls_answer_off_naming_the_operation_and_the_feature(

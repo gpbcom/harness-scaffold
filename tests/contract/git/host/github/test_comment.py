@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Dict, Iterator, List, Optional, Type
@@ -33,7 +34,7 @@ class TestGitHubComment:
         return github_class(git_config, GitCaller.AGENT)
 
     def _listed(self, adapter: GitHubAdapter, since: Optional[datetime] = None) -> List[ReviewComment]:
-        answer = adapter.review_comments(1, since)
+        answer = asyncio.run(adapter.review_comments(1, since))
         assert isinstance(answer, list)
         return answer
 
@@ -126,7 +127,7 @@ class TestGitHubComment:
     def test_a_reply_to_an_inline_comment_goes_to_the_first_comment_of_its_thread(
         self, adapter: GitHubAdapter, replay: GitHubReplay, answered: str
     ) -> None:
-        reply = adapter.reply_to_comment(1, self._by_id(adapter)[answered], "Renamed.")
+        reply = asyncio.run(adapter.reply_to_comment(1, self._by_id(adapter)[answered], "Renamed."))
         assert isinstance(reply, ReviewComment)
         assert (reply.id, reply.author, reply.body, reply.thread) == ("301", "octocat", "Renamed.", "101")
         assert [(request["path"], request["body"]) for request in self._sent(replay, "POST")] == [
@@ -137,7 +138,7 @@ class TestGitHubComment:
     def test_a_reply_to_a_conversation_comment_is_a_new_conversation_comment(
         self, adapter: GitHubAdapter, replay: GitHubReplay
     ) -> None:
-        reply = adapter.reply_to_comment(1, self._by_id(adapter)["201"], "Test added.")
+        reply = asyncio.run(adapter.reply_to_comment(1, self._by_id(adapter)["201"], "Test added."))
         assert isinstance(reply, ReviewComment)
         assert (reply.id, reply.path, reply.thread) == ("302", None, "201")
         assert [(request["path"], request["body"]) for request in self._sent(replay, "POST")] == [
@@ -147,8 +148,8 @@ class TestGitHubComment:
 
     def test_a_reply_never_resolves_a_thread(self, adapter: GitHubAdapter, replay: GitHubReplay) -> None:
         comments = self._by_id(adapter)
-        adapter.reply_to_comment(1, comments["101"], "Renamed.")
-        adapter.reply_to_comment(1, comments["201"], "Test added.")
+        asyncio.run(adapter.reply_to_comment(1, comments["101"], "Renamed."))
+        asyncio.run(adapter.reply_to_comment(1, comments["201"], "Test added."))
         assert {request["method"] for request in replay.requests} == {"GET", "POST"}
         assert not any("graphql" in str(request["path"]) for request in replay.requests)
         assert replay.unmatched == []
@@ -156,7 +157,7 @@ class TestGitHubComment:
     def test_a_reply_the_host_refuses_is_a_refused_error(self, adapter: GitHubAdapter, replay: GitHubReplay) -> None:
         outdated = self._by_id(adapter)["104"]
         with pytest.raises(SEGitHostRefusedError) as raised:
-            adapter.reply_to_comment(1, outdated, "Done.")
+            asyncio.run(adapter.reply_to_comment(1, outdated, "Done."))
         assert raised.value.adapter_id == "github"
         assert replay.unmatched == []
 
@@ -164,13 +165,13 @@ class TestGitHubComment:
         self, adapter: GitHubAdapter, replay: GitHubReplay
     ) -> None:
         with pytest.raises(SEGitHostNotFoundError):
-            adapter.review_comments(99)
+            asyncio.run(adapter.review_comments(99))
         assert replay.unmatched == []
 
     def test_a_reply_on_a_missing_pull_request_is_not_found(self, adapter: GitHubAdapter, replay: GitHubReplay) -> None:
         comment = self._by_id(adapter)["101"]
         with pytest.raises(SEGitHostNotFoundError):
-            adapter.reply_to_comment(99, comment, "Done.")
+            asyncio.run(adapter.reply_to_comment(99, comment, "Done."))
         assert replay.unmatched == []
 
     def test_the_token_is_in_no_answer_log_line_or_error(
@@ -178,11 +179,11 @@ class TestGitHubComment:
     ) -> None:
         caplog.set_level(logging.DEBUG)
         comments = self._by_id(adapter)
-        texts = [repr(comments), repr(adapter.reply_to_comment(1, comments["101"], "Renamed."))]
+        texts = [repr(comments), repr(asyncio.run(adapter.reply_to_comment(1, comments["101"], "Renamed.")))]
         with pytest.raises(SEGitHostRefusedError) as refused:
-            adapter.reply_to_comment(1, comments["104"], "Done.")
+            asyncio.run(adapter.reply_to_comment(1, comments["104"], "Done."))
         with pytest.raises(SEGitHostNotFoundError) as missing:
-            adapter.review_comments(99)
+            asyncio.run(adapter.review_comments(99))
         texts.extend([str(refused.value), str(missing.value)])
         assert token not in "\n".join(texts)
         assert all(token not in record.getMessage() for record in caplog.records)

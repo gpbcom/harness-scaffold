@@ -51,84 +51,84 @@ class StandInHost(GitHostAdapter):
         if ref in self.errors:
             raise self.errors[ref]
 
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
-        self._answer("find_pull_request", branch)
-        return self.pulls.get(branch)
-
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
-        self._answer("check_status", ref)
-        return self.checks.get(ref, [])
-
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
-        return self._off("push_branch")
-
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
-        return self._off("delete_branch")
-
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        return self._off("merge_pull_request")
-
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
-        return self._off("set_branch_protection")
-
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
-        return self._off("start_workflow")
-
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
-        return self._off("create_release")
-
-    def check_access(self) -> Union[GitAccess, Degradation]:
-        return self._off("check_access")
-
-    def current_account(self) -> Union[GitAccount, Degradation]:
-        return self._off("current_account")
-
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
-        return None
-
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
-        return self._off("list_branches")
-
-    def open_pull_request(
-        self, branch: str, base: str, title: str, body: str, draft: bool = False
-    ) -> Union[PullRequest, Degradation]:
-        return self._off("open_pull_request")
-
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        return self._off("get_pull_request")
-
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
-        return self._off("list_pull_requests")
-
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
-        return self._off("ensure_label")
-
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
-        return self._off("label_pull_request")
-
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
-        return self._off("enable_automerge")
-
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
-        return self._off("read_branch_protection")
-
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
-        return self._off("approvals")
-
-    def milestones(self) -> Union[List[str], Degradation]:
-        return self._off("milestones")
-
-    def close_milestone(self, name: str) -> Optional[Degradation]:
-        return self._off("close_milestone")
-
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
-        return self._off("create_issue")
-
     def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
         return self._off("issue_form_files")
 
     def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]:
         return self._off("pipeline_files")
 
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        self._answer("find_pull_request", branch)
+        return self.pulls.get(branch)
+
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        self._answer("check_status", ref)
+        return self.checks.get(ref, [])
+
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+        return self._off("push_branch")
+
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
+        return self._off("delete_branch")
+
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        return self._off("merge_pull_request")
+
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+        return self._off("set_branch_protection")
+
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+        return self._off("start_workflow")
+
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+        return self._off("create_release")
+
+    async def check_access(self) -> Union[GitAccess, Degradation]:
+        return self._off("check_access")
+
+    async def current_account(self) -> Union[GitAccount, Degradation]:
+        return self._off("current_account")
+
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        return None
+
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        return self._off("list_branches")
+
+    async def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        return self._off("open_pull_request")
+
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        return self._off("get_pull_request")
+
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        return self._off("list_pull_requests")
+
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        return self._off("ensure_label")
+
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        return self._off("label_pull_request")
+
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
+        return self._off("enable_automerge")
+
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        return self._off("read_branch_protection")
+
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        return self._off("approvals")
+
+    async def milestones(self) -> Union[List[str], Degradation]:
+        return self._off("milestones")
+
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
+        return self._off("close_milestone")
+
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        return self._off("create_issue")
+
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         return self._off("follow_run")

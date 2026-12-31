@@ -18,7 +18,7 @@ class StandInHost(PlainGitAdapter):
         self.bundle_existed: List[bool] = []
         self.attempts: List[str] = []
 
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         backups = self.root / ".git" / "hscaffold" / "backups"
         self.bundle_existed.append(backups.is_dir() and any(backups.iterdir()))
         self.attempts.append(name)
@@ -29,4 +29,4 @@ class StandInHost(PlainGitAdapter):
                 f"The host refuses to delete {name}.",
                 "Delete it on the host by hand.",
             )
-        return super()._delete_branch(name)
+        return await super()._delete_branch(name)

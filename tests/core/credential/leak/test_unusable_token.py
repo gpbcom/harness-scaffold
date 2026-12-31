@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import traceback
 from typing import Callable, Type
@@ -32,17 +33,19 @@ class TestUnusableToken:
         [
             (
                 CredentialName.BITBUCKET,
-                lambda store, site: BitbucketApi("team/shop", site, store).user("check"),
+                lambda store, site: asyncio.run(BitbucketApi("team/shop", site, store).user("check")),
                 SEGitHostUnauthorizedError,
             ),
             (
                 CredentialName.GITHUB,
-                lambda store, site: GitHubClient(GitConfig(host=GitHost.GITHUB, site=site), store).user("check"),
+                lambda store, site: asyncio.run(
+                    GitHubClient(GitConfig(host=GitHost.GITHUB, site=site), store).user("check")
+                ),
                 SEGitHostUnauthorizedError,
             ),
             (
                 CredentialName.GITLAB,
-                lambda store, site: GitLabApi(site, "team/shop", store).get("check", "/user"),
+                lambda store, site: asyncio.run(GitLabApi(site, "team/shop", store).get("check", "/user")),
                 SEGitHostUnauthorizedError,
             ),
             (

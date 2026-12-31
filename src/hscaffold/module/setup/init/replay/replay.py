@@ -11,6 +11,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.exception import SERegistryUnknownNameError
 from hscaffold.extension.registry.registry import Registry
@@ -83,7 +84,7 @@ class SetupReplay:
             folder (Path): The project folder.
             config_path (Path): The file to replay.
             home (Optional[Path]): The home folder, the user's when ``None``.
-            registry (Optional[Registry]): The registry, ``Registry()`` when ``None``.
+            registry (Optional[Registry]): The registry, ``Registry([GitHostAdapter.CONTRACT])`` when ``None``.
             console (Optional[TerminalConsole]): The writer, ``TerminalConsole()`` when ``None``.
             engine_version (Optional[str]): The engine version, the installed one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
@@ -91,7 +92,7 @@ class SetupReplay:
         self.folder = folder.resolve()
         self.config_path = config_path.resolve()
         self.roots = ScopeRoots(project=self.folder, home=home if home else Path.home())
-        self.registry = registry if registry else Registry()
+        self.registry = registry if registry else Registry([GitHostAdapter.CONTRACT])
         self.console = console if console else TerminalConsole()
         self.engine_version = engine_version
         self.config_file = HarnessConfigFile()

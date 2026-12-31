@@ -1,14 +1,11 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
-from concurrent.futures import ThreadPoolExecutor
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from hscaffold.core.git.command.command import GitCommand
 from hscaffold.core.git.command.factory.factory import GitCommandFactory
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
@@ -57,46 +54,6 @@ class PlainRepository:
     # Internal Helpers Methods #
     ############################
 
-    def _execute(self, command: GitCommand) -> None:
-        """Run one command to its end on a one-worker thread, whatever the caller's event loop.
-
-        Args:
-            command (GitCommand): The command to run.
-        """
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            pool.submit(asyncio.run, command.execute()).result()
-
-    def _run(self, operation: str, arguments: List[str]) -> Tuple[int, str, str]:
-        """Run one Git invocation and read its exit code and its output.
-
-        Args:
-            operation (str): The operation named if Git cannot run.
-            arguments (List[str]): The arguments given to Git.
-
-        Returns:
-            Tuple[int, str, str]: The exit code, the standard output and the error output, decoded as UTF-8.
-
-        Raises:
-            SEGitHostUnreachableError: If Git is missing, cannot start or times out.
-        """
-        self.logger.debug("Running git %s in %s.", arguments[0], self.root)
-        command = GitCommandFactory(self.executable, arguments, self.root, self.GIT_TIMEOUT_S).create()
-        try:
-            self._execute(command)
-        except SEGitError as error:
-            self.logger.error("Git %s did not finish for %s.", arguments[0], operation)
-            raise SEGitHostUnreachableError(
-                self.ADAPTER_ID,
-                operation,
-                "Git could not run or took too long.",
-                "Check that Git is installed and that the repository answers, then try again.",
-            ) from error
-        exit_code = command.exit_code if command.exit_code is not None else 1
-        stdout = command.stdout.decode("utf-8", errors="replace")
-        stderr = command.stderr.decode("utf-8", errors="replace")
-        self.logger.debug("Git %s exited with %d.", arguments[0], exit_code)
-        return exit_code, stdout, stderr
-
     def _first_line(self, text: str) -> str:
         """Pick the first line worth quoting from Git's error output.
 
@@ -109,23 +66,6 @@ class PlainRepository:
         lines = [line.strip() for line in text.splitlines() if line.strip() and not line.startswith("To ")]
         self.logger.debug("Git wrote %d lines of error output.", len(lines))
         return lines[0].rstrip(".") if lines else "Git gave no message"
-
-    def _check_name(self, operation: str, branch: str, remote: str) -> None:
-        """Refuse a name that is not the plain name of a branch.
-
-        Args:
-            operation (str): The operation that would use the name.
-            branch (str): The name given by the caller.
-            remote (str): The name of the remote.
-
-        Raises:
-            SEGitHostRefusedError: If ``git check-ref-format`` refuses ``refs/heads/<branch>``.
-            SEGitHostUnreachableError: If Git cannot run.
-        """
-        self.logger.debug("Checking the name of branch %s for %s.", branch, operation)
-        exit_code, _, _ = self._run(operation, ["check-ref-format", f"{self.HEADS_PREFIX}{branch}"])
-        if exit_code != 0:
-            self._refuse(operation, branch, remote, "The name is not a valid branch name")
 
     def _refuse(self, operation: str, branch: str, remote: str, stderr: str) -> None:
         """Log and raise the refusal of a push or a delete.
@@ -163,7 +103,55 @@ class PlainRepository:
         self.logger.error("Git refused %s of %s on %s.", operation, branch, remote)
         raise SEGitHostRefusedError(self.ADAPTER_ID, operation, cause, action)
 
-    def _push_leased(self, branch: str, remote: str, lease: str) -> None:
+    async def _run(self, operation: str, arguments: List[str]) -> Tuple[int, str, str]:
+        """Run one Git invocation and read its exit code and its output.
+
+        Args:
+            operation (str): The operation named if Git cannot run.
+            arguments (List[str]): The arguments given to Git.
+
+        Returns:
+            Tuple[int, str, str]: The exit code, the standard output and the error output, decoded as UTF-8.
+
+        Raises:
+            SEGitHostUnreachableError: If Git is missing, cannot start or times out.
+        """
+        self.logger.debug("Running git %s in %s.", arguments[0], self.root)
+        command = GitCommandFactory(self.executable, arguments, self.root, self.GIT_TIMEOUT_S).create()
+        try:
+            await command.execute()
+        except SEGitError as error:
+            self.logger.error("Git %s did not finish for %s.", arguments[0], operation)
+            raise SEGitHostUnreachableError(
+                self.ADAPTER_ID,
+                operation,
+                "Git could not run or took too long.",
+                "Check that Git is installed and that the repository answers, then try again.",
+            ) from error
+        exit_code = command.exit_code if command.exit_code is not None else 1
+        stdout = command.stdout.decode("utf-8", errors="replace")
+        stderr = command.stderr.decode("utf-8", errors="replace")
+        self.logger.debug("Git %s exited with %d.", arguments[0], exit_code)
+        return exit_code, stdout, stderr
+
+    async def _check_name(self, operation: str, branch: str, remote: str) -> None:
+        """Refuse a name that is not the plain name of a branch.
+
+        Args:
+            operation (str): The operation that would use the name.
+            branch (str): The name given by the caller.
+            remote (str): The name of the remote.
+
+        Raises:
+            SEGitHostRefusedError: If ``git check-ref-format`` refuses ``refs/heads/<branch>``.
+            SEGitHostUnreachableError: If Git cannot run.
+        """
+        self.logger.debug("Checking the name of branch %s for %s.", branch, operation)
+        exit_code, _, _ = await self._run(operation, ["check-ref-format", f"{self.HEADS_PREFIX}{branch}"])
+        if exit_code != 0:
+            self._refuse(operation, branch, remote, "The name is not a valid branch name")
+
+    async def _push_leased(self, branch: str, remote: str, lease: str) -> None:
         """Push a branch only if the remote one is still at the commit the lease names.
 
         Args:
@@ -176,7 +164,7 @@ class PlainRepository:
             SEGitHostUnreachableError: If Git cannot run.
         """
         reference = f"{self.HEADS_PREFIX}{branch}"
-        exit_code, _, _ = self._run("push_branch", ["merge-base", "--is-ancestor", lease, reference])
+        exit_code, _, _ = await self._run("push_branch", ["merge-base", "--is-ancestor", lease, reference])
         if exit_code != 0:
             self._refuse_because(
                 "push_branch",
@@ -187,7 +175,7 @@ class PlainRepository:
             )
         option = f"--force-with-lease={reference}:{lease}"
         arguments = ["push", option, "--set-upstream", remote, f"{reference}:{reference}"]
-        exit_code, _, _ = self._run("push_branch", arguments)
+        exit_code, _, _ = await self._run("push_branch", arguments)
         if exit_code != 0:
             self._refuse_because(
                 "push_branch",
@@ -202,7 +190,7 @@ class PlainRepository:
     # Publicly Exposed Methods #
     ############################
 
-    def remote(self) -> Optional[str]:
+    async def remote(self) -> Optional[str]:
         """Name the remote to use.
 
         Returns:
@@ -212,7 +200,7 @@ class PlainRepository:
             SEGitHostNotFoundError: If Git exits non-zero, as in a folder that is no repository.
             SEGitHostUnreachableError: If Git cannot run.
         """
-        exit_code, stdout, _ = self._run("remote", ["remote"])
+        exit_code, stdout, _ = await self._run("remote", ["remote"])
         if exit_code != 0:
             self.logger.error("Git remote exited with %d in %s.", exit_code, self.root)
             raise SEGitHostNotFoundError(
@@ -226,7 +214,7 @@ class PlainRepository:
             return self.PREFERRED_REMOTE
         return names[0] if names else None
 
-    def has_ref(self, name: str) -> bool:
+    async def has_ref(self, name: str) -> bool:
         """Tell whether a reference names a commit.
 
         Args:
@@ -238,11 +226,11 @@ class PlainRepository:
         Raises:
             SEGitHostUnreachableError: If Git cannot run.
         """
-        exit_code, _, _ = self._run("has_ref", ["rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"])
+        exit_code, _, _ = await self._run("has_ref", ["rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"])
         self.logger.debug("The reference %s resolves: %s.", name, exit_code == 0)
         return exit_code == 0
 
-    def commit_of(self, name: str) -> str:
+    async def commit_of(self, name: str) -> str:
         """Read the full hash of a reference.
 
         Args:
@@ -255,7 +243,7 @@ class PlainRepository:
             SEGitHostNotFoundError: If the reference is unknown.
             SEGitHostUnreachableError: If Git cannot run.
         """
-        exit_code, stdout, _ = self._run("commit_of", ["rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"])
+        exit_code, stdout, _ = await self._run("commit_of", ["rev-parse", "--verify", "--quiet", f"{name}^{{commit}}"])
         if exit_code != 0 or not stdout.strip():
             self.logger.error("Git does not know the reference %s.", name)
             raise SEGitHostNotFoundError(
@@ -266,7 +254,7 @@ class PlainRepository:
             )
         return stdout.strip()
 
-    def branches(self, remote: Optional[str] = None) -> List[GitBranch]:
+    async def branches(self, remote: Optional[str] = None) -> List[GitBranch]:
         """List the branches, locally or on a remote.
 
         Args:
@@ -282,7 +270,7 @@ class PlainRepository:
             arguments = ["for-each-ref", "--format=%(objectname)\t%(refname)", self.HEADS_PREFIX]
         else:
             arguments = ["ls-remote", "--heads", remote]
-        exit_code, stdout, _ = self._run("list_branches", arguments)
+        exit_code, stdout, _ = await self._run("list_branches", arguments)
         if exit_code != 0:
             self.logger.error("Git could not list the branches of %s.", remote if remote else "the repository")
             raise SEGitHostUnreachableError(
@@ -299,7 +287,7 @@ class PlainRepository:
         self.logger.debug("Found %d branches.", len(found))
         return sorted(found, key=lambda branch: branch.name)
 
-    def push(self, branch: str, remote: str, lease: Optional[str] = None) -> GitBranch:
+    async def push(self, branch: str, remote: str, lease: Optional[str] = None) -> GitBranch:
         """Push a branch with its upstream.
 
         Args:
@@ -314,20 +302,20 @@ class PlainRepository:
             SEGitHostRefusedError: If Git exits non-zero, or the push with a lease would rewrite the history.
             SEGitHostUnreachableError: If Git cannot run.
         """
-        self._check_name("push_branch", branch, remote)
+        await self._check_name("push_branch", branch, remote)
         reference = f"{self.HEADS_PREFIX}{branch}"
         if lease is None:
             arguments = ["push", "--set-upstream", remote, f"{reference}:{reference}"]
-            exit_code, _, stderr = self._run("push_branch", arguments)
+            exit_code, _, stderr = await self._run("push_branch", arguments)
             if exit_code != 0:
                 self._refuse("push_branch", branch, remote, stderr)
         else:
-            self._push_leased(branch, remote, lease)
-        pushed = GitBranch(name=branch, commit=self.commit_of(reference))
+            await self._push_leased(branch, remote, lease)
+        pushed = GitBranch(name=branch, commit=await self.commit_of(reference))
         self.logger.info("Pushed %s to %s.", branch, remote)
         return pushed
 
-    def delete(self, branch: str, remote: str) -> None:
+    async def delete(self, branch: str, remote: str) -> None:
         """Delete a branch on a remote.
 
         Args:
@@ -338,15 +326,17 @@ class PlainRepository:
             SEGitHostRefusedError: If the name is invalid, the remote lacks the branch or Git fails.
             SEGitHostUnreachableError: If Git cannot run.
         """
-        self._check_name("delete_branch", branch, remote)
-        if branch not in [known.name for known in self.branches(remote)]:
+        await self._check_name("delete_branch", branch, remote)
+        if branch not in [known.name for known in await self.branches(remote)]:
             self._refuse("delete_branch", branch, remote, f"The remote has no branch {branch}")
-        exit_code, _, stderr = self._run("delete_branch", ["push", remote, "--delete", f"{self.HEADS_PREFIX}{branch}"])
+        exit_code, _, stderr = await self._run(
+            "delete_branch", ["push", remote, "--delete", f"{self.HEADS_PREFIX}{branch}"]
+        )
         if exit_code != 0:
             self._refuse("delete_branch", branch, remote, stderr)
         self.logger.info("Deleted %s on %s.", branch, remote)
 
-    def is_ancestor(self, commit: str, of: str) -> bool:
+    async def is_ancestor(self, commit: str, of: str) -> bool:
         """Tell whether a commit is reachable from another.
 
         Args:
@@ -360,7 +350,7 @@ class PlainRepository:
             SEGitHostNotFoundError: If Git exits with anything else.
             SEGitHostUnreachableError: If Git cannot run.
         """
-        exit_code, _, _ = self._run("is_merged", ["merge-base", "--is-ancestor", commit, of])
+        exit_code, _, _ = await self._run("is_merged", ["merge-base", "--is-ancestor", commit, of])
         if exit_code in (0, 1):
             return exit_code == 0
         self.logger.error("Git merge-base exited with %d for %s and %s.", exit_code, commit, of)

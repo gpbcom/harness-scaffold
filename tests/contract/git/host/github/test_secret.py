@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import List, Type
 
@@ -32,19 +33,19 @@ class TestGitHubSecrecy:
         agent = github_class(git_config, GitCaller.AGENT)
         texts: List[str] = []
         for answer in (
-            person.check_access(),
-            person.current_account(),
-            person.open_pull_request("feature", "main", "title", "body"),
-            person.get_pull_request(1),
-            person.list_pull_requests(PullRequestState.OPEN),
-            person.merge_pull_request(1),
-            person.set_branch_protection("feature", BranchProtection(branch="feature")),
-            person.start_workflow("ci", "feature", {}),
-            person.create_release("v1", "notes"),
+            asyncio.run(person.check_access()),
+            asyncio.run(person.current_account()),
+            asyncio.run(person.open_pull_request("feature", "main", "title", "body")),
+            asyncio.run(person.get_pull_request(1)),
+            asyncio.run(person.list_pull_requests(PullRequestState.OPEN)),
+            asyncio.run(person.merge_pull_request(1)),
+            asyncio.run(person.set_branch_protection("feature", BranchProtection(branch="feature"))),
+            asyncio.run(person.start_workflow("ci", "feature", {})),
+            asyncio.run(person.create_release("v1", "notes")),
         ):
             texts.append(repr(answer))
         with pytest.raises(SEGitHostError) as refusal:
-            agent.merge_pull_request(1)
+            asyncio.run(agent.merge_pull_request(1))
         texts.append(str(refusal.value))
         assert replay.unmatched == []
         assert token not in "\n".join(texts)
@@ -57,7 +58,7 @@ class TestGitHubSecrecy:
         store = CredentialStore(environment={}, backend=keyring.backends.null.Keyring())
         adapter = github_class(git_config, GitCaller.PERSON, store=store)
         with pytest.raises(SEGitHostUnauthorizedError) as refusal:
-            adapter.check_access()
+            asyncio.run(adapter.check_access())
         text = str(refusal.value)
         assert "github" in text
         assert "hscaffold credentials set github" in text

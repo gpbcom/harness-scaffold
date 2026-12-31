@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import ClassVar
 
@@ -67,7 +68,7 @@ ai-tools:
         return manifest
 
     def _add(self, roots: ScopeRoots) -> None:
-        assert OwnFlow(roots, console=self._console("y\n")).add(self.SKILL) == ExitCode.SUCCESS
+        assert asyncio.run(OwnFlow(roots, console=self._console("y\n")).add(self.SKILL)) == ExitCode.SUCCESS
 
     def _unmanaged(self, roots: ScopeRoots) -> bool:
         managed = [entry.path for entry in self._manifest(roots).files]
@@ -77,7 +78,7 @@ ai-tools:
     def test_add_shows_the_findings_and_the_manifest_line_before_the_question(self, tmp_path: Path) -> None:
         roots = self._project(tmp_path)
         console = self._console("n\n")
-        OwnFlow(roots, console=console).add(self.SKILL)
+        asyncio.run(OwnFlow(roots, console=console).add(self.SKILL))
         output = output_of(console)
         finding = output.index(f"Clarification (scan) in {self.SKILL}, line 3")
         line = output.index(f"+ team-owned  {self.SKILL}  skill")
@@ -108,7 +109,7 @@ ai-tools:
     ) -> None:
         roots = self._project(tmp_path)
         before = snapshot(roots.project)
-        code = OwnFlow(roots, console=self._console(answers, interactive)).add(self.SKILL)
+        code = asyncio.run(OwnFlow(roots, console=self._console(answers, interactive)).add(self.SKILL))
         assert code == expected
         assert snapshot(roots.project) == before
 
@@ -123,7 +124,7 @@ ai-tools:
             self._write(roots.project, path, b"{}\n")
         before = snapshot(roots.project)
         with pytest.raises(SEOwnPathGenerated) as raised:
-            OwnFlow(roots, console=self._console("y\n")).add(path)
+            asyncio.run(OwnFlow(roots, console=self._console("y\n")).add(path))
         assert ".hscaffold/overrides" in raised.value.action
         assert snapshot(roots.project) == before
 
@@ -131,7 +132,7 @@ ai-tools:
         roots = self._project(tmp_path)
         before = snapshot(roots.project)
         with pytest.raises(SEOwnPathMissing):
-            OwnFlow(roots, console=self._console("y\n")).add(".claude/skills/absent/SKILL.md")
+            asyncio.run(OwnFlow(roots, console=self._console("y\n")).add(".claude/skills/absent/SKILL.md"))
         assert snapshot(roots.project) == before
 
     def test_add_of_a_path_outside_the_tool_folders_is_refused(self, tmp_path: Path) -> None:
@@ -139,14 +140,14 @@ ai-tools:
         self._write(roots.project, "docs/notes.md", b"notes\n")
         before = snapshot(roots.project)
         with pytest.raises(SEOwnPathNotInToolFolder):
-            OwnFlow(roots, console=self._console("y\n")).add("docs/notes.md")
+            asyncio.run(OwnFlow(roots, console=self._console("y\n")).add("docs/notes.md"))
         assert snapshot(roots.project) == before
 
     def test_add_without_a_manifest_is_refused(self, tmp_path: Path) -> None:
         roots = self._project(tmp_path, installed=False)
         before = snapshot(roots.project)
         with pytest.raises(SEOwnNotInstalled):
-            OwnFlow(roots, console=self._console("y\n")).add(self.SKILL)
+            asyncio.run(OwnFlow(roots, console=self._console("y\n")).add(self.SKILL))
         assert snapshot(roots.project) == before
 
     def test_add_again_of_an_unchanged_team_file_writes_nothing(self, tmp_path: Path) -> None:
@@ -154,7 +155,7 @@ ai-tools:
         self._add(roots)
         before = snapshot(roots.project)
         console = self._console()
-        assert OwnFlow(roots, console=console).add(self.SKILL) == ExitCode.SUCCESS
+        assert asyncio.run(OwnFlow(roots, console=console).add(self.SKILL)) == ExitCode.SUCCESS
         assert OwnFlow.UNCHANGED.format(path=self.SKILL) in output_of(console)
         assert snapshot(roots.project) == before
 
@@ -172,7 +173,7 @@ ai-tools:
         self._add(roots)
         assert not self._unmanaged(roots)
         console = self._console("y\n")
-        assert OwnFlow(roots, console=console).remove(self.SKILL) == ExitCode.SUCCESS
+        assert asyncio.run(OwnFlow(roots, console=console).remove(self.SKILL)) == ExitCode.SUCCESS
         output = output_of(console)
         assert output.index(f"- team-owned  {self.SKILL}") < output.index(
             OwnFlow.REMOVE_QUESTION.format(path=self.SKILL)
@@ -192,7 +193,7 @@ ai-tools:
         roots = self._project(tmp_path)
         self._add(roots)
         before = snapshot(roots.project)
-        code = OwnFlow(roots, console=self._console(answers, interactive)).remove(self.SKILL)
+        code = asyncio.run(OwnFlow(roots, console=self._console(answers, interactive)).remove(self.SKILL))
         assert code == expected
         assert snapshot(roots.project) == before
 
@@ -201,5 +202,5 @@ ai-tools:
         roots = self._project(tmp_path)
         before = snapshot(roots.project)
         with pytest.raises(SEOwnPathNotOwned):
-            OwnFlow(roots, console=self._console("y\n")).remove(path)
+            asyncio.run(OwnFlow(roots, console=self._console("y\n")).remove(path))
         assert snapshot(roots.project) == before

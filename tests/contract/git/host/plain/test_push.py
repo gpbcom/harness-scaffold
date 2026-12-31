@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import Callable
 
@@ -27,7 +28,7 @@ class TestPlainGitPush:
         git(clone, "switch", "--create", "feature/one")
         head = commit(clone, "work on one")
 
-        pushed = make_adapter(clone).push_branch("feature/one")
+        pushed = asyncio.run(make_adapter(clone).push_branch("feature/one"))
 
         assert pushed == GitBranch(name="feature/one", commit=head)
         assert git(bare, "rev-parse", "refs/heads/feature/one") == head
@@ -42,9 +43,9 @@ class TestPlainGitPush:
         git(clone, "switch", "--create", "feature/one")
         commit(clone, "work on one")
         adapter = make_adapter(clone)
-        adapter.push_branch("feature/one")
+        asyncio.run(adapter.push_branch("feature/one"))
 
-        answer = adapter.open_pull_request("feature/one", "develop", "title", "body")
+        answer = asyncio.run(adapter.open_pull_request("feature/one", "develop", "title", "body"))
 
         assert isinstance(answer, Degradation)
         assert answer.off is True
@@ -62,7 +63,7 @@ class TestPlainGitPush:
         git(lonely, "switch", "--create", "feature/one")
         commit(lonely, "work on one")
 
-        answer = make_adapter(lonely).push_branch("feature/one")
+        answer = asyncio.run(make_adapter(lonely).push_branch("feature/one"))
 
         assert isinstance(answer, Degradation)
         assert answer.reason == PlainGitAdapter.NO_REMOTE
@@ -81,12 +82,12 @@ class TestPlainGitPush:
         commit(clone, "first work")
         published = commit(clone, "second work")
         adapter = make_adapter(clone)
-        adapter.push_branch("feature/one")
+        asyncio.run(adapter.push_branch("feature/one"))
         git(clone, "reset", "--hard", "HEAD~1")
         commit(clone, "other work")
 
         with pytest.raises(SEGitHostRefusedError) as raised:
-            adapter.push_branch("feature/one")
+            asyncio.run(adapter.push_branch("feature/one"))
 
         assert raised.value.operation == "push_branch"
         assert raised.value.adapter_id == "plain"

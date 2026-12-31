@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
+import inspect
 import logging
 from typing import Iterator, Type
 
@@ -8,6 +10,7 @@ from typing import Iterator, Type
 import pytest
 
 # First-party imports
+from hscaffold.extension.adapter.http.git import GitHostClient
 from hscaffold.model.extension.adapter.git.exception import (
     SEGitHostError,
     SEGitHostNotFoundError,
@@ -36,11 +39,15 @@ class TestUpload:
     def client(self, server: RecordingServer) -> UploadingClient:
         return UploadingClient(server.url)
 
+    @pytest.mark.parametrize("method", ["request", "upload"])
+    def test_the_request_and_the_upload_of_the_client_are_coroutine_functions(self, method: str) -> None:
+        assert inspect.iscoroutinefunction(getattr(GitHostClient, method))
+
     @pytest.mark.parametrize("method", ["POST", "PUT"])
     def test_the_bytes_arrive_unchanged_with_their_content_type_and_the_token(
         self, server: RecordingServer, client: UploadingClient, method: str
     ) -> None:
-        client.upload(OPERATION, method, f"{server.url}/assets?name=pack.zip", CONTENT_TYPE, DATA)
+        asyncio.run(client.upload(OPERATION, method, f"{server.url}/assets?name=pack.zip", CONTENT_TYPE, DATA))
 
         assert server.requests == [
             (method, "/assets?name=pack.zip", CONTENT_TYPE, f"Bearer {UploadingClient.TOKEN}", DATA)
@@ -49,21 +56,21 @@ class TestUpload:
     def test_a_listed_upload_host_receives_the_bytes_and_the_token(
         self, server: RecordingServer, client: UploadingClient
     ) -> None:
-        client.upload(OPERATION, "POST", f"http://localhost:{server.port}/assets", CONTENT_TYPE, DATA)
+        asyncio.run(client.upload(OPERATION, "POST", f"http://localhost:{server.port}/assets", CONTENT_TYPE, DATA))
 
         assert server.requests == [("POST", "/assets", CONTENT_TYPE, f"Bearer {UploadingClient.TOKEN}", DATA)]
 
     def test_the_json_answer_is_decoded(self, server: RecordingServer, client: UploadingClient) -> None:
         server.script(201, b'{"id": 7, "name": "pack.zip"}')
 
-        answer = client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, DATA)
+        answer = asyncio.run(client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, DATA))
 
         assert answer == {"id": 7, "name": "pack.zip"}
 
     def test_an_empty_answer_gives_none(self, server: RecordingServer, client: UploadingClient) -> None:
         server.script(200, b"")
 
-        assert client.upload(OPERATION, "PUT", f"{server.url}/assets", CONTENT_TYPE, DATA) is None
+        assert asyncio.run(client.upload(OPERATION, "PUT", f"{server.url}/assets", CONTENT_TYPE, DATA)) is None
 
     @pytest.mark.parametrize(
         "url",
@@ -84,7 +91,7 @@ class TestUpload:
         self, server: RecordingServer, client: UploadingClient, url: str
     ) -> None:
         with pytest.raises(SEGitHostRefusedError):
-            client.upload(OPERATION, "POST", url.format(port=server.port), CONTENT_TYPE, DATA)
+            asyncio.run(client.upload(OPERATION, "POST", url.format(port=server.port), CONTENT_TYPE, DATA))
 
         assert server.sent() == []
         assert client.requests_sent == 0
@@ -107,7 +114,7 @@ class TestUpload:
         server.script(status, b'{"message": "no"}')
 
         with pytest.raises(error_type):
-            client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, DATA)
+            asyncio.run(client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, DATA))
 
         assert server.sent() == ["POST /assets"]
 
@@ -120,10 +127,10 @@ class TestUpload:
         caplog.set_level(logging.DEBUG)
 
         if status == 201:
-            client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, body)
+            asyncio.run(client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, body))
         else:
             with pytest.raises(SEGitHostRefusedError):
-                client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, body)
+                asyncio.run(client.upload(OPERATION, "POST", f"{server.url}/assets", CONTENT_TYPE, body))
 
         assert OPERATION in caplog.text
         assert UploadingClient.TOKEN not in caplog.text

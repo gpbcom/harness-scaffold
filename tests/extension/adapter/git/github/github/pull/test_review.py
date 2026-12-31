@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, Dict, List, Optional
 
 # Third-party imports
@@ -50,7 +51,7 @@ class TestGitHubReview:
     ) -> None:
         exchanges = [self._read(pull_json()), self._reviews(states), *quiet_checks()]
         adapter, replay = host_for(exchanges)
-        result = adapter.get_pull_request(7)
+        result = asyncio.run(adapter.get_pull_request(7))
         assert isinstance(result, PullRequest)
         assert result.review_state == expected
         assert replay.unmatched == []
@@ -66,7 +67,7 @@ class TestGitHubReview:
     ) -> None:
         body = {**pull_json(sha="def456"), "mergeable": sent}
         adapter, replay = host_for([self._read(body), *quiet_checks(sha="def456")])
-        result = adapter.get_pull_request(7)
+        result = asyncio.run(adapter.get_pull_request(7))
         assert isinstance(result, PullRequest)
         assert (result.head_commit, result.mergeable) == ("def456", expected)
         assert replay.unmatched == []
@@ -86,7 +87,7 @@ class TestGitHubReview:
             "body": [{**pull_json(), **extra}],
         }
         adapter, replay = host_for([listing])
-        result = adapter.find_pull_request("feature/x")
+        result = asyncio.run(adapter.find_pull_request("feature/x"))
         assert isinstance(result, PullRequest)
         assert (result.head_commit, result.mergeable, result.review_state) == ("abc123", mergeable, ReviewState.NONE)
         assert replay.unmatched == []
@@ -101,7 +102,7 @@ class TestGitHubReview:
             "body": [{**pull_json(), "mergeable": True}],
         }
         adapter, replay = host_for([listing])
-        result = adapter.list_pull_requests(PullRequestState.OPEN)
+        result = asyncio.run(adapter.list_pull_requests(PullRequestState.OPEN))
         assert isinstance(result, list)
         assert [(pull.head_commit, pull.mergeable, pull.review_state) for pull in result] == [
             ("abc123", True, ReviewState.NONE)
@@ -119,7 +120,7 @@ class TestGitHubReview:
             {"method": "POST", "path": f"{REPO}/pulls", "status": 201, "body": {**pull_json(), "mergeable": None}},
         ]
         adapter, replay = host_for(exchanges + labelling())
-        result = adapter.open_pull_request("feature/x", "develop", "A title", "A body")
+        result = asyncio.run(adapter.open_pull_request("feature/x", "develop", "A title", "A body"))
         assert isinstance(result, PullRequest)
         assert (result.head_commit, result.mergeable, result.review_state) == ("abc123", None, ReviewState.NONE)
         assert replay.unmatched == []

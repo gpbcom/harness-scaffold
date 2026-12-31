@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional, Tuple
@@ -63,7 +62,6 @@ class BranchPublication(BoardFlow):
         - **The flow never merges, deletes, protects, starts a workflow or releases** (REQ-T08-04): the merge is the
           automerge of the host.
         - **No credential, title or body is logged or printed by the flow.**
-        - Every host call runs in a thread, as the Git push of the adapters calls ``asyncio.run``.
     """
 
     AUTOMERGE_LABEL: ClassVar[str] = "automerge"
@@ -189,7 +187,7 @@ class BranchPublication(BoardFlow):
             SEPublicationPushFailed: If the push fails.
         """
         try:
-            pushed = await asyncio.to_thread(adapter.push_branch, branch)
+            pushed = await adapter.push_branch(branch)
         except SEGitHostReservedError as error:
             self.logger.error("The host refuses to push the branch %s.", branch)
             raise SEPublicationBranchRefused(error.cause, error.action) from error
@@ -223,13 +221,13 @@ class BranchPublication(BoardFlow):
             SEPublicationPullRequestRefused: If the host refuses or does not answer.
         """
         try:
-            found = await asyncio.to_thread(adapter.find_pull_request, branch)
+            found = await adapter.find_pull_request(branch)
             if isinstance(found, Degradation):
                 self._warn(found.reason, found.instead)
             elif found is not None:
                 self.logger.debug("The branch %s already has the pull request %d.", branch, found.number)
                 return found
-            opened = await asyncio.to_thread(adapter.open_pull_request, branch, base, title, body)
+            opened = await adapter.open_pull_request(branch, base, title, body)
         except (SEGitHostRefusedError, SEGitHostUnreachableError) as error:
             self.logger.error("The host gave no pull request for %s (%s).", branch, type(error).__name__)
             raise SEPublicationPullRequestRefused(
@@ -258,14 +256,14 @@ class BranchPublication(BoardFlow):
             self.logger.debug("The pull request %d needs no label.", pull.number)
             return
         try:
-            ensured = await asyncio.to_thread(adapter.ensure_label, label, self.LABEL_COLOUR)
+            ensured = await adapter.ensure_label(label, self.LABEL_COLOUR)
         except SEGitHostRefusedError as error:
             self._warn(error.cause, error.action)
         else:
             if isinstance(ensured, Degradation):
                 self._warn(ensured.reason, ensured.instead)
         try:
-            labelled = await asyncio.to_thread(adapter.label_pull_request, pull.number, label)
+            labelled = await adapter.label_pull_request(pull.number, label)
         except SEGitHostRefusedError as error:
             self.logger.error("The host refused the automerge of the pull request %d.", pull.number)
             raise self._automerge_refused(pull, error) from error
@@ -286,7 +284,7 @@ class BranchPublication(BoardFlow):
         """
         if GitHostCapability.AUTOMERGE in adapter.CAPABILITIES:
             try:
-                enabled = await asyncio.to_thread(adapter.enable_automerge, pull.number)
+                enabled = await adapter.enable_automerge(pull.number)
             except SEGitHostRefusedError as error:
                 self.logger.error("The host refused the automerge of the pull request %d.", pull.number)
                 raise self._automerge_refused(pull, error) from error

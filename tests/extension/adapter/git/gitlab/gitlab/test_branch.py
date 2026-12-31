@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 from pathlib import Path
 from typing import Callable, List
@@ -64,7 +65,7 @@ class TestGitLabAdapterBranches:
         monkeypatch.chdir(clone)
         server = serve("branch")
 
-        pushed = adapter(server).push_branch("feature/x")
+        pushed = asyncio.run(adapter(server).push_branch("feature/x"))
 
         assert isinstance(pushed, GitBranch)
         assert (pushed.name, pushed.commit) == ("feature/x", sha)
@@ -85,7 +86,7 @@ class TestGitLabAdapterBranches:
         server = serve("branch")
 
         with pytest.raises(SEGitHostRefusedError):
-            adapter(server).push_branch("feature/x")
+            asyncio.run(adapter(server).push_branch("feature/x"))
 
     @pytest.mark.parametrize("branch", ["main", "develop"])
     def test_a_long_lived_branch_is_refused_for_push_and_delete(
@@ -98,9 +99,9 @@ class TestGitLabAdapterBranches:
         gitlab = adapter(server, GitCaller.PERSON)
 
         with pytest.raises(SEGitHostReservedError):
-            gitlab.push_branch(branch)
+            asyncio.run(gitlab.push_branch(branch))
         with pytest.raises(SEGitHostReservedError):
-            gitlab.delete_branch(branch)
+            asyncio.run(gitlab.delete_branch(branch))
 
         assert server.received == []
 
@@ -111,7 +112,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        listed = adapter(server).list_branches()
+        listed = asyncio.run(adapter(server).list_branches())
 
         assert isinstance(listed, list)
         assert [(item.name, item.commit) for item in listed] == [("develop", "a" * 40), ("feature/x", "b" * 40)]
@@ -125,7 +126,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server).delete_branch("fix/typo")
+        done = asyncio.run(adapter(server).delete_branch("fix/typo"))
 
         assert done is None
         assert paths(server) == [f"DELETE {project}/repository/branches/fix%2Ftypo"]
@@ -137,7 +138,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        assert adapter(server).delete_branch("gone") is None
+        assert asyncio.run(adapter(server).delete_branch("gone")) is None
 
     def test_a_refused_delete_is_a_degradation_that_keeps_the_branch(
         self,
@@ -146,7 +147,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server).delete_branch("kept")
+        done = asyncio.run(adapter(server).delete_branch("kept"))
 
         assert isinstance(done, Degradation)
         assert done.operation == "delete_branch"
@@ -162,7 +163,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        found = adapter(server).read_branch_protection("develop")
+        found = asyncio.run(adapter(server).read_branch_protection("develop"))
 
         assert isinstance(found, BranchProtection)
         assert found.branch == "develop"
@@ -183,7 +184,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        found = adapter(server).read_branch_protection("open-branch")
+        found = asyncio.run(adapter(server).read_branch_protection("open-branch"))
 
         assert isinstance(found, BranchProtection)
         assert found.branch == "open-branch"
@@ -195,7 +196,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server).read_branch_protection("locked")
+        done = asyncio.run(adapter(server).read_branch_protection("locked"))
 
         assert isinstance(done, Degradation)
         assert done.operation == "read_branch_protection"
@@ -212,7 +213,9 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server, GitCaller.PERSON).set_branch_protection("release", BranchProtection(branch="release"))
+        done = asyncio.run(
+            adapter(server, GitCaller.PERSON).set_branch_protection("release", BranchProtection(branch="release"))
+        )
 
         assert done is None
         assert paths(server) == [
@@ -237,7 +240,7 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server, GitCaller.PERSON).set_branch_protection("release", rules)
+        done = asyncio.run(adapter(server, GitCaller.PERSON).set_branch_protection("release", rules))
 
         assert isinstance(done, Degradation)
         assert done.operation == "set_branch_protection"
@@ -254,7 +257,9 @@ class TestGitLabAdapterBranches:
     ) -> None:
         server = serve("branch")
 
-        done = adapter(server, GitCaller.PERSON).set_branch_protection("guarded", BranchProtection(branch="guarded"))
+        done = asyncio.run(
+            adapter(server, GitCaller.PERSON).set_branch_protection("guarded", BranchProtection(branch="guarded"))
+        )
 
         assert done is None
         assert paths(server) == [
@@ -272,6 +277,8 @@ class TestGitLabAdapterBranches:
         server = serve("branch")
 
         with pytest.raises(SEGitHostError):
-            adapter(server, GitCaller.PERSON).set_branch_protection("broken", BranchProtection(branch="broken"))
+            asyncio.run(
+                adapter(server, GitCaller.PERSON).set_branch_protection("broken", BranchProtection(branch="broken"))
+            )
 
         assert not [entry for entry in paths(server) if entry.startswith("DELETE")]

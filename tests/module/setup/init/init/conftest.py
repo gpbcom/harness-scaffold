@@ -8,6 +8,7 @@ from typing import Callable, Dict, Optional, Sequence, Tuple
 import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.module.setup.init.init import InitFlow
 from tests.module.lifecycle.tty import TtyProbe
@@ -61,7 +62,7 @@ def build(tmp_path: Path, folder: Path) -> FlowBuilder:
             folder=target,
             version="0.1.0",
             home=tmp_path / "home",
-            registry=Registry(),
+            registry=Registry([GitHostAdapter.CONTRACT]),
             console=TerminalConsole(probe=probe),
             built_modules=(),
         )

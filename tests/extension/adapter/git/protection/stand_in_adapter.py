@@ -18,7 +18,7 @@ class ScriptedGitLabAdapter(GitLabAdapter):
         super().__init__(GitConfig(host=GitHost.GITLAB, repository="acme/api"), GitCaller.AGENT)
         self.outcome = outcome
 
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
         if isinstance(self.outcome, SEGitHostError):
             raise self.outcome
         return self.outcome

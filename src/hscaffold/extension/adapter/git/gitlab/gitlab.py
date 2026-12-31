@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import re
 from datetime import datetime
 from logging import Logger, getLogger
@@ -108,17 +107,6 @@ class GitLabAdapter(GitHostAdapter):
     # Internal Helpers Methods #
     ############################
 
-    def _read_account(self) -> GitAccount:
-        """Read the account the token belongs to.
-
-        Returns:
-            GitAccount: The account.
-        """
-        operation = "current_account"
-        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
-        self.logger.debug("The token belongs to %s.", account.login)
-        return account
-
     def _object(self, operation: str, value: JsonValue) -> Dict[str, JsonValue]:
         """Check that an answer is a JSON object.
 
@@ -180,7 +168,18 @@ class GitLabAdapter(GitHostAdapter):
         """
         return value if isinstance(value, str) else ""
 
-    def _jobs_of(self, operation: str, pipeline_id: JsonValue) -> List[CheckRun]:
+    async def _read_account(self) -> GitAccount:
+        """Read the account the token belongs to.
+
+        Returns:
+            GitAccount: The account.
+        """
+        operation = "current_account"
+        account = self.reader.to_account(self._object(operation, await self.api.get(operation, "/user")))
+        self.logger.debug("The token belongs to %s.", account.login)
+        return account
+
+    async def _jobs_of(self, operation: str, pipeline_id: JsonValue) -> List[CheckRun]:
         """Read the jobs of one pipeline as checks.
 
         Args:
@@ -190,11 +189,11 @@ class GitLabAdapter(GitHostAdapter):
         Returns:
             List[CheckRun]: The checks.
         """
-        jobs = self.api.get_all(operation, self._path(operation, f"/pipelines/{pipeline_id}/jobs"))
+        jobs = await self.api.get_all(operation, self._path(operation, f"/pipelines/{pipeline_id}/jobs"))
         self.logger.debug("Read %d jobs of the pipeline %s.", len(jobs), pipeline_id)
         return self.reader.to_checks(jobs)
 
-    def _notes_of(self, number: int) -> List[Approval]:
+    async def _notes_of(self, number: int) -> List[Approval]:
         """Read the approvals of one merge request from its notes.
 
         Args:
@@ -204,7 +203,7 @@ class GitLabAdapter(GitHostAdapter):
             List[Approval]: The approvals.
         """
         operation = "approvals"
-        notes = self.api.get_all(
+        notes = await self.api.get_all(
             operation,
             self._path(operation, f"/merge_requests/{number}/notes"),
             {"sort": "asc", "order_by": "created_at"},
@@ -212,7 +211,7 @@ class GitLabAdapter(GitHostAdapter):
         self.logger.debug("Read %d notes of the merge request %d.", len(notes), number)
         return self.reader.to_approvals(notes)
 
-    def _optional(self, operation: str, path: str) -> JsonValue:
+    async def _optional(self, operation: str, path: str) -> JsonValue:
         """Read a resource that GitLab may not give.
 
         Args:
@@ -223,12 +222,12 @@ class GitLabAdapter(GitHostAdapter):
             JsonValue: The answer, ``None`` when GitLab has none or refuses.
         """
         try:
-            return self.api.get(operation, path)
+            return await self.api.get(operation, path)
         except (SEGitHostNotFoundError, SEGitHostRefusedError):
             self.logger.debug("GitLab has no %s for %s.", path, operation)
             return None
 
-    def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         """Push one branch through Git.
 
         Args:
@@ -239,15 +238,12 @@ class GitLabAdapter(GitHostAdapter):
 
         Raises:
             SEGitHostRefusedError: If Git refuses the push.
-
-        Notes:
-            - Called outside a running event loop.
         """
         operation = "push_branch"
         self.logger.debug("Pushing the branch %s.", branch)
         try:
-            asyncio.run(self.git.call(["push", "--set-upstream", "origin", branch], Path.cwd()))
-            commit = asyncio.run(self.git.call(["rev-parse", branch], Path.cwd()))
+            await self.git.call(["push", "--set-upstream", "origin", branch], Path.cwd())
+            commit = await self.git.call(["rev-parse", branch], Path.cwd())
         except SEGitError as error:
             self.logger.error("Git refused to push the branch %s.", branch)
             raise SEGitHostRefusedError(
@@ -256,7 +252,7 @@ class GitLabAdapter(GitHostAdapter):
         self.logger.info("Pushed the branch %s.", branch)
         return GitBranch(name=branch, commit=commit.strip())
 
-    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+    async def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
         """Push one branch through Git, only while the remote branch is still at the lease.
 
         Args:
@@ -271,9 +267,9 @@ class GitLabAdapter(GitHostAdapter):
             SEGitHostUnreachableError: If Git cannot start or times out.
         """
         self.logger.debug("Pushing the branch %s with a lease.", branch)
-        return self._push_with_git(Path.cwd(), branch, lease)
+        return await self._push_with_git(Path.cwd(), branch, lease)
 
-    def _delete_branch(self, name: str) -> Optional[Degradation]:
+    async def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch.
 
         Args:
@@ -285,7 +281,7 @@ class GitLabAdapter(GitHostAdapter):
         operation = "delete_branch"
         path = self._path(operation, f"/repository/branches/{quote(name, safe='')}")
         try:
-            self.api.delete(operation, path)
+            await self.api.delete(operation, path)
         except SEGitHostNotFoundError:
             self.logger.debug("The branch %s is already gone.", name)
             return None
@@ -294,7 +290,7 @@ class GitLabAdapter(GitHostAdapter):
         self.logger.info("Deleted the branch %s.", name)
         return None
 
-    def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+    async def _merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
         """Merge one merge request.
 
         Args:
@@ -304,11 +300,11 @@ class GitLabAdapter(GitHostAdapter):
             Union[PullRequest, Degradation]: The merge request after the merge.
         """
         operation = "merge_pull_request"
-        data = self.api.put(operation, self._path(operation, f"/merge_requests/{number}/merge"), {})
+        data = await self.api.put(operation, self._path(operation, f"/merge_requests/{number}/merge"), {})
         self.logger.info("Merged the merge request %d.", number)
         return self.reader.to_pull_request(self._object(operation, data), [], [])
 
-    def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
+    async def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Write the protection of one branch.
 
         Args:
@@ -323,13 +319,13 @@ class GitLabAdapter(GitHostAdapter):
         path = self._path(operation, f"/protected_branches/{name}")
         body: Dict[str, JsonValue] = {"allow_force_push": rules.force_push_allowed}
         try:
-            self.api.get(operation, path)
+            await self.api.get(operation, path)
         except SEGitHostNotFoundError:
             self.logger.debug("The branch %s is not protected yet.", branch)
-            self.api.post(operation, self._path(operation, "/protected_branches"), {"name": branch, **body})
+            await self.api.post(operation, self._path(operation, "/protected_branches"), {"name": branch, **body})
         else:
             self.logger.debug("The branch %s is protected, its other settings are kept.", branch)
-            self.api.patch(operation, path, body)
+            await self.api.patch(operation, path, body)
         self.logger.info("Protected the branch %s.", branch)
         lacking: List[str] = []
         if rules.required_checks:
@@ -346,7 +342,7 @@ class GitLabAdapter(GitHostAdapter):
             "Set them in the project's merge request approvals and push rules on GitLab.",
         )
 
-    def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
+    async def _start_workflow(self, name: str, ref: str, inputs: Dict[str, str]) -> Union[WorkflowRun, Degradation]:
         """Start a pipeline.
 
         Args:
@@ -359,11 +355,11 @@ class GitLabAdapter(GitHostAdapter):
         """
         operation = "start_workflow"
         variables: List[JsonValue] = [{"key": key, "value": inputs[key]} for key in sorted(inputs)]
-        data = self.api.post(operation, self._path(operation, "/pipeline"), {"ref": ref, "variables": variables})
+        data = await self.api.post(operation, self._path(operation, "/pipeline"), {"ref": ref, "variables": variables})
         self.logger.info("Started the pipeline %s on %s.", name, ref)
         return self.reader.to_run(self._object(operation, data), name)
 
-    def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
+    async def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         """Create one release.
 
         Args:
@@ -373,11 +369,11 @@ class GitLabAdapter(GitHostAdapter):
         Returns:
             Optional[Degradation]: ``None``.
         """
-        GitLabRelease(self.api).create(tag, notes)
+        await GitLabRelease(self.api).create(tag, notes)
         self.logger.debug("The release %s is there.", tag)
         return None
 
-    def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
+    async def _attach_assets(self, tag: str, assets: List[Path]) -> Optional[Degradation]:
         """Attach files to one release, as release links to the generic package registry.
 
         Args:
@@ -388,7 +384,7 @@ class GitLabAdapter(GitHostAdapter):
             Optional[Degradation]: ``None``, or the degradation that names the refused files.
         """
         self.logger.debug("Attaching %d files to the release %s.", len(assets), tag)
-        return GitLabRelease(self.api).attach(tag, assets)
+        return await GitLabRelease(self.api).attach(tag, assets)
 
     ############################
     # Publicly Exposed Methods #
@@ -413,380 +409,6 @@ class GitLabAdapter(GitHostAdapter):
             ),
         ]
 
-    def check_access(self) -> Union[GitAccess, Degradation]:
-        """Check the access the token gives.
-
-        Returns:
-            Union[GitAccess, Degradation]: The account, the scopes and the scopes needed, or the degradation.
-        """
-        operation = "check_access"
-        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
-        try:
-            token = self._object(operation, self.api.get(operation, "/personal_access_tokens/self"))
-        except SEGitHostNotFoundError:
-            return self.degrade(
-                operation, "GitLab did not give the scopes of the token.", "Give the gitlab token the scope api."
-            )
-        raw = token.get("scopes")
-        scopes = [scope for scope in raw if isinstance(scope, str)] if isinstance(raw, list) else []
-        self.logger.info("Checked the access of %s.", account.login)
-        return GitAccess(account=account, scopes=scopes, needed_scopes=list(self.NEEDED_SCOPES))
-
-    def current_account(self) -> Union[GitAccount, Degradation]:
-        """Give the account the token belongs to.
-
-        Returns:
-            Union[GitAccount, Degradation]: The account.
-        """
-        return self._verified_account(self._read_account)
-
-    def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
-        """Find an account by its handle.
-
-        Args:
-            handle (str): The handle to look for.
-
-        Returns:
-            Optional[Union[GitAccount, Degradation]]: The account, or ``None``.
-        """
-        operation = "find_account"
-        found = self._first(operation, self.api.get(operation, "/users", {"username": handle}))
-        self.logger.debug("Looked for the account %s: found %s.", handle, found is not None)
-        return self.reader.to_account(found) if found else None
-
-    def list_branches(self) -> Union[List[GitBranch], Degradation]:
-        """List the branches of the repository.
-
-        Returns:
-            Union[List[GitBranch], Degradation]: The branches.
-        """
-        operation = "list_branches"
-        items = self.api.get_all(operation, self._path(operation, "/repository/branches"))
-        branches: List[GitBranch] = []
-        for item in items:
-            branch = self._object(operation, item)
-            commit = self._object(operation, branch["commit"])
-            branches.append(GitBranch(name=self._text(branch["name"]), commit=self._text(commit["id"])))
-        self.logger.debug("Listed %d branches.", len(branches))
-        return branches
-
-    def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
-        """Find the open merge request of a branch.
-
-        Args:
-            branch (str): The source branch.
-
-        Returns:
-            Optional[Union[PullRequest, Degradation]]: The pull request, or ``None``.
-        """
-        operation = "find_pull_request"
-        found = self._first(
-            operation,
-            self.api.get(
-                operation,
-                self._path(operation, "/merge_requests"),
-                {"source_branch": branch, "state": "opened"},
-            ),
-        )
-        self.logger.debug("Looked for the merge request of %s: found %s.", branch, found is not None)
-        return self.reader.to_pull_request(found, [], []) if found else None
-
-    def open_pull_request(
-        self, branch: str, base: str, title: str, body: str, draft: bool = False
-    ) -> Union[PullRequest, Degradation]:
-        """Open a merge request, or give the open one of the branch.
-
-        Args:
-            branch (str): The source branch.
-            base (str): The target branch, never changed.
-            title (str): The title.
-            body (str): The description.
-            draft (bool): Whether it opens as a draft.
-
-        Returns:
-            Union[PullRequest, Degradation]: The pull request.
-
-        Raises:
-            SEGitHostRefusedError: If GitLab refuses and no merge request is open for the branch.
-        """
-        operation = "open_pull_request"
-        existing = self.find_pull_request(branch)
-        if isinstance(existing, PullRequest):
-            self.logger.debug("The branch %s already has a merge request.", branch)
-            return existing
-        fields: Dict[str, JsonValue] = {
-            "source_branch": branch,
-            "target_branch": base,
-            "title": "Draft: " + title if draft else title,
-            "description": body,
-        }
-        try:
-            data = self.api.post(operation, self._path(operation, "/merge_requests"), fields)
-        except SEGitHostRefusedError:
-            raced = self.find_pull_request(branch)
-            if isinstance(raced, PullRequest):
-                self.logger.debug("The merge request of %s was opened meanwhile.", branch)
-                return raced
-            self.logger.error("GitLab refused to open the merge request of %s.", branch)
-            raise
-        self.logger.info("Opened a merge request for the branch %s.", branch)
-        return self.reader.to_pull_request(self._object(operation, data), [], [])
-
-    def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        """Read one merge request with its checks and approvals.
-
-        Args:
-            number (int): The number of the merge request.
-
-        Returns:
-            Union[PullRequest, Degradation]: The pull request.
-        """
-        operation = "get_pull_request"
-        data = self._object(operation, self.api.get(operation, self._path(operation, f"/merge_requests/{number}")))
-        pipeline = data.get("head_pipeline")
-        checks: List[CheckRun] = []
-        if isinstance(pipeline, dict) and "id" in pipeline:
-            checks = self._jobs_of(operation, pipeline["id"])
-        self.logger.debug("Read %d checks of the merge request %d.", len(checks), number)
-        return self.reader.to_pull_request(data, checks, self._notes_of(number))
-
-    def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
-        """List the merge requests in one state.
-
-        Args:
-            state (PullRequestState): The state to list.
-
-        Returns:
-            Union[List[PullRequest], Degradation]: The pull requests.
-        """
-        operation = "list_pull_requests"
-        items = self.api.get_all(
-            operation, self._path(operation, "/merge_requests"), {"state": self.reader.state_query(state)}
-        )
-        self.logger.debug("Listed %d merge requests.", len(items))
-        return [self.reader.to_pull_request(self._object(operation, item), [], []) for item in items]
-
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
-        """Create a label when the project has none of that name.
-
-        Args:
-            name (str): The label name.
-            colour (str): The label colour.
-
-        Returns:
-            Optional[Degradation]: ``None``.
-        """
-        operation = "ensure_label"
-        try:
-            self.api.get(operation, self._path(operation, f"/labels/{quote(name, safe='')}"))
-        except SEGitHostNotFoundError:
-            self.api.post(
-                operation, self._path(operation, "/labels"), {"name": name, "color": "#" + colour.lstrip("#")}
-            )
-            self.logger.info("Created the label %s.", name)
-        return None
-
-    def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
-        """Put a label on a merge request.
-
-        Args:
-            number (int): The number of the merge request.
-            label (str): The label name.
-
-        Returns:
-            Optional[Degradation]: ``None``.
-        """
-        operation = "label_pull_request"
-        self.api.put(operation, self._path(operation, f"/merge_requests/{number}"), {"add_labels": label})
-        self.logger.info("Labelled the merge request %d.", number)
-        return None
-
-    def enable_automerge(self, number: int) -> Optional[Degradation]:
-        """Merge the merge request when its pipeline succeeds.
-
-        Args:
-            number (int): The number of the merge request.
-
-        Returns:
-            Optional[Degradation]: ``None``, or the degradation when GitLab refuses.
-        """
-        operation = "enable_automerge"
-        try:
-            self.api.put(
-                operation,
-                self._path(operation, f"/merge_requests/{number}/merge"),
-                {"merge_when_pipeline_succeeds": True},
-            )
-        except SEGitHostRefusedError as error:
-            return self.degrade(operation, error.cause, "Merge the merge request by hand once its pipeline succeeds.")
-        self.logger.info("Set the merge request %d to merge when its pipeline succeeds.", number)
-        return None
-
-    def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
-        """Read the jobs of the latest pipeline of a reference.
-
-        Args:
-            ref (str): A merge request number, a commit or a branch.
-
-        Returns:
-            Union[List[CheckRun], Degradation]: The checks.
-        """
-        operation = "check_status"
-        if ref.isdigit():
-            path = self._path(operation, f"/merge_requests/{ref}/pipelines")
-            query: Dict[str, str] = {}
-        elif re.fullmatch(r"[0-9a-fA-F]{40}", ref):
-            path = self._path(operation, "/pipelines")
-            query = {"sha": ref, "order_by": "id", "sort": "desc"}
-        else:
-            path = self._path(operation, "/pipelines")
-            query = {"ref": ref, "order_by": "id", "sort": "desc"}
-        latest = self._first(operation, self.api.get(operation, path, query or None))
-        if latest is None:
-            self.logger.debug("No pipeline for %s.", ref)
-            return []
-        return self._jobs_of(operation, latest["id"])
-
-    def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
-        """Read the protection of a branch.
-
-        Args:
-            branch (str): The branch.
-
-        Returns:
-            Union[BranchProtection, Degradation]: The protection, or the degradation when the token may not read it.
-        """
-        operation = "read_branch_protection"
-        protected: Optional[Dict[str, JsonValue]] = None
-        try:
-            answer = self.api.get(operation, self._path(operation, f"/protected_branches/{quote(branch, safe='')}"))
-            protected = self._object(operation, answer)
-        except SEGitHostNotFoundError:
-            self.logger.debug("The branch %s is not protected.", branch)
-        except (SEGitHostRefusedError, SEGitHostUnauthorizedError) as error:
-            return self.degrade(operation, error.cause, "Read the protection in the project's settings on GitLab.")
-        project = self._object(operation, self.api.get(operation, self._path(operation)))
-        rules = self._optional(operation, self._path(operation, "/approval_rules"))
-        push = self._optional(operation, self._path(operation, "/push_rule"))
-        push_rule = self._object(operation, push) if isinstance(push, dict) else ({} if push is None else None)
-        approval_rules = rules if isinstance(rules, list) else None
-        return self.reader.to_protection(branch, protected, project, approval_rules, push_rule)
-
-    def approvals(self, number: int) -> Union[List[Approval], Degradation]:
-        """List the approvals of a merge request.
-
-        Args:
-            number (int): The number of the merge request.
-
-        Returns:
-            Union[List[Approval], Degradation]: The approvals.
-        """
-        return self._notes_of(number)
-
-    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
-        """List the comments of the discussions of a merge request, but the system notes.
-
-        Args:
-            number (int): The number of the merge request.
-            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
-
-        Returns:
-            Union[List[ReviewComment], Degradation]: The comments, sorted by posting date then id.
-        """
-        operation = "review_comments"
-        discussions = self.api.get_all(operation, self._path(operation, f"/merge_requests/{number}/discussions"))
-        comments: List[ReviewComment] = []
-        for item in discussions:
-            discussion = self._object(operation, item)
-            thread = self._text(discussion["id"])
-            notes = discussion["notes"]
-            for entry in notes if isinstance(notes, list) else []:
-                note = self._object(operation, entry)
-                if note.get("system") is not True:
-                    comments.append(self.reader.to_review_comment(thread, note))
-        self.logger.debug("Read %d comments of the merge request %d.", len(comments), number)
-        return self._comments_since(comments, since)
-
-    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
-        """Answer a comment in its discussion, which is never resolved.
-
-        Args:
-            number (int): The number of the merge request.
-            comment (ReviewComment): The comment answered.
-            body (str): The text of the answer.
-
-        Returns:
-            Union[ReviewComment, Degradation]: The posted answer.
-
-        Raises:
-            SEGitHostRefusedError: If GitLab refuses the answer.
-        """
-        operation = "reply_to_comment"
-        thread = quote(comment.thread, safe="")
-        path = self._path(operation, f"/merge_requests/{number}/discussions/{thread}/notes")
-        data = self.api.post(operation, path, {"body": body})
-        self.logger.info("Answered a comment of the merge request %d.", number)
-        return self.reader.to_review_comment(comment.thread, self._object(operation, data))
-
-    def milestones(self) -> Union[List[str], Degradation]:
-        """List the titles of the active milestones.
-
-        Returns:
-            Union[List[str], Degradation]: The titles.
-        """
-        operation = "milestones"
-        items = self.api.get_all(operation, self._path(operation, "/milestones"), {"state": "active"})
-        self.logger.debug("Listed %d milestones.", len(items))
-        return [self._text(self._object(operation, item)["title"]) for item in items]
-
-    def close_milestone(self, name: str) -> Optional[Degradation]:
-        """Close one milestone.
-
-        Args:
-            name (str): The milestone title.
-
-        Returns:
-            Optional[Degradation]: ``None``.
-
-        Raises:
-            SEGitHostNotFoundError: If no milestone has that title.
-        """
-        operation = "close_milestone"
-        found = self._first(
-            operation, self.api.get_all(operation, self._path(operation, "/milestones"), {"title": name})
-        )
-        if found is None:
-            self.logger.error("No milestone is titled %s.", name)
-            raise SEGitHostNotFoundError(
-                self.ID, operation, f"No milestone is titled {name}.", "Check the title of the milestone."
-            )
-        self.api.put(operation, self._path(operation, f"/milestones/{found['id']}"), {"state_event": "close"})
-        self.logger.info("Closed the milestone %s.", name)
-        return None
-
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
-        """Create one issue.
-
-        Args:
-            title (str): The title.
-            body (str): The description.
-            labels (List[str]): The labels to put on it.
-
-        Returns:
-            Union[GitIssue, Degradation]: The issue.
-        """
-        operation = "create_issue"
-        data = self._object(
-            operation,
-            self.api.post(
-                operation,
-                self._path(operation, "/issues"),
-                {"title": title, "description": body, "labels": ",".join(labels)},
-            ),
-        )
-        self.logger.info("Created the issue %r.", title)
-        return GitIssue.model_validate({"number": data["iid"], "address": data["web_url"]})
-
     def issue_form_files(self) -> Union[List[PipelineFile], Degradation]:
         """Give the Markdown issue templates, which stand in for issue forms.
 
@@ -810,7 +432,389 @@ class GitLabAdapter(GitHostAdapter):
         """
         return [PipelineFile(path=self.PIPELINE_PATH, template=self.PIPELINE_TEMPLATE)]
 
-    def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
+    async def check_access(self) -> Union[GitAccess, Degradation]:
+        """Check the access the token gives.
+
+        Returns:
+            Union[GitAccess, Degradation]: The account, the scopes and the scopes needed, or the degradation.
+        """
+        operation = "check_access"
+        account = self.reader.to_account(self._object(operation, await self.api.get(operation, "/user")))
+        try:
+            token = self._object(operation, await self.api.get(operation, "/personal_access_tokens/self"))
+        except SEGitHostNotFoundError:
+            return self.degrade(
+                operation, "GitLab did not give the scopes of the token.", "Give the gitlab token the scope api."
+            )
+        raw = token.get("scopes")
+        scopes = [scope for scope in raw if isinstance(scope, str)] if isinstance(raw, list) else []
+        self.logger.info("Checked the access of %s.", account.login)
+        return GitAccess(account=account, scopes=scopes, needed_scopes=list(self.NEEDED_SCOPES))
+
+    async def current_account(self) -> Union[GitAccount, Degradation]:
+        """Give the account the token belongs to.
+
+        Returns:
+            Union[GitAccount, Degradation]: The account.
+        """
+        return await self._verified_account(self._read_account)
+
+    async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
+        """Find an account by its handle.
+
+        Args:
+            handle (str): The handle to look for.
+
+        Returns:
+            Optional[Union[GitAccount, Degradation]]: The account, or ``None``.
+        """
+        operation = "find_account"
+        found = self._first(operation, await self.api.get(operation, "/users", {"username": handle}))
+        self.logger.debug("Looked for the account %s: found %s.", handle, found is not None)
+        return self.reader.to_account(found) if found else None
+
+    async def list_branches(self) -> Union[List[GitBranch], Degradation]:
+        """List the branches of the repository.
+
+        Returns:
+            Union[List[GitBranch], Degradation]: The branches.
+        """
+        operation = "list_branches"
+        items = await self.api.get_all(operation, self._path(operation, "/repository/branches"))
+        branches: List[GitBranch] = []
+        for item in items:
+            branch = self._object(operation, item)
+            commit = self._object(operation, branch["commit"])
+            branches.append(GitBranch(name=self._text(branch["name"]), commit=self._text(commit["id"])))
+        self.logger.debug("Listed %d branches.", len(branches))
+        return branches
+
+    async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]:
+        """Find the open merge request of a branch.
+
+        Args:
+            branch (str): The source branch.
+
+        Returns:
+            Optional[Union[PullRequest, Degradation]]: The pull request, or ``None``.
+        """
+        operation = "find_pull_request"
+        found = self._first(
+            operation,
+            await self.api.get(
+                operation,
+                self._path(operation, "/merge_requests"),
+                {"source_branch": branch, "state": "opened"},
+            ),
+        )
+        self.logger.debug("Looked for the merge request of %s: found %s.", branch, found is not None)
+        return self.reader.to_pull_request(found, [], []) if found else None
+
+    async def open_pull_request(
+        self, branch: str, base: str, title: str, body: str, draft: bool = False
+    ) -> Union[PullRequest, Degradation]:
+        """Open a merge request, or give the open one of the branch.
+
+        Args:
+            branch (str): The source branch.
+            base (str): The target branch, never changed.
+            title (str): The title.
+            body (str): The description.
+            draft (bool): Whether it opens as a draft.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request.
+
+        Raises:
+            SEGitHostRefusedError: If GitLab refuses and no merge request is open for the branch.
+        """
+        operation = "open_pull_request"
+        existing = await self.find_pull_request(branch)
+        if isinstance(existing, PullRequest):
+            self.logger.debug("The branch %s already has a merge request.", branch)
+            return existing
+        fields: Dict[str, JsonValue] = {
+            "source_branch": branch,
+            "target_branch": base,
+            "title": "Draft: " + title if draft else title,
+            "description": body,
+        }
+        try:
+            data = await self.api.post(operation, self._path(operation, "/merge_requests"), fields)
+        except SEGitHostRefusedError:
+            raced = await self.find_pull_request(branch)
+            if isinstance(raced, PullRequest):
+                self.logger.debug("The merge request of %s was opened meanwhile.", branch)
+                return raced
+            self.logger.error("GitLab refused to open the merge request of %s.", branch)
+            raise
+        self.logger.info("Opened a merge request for the branch %s.", branch)
+        return self.reader.to_pull_request(self._object(operation, data), [], [])
+
+    async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
+        """Read one merge request with its checks and approvals.
+
+        Args:
+            number (int): The number of the merge request.
+
+        Returns:
+            Union[PullRequest, Degradation]: The pull request.
+        """
+        operation = "get_pull_request"
+        data = self._object(
+            operation, await self.api.get(operation, self._path(operation, f"/merge_requests/{number}"))
+        )
+        pipeline = data.get("head_pipeline")
+        checks: List[CheckRun] = []
+        if isinstance(pipeline, dict) and "id" in pipeline:
+            checks = await self._jobs_of(operation, pipeline["id"])
+        self.logger.debug("Read %d checks of the merge request %d.", len(checks), number)
+        return self.reader.to_pull_request(data, checks, await self._notes_of(number))
+
+    async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
+        """List the merge requests in one state.
+
+        Args:
+            state (PullRequestState): The state to list.
+
+        Returns:
+            Union[List[PullRequest], Degradation]: The pull requests.
+        """
+        operation = "list_pull_requests"
+        items = await self.api.get_all(
+            operation, self._path(operation, "/merge_requests"), {"state": self.reader.state_query(state)}
+        )
+        self.logger.debug("Listed %d merge requests.", len(items))
+        return [self.reader.to_pull_request(self._object(operation, item), [], []) for item in items]
+
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+        """Create a label when the project has none of that name.
+
+        Args:
+            name (str): The label name.
+            colour (str): The label colour.
+
+        Returns:
+            Optional[Degradation]: ``None``.
+        """
+        operation = "ensure_label"
+        try:
+            await self.api.get(operation, self._path(operation, f"/labels/{quote(name, safe='')}"))
+        except SEGitHostNotFoundError:
+            await self.api.post(
+                operation, self._path(operation, "/labels"), {"name": name, "color": "#" + colour.lstrip("#")}
+            )
+            self.logger.info("Created the label %s.", name)
+        return None
+
+    async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]:
+        """Put a label on a merge request.
+
+        Args:
+            number (int): The number of the merge request.
+            label (str): The label name.
+
+        Returns:
+            Optional[Degradation]: ``None``.
+        """
+        operation = "label_pull_request"
+        await self.api.put(operation, self._path(operation, f"/merge_requests/{number}"), {"add_labels": label})
+        self.logger.info("Labelled the merge request %d.", number)
+        return None
+
+    async def enable_automerge(self, number: int) -> Optional[Degradation]:
+        """Merge the merge request when its pipeline succeeds.
+
+        Args:
+            number (int): The number of the merge request.
+
+        Returns:
+            Optional[Degradation]: ``None``, or the degradation when GitLab refuses.
+        """
+        operation = "enable_automerge"
+        try:
+            await self.api.put(
+                operation,
+                self._path(operation, f"/merge_requests/{number}/merge"),
+                {"merge_when_pipeline_succeeds": True},
+            )
+        except SEGitHostRefusedError as error:
+            return self.degrade(operation, error.cause, "Merge the merge request by hand once its pipeline succeeds.")
+        self.logger.info("Set the merge request %d to merge when its pipeline succeeds.", number)
+        return None
+
+    async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]:
+        """Read the jobs of the latest pipeline of a reference.
+
+        Args:
+            ref (str): A merge request number, a commit or a branch.
+
+        Returns:
+            Union[List[CheckRun], Degradation]: The checks.
+        """
+        operation = "check_status"
+        if ref.isdigit():
+            path = self._path(operation, f"/merge_requests/{ref}/pipelines")
+            query: Dict[str, str] = {}
+        elif re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+            path = self._path(operation, "/pipelines")
+            query = {"sha": ref, "order_by": "id", "sort": "desc"}
+        else:
+            path = self._path(operation, "/pipelines")
+            query = {"ref": ref, "order_by": "id", "sort": "desc"}
+        latest = self._first(operation, await self.api.get(operation, path, query or None))
+        if latest is None:
+            self.logger.debug("No pipeline for %s.", ref)
+            return []
+        return await self._jobs_of(operation, latest["id"])
+
+    async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]:
+        """Read the protection of a branch.
+
+        Args:
+            branch (str): The branch.
+
+        Returns:
+            Union[BranchProtection, Degradation]: The protection, or the degradation when the token may not read it.
+        """
+        operation = "read_branch_protection"
+        protected: Optional[Dict[str, JsonValue]] = None
+        try:
+            answer = await self.api.get(
+                operation, self._path(operation, f"/protected_branches/{quote(branch, safe='')}")
+            )
+            protected = self._object(operation, answer)
+        except SEGitHostNotFoundError:
+            self.logger.debug("The branch %s is not protected.", branch)
+        except (SEGitHostRefusedError, SEGitHostUnauthorizedError) as error:
+            return self.degrade(operation, error.cause, "Read the protection in the project's settings on GitLab.")
+        project = self._object(operation, await self.api.get(operation, self._path(operation)))
+        rules = await self._optional(operation, self._path(operation, "/approval_rules"))
+        push = await self._optional(operation, self._path(operation, "/push_rule"))
+        push_rule = self._object(operation, push) if isinstance(push, dict) else ({} if push is None else None)
+        approval_rules = rules if isinstance(rules, list) else None
+        return self.reader.to_protection(branch, protected, project, approval_rules, push_rule)
+
+    async def approvals(self, number: int) -> Union[List[Approval], Degradation]:
+        """List the approvals of a merge request.
+
+        Args:
+            number (int): The number of the merge request.
+
+        Returns:
+            Union[List[Approval], Degradation]: The approvals.
+        """
+        return await self._notes_of(number)
+
+    async def review_comments(
+        self, number: int, since: Optional[datetime] = None
+    ) -> Union[List[ReviewComment], Degradation]:
+        """List the comments of the discussions of a merge request, but the system notes.
+
+        Args:
+            number (int): The number of the merge request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The comments, sorted by posting date then id.
+        """
+        operation = "review_comments"
+        discussions = await self.api.get_all(operation, self._path(operation, f"/merge_requests/{number}/discussions"))
+        comments: List[ReviewComment] = []
+        for item in discussions:
+            discussion = self._object(operation, item)
+            thread = self._text(discussion["id"])
+            notes = discussion["notes"]
+            for entry in notes if isinstance(notes, list) else []:
+                note = self._object(operation, entry)
+                if note.get("system") is not True:
+                    comments.append(self.reader.to_review_comment(thread, note))
+        self.logger.debug("Read %d comments of the merge request %d.", len(comments), number)
+        return self._comments_since(comments, since)
+
+    async def reply_to_comment(
+        self, number: int, comment: ReviewComment, body: str
+    ) -> Union[ReviewComment, Degradation]:
+        """Answer a comment in its discussion, which is never resolved.
+
+        Args:
+            number (int): The number of the merge request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The posted answer.
+
+        Raises:
+            SEGitHostRefusedError: If GitLab refuses the answer.
+        """
+        operation = "reply_to_comment"
+        thread = quote(comment.thread, safe="")
+        path = self._path(operation, f"/merge_requests/{number}/discussions/{thread}/notes")
+        data = await self.api.post(operation, path, {"body": body})
+        self.logger.info("Answered a comment of the merge request %d.", number)
+        return self.reader.to_review_comment(comment.thread, self._object(operation, data))
+
+    async def milestones(self) -> Union[List[str], Degradation]:
+        """List the titles of the active milestones.
+
+        Returns:
+            Union[List[str], Degradation]: The titles.
+        """
+        operation = "milestones"
+        items = await self.api.get_all(operation, self._path(operation, "/milestones"), {"state": "active"})
+        self.logger.debug("Listed %d milestones.", len(items))
+        return [self._text(self._object(operation, item)["title"]) for item in items]
+
+    async def close_milestone(self, name: str) -> Optional[Degradation]:
+        """Close one milestone.
+
+        Args:
+            name (str): The milestone title.
+
+        Returns:
+            Optional[Degradation]: ``None``.
+
+        Raises:
+            SEGitHostNotFoundError: If no milestone has that title.
+        """
+        operation = "close_milestone"
+        found = self._first(
+            operation, await self.api.get_all(operation, self._path(operation, "/milestones"), {"title": name})
+        )
+        if found is None:
+            self.logger.error("No milestone is titled %s.", name)
+            raise SEGitHostNotFoundError(
+                self.ID, operation, f"No milestone is titled {name}.", "Check the title of the milestone."
+            )
+        await self.api.put(operation, self._path(operation, f"/milestones/{found['id']}"), {"state_event": "close"})
+        self.logger.info("Closed the milestone %s.", name)
+        return None
+
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+        """Create one issue.
+
+        Args:
+            title (str): The title.
+            body (str): The description.
+            labels (List[str]): The labels to put on it.
+
+        Returns:
+            Union[GitIssue, Degradation]: The issue.
+        """
+        operation = "create_issue"
+        data = self._object(
+            operation,
+            await self.api.post(
+                operation,
+                self._path(operation, "/issues"),
+                {"title": title, "description": body, "labels": ",".join(labels)},
+            ),
+        )
+        self.logger.info("Created the issue %r.", title)
+        return GitIssue.model_validate({"number": data["iid"], "address": data["web_url"]})
+
+    async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]:
         """Read the current state of a pipeline.
 
         Args:
@@ -820,11 +824,11 @@ class GitLabAdapter(GitHostAdapter):
             Union[WorkflowRun, Degradation]: The run.
         """
         operation = "follow_run"
-        data = self.api.get(operation, self._path(operation, f"/pipelines/{run.id}"))
+        data = await self.api.get(operation, self._path(operation, f"/pipelines/{run.id}"))
         self.logger.debug("Followed the run %s.", run.id)
         return self.reader.to_run(self._object(operation, data), run.workflow)
 
-    def release_assets(self, tag: str) -> Union[List[str], Degradation]:
+    async def release_assets(self, tag: str) -> Union[List[str], Degradation]:
         """List the files linked to the release of a tag.
 
         Args:
@@ -834,9 +838,9 @@ class GitLabAdapter(GitHostAdapter):
             Union[List[str], Degradation]: The file names, sorted, none when the release does not exist.
         """
         self.logger.debug("Listing the files of the release %s.", tag)
-        return GitLabRelease(self.api).names(tag)
+        return await GitLabRelease(self.api).names(tag)
 
-    def secret_exists(self, name: str) -> Union[bool, Degradation]:
+    async def secret_exists(self, name: str) -> Union[bool, Degradation]:
         """Say whether the project holds a CI/CD variable of a name.
 
         Args:
@@ -846,4 +850,4 @@ class GitLabAdapter(GitHostAdapter):
             Union[bool, Degradation]: Whether GitLab has the variable.
         """
         self.logger.debug("Looking for the variable %s.", name)
-        return GitLabRelease(self.api).secret_exists(name)
+        return await GitLabRelease(self.api).secret_exists(name)

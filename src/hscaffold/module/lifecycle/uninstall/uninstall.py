@@ -404,7 +404,7 @@ class Uninstall(LifecycleFlow):
     # Publicly Exposed Methods #
     ############################
 
-    def uninstall(self) -> ExitCode:
+    async def uninstall(self) -> ExitCode:
         """Uninstall the harness from one scope.
 
         Returns:
@@ -420,7 +420,7 @@ class Uninstall(LifecycleFlow):
             self.logger.error("No scope was given to uninstall.")
             raise SELifecycleScopeMissing(cause, "Pass --scope project or --scope global.")
         if self.scope == AiToolScope.PROJECT:
-            self.guard.check(self.roots.project)
+            await self.guard.check(self.roots.project)
         root = self.roots.of(self.scope)
         manifest = self._read_manifest(root)
         if manifest is None:

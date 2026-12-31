@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime
 from inspect import isabstract
 from typing import Callable, Dict, List, NoReturn, Sequence, Tuple, Union
@@ -44,36 +45,38 @@ class GitHostContract:
         run = WorkflowRun(id="1", workflow="ci")
         comment = ReviewComment(id="1", author="someone", thread="1", posted_at=datetime(2026, 1, 1, tzinfo=UTC))
         return {
-            "current_account": lambda: adapter.current_account(),
-            "find_account": lambda: adapter.find_account("someone"),
-            "approvals": lambda: adapter.approvals(1),
-            "review_comments": lambda: adapter.review_comments(1),
-            "reply_to_comment": lambda: adapter.reply_to_comment(1, comment, "body"),
-            "enable_automerge": lambda: adapter.enable_automerge(1),
-            "read_branch_protection": lambda: adapter.read_branch_protection("feature"),
-            "set_branch_protection": lambda: adapter.set_branch_protection("feature", rules),
-            "check_status": lambda: adapter.check_status("feature"),
+            "current_account": lambda: asyncio.run(adapter.current_account()),
+            "find_account": lambda: asyncio.run(adapter.find_account("someone")),
+            "approvals": lambda: asyncio.run(adapter.approvals(1)),
+            "review_comments": lambda: asyncio.run(adapter.review_comments(1)),
+            "reply_to_comment": lambda: asyncio.run(adapter.reply_to_comment(1, comment, "body")),
+            "enable_automerge": lambda: asyncio.run(adapter.enable_automerge(1)),
+            "read_branch_protection": lambda: asyncio.run(adapter.read_branch_protection("feature")),
+            "set_branch_protection": lambda: asyncio.run(adapter.set_branch_protection("feature", rules)),
+            "check_status": lambda: asyncio.run(adapter.check_status("feature")),
             "issue_form_files": lambda: adapter.issue_form_files(),
-            "create_issue": lambda: adapter.create_issue("title", "body", []),
-            "ensure_label": lambda: adapter.ensure_label("label", "ffffff"),
-            "label_pull_request": lambda: adapter.label_pull_request(1, "label"),
+            "create_issue": lambda: asyncio.run(adapter.create_issue("title", "body", [])),
+            "ensure_label": lambda: asyncio.run(adapter.ensure_label("label", "ffffff")),
+            "label_pull_request": lambda: asyncio.run(adapter.label_pull_request(1, "label")),
             "pipeline_files": lambda: adapter.pipeline_files(harness_config),
-            "find_pull_request": lambda: adapter.find_pull_request("feature"),
-            "open_pull_request": lambda: adapter.open_pull_request("feature", "main", "title", "body"),
-            "get_pull_request": lambda: adapter.get_pull_request(1),
-            "list_pull_requests": lambda: adapter.list_pull_requests(PullRequestState.OPEN),
-            "start_workflow": lambda: adapter.start_workflow("ci", "feature", {}),
-            "follow_run": lambda: adapter.follow_run(run),
+            "find_pull_request": lambda: asyncio.run(adapter.find_pull_request("feature")),
+            "open_pull_request": lambda: asyncio.run(adapter.open_pull_request("feature", "main", "title", "body")),
+            "get_pull_request": lambda: asyncio.run(adapter.get_pull_request(1)),
+            "list_pull_requests": lambda: asyncio.run(adapter.list_pull_requests(PullRequestState.OPEN)),
+            "start_workflow": lambda: asyncio.run(adapter.start_workflow("ci", "feature", {})),
+            "follow_run": lambda: asyncio.run(adapter.follow_run(run)),
         }
 
     def _reserved_calls(
         self, adapter: GitHostAdapter
     ) -> Dict[str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]]:
         return {
-            "merge_pull_request": lambda: adapter.merge_pull_request(1),
-            "set_branch_protection": lambda: adapter.set_branch_protection("feature", BranchProtection(branch="x")),
-            "start_workflow": lambda: adapter.start_workflow("ci", "feature", {}),
-            "create_release": lambda: adapter.create_release("v1", "notes"),
+            "merge_pull_request": lambda: asyncio.run(adapter.merge_pull_request(1)),
+            "set_branch_protection": lambda: asyncio.run(
+                adapter.set_branch_protection("feature", BranchProtection(branch="x"))
+            ),
+            "start_workflow": lambda: asyncio.run(adapter.start_workflow("ci", "feature", {})),
+            "create_release": lambda: asyncio.run(adapter.create_release("v1", "notes")),
         }
 
     def check_operations(self, adapter_class: type) -> None:
@@ -168,9 +171,9 @@ class GitHostContract:
     def _long_lived(self, adapter: GitHostAdapter, branch: str) -> None:
         kind = type(adapter)
         guards: List[Tuple[str, str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]]] = [
-            ("push_branch", "push_branch", lambda: adapter.push_branch(branch)),
-            ("push_branch", "push_branch with a lease", lambda: adapter.push_branch(branch, "c0ffee")),
-            ("delete_branch", "delete_branch", lambda: adapter.delete_branch(branch)),
+            ("push_branch", "push_branch", lambda: asyncio.run(adapter.push_branch(branch))),
+            ("push_branch", "push_branch with a lease", lambda: asyncio.run(adapter.push_branch(branch, "c0ffee"))),
+            ("delete_branch", "delete_branch", lambda: asyncio.run(adapter.delete_branch(branch))),
         ]
         for operation, label, call in guards:
             try:
@@ -202,8 +205,8 @@ class GitHostContract:
         """Check that a second pull request for the same branch is the first one."""
         if GitHostCapability.PULL_REQUESTS not in adapter.CAPABILITIES:
             return
-        first = adapter.open_pull_request("feature", "main", "title", "body")
-        second = adapter.open_pull_request("feature", "main", "title", "body")
+        first = asyncio.run(adapter.open_pull_request("feature", "main", "title", "body"))
+        second = asyncio.run(adapter.open_pull_request("feature", "main", "title", "body"))
         self._require(
             type(adapter),
             not isinstance(first, Degradation)

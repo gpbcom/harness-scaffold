@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from logging import Logger, getLogger
 from typing import Annotated, Callable, ClassVar, Optional
 
@@ -83,5 +84,6 @@ class UpgradeCommand(LifecycleCommand):
             assume_yes (bool): Whether to apply the changes without asking.
         """
         self.logger.debug("Upgrade, scope %s, dry run %s, yes %s.", scope, dry_run, assume_yes)
-        code = Upgrade(self._roots(), self.version.read(), scope, dry_run, assume_yes, self.lookup).upgrade()
+        upgrade = Upgrade(self._roots(), self.version.read(), scope, dry_run, assume_yes, self.lookup)
+        code = asyncio.run(upgrade.upgrade())
         self._leave(ctx, code)

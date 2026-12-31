@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from pathlib import Path
 from typing import List
 
@@ -33,7 +34,7 @@ class TestUpgradePreview:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, dry_run=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -48,7 +49,7 @@ class TestUpgradePreview:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, dry_run=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -62,7 +63,7 @@ class TestUpgradePreview:
         before = snapshot(project)
         upgrade, _ = build_upgrade(roots, templates, specs, dry_run=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert snapshot(project) == before
@@ -72,7 +73,7 @@ class TestUpgradePreview:
     ) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, answers="n\n")
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         assert output.index(INSTRUCTIONS_PATH) < output.index(Upgrade.WRITE_QUESTION)
@@ -83,7 +84,7 @@ class TestUpgradePreview:
     ) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, dry_run=True)
 
-        upgrade.upgrade()
+        asyncio.run(upgrade.upgrade())
 
         assert UpgradePreview.WORDS[ChangeKind.ADDED] in probe.output.getvalue()
 
@@ -94,7 +95,7 @@ class TestUpgradePreview:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, assume_yes=True)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert UpgradePreview.UP_TO_DATE in probe.output.getvalue()
@@ -106,7 +107,7 @@ class TestUpgradePreview:
         install(roots, templates, specs)
         upgrade, probe = build_upgrade(roots, templates, specs, answers="y\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert Upgrade.WRITE_QUESTION not in probe.output.getvalue()
@@ -119,7 +120,7 @@ class TestUpgradePreview:
         first, first_probe = build_upgrade(roots, templates, specs, dry_run=dry_run, assume_yes=True)
         second, second_probe = build_upgrade(roots, templates, specs, dry_run=dry_run, assume_yes=True)
 
-        first.upgrade()
-        second.upgrade()
+        asyncio.run(first.upgrade())
+        asyncio.run(second.upgrade())
 
         assert first_probe.output.getvalue() == second_probe.output.getvalue()

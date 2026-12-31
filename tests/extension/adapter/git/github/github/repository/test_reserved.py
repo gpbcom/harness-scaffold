@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import logging
 from typing import Callable, ClassVar, Dict, List, Tuple
 
@@ -51,7 +52,7 @@ class TestGitHubReservedOperations:
         host = adapter(server.site)
 
         with caplog.at_level(logging.DEBUG), pytest.raises(SEGitHostReservedError) as caught:
-            getattr(host, operation)(*arguments)
+            asyncio.run(getattr(host, operation)(*arguments))
 
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == operation
@@ -79,7 +80,7 @@ class TestGitHubReservedOperations:
             ]
         )
 
-        merged = adapter(server.site, GitCaller.PERSON).merge_pull_request(5)
+        merged = asyncio.run(adapter(server.site, GitCaller.PERSON).merge_pull_request(5))
 
         assert isinstance(merged, PullRequest)
         assert merged.number == 5
@@ -102,7 +103,7 @@ class TestGitHubReservedOperations:
         host = adapter(server.site, caller)
 
         with caplog.at_level(logging.DEBUG), pytest.raises(SEGitHostReservedError) as caught:
-            getattr(host, operation)(branch)
+            asyncio.run(getattr(host, operation)(branch))
 
         assert caught.value.adapter_id == "github"
         assert caught.value.operation == operation

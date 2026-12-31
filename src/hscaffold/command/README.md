@@ -361,7 +361,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `UninstallCommand`, as `uninstall`, in [`lifecycle/uninstall.py`](lifecycle/uninstall.py);
    - `DoctorCommand`, as `doctor`, in [`lifecycle/doctor.py`](lifecycle/doctor.py);
    - `OwnCommand`, as the group `own`, in [`lifecycle/own.py`](lifecycle/own.py), whose `add <path>` and `remove <path>`
-     sub-commands call `OwnFlow` in [`module/lifecycle/own/`](../module/lifecycle/own/own.py);
+     sub-commands call `OwnFlow` in [`module/lifecycle/own/`](../module/lifecycle/own/own.py), each run once with
+     `asyncio.run`, since the refusal of the engine's own repository awaits its Git command;
    - `WhoamiCommand`, as `whoami`, in [`whoami.py`](whoami.py);
    - `InitCommand`, as `init`, in [`setup/init.py`](setup/init.py);
    - `InterviewCommand`, as `interview`, in [`setup/interview.py`](setup/interview.py);
@@ -373,7 +374,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `TicketCommand`, as the group `ticket`, in [`ticket/ticket.py`](ticket/ticket.py);
    - `BoardCommand`, as the group `board`, in [`board/board.py`](board/board.py);
    - `ClaimCommand`, as the group `claim`, in [`claim.py`](claim.py), whose `take`, `handover`, `release` and `idle`
-     sub-commands call `TicketClaim` in [`module/board/claim/`](../module/board/claim/claim.py).
+     sub-commands call `TicketClaim` in [`module/board/claim/`](../module/board/claim/claim.py). Each sub-command runs
+     the coroutine of `TicketClaim` once with `asyncio.run`, since the claims await the Git host.
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`). Each group does the same.
@@ -403,12 +405,15 @@ each command in the order `HscaffoldCommand.application()` registers it.
    omitted), `--dry-run` and `--yes`, and calls `Upgrade.upgrade()` in
    [`module/lifecycle/upgrade/`](../module/lifecycle/upgrade/upgrade.py) with the roots, the installed version, the scope,
    the two flags and the adapter lookup. It prints the changes of every managed file first, and writes only after the
-   person agrees, unless `--yes` is given. `--dry-run` writes nothing.
+   person agrees, unless `--yes` is given. `--dry-run` writes nothing. `Upgrade.upgrade()` is a coroutine, since the refusal
+   of the engine's own repository awaits its Git command: the command runs it once with `asyncio.run` and leaves with
+   the code it returns.
 8. **`uninstall`.** [`UninstallCommand.uninstall`](lifecycle/uninstall.py) takes `--scope`, `--dry-run`, `--yes` and
    `--purge-overrides` (the overrides folder goes too), and calls `Uninstall.uninstall()` in
    [`module/lifecycle/uninstall/`](../module/lifecycle/uninstall/uninstall.py). The command passes the scope on as given,
    `None` included, and the module refuses it with `SELifecycleScopeMissing`. Unlike its two siblings it takes no lookup
-   and no version, and it reads no `harness.yaml`.
+   and no version, and it reads no `harness.yaml`. `Uninstall.uninstall()` is a coroutine, since the refusal of the
+   engine's own repository awaits its Git command: the command runs it once with `asyncio.run`.
 9. **`doctor`.** [`DoctorCommand.doctor`](lifecycle/doctor.py) takes `--scope` (both scopes when omitted) and
    `--drift-only` (report only the managed files that drifted), and calls `Doctor` in
    [`module/lifecycle/doctor/`](../module/lifecycle/doctor/doctor.py). `Doctor.doctor()` is a coroutine, so the command
@@ -433,7 +438,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
 10. **`whoami`.** [`WhoamiCommand.whoami`](whoami.py) takes `--set`, the handle to record as the person at the machine,
     and shows the person the machine resolves to when it is omitted. It calls `Whoami.whoami(handle)` in
     [`module/lifecycle/whoami/`](../module/lifecycle/whoami/whoami.py), with the adapter lookup of its constructor,
-    so that a test can pass its own. It writes nothing but `team.me` in the personal settings.
+    so that a test can pass its own. It writes nothing but `team.me` in the personal settings. `Whoami.whoami(handle)`
+    is a coroutine, since the verified account comes from the Git host: the command runs it once with `asyncio.run`.
 
     The exit codes, read from the module:
     - `0` when a person is known: shown, or recorded with `--set`;
@@ -1281,7 +1287,8 @@ as well as the exit code.
 several tickets for the person, and `--take-over` takes a held ticket over once the person confirms. `claim handover <ID>
 --to <HANDLE>` hands a ticket the person holds over to another person. `claim release <ID>` releases a ticket the person
 holds, and `claim idle` releases the claims left idle for too long. Each sub-command calls `TicketClaim` in
-[`module/board/claim/`](../module/board/claim/claim.py) and leaves with the code that the module returns.
+[`module/board/claim/`](../module/board/claim/claim.py), runs its coroutine once with `asyncio.run` (the claims await
+the Git host), and leaves with the code that the module returns.
 
 `gui mockups` draws the mock-ups of the screens, for a project that declares a graphical interface under `gui.interfaces`:
 `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force]

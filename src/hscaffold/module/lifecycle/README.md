@@ -325,7 +325,7 @@ doctor guesses nothing. A refused credential is a FAIL, and no token value is ev
 
 The **Team** section, the sixth of the report that [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)
 proposes with a team block, lists the people of `team.people` and the user of the machine, through the Git host
-adapter only. [`TeamCheck`](doctor/team/team.py) builds it and writes nothing, except one thing: when the user is
+adapter only, awaited with no thread. [`TeamCheck`](doctor/team/team.py) builds it and writes nothing, except one thing: when the user is
 resolved to a person and `team.me` is not yet set, `doctor` records that person's id there. Its lines mean:
 
 - **People.** `ok` when the host knows the account of the person. `warn` when the host does not know it, or when it
@@ -349,7 +349,7 @@ and each interface of the project that it cannot photograph is a `warn` line, or
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
 `AsyncRunnable` of [`adapter/ai/version/`](../../extension/adapter/ai/version/probe.py). The `doctor` command runs them with
-`asyncio.run`. The adapters' synchronous methods are called from a coroutine through `asyncio.to_thread`, and their HTTP clients send through `HttpExchange`, with their retries in `AdapterCallGuard`.
+`asyncio.run`. The Git host is awaited directly: the Git host checks and the team checks of `doctor` await the host's coroutine methods, with no thread in between. The other adapters' synchronous methods are called from a coroutine through `asyncio.to_thread`, and their HTTP clients send through `HttpExchange`, with their retries in `AdapterCallGuard`.
 
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
@@ -370,10 +370,10 @@ a problem nor a warning, so the exit code of `doctor` does not change ([`mcp` mo
 [`Identity`](identity/identity.py) tells who the user of the machine is in the team, and never reads `git config`.
 On a Git host with accounts, the verified account of the credential decides: it is matched to the active person whose
 `git-account` it is, and an automation account never matches. On a host with no accounts, which is plain Git, the
-person states who they are, and the id is kept as `team.me` in the personal settings. `resolve()` gives the account
-and the person, and `self_stated()` tells the two cases apart.
+person states who they are, and the id is kept as `team.me` in the personal settings. `resolve()` is a coroutine that
+awaits the host's verified account, and gives the account and the person; `self_stated()` tells the two cases apart.
 
-[`Whoami`](whoami/whoami.py) is the flow behind `hscaffold whoami`. Without an argument, it shows the person the
+[`Whoami`](whoami/whoami.py) is the flow behind `hscaffold whoami`, a coroutine run once with `asyncio.run`. Without an argument, it shows the person the
 machine resolves to, and records it as `team.me` when none is recorded yet. When nobody is known, it asks once at a
 terminal on a host with no accounts, and otherwise it stops and names the next step. With a handle, it checks that
 the handle is an active person and, on a host with accounts, that the verified account is that person, then records
@@ -407,7 +407,7 @@ flowchart TD
 | Class | Public methods | What it does |
 | --- | --- | --- |
 | [`WriteApproval`](approval/approval.py) | `confirm(question)`, `settle(answer, command)` | Asks the question once, unless `--yes` was given, and turns an answer that does not approve the write into the exit code of the command: `FAILURE` with no terminal, `SUCCESS` when declined |
-| [`OwnRepositoryGuard`](approval/repository/repository.py) | `is_own(root)`, `dogfooding_on(root)`, `check(root)` | Refuses the engine's own repository while `dogfooding` is not `true` ([BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)) |
+| [`OwnRepositoryGuard`](approval/repository/repository.py) | `is_own(root)` and `check(root)` (coroutines), `dogfooding_on(root)` | Refuses the engine's own repository while `dogfooding` is not `true` ([BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)) |
 | [`ChangeSetApproval`](approval/change/change.py) | `preview(changes)`, `apply(changes)` | Previews one change set of a rule or a pack, asks once, and writes the pending files through `Generation` |
 
 - **`WriteApproval` never writes by itself.** With `--yes` the write goes ahead without a question. With no terminal and
@@ -417,7 +417,8 @@ flowchart TD
   `pyproject.toml` names the project `harness-scaffold`, and when Git gives an `origin` remote, its address ends with the
   same name. With no origin, the name alone decides. Only the boolean `true` of `dogfooding` in `harness.yaml` lets the
   engine manage the folder. The origin address and the file contents are never logged. `Upgrade` checks the guard for
-  the project scope, and `Uninstall` for `--scope project`: the global scope is never refused.
+  the project scope, and `Uninstall` for `--scope project`: the global scope is never refused. `check` and `is_own` are coroutines: the origin is read by `_origin_url`, which
+awaits its `GitCommand` with no thread pool, so the guard never blocks the event loop.
 - **`ChangeSetApproval` writes one previewed change set.** A rule or a pack that calls for files in the project gives
   them as one `RequiredChangeSet` ([REQ-T07-08](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)). `preview` only reads: each file is `added`, `changed` or
   `unchanged`, and the caller is named on its line, as [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) requires. `apply` runs the guard first,

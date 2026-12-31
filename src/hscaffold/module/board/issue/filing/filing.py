@@ -60,18 +60,6 @@ class CustomerIssueFiling:
     # Internal Helpers Methods #
     ############################
 
-    def _ensure_labels(self, names: List[str], colours: List[str]) -> None:
-        """Make each label on the host, warning when the host cannot.
-
-        Args:
-            names (List[str]): The label names.
-            colours (List[str]): The colour of each label, in the same order.
-        """
-        for name, colour in zip(names, colours, strict=True):
-            degradation = self.host.ensure_label(name, colour)
-            if isinstance(degradation, Degradation):
-                self.logger.warning("Label %s was not ensured: %s", name, degradation.reason)
-
     def _board(self, address: str) -> Optional[str]:
         """Put the issue in the first column, giving the problem when it cannot.
 
@@ -95,11 +83,23 @@ class CustomerIssueFiling:
         self.logger.warning("Issue %s is not on the board: %s", address, moved.reason)
         return moved.reason
 
+    async def _ensure_labels(self, names: List[str], colours: List[str]) -> None:
+        """Make each label on the host, warning when the host cannot.
+
+        Args:
+            names (List[str]): The label names.
+            colours (List[str]): The colour of each label, in the same order.
+        """
+        for name, colour in zip(names, colours, strict=True):
+            degradation = await self.host.ensure_label(name, colour)
+            if isinstance(degradation, Degradation):
+                self.logger.warning("Label %s was not ensured: %s", name, degradation.reason)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def file(self, title: str, body: str, kind: CustomerIssueKind) -> FiledCustomerIssue:
+    async def file(self, title: str, body: str, kind: CustomerIssueKind) -> FiledCustomerIssue:
         """File one customer issue.
 
         Args:
@@ -119,9 +119,9 @@ class CustomerIssueFiling:
         if self.host.caller == GitCaller.AGENT:
             names.append(self.labels.approval_label)
             colours.append(self.labels.approval_colour)
-        self._ensure_labels(names, colours)
+        await self._ensure_labels(names, colours)
         try:
-            created = self.host.create_issue(title, body, names)
+            created = await self.host.create_issue(title, body, names)
         except SEGitHostError as error:
             self.logger.error("The host failed to create the issue: %s", type(error).__name__)
             raise SEIssueFilingFailed(

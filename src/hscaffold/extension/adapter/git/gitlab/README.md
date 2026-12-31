@@ -83,6 +83,9 @@ as [REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-sa
 
 ## ⚙️ How it works
 
+The engine awaits each operation of `GitLabAdapter`, which awaits `GitLabApi` for every call. The diagram follows an
+`open_pull_request`, and each call in it is awaited, so the engine never blocks on GitLab.
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -93,9 +96,9 @@ sequenceDiagram
     participant Store as Credential store
     participant GitLab as GitLab REST API v4
 
-    Engine->>Adapter: open_pull_request(branch, base, title, body)
-    Adapter->>Adapter: find_pull_request(branch)
-    Adapter->>Api: post("open_pull_request", /merge_requests)
+    Engine->>Adapter: await open_pull_request(branch, base, title, body)
+    Adapter->>Adapter: await find_pull_request(branch)
+    Adapter->>Api: await post("open_pull_request", /merge_requests)
     Api->>Store: read the token (first call only)
     Api->>GitLab: POST /projects/{path}/merge_requests, PRIVATE-TOKEN header
     alt 429 rate limit

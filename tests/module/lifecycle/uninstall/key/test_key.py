@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import tomllib
 from pathlib import Path
@@ -92,7 +93,7 @@ class TestUninstallKeyManaged:
         install(roots.project, AiToolScope.PROJECT)
         install_keyed(roots.project, path, TEAM[path])
         console = console_for("y\n")
-        code = Uninstall(roots, AiToolScope.PROJECT, console=console).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, console=console).uninstall())
         assert code == ExitCode.SUCCESS
         assert "edited by hand" not in output_of(console)
         assert data_of(path, (roots.project / path).read_text(encoding="utf-8")) == data_of(path, TEAM[path])
@@ -106,7 +107,7 @@ class TestUninstallKeyManaged:
     ) -> None:
         install(roots.project, AiToolScope.PROJECT, [])
         install_keyed(roots.project, path)
-        code = Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall())
         assert code == ExitCode.SUCCESS
         assert not (roots.project / path).exists()
         assert not ManifestFile().location(roots.project).exists()
@@ -119,7 +120,7 @@ class TestUninstallKeyManaged:
         install_keyed(roots.project, path, TEAM[path])
         before = snapshot(roots.project)
         console = console_for("")
-        code = Uninstall(roots, AiToolScope.PROJECT, dry_run=True, console=console).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, dry_run=True, console=console).uninstall())
         assert code == ExitCode.SUCCESS
         assert path in output_of(console)
         assert "edited by hand" not in output_of(console)
@@ -139,7 +140,7 @@ class TestUninstallKeyManaged:
         install_keyed(roots.project, path, TEAM[path])
         changed = change_harness_key(roots.project, path)
         console = console_for(answers, interactive=not assume_yes)
-        code = Uninstall(roots, AiToolScope.PROJECT, assume_yes=assume_yes, console=console).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, assume_yes=assume_yes, console=console).uninstall())
         assert code == ExitCode.FAILURE
         assert path in output_of(console)
         assert "edited by hand" in output_of(console)
@@ -153,7 +154,7 @@ class TestUninstallKeyManaged:
         install(roots.project, AiToolScope.PROJECT, [])
         install_keyed(roots.project, path, TEAM[path])
         changed = change_harness_key(roots.project, path)
-        code = Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\ny\n")).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\ny\n")).uninstall())
         assert code == ExitCode.SUCCESS
         backups = [item for item in (roots.project / ".hscaffold" / "backups").rglob("*") if item.is_file()]
         assert [item.read_bytes() for item in backups] == [changed]
@@ -178,7 +179,7 @@ class TestUninstallKeyManaged:
         digest = key_files.digest(key_files.part(MCP, b'{"mcpServers": {}}\n'))
         (roots.project / MCP).write_bytes(content.encode("utf-8"))
         add_entry(roots.project, entry_of(MCP, digest, []))
-        code = Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall())
         assert code == ExitCode.SUCCESS
         assert (roots.project / MCP).exists() is kept
         if kept:
@@ -192,7 +193,7 @@ class TestUninstallKeyManaged:
         content = TEAM[MCP].encode("utf-8")
         (roots.project / MCP).write_bytes(content)
         add_entry(roots.project, entry_of(MCP, TextFile().digest(content)))
-        code = Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall()
+        code = asyncio.run(Uninstall(roots, AiToolScope.PROJECT, console=console_for("y\n")).uninstall())
         assert code == ExitCode.SUCCESS
         assert not (roots.project / MCP).exists()
         assert not ManifestFile().location(roots.project).exists()

@@ -35,9 +35,9 @@ class TestTicketPlanningAssignee:
         prompts_at_claim: List[List[str]] = []
         claim = assignee.ensure
 
-        def ensure(ticket_ids: Sequence[str]) -> List[str]:
+        async def ensure(ticket_ids: Sequence[str]) -> List[str]:
             prompts_at_claim.append(prompts(tmp_path, "log", "planner"))
-            return claim(ticket_ids)
+            return await claim(ticket_ids)
 
         monkeypatch.setattr(assignee, "ensure", ensure)
         tool = adapter(tmp_path, "log", [an_answer(valid_tasks())])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from datetime import UTC, datetime
 from typing import Callable, ClassVar, Dict, List, Optional, Union
 
@@ -42,7 +43,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        opened = self._pull(host.open_pull_request("feature/x", "develop", "Title", "Body"))
+        opened = self._pull(asyncio.run(host.open_pull_request("feature/x", "develop", "Title", "Body")))
         posts = self._posts(server)
         assert len(posts) == 1
         body = posts[0]["body"]
@@ -59,8 +60,8 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        first = self._pull(host.open_pull_request("feature/x", "develop", "Title", "Body"))
-        second = self._pull(host.open_pull_request("feature/x", "develop", "Title", "Body"))
+        first = self._pull(asyncio.run(host.open_pull_request("feature/x", "develop", "Title", "Body")))
+        second = self._pull(asyncio.run(host.open_pull_request("feature/x", "develop", "Title", "Body")))
         assert second.number == first.number
         assert len(self._posts(server)) == 1
 
@@ -69,7 +70,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        assert host.find_pull_request("feature/x") is None
+        assert asyncio.run(host.find_pull_request("feature/x")) is None
         assert len(server.received) == 1
         assert server.received[0]["method"] == "GET"
         assert server.received[0]["path"] == self.PULLS
@@ -80,7 +81,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        pull = self._pull(host.get_pull_request(1))
+        pull = self._pull(asyncio.run(host.get_pull_request(1)))
         assert pull.number == 1
         assert pull.address == "https://bitbucket.org/acme/demo/pull-requests/1"
         assert pull.head == "feature/x"
@@ -101,7 +102,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        pulls = host.list_pull_requests(PullRequestState.CLOSED)
+        pulls = asyncio.run(host.list_pull_requests(PullRequestState.CLOSED))
         assert isinstance(pulls, list)
         assert self._query_value(server.received[0], "state") == "DECLINED"
         assert [pull.number for pull in pulls] == [2, 3]
@@ -112,7 +113,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        approvals = host.approvals(1)
+        approvals = asyncio.run(host.approvals(1))
         assert isinstance(approvals, list)
         assert [approval.account.login for approval in approvals] == ["ada"]
         assert approvals[0].approved_at == datetime(2025, 3, 2, 10, 15, tzinfo=UTC)
@@ -122,7 +123,7 @@ class TestBitbucketPullRequest:
     ) -> None:
         server = serve("pull-request")
         host = RecordedBitbucketHost(git_config, GitCaller.PERSON)
-        merged = self._pull(host.merge_pull_request(1))
+        merged = self._pull(asyncio.run(host.merge_pull_request(1)))
         assert merged.number == 1
         assert merged.state == PullRequestState.MERGED
         assert len(self._posts(server, f"{self.PULLS}/1/merge")) == 1
@@ -132,9 +133,9 @@ class TestBitbucketPullRequest:
     ) -> None:
         serve("pull-request")
         host = RecordedBitbucketHost(git_config)
-        host.open_pull_request("feature/x", "develop", "Title", "Body")
+        asyncio.run(host.open_pull_request("feature/x", "develop", "Title", "Body"))
         with pytest.raises(SEGitHostRefusedError) as raised:
-            host.open_pull_request("feature/y", "develop", "Title", "Body")
+            asyncio.run(host.open_pull_request("feature/y", "develop", "Title", "Body"))
         assert "source branch feature/y does not exist" in raised.value.cause
 
     @pytest.mark.parametrize(
@@ -156,7 +157,7 @@ class TestBitbucketPullRequest:
         review_state: ReviewState,
     ) -> None:
         serve("pull-request")
-        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(number))
+        pull = self._pull(asyncio.run(RecordedBitbucketHost(git_config).get_pull_request(number)))
         assert pull.review_state == review_state
 
     @pytest.mark.parametrize(("number", "commit"), [(1, "a" * 40), (5, None)], ids=["given", "missing"])
@@ -168,14 +169,14 @@ class TestBitbucketPullRequest:
         commit: Optional[str],
     ) -> None:
         serve("pull-request")
-        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(number))
+        pull = self._pull(asyncio.run(RecordedBitbucketHost(git_config).get_pull_request(number)))
         assert pull.head_commit == commit
 
     def test_a_listed_pull_request_has_its_head_commit_too(
         self, serve: Callable[[str], RecordedBitbucketServer], git_config: GitConfig
     ) -> None:
         serve("pull-request")
-        pulls = RecordedBitbucketHost(git_config).list_pull_requests(PullRequestState.CLOSED)
+        pulls = asyncio.run(RecordedBitbucketHost(git_config).list_pull_requests(PullRequestState.CLOSED))
         assert isinstance(pulls, list)
         assert [pull.head_commit for pull in pulls] == ["b" * 40, "c" * 40]
 
@@ -183,5 +184,5 @@ class TestBitbucketPullRequest:
         self, serve: Callable[[str], RecordedBitbucketServer], git_config: GitConfig
     ) -> None:
         serve("pull-request")
-        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(1))
+        pull = self._pull(asyncio.run(RecordedBitbucketHost(git_config).get_pull_request(1)))
         assert pull.mergeable is None

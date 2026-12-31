@@ -49,7 +49,7 @@ class TestTicketFinishRefusal:
         asyncio.run(finish.initialize())
         assert finish.host is not None
         with pytest.raises(SEGitHostReservedError):
-            finish.host.merge_pull_request(1)
+            asyncio.run(finish.host.merge_pull_request(1))
 
     def test_a_ticket_with_nothing_changed_and_no_commit_is_refused(self, tmp_path: Path) -> None:
         root, config = a_project(tmp_path, changed=False)

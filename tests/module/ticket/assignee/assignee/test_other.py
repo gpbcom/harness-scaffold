@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
@@ -21,7 +22,7 @@ class TestTicketAssigneeOther:
         screen = console([answer])
         subject = assignee(root, home, host, tool, screen)
 
-        result = subject.ensure(["T9.98"])
+        result = asyncio.run(subject.ensure(["T9.98"]))
 
         assert result == []
         assert subject.others == {"T9.98": "ben"}
@@ -40,7 +41,7 @@ class TestTicketAssigneeOther:
         tool.items["item-98"] = "zed"
         subject = assignee(root, home, host, tool, console(["y"]))
 
-        assert subject.ensure(["T9.98"]) == []
+        assert asyncio.run(subject.ensure(["T9.98"])) == []
         assert subject.others == {"T9.98": "zed"}
 
     def test_require_refuses_a_ticket_of_another_person_and_names_them(
@@ -50,7 +51,7 @@ class TestTicketAssigneeOther:
         subject = assignee(root, home, host, tool, console(["y"]))
 
         with pytest.raises(SETicketAssigneeHeld) as error:
-            subject.require("T9.98")
+            asyncio.run(subject.require("T9.98"))
 
         assert "ben" in error.value.cause
         assert tool.assigns == []
@@ -59,6 +60,6 @@ class TestTicketAssigneeOther:
     def test_require_claims_an_unassigned_ticket(
         self, root: Path, home: Path, host: StandInHost, tool: StandInTool
     ) -> None:
-        assignee(root, home, host, tool, console(["y"])).require("T9.98")
+        asyncio.run(assignee(root, home, host, tool, console(["y"])).require("T9.98"))
 
         assert tool.assigns == [("item-98", "ana")]

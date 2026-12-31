@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import subprocess
 from typing import Dict, Optional
 
@@ -34,35 +35,35 @@ class TestStatement:
     def test_set_records_the_person_and_shows_their_id_name_and_roles(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
         whoami, probe = a_whoami(roots, plain_lookup(roots))
-        assert whoami.whoami("ana") == ExitCode.SUCCESS
+        assert asyncio.run(whoami.whoami("ana")) == ExitCode.SUCCESS
         assert stated(roots) == "ana"
         for shown in ("ana", "Ana Martin", "lead", "developer"):
             assert shown in probe.output.getvalue()
 
     def test_set_can_correct_the_person_recorded(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
-        a_whoami(roots, plain_lookup(roots))[0].whoami("ana")
-        assert a_whoami(roots, plain_lookup(roots))[0].whoami("bob") == ExitCode.SUCCESS
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("ana"))
+        assert asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("bob")) == ExitCode.SUCCESS
         assert stated(roots) == "bob"
 
     def test_the_same_person_is_recorded_again_without_a_fault(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
-        a_whoami(roots, plain_lookup(roots))[0].whoami("ana")
-        assert a_whoami(roots, plain_lookup(roots))[0].whoami("ana") == ExitCode.SUCCESS
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("ana"))
+        assert asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("ana")) == ExitCode.SUCCESS
         assert stated(roots) == "ana"
 
     def test_a_later_run_with_no_handle_shows_the_person_recorded(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
-        a_whoami(roots, plain_lookup(roots))[0].whoami("bob")
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("bob"))
         whoami, probe = a_whoami(roots, plain_lookup(roots))
-        assert whoami.whoami() == ExitCode.SUCCESS
+        assert asyncio.run(whoami.whoami()) == ExitCode.SUCCESS
         assert "Bob Stone" in probe.output.getvalue()
         assert Whoami.QUESTION not in probe.output.getvalue()
 
     def test_with_no_terminal_nothing_is_asked_and_the_next_step_is_named(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
         whoami, probe = a_whoami(roots, plain_lookup(roots), answers="ana\n", interactive=False)
-        assert whoami.whoami() == ExitCode.FAILURE
+        assert asyncio.run(whoami.whoami()) == ExitCode.FAILURE
         assert "hscaffold whoami --set" in probe.output.getvalue()
         assert Whoami.QUESTION not in probe.output.getvalue()
         assert stated(roots) is None
@@ -73,7 +74,7 @@ class TestStatement:
     ) -> None:
         write_project(roots.project, team_yaml(ANA, BOB, CLEO))
         with pytest.raises(SELifecyclePersonUnknown) as refused:
-            a_whoami(roots, plain_lookup(roots))[0].whoami(handle)
+            asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami(handle))
         assert refused.value.exit_code == ExitCode.USAGE
         assert "ana" in refused.value.action
         assert "bob" in refused.value.action
@@ -81,24 +82,24 @@ class TestStatement:
 
     def test_a_refused_handle_leaves_the_person_recorded_before(self, roots: ScopeRoots) -> None:
         write_project(roots.project)
-        a_whoami(roots, plain_lookup(roots))[0].whoami("ana")
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("ana"))
         with pytest.raises(SELifecyclePersonUnknown):
-            a_whoami(roots, plain_lookup(roots))[0].whoami("zed")
+            asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("zed"))
         assert stated(roots) == "ana"
 
     @pytest.mark.parametrize("handle", [None, "ana"])
     def test_a_harness_yaml_with_no_team_is_refused(self, roots: ScopeRoots, handle: Optional[str]) -> None:
         write_project(roots.project, team="")
         with pytest.raises(SELifecycleTeamMissing) as refused:
-            a_whoami(roots, plain_lookup(roots))[0].whoami(handle)
+            asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami(handle))
         assert refused.value.exit_code == ExitCode.USAGE
         assert stated(roots) is None
 
     def test_the_harness_yaml_never_changes(self, roots: ScopeRoots) -> None:
         text = write_project(roots.project)
-        a_whoami(roots, plain_lookup(roots))[0].whoami("ana")
-        a_whoami(roots, plain_lookup(roots))[0].whoami("bob")
-        a_whoami(roots, plain_lookup(roots))[0].whoami()
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("ana"))
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("bob"))
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami())
         assert (roots.project / "harness.yaml").read_text(encoding="utf-8") == text
 
     def test_the_git_user_of_the_clone_appears_nowhere(self, roots: ScopeRoots) -> None:
@@ -108,10 +109,10 @@ class TestStatement:
         subprocess.run([*git, "config", "user.name", "Mallory Quill"], check=True)
         subprocess.run([*git, "config", "user.email", "mallory@elsewhere.example"], check=True)
         before, probe = a_whoami(roots, plain_lookup(roots))
-        assert before.whoami() == ExitCode.FAILURE
-        a_whoami(roots, plain_lookup(roots))[0].whoami("bob")
+        assert asyncio.run(before.whoami()) == ExitCode.FAILURE
+        asyncio.run(a_whoami(roots, plain_lookup(roots))[0].whoami("bob"))
         after, shown = a_whoami(roots, plain_lookup(roots))
-        assert after.whoami() == ExitCode.SUCCESS
+        assert asyncio.run(after.whoami()) == ExitCode.SUCCESS
         everything = probe.output.getvalue() + shown.output.getvalue()
         settings = PersonalSettingsFile(home=roots.home).path().read_text(encoding="utf-8")
         for name in ("Mallory", "mallory"):
@@ -124,7 +125,7 @@ class TestStatement:
         write_project(roots.project, host="github")
         host = TeamHost.holding(GitAccount.model_validate({"login": "bob-stone"}))
         whoami, probe = a_whoami(roots, hosted_lookup(roots, host, monkeypatch))
-        assert whoami.whoami() == ExitCode.SUCCESS
+        assert asyncio.run(whoami.whoami()) == ExitCode.SUCCESS
         assert "Bob Stone" in probe.output.getvalue()
         assert stated(roots) == "bob"
 
@@ -132,7 +133,7 @@ class TestStatement:
         write_project(roots.project, host="github")
         host = TeamHost.holding(GitAccount.model_validate({"login": "bob-stone"}))
         whoami, probe = a_whoami(roots, hosted_lookup(roots, host, monkeypatch), answers="ana\n", interactive=True)
-        whoami.whoami()
+        asyncio.run(whoami.whoami())
         assert Whoami.QUESTION not in probe.output.getvalue()
         assert stated(roots) == "bob"
 
@@ -141,7 +142,9 @@ class TestStatement:
     ) -> None:
         write_project(roots.project, host="github")
         host = TeamHost.holding(GitAccount.model_validate({"login": "ana-martin"}))
-        assert a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("ana") == ExitCode.SUCCESS
+        assert (
+            asyncio.run(a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("ana")) == ExitCode.SUCCESS
+        )
         assert stated(roots) == "ana"
 
     def test_on_a_host_with_accounts_set_with_another_person_is_refused(
@@ -150,7 +153,7 @@ class TestStatement:
         write_project(roots.project, host="github")
         host = TeamHost.holding(GitAccount.model_validate({"login": "ana-martin"}))
         with pytest.raises(SELifecycleAccountMismatch) as refused:
-            a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("bob")
+            asyncio.run(a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("bob"))
         assert refused.value.exit_code == ExitCode.USAGE
         for named in ("ana-martin", "ana", "bob"):
             assert named in refused.value.cause
@@ -163,7 +166,7 @@ class TestStatement:
         degradation = Degradation(operation="current_account", reason="Cannot tell.", instead="Ask.")
         host = TeamHost.holding(degradation)
         with pytest.raises(SELifecycleAccountMismatch):
-            a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("ana")
+            asyncio.run(a_whoami(roots, hosted_lookup(roots, host, monkeypatch))[0].whoami("ana"))
         assert stated(roots) is None
 
     @pytest.mark.parametrize(
@@ -177,6 +180,6 @@ class TestStatement:
         write_project(roots.project, team_yaml(ANA, BOB, CLEO), host="github")
         host = TeamHost.holding(GitAccount.model_validate(account))
         whoami, probe = a_whoami(roots, hosted_lookup(roots, host, monkeypatch))
-        assert whoami.whoami() == ExitCode.FAILURE
+        assert asyncio.run(whoami.whoami()) == ExitCode.FAILURE
         assert probe.output.getvalue() != ""
         assert stated(roots) is None

@@ -174,7 +174,7 @@ class OwnFlow(LifecycleFlow):
     # Publicly Exposed Methods #
     ############################
 
-    def add(self, path: str) -> ExitCode:
+    async def add(self, path: str) -> ExitCode:
         """Mark a file team-owned once the person confirms.
 
         Args:
@@ -188,7 +188,7 @@ class OwnFlow(LifecycleFlow):
             SELifecycleConfigRefused: When ``harness.yaml`` cannot be used.
             SELifecycleDogfoodingOff: If the project is the engine's own repository with dogfooding off.
         """
-        OwnRepositoryGuard().check(self.roots.project)
+        await OwnRepositoryGuard().check(self.roots.project)
         config = self._load_config()
         manifest = self._installed_manifest()
         tool_folders = ToolFolderSet(self.lookup)
@@ -213,7 +213,7 @@ class OwnFlow(LifecycleFlow):
         self.logger.info("Marked %s team-owned.", path)
         return ExitCode.SUCCESS
 
-    def remove(self, path: str) -> ExitCode:
+    async def remove(self, path: str) -> ExitCode:
         """Take a team-owned entry out of the manifest once the person confirms, leaving the file.
 
         Args:
@@ -226,7 +226,7 @@ class OwnFlow(LifecycleFlow):
             SEOwnError: When there is no manifest or the path is not team-owned.
             SELifecycleDogfoodingOff: If the project is the engine's own repository with dogfooding off.
         """
-        OwnRepositoryGuard().check(self.roots.project)
+        await OwnRepositoryGuard().check(self.roots.project)
         manifest = self._installed_manifest()
         path = OwnedEntry().normalise(path)
         entry = manifest.entry(path)

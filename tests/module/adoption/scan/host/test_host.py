@@ -12,6 +12,7 @@ import pytest
 
 # First-party imports
 from hscaffold.core.git.process.process import GitProcess
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.adoption.scan.enums import ScanPart
@@ -26,7 +27,7 @@ from tests.extension.registry.throw_away_package import ThrowAwayPackage
 class TestHostFinder:
     SOURCE = """
 class {cls}:
-    INTERFACE_VERSION = "1"
+    INTERFACE_VERSION = "2"
     DISPLAY_NAME = "{display}"
 
     def __init__(self, config, caller, logger=None):
@@ -37,6 +38,11 @@ class {cls}:
 
     def ci_files(self, root):
         return [path for path in sorted(root.glob("{ci}"))]
+
+
+for operation in {operations}:
+    if not hasattr({cls}, operation):
+        setattr({cls}, operation, lambda self, *arguments: None)
 """
 
     @pytest.fixture
@@ -55,7 +61,8 @@ class {cls}:
     def install(self, site: Path) -> Callable[[str, str, str, str, str], None]:
         def build(name: str, display: str, claim: str, ci: str = "never-there.yml", package: str = "") -> None:
             module = f"adapter_{name}"
-            source = self.SOURCE.format(cls="Adapter", display=display, claim=claim, ci=ci)
+            operations = GitHostAdapter.CONTRACT.operations
+            source = self.SOURCE.format(cls="Adapter", display=display, claim=claim, ci=ci, operations=operations)
             ThrowAwayPackage(site, package or f"hscaffold-{name}").module(module, source).declare(
                 RegistryKind.GIT_HOST.group, name, f"{module}:Adapter"
             ).install()
@@ -76,7 +83,7 @@ class {cls}:
         return asyncio.run(finder.host())
 
     def _finder(self, root: Path, reader: Optional[RemoteReader] = None) -> HostFinder:
-        return HostFinder(Registry(), ProjectTree(root), reader)
+        return HostFinder(Registry([GitHostAdapter.CONTRACT]), ProjectTree(root), reader)
 
     def _text(self, finder: HostFinder) -> str:
         return " ".join(f"{gap.subject} {gap.reason}" for gap in finder.gaps).lower()

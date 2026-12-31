@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 from typing import Callable, List, Tuple
 
 # Third-party imports
@@ -26,7 +27,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        found = adapter(server).find_pull_request("feature-a")
+        found = asyncio.run(adapter(server).find_pull_request("feature-a"))
 
         assert isinstance(found, PullRequest)
         assert (found.number, found.head, found.base) == (7, "feature-a", "develop")
@@ -38,7 +39,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        assert adapter(server).find_pull_request("feature-none") is None
+        assert asyncio.run(adapter(server).find_pull_request("feature-none")) is None
 
     def test_a_merge_request_is_opened_on_the_given_base(
         self,
@@ -48,7 +49,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        opened = adapter(server).open_pull_request("feature-b", "release/1", "Add b", "Body of b.")
+        opened = asyncio.run(adapter(server).open_pull_request("feature-b", "release/1", "Add b", "Body of b."))
 
         assert isinstance(opened, PullRequest)
         assert (opened.number, opened.base) == (8, "release/1")
@@ -67,7 +68,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        adapter(server).open_pull_request("feature-b", "release/1", "Add b", "Body of b.", draft=True)
+        asyncio.run(adapter(server).open_pull_request("feature-b", "release/1", "Add b", "Body of b.", draft=True))
 
         assert {
             "source_branch": "feature-b",
@@ -85,7 +86,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        opened = adapter(server).open_pull_request("feature-a", "develop", "Add a", "Body of a.")
+        opened = asyncio.run(adapter(server).open_pull_request("feature-a", "develop", "Add a", "Body of a."))
 
         assert isinstance(opened, PullRequest)
         assert opened.number == 7
@@ -98,7 +99,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        found = adapter(server).get_pull_request(7)
+        found = asyncio.run(adapter(server).get_pull_request(7))
 
         assert isinstance(found, PullRequest)
         assert found.labels == ["automerge", "size-s"]
@@ -117,7 +118,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        found = adapter(server).get_pull_request(8)
+        found = asyncio.run(adapter(server).get_pull_request(8))
 
         assert isinstance(found, PullRequest)
         assert found.checks == []
@@ -132,7 +133,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        adapter(server).get_pull_request(7)
+        asyncio.run(adapter(server).get_pull_request(7))
 
         assert server.received
         assert all(f" {project}/" in entry for entry in server.received)
@@ -153,7 +154,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        listed = adapter(server).list_pull_requests(state)
+        listed = asyncio.run(adapter(server).list_pull_requests(state))
 
         assert isinstance(listed, list)
         assert [item.number for item in listed] == [number]
@@ -168,7 +169,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        done = adapter(server).ensure_label("automerge", "00ff00")
+        done = asyncio.run(adapter(server).ensure_label("automerge", "00ff00"))
 
         assert done is None
         assert paths(server) == [f"GET {project}/labels/automerge"]
@@ -183,7 +184,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        done = adapter(server).ensure_label("needs review", "ff0000")
+        done = asyncio.run(adapter(server).ensure_label("needs review", "ff0000"))
 
         assert done is None
         assert paths(server) == [f"GET {project}/labels/needs%20review", f"POST {project}/labels"]
@@ -199,7 +200,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        done = adapter(server).label_pull_request(7, "automerge")
+        done = asyncio.run(adapter(server).label_pull_request(7, "automerge"))
 
         assert done is None
         assert paths(server) == [f"PUT {project}/merge_requests/7"]
@@ -215,7 +216,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        done = adapter(server).enable_automerge(6)
+        done = asyncio.run(adapter(server).enable_automerge(6))
 
         assert done is None
         assert paths(server) == [f"PUT {project}/merge_requests/6/merge"]
@@ -228,7 +229,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        done = adapter(server).enable_automerge(9)
+        done = asyncio.run(adapter(server).enable_automerge(9))
 
         assert isinstance(done, Degradation)
         assert done.operation == "enable_automerge"
@@ -245,7 +246,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        merged = adapter(server, GitCaller.PERSON).merge_pull_request(7)
+        merged = asyncio.run(adapter(server, GitCaller.PERSON).merge_pull_request(7))
 
         assert isinstance(merged, PullRequest)
         assert merged.state == PullRequestState.MERGED
@@ -259,7 +260,7 @@ class TestGitLabAdapterRequests:
     ) -> None:
         server = serve("request")
 
-        found = adapter(server).approvals(7)
+        found = asyncio.run(adapter(server).approvals(7))
 
         assert isinstance(found, list)
         assert all(isinstance(approval, Approval) for approval in found)
@@ -284,6 +285,6 @@ class TestGitLabAdapterRequests:
         server = serve("request")
 
         with pytest.raises(SEGitHostReservedError):
-            getattr(adapter(server, GitCaller.AGENT), operation)(*arguments)
+            asyncio.run(getattr(adapter(server, GitCaller.AGENT), operation)(*arguments))
 
         assert server.received == []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import re
 from pathlib import Path
 from typing import List
@@ -40,7 +41,7 @@ class TestUpgradeConfirmation:
     ) -> None:
         upgrade, probe = build_upgrade(roots, templates, specs, answers=f"{answer}\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         assert code == ExitCode.SUCCESS
@@ -56,7 +57,7 @@ class TestUpgradeConfirmation:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, answers=f"{answer}\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before
@@ -68,7 +69,7 @@ class TestUpgradeConfirmation:
         before = (snapshot(project), snapshot(home))
         upgrade, probe = build_upgrade(roots, templates, specs, interactive=False)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         output = probe.output.getvalue()
         assert code == ExitCode.FAILURE
@@ -85,7 +86,7 @@ class TestUpgradeConfirmation:
         before = snapshot(project)
         upgrade, probe = build_upgrade(roots, templates, specs, interactive=False)
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.FAILURE
         assert Upgrade.YES_OPTION in probe.output.getvalue()
@@ -98,7 +99,7 @@ class TestUpgradeConfirmation:
         (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
         upgrade, probe = build_upgrade(roots, templates, specs, answers="y\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         saved = backup_files(project)
         question = Upgrade.REPLACE_QUESTION.format(path=INSTRUCTIONS_PATH)
@@ -117,7 +118,7 @@ class TestUpgradeConfirmation:
         write_templates(templates, agent=NEWER_AGENT_TEMPLATE)
         upgrade, _ = build_upgrade(roots, templates, specs, answers="n\ny\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.FAILURE
         assert (project / INSTRUCTIONS_PATH).read_bytes() == HAND_EDITED
@@ -132,7 +133,7 @@ class TestUpgradeConfirmation:
         before = snapshot(project)
         upgrade, _ = build_upgrade(roots, templates, specs, answers="y\nn\n")
 
-        code = upgrade.upgrade()
+        code = asyncio.run(upgrade.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert snapshot(project) == before
@@ -144,11 +145,11 @@ class TestUpgradeConfirmation:
         install(roots, templates, specs)
         (project / INSTRUCTIONS_PATH).write_bytes(HAND_EDITED)
         first, _ = build_upgrade(roots, templates, specs, answers="y\ny\n")
-        first.upgrade()
+        asyncio.run(first.upgrade())
         before = (snapshot(project), snapshot(home))
         second, _ = build_upgrade(roots, templates, specs, answers="y\ny\n")
 
-        code = second.upgrade()
+        code = asyncio.run(second.upgrade())
 
         assert code == ExitCode.SUCCESS
         assert (snapshot(project), snapshot(home)) == before

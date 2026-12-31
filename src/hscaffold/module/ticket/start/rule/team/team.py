@@ -242,8 +242,8 @@ class StartTeam:
         if self.host is None:
             self.host = AdapterLookup().git_host(self.config)
         try:
-            self.logger.debug("Listing the pull requests off the event loop.")
-            listed = await asyncio.to_thread(self.host.list_pull_requests, PullRequestState.OPEN)
+            self.logger.debug("Listing the open pull requests.")
+            listed = await self.host.list_pull_requests(PullRequestState.OPEN)
         except SEGitHostError:
             self.logger.warning("The Git host cannot be reached to list its pull requests.")
             return [self.UNREACHABLE_REASON.format(place=self.HOST_PLACE)]

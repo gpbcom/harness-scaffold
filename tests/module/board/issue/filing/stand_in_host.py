@@ -31,20 +31,20 @@ class HostStandIn(PlainGitAdapter):
         self.labels: List[Tuple[str, str]] = []
         self.issues: List[Tuple[str, str, List[str]]] = []
 
-    def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
+    @staticmethod
+    def unreachable() -> SEGitHostUnreachableError:
+        return SEGitHostUnreachableError("plain", "create_issue", "The host does not answer.", "Try again later.")
+
+    async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]:
         self.labels.append((name, colour))
         if self.label_degradation:
             return Degradation(operation="ensure_label", reason="The host has no labels.", instead="Add it by hand.")
         return None
 
-    def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
+    async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]:
         self.issues.append((title, body, labels))
         if self.issue_error is not None:
             raise self.issue_error
         if self.issue_degradation:
             return Degradation(operation="create_issue", reason="The host has no issues.", instead="File it by hand.")
         return GitIssue(number=7, address=self.ISSUE_ADDRESS)
-
-    @staticmethod
-    def unreachable() -> SEGitHostUnreachableError:
-        return SEGitHostUnreachableError("plain", "create_issue", "The host does not answer.", "Try again later.")

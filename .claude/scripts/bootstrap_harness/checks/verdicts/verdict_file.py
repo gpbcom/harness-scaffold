@@ -107,7 +107,7 @@ class VerdictFile:
 
         Args:
             ticket (str): The ticket ID.
-            verdict (JsonTypes.Object): The verdict, with its ``passed`` and optional ``reused``.
+            verdict (JsonTypes.Object): The verdict, with its ``passed`` and optional ``reused`` and ``selection``.
             entries (List[CheckEntry]): The checks, in order.
 
         Returns:
@@ -119,8 +119,9 @@ class VerdictFile:
             "passed": bool(verdict.get("passed")) and all(entry.status in accepted for entry in entries),
             "checks": [entry.to_json() for entry in entries],
         }
-        if "reused" in verdict:
-            document["reused"] = verdict["reused"]
+        for kept in ("reused", "selection"):
+            if kept in verdict:
+                document[kept] = verdict[kept]
         path = self.path(ticket)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
@@ -166,7 +167,8 @@ class VerdictFile:
             size_chars (Optional[int]): The size of a page, ``PAGE_SIZE_CHARS`` by default.
 
         Returns:
-            JsonTypes.Object: The page, with its ``checks`` and the ``next_offset`` to read next, or ``None``.
+            JsonTypes.Object: The page, with its ``checks``, the ``next_offset`` to read next, or ``None``, and the
+            run's ``selection`` (TKT-6) when the file names one.
 
         Raises:
             SEVerdictFileError: When the file cannot be read, or the offset or the size is out of range.
@@ -198,7 +200,7 @@ class VerdictFile:
                 used += length
         end = offset + len(taken)
         self.logger.debug("Page of %s from %d: %d of %d checks.", ticket, offset, len(taken), total)
-        return {
+        shown: JsonTypes.Object = {
             "ticket": document.get("ticket", ticket),
             "passed": document.get("passed", False),
             "offset": offset,
@@ -207,6 +209,9 @@ class VerdictFile:
             "next_offset": end if end < total else None,
             "checks": taken,
         }
+        if "selection" in document:
+            shown["selection"] = document["selection"]
+        return shown
 
     def routes(self, ticket: str) -> List[JsonTypes.Object]:
         """Return every failure of every check, in file order, each as written.

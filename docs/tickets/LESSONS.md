@@ -209,6 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
+| [L-210](#l-210) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3200,3 +3201,26 @@ happened, so that each problem is closed once and never met twice
   of .claude/settings.json.
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-210"></a>L-210: Every verify round ran the whole suite, its time cap at its ceiling
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-31, every ticket of P9: Verify rounds 2 and 3 and the verify after review fixes each ran the whole
+  suite, 19 to 31 minutes, about four and a half times per ticket
+- **What happened:** checks.py ran the whole suite at every verify round, though a fix round or a review fix changes a
+  few files. The time cap of one command, 6000 s of a 6600 s deadline inside the verifier's one 7200 s Bash call, could
+  not rise again, and test_timeout_room.py fails once the longest run passes about 2000 s, while the longest recent run
+  took 1830 s.
+- **Cause:** The checks had no way to judge only what changed since a full run: L-163 said that the next growth needed
+  the suite split, not a larger cap (L-201, L-207, L-208), and the lever stayed open from
+  docs/tickets/HARNESS-EFFICIENCY-P3.md to -P9.md (LV-P3-01 to LV-P9-01).
+- **Fix:** checks.py --select runs only what the files changed since the last full run of the build run reach: ruff on
+  them and on the files failed since, mypy on them and their importers, pytest on the mirrored tests, the tests of their
+  static importers (ast), tests/convention and tests/layout, and the harness tests that import or name them. A fallback
+  root (pyproject.toml, uv.lock, a conftest.py, src/hscaffold/core/ and conf/, the checks' own code), no full run, or
+  files that cannot be listed run the whole suite. ticket-run.js runs the first Verify round full and the later rounds
+  and the verify after review fixes selected, and makes one more full run before the code review when a selected round
+  touched a module imported by more than one package. The verdict names its selection, and a selected verdict is never
+  reused as a full one. No time cap moved.
+- **Test:** `tests/harness/checks/selection/test_checks_select.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

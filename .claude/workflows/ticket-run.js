@@ -151,6 +151,8 @@ const VERDICT = {
       },
     },
     not_applicable: { type: 'array', items: { type: 'string' } },
+    // TKT-6 (L-210): which selection checks.py ran, "full" or "selected" with its test paths, as its verdict names it.
+    selection: { type: 'string' },
   },
   required: ['passed', 'failures'],
 }
@@ -376,11 +378,16 @@ function inHome(text) {
 // The verifier runs checks.py once, in the foreground: a wait loop on `pgrep` and a pattern matched its own shell and
 // waited 55 x 10 s at every check round of T0.14, and on 2026-12-01 a verifier relaunched `nohup checks.py` after its
 // run was killed, on top of the first one's processes (TKT-27). A run that times out is an environment failure.
-function verifyPrompt() {
-  return inHome(`Verify ticket ${ID}: python3 .claude/scripts/tickets/checks.py --ticket ${ID} checks only its own files. ` +
+// TKT-6 (L-210): the first verify of a build run runs the whole suite; the later rounds run checks.py --select, which
+// runs only what the files changed or failed since that full run reach (the engine suite took 19 to 31 minutes at each
+// of about four and a half rounds per ticket).
+function verifyPrompt(mode) {
+  const command = `python3 .claude/scripts/tickets/checks.py --ticket ${ID}${mode === 'selected' ? ' --select' : ''}`
+  return inHome(`Verify ticket ${ID}: ${command} checks only its own files. Run exactly that command. ` +
     'Run it once, in the foreground, in one Bash call with timeout 7200000, as your definition says; it may first wait for a heavy-work slot. ' +
     'Never run it again, in the background or otherwise: if the call times out, report it as one environment failure. ' +
-    'Return every failure of its verdict as it printed it, one per offending file, each file its exact path: never merge, drop or shorten one (L-45).')
+    'Return every failure of its verdict as it printed it, one per offending file, each file its exact path: never merge, drop or shorten one (L-45). ' +
+    'Return in selection the mode of its verdict\'s selection, with its test paths when it is selected.')
 }
 // The tree of the integrated, uncommitted work after the last integration (TKT-5): the confirm-fixes review diffs from it.
 let currentTree = ''
@@ -449,16 +456,37 @@ async function verdictFromFile(phaseName) {
   const passed = pages[0].passed === true && !checks.some(c => c.status === 'failed' || c.status === 'timed-out')
   const notApplicable = checks.filter(c => c.status === 'skipped').map(c => `${c.name}: ${c.reason}`)
   log(`Verify: routed from verdict.json, ${failures.length} failure(s) in ${pages.length} page(s) (REQ-T06-12)`)
-  return { passed, failures, not_applicable: notApplicable }
+  const selection = pages[0].selection && typeof pages[0].selection === 'object' ? pages[0].selection : null
+  return { passed, failures, not_applicable: notApplicable, selection }
+}
+// TKT-6 (L-210): a selected round judged only what its changes reach. When one touched a module imported by more than
+// one package (wide), or when what it ran is not known, the last full run no longer stands for the ticket: one more
+// full run is made before the person's code review. A full round resets it; a fallback round of --select is full.
+let wideSinceFull = false
+let fullRuns = 0
+function followSelection(verdict, mode) {
+  if (!verdict) return
+  const selection = verdict.selection && typeof verdict.selection === 'object' ? verdict.selection : null
+  const ran = selection && (selection.mode === 'full' || selection.mode === 'selected') ? selection.mode : (mode === 'full' ? 'full' : 'unknown')
+  if (ran === 'full') {
+    fullRuns += 1
+    wideSinceFull = false
+  } else if (ran === 'unknown' || (Array.isArray(selection.wide) && selection.wide.length)) {
+    wideSinceFull = true
+  }
+  const tests = selection && Array.isArray(selection.tests) ? selection.tests : []
+  log(`Verify: ${ran === 'selected' ? `selected run of ${tests.length} test path(s): ${tests.join(', ')}` : ran === 'full' ? `full run${selection && selection.reason ? ` (${selection.reason})` : ''}` : 'selection not known'}` +
+    `${selection && Array.isArray(selection.wide) && selection.wide.length ? `; wide: ${selection.wide.join(', ')}` : ''}`)
 }
 // REQ-T06-12: the verifier runs, then the verdict file decides; the verifier's report is the fallback.
-async function verify(label, phaseName) {
-  const reported = await agent(verifyPrompt(), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
+async function verify(label, phaseName, mode) {
+  const reported = await agent(verifyPrompt(mode), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
   if (!reported) return reported // a verifier that gave no report ran no checks.py: verdict.json may be an earlier tree's (TKT-6)
   const fromFile = await verdictFromFile(phaseName)
-  if (fromFile) return fromFile
-  log("Verify: verdict.json could not be read, the verifier's report is used (REQ-T06-12)")
-  return reported
+  const verdict = fromFile || reported
+  if (!fromFile) log("Verify: verdict.json could not be read, the verifier's report is used (REQ-T06-12)")
+  followSelection(verdict, mode)
+  return verdict
 }
 // REQ-T06-10 (criterion 8): a problem kept for an owner that has not run yet waits here, and is added to that task's
 // worker prompt when it runs, so that it fixes the problem as part of its own work instead of being asked twice.
@@ -2007,7 +2035,7 @@ for (let w = 1; w <= waveCount; w++) {
 phase('Verify')
 let verdict = null
 for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
-  verdict = await verify(`verifier round ${round + 1}`, 'Verify')
+  verdict = await verify(`verifier round ${round + 1}`, 'Verify', round === 0 ? 'full' : 'selected')
   note(`Verify ${round + 1}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
   if (!verdict || verdict.passed || round === MAX_FIX_ROUNDS) break
   // TKT-6: a missing tool or module is the environment's fault; fixers cannot repair it, so stop at once. So are
@@ -2036,7 +2064,7 @@ for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
   await fixRound([...owned, ...toJudge], 'Verify')
   if (planChanges.length) break
 }
-const environmentFailure = Boolean(verdict && !verdict.passed && verdict.failures.some(f => f.environment))
+let environmentFailure = Boolean(verdict && !verdict.passed && verdict.failures.some(f => f.environment))
 
 phase('Review')
 // TKT-12: round 1 reviews the whole ticket; later rounds only confirm the fixes. Only blocking findings are fixed;
@@ -2132,11 +2160,19 @@ if (verdict && verdict.passed && !pushOnly && !planChanges.length) {
     if (planChanges.length) break
     await checkFixedReadmes(reviewedTree, round)
     if (planChanges.length) break
-    verdict = await verify(`verifier after review ${round + 1}`, 'Review')
+    verdict = await verify(`verifier after review ${round + 1}`, 'Review', 'selected')
     if (!verdict || !verdict.passed) break
   }
 }
 if (followUps.length) log(`${followUps.length} follow-up(s) recorded, not blocking (TKT-12)`)
+// TKT-6 (L-210): before PUSH_AWAITING is written, the last full run and the selected rounds after it stand for the
+// ticket only when no selected round touched a module imported by more than one package; otherwise one more full run.
+if (!pushOnly && verdict && verdict.passed && review && blocking.length === 0 && !planChanges.length && (wideSinceFull || !fullRuns)) {
+  log('Verify: a selected round touched a module imported by more than one package: one more full run before the code review (TKT-6)')
+  verdict = await verify('verifier full before code review', 'Review', 'full')
+  note('Verify before code review (full)', 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
+  environmentFailure = Boolean(verdict && !verdict.passed && verdict.failures.some(f => f.environment))
+}
 
 // Finish -------------------------------------------------------------------------------------------------------
 // TKT-5: nothing is committed before this point. The documents are written first, so that the ticket's single commit

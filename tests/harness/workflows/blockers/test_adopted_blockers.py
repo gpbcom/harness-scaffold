@@ -183,7 +183,12 @@ class TestAdoptedBlockers:
         fixes = [c for c in calls_of(ran, "implementer") if c["label"] == "K02 implementer (fix)"]
         assert len(fixes) == 2
         assert README in str(fixes[1]["prompt"])
-        assert [c["label"] for c in calls_of(ran, "verifier")] == ["verifier round 1", "verifier round 2"]
+        # The stand-in verifier's verdict names no selection, so one more full run comes before the code review (TKT-6).
+        assert [c["label"] for c in calls_of(ran, "verifier")] == [
+            "verifier round 1",
+            "verifier round 2",
+            "verifier full before code review",
+        ]
         assert "blockedBy" not in ran["result"]
 
     def test_a_plan_the_adoption_made_wrong_stops_the_wave_with_the_change_to_approve(self, tmp_path: Path) -> None:

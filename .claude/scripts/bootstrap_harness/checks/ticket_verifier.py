@@ -17,6 +17,8 @@ from bootstrap_harness.checks.kinds.python_packages import PythonPackages
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.check_entry import CheckEntry
 from bootstrap_harness.checks.models.check_status import CheckStatus
+from bootstrap_harness.checks.models.suite_selection import SuiteSelection
+from bootstrap_harness.checks.selection.suite_mode import SuiteMode
 from bootstrap_harness.checks.ticket_checks import TicketChecks
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.verdicts.verdict_file import VerdictFile
@@ -250,7 +252,13 @@ class TicketVerifier:
         }
 
     def run_checks(
-        self, ticket: str, base: str, changed: List[str], root: Path, onto: Optional[CheckBase] = None
+        self,
+        ticket: str,
+        base: str,
+        changed: List[str],
+        root: Path,
+        onto: Optional[CheckBase] = None,
+        selection: Optional[SuiteSelection] = None,
     ) -> JsonTypes.Object:
         """Run every applicable check of the ticket in ``root`` and return the verdict.
 
@@ -260,16 +268,23 @@ class TicketVerifier:
             changed (List[str]): The files the ticket changed.
             root (Path): The tree the checks run in.
             onto (Optional[CheckBase]): The commits the tree was made from, recorded as ``onto develop``.
+            selection (Optional[SuiteSelection]): What the round runs, the whole suite when None.
 
         Returns:
-            JsonTypes.Object: The verdict.
+            JsonTypes.Object: The verdict, with its ``selection`` when one is given.
+
+        Notes:
+            The verdict and its file name the selection that ran (TKT-6): ``full``, or ``selected`` with its test paths.
         """
         checks = self.new_checks(ticket, root, changed)
+        checks.selection = selection
         self.base_check(checks, onto)
         self.code_checks(checks, changed)
         self.document_checks(checks, ticket)
         self.logger.info("%s: %d checks passed, %d failures.", ticket, len(checks.passed), len(checks.failures))
         verdict = self.verdict_of(checks)
+        if selection is not None:
+            verdict["selection"] = selection.to_json()
         self.write_verdict(checks, verdict)
         return verdict
 
@@ -282,7 +297,7 @@ class TicketVerifier:
             root (Optional[Path]): The tree the documents are checked in, the repository by default.
 
         Returns:
-            JsonTypes.Object: The verdict, with ``reused``.
+            JsonTypes.Object: The verdict, with ``reused`` and a ``full`` selection: only a full verdict is recorded.
 
         Notes:
             The documents change between runs, so they are always checked again, in ``root``: ``checks.py`` gives the
@@ -302,6 +317,9 @@ class TicketVerifier:
         verdict["passed_checks"] = [*reused, *checks.passed]
         verdict["not_applicable"] = [str(name) for name in skipped] if isinstance(skipped, list) else []
         verdict["reused"] = {"tree": str(recorded.get("tree")), "at": str(recorded.get("at"))}
+        verdict["selection"] = SuiteSelection(
+            SuiteMode.FULL, f"reused the full verdict of {recorded.get('at')}"
+        ).to_json()
         at = recorded.get("at")
         entries = [
             CheckEntry(str(name), "", None, CheckStatus.PASSED, "", reason=f"reused from the verdict of {at}")

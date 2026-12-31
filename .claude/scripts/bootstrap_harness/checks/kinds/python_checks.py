@@ -7,6 +7,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 # First-party imports
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
 from bootstrap_harness.checks.kinds.python_packages import PythonPackages
+from bootstrap_harness.checks.models.suite_selection import SuiteSelection
 from bootstrap_harness.checks.ticket_checks import TicketChecks
 
 
@@ -39,6 +40,10 @@ class PythonChecks(CodeCheck):
         - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's
           styles under ``GITHUB_ACTIONS``, so a test of piped output passed here and failed in CI, and the ticket's pull
           request went red after its checks passed (T0.09, L-67).
+        - **A selected round narrows the commands, never the jobs** (TKT-6, L-210): the files changed or failed since
+          the last full run decide which jobs apply, as the ticket's files do in a full run; ruff judges those files,
+          mypy the selection's engine files and their importers, and pytest the selection's test paths, the convention
+          tests always among them.
         - **A changed Markdown file gets ``ruff format --check`` too, wherever it is**: ruff formats the Python blocks
           of Markdown pages, and CI runs ``ruff format --check .``. Left out, T9.31's interface page passed its checks
           with a signature past 120 characters, and its pull request failed CI's format step (L-200).
@@ -67,50 +72,81 @@ class PythonChecks(CodeCheck):
     # Internal Helpers Methods #
     ############################
 
+    def _engine_job(self, checks: TicketChecks, selection: Optional[SuiteSelection]) -> None:
+        """Run mypy and pytest as CI's engine job does, on the whole suite or on a selection of it.
+
+        Args:
+            checks (TicketChecks): The checks of the ticket.
+            selection (Optional[SuiteSelection]): The selection of a selected round, None for the whole suite.
+        """
+        root = checks.root
+        tests = self.packages.ENGINE_TESTS
+        if selection is not None:
+            if selection.mypy_files:
+                checks.check("mypy", ["uv", "run", "mypy", *selection.mypy_files], "src")
+            else:
+                checks.skip("mypy", "not run, no engine file of the selection to type check")
+            paths = list(selection.engine_tests)
+            if paths:
+                command = self.packages.pytest_command(paths[0], root, tuple(paths[1:]))
+                checks.check("pytest", command, tests, env=self.CI_ENVIRONMENT)
+            else:
+                checks.skip("pytest", "no test of the engine job in the selection")
+            self.logger.debug("Ran the engine job on %d selected test paths.", len(paths))
+            return
+        if self.packages.source_folders(root):
+            checks.check("mypy", ["uv", "run", "mypy", *self.ENGINE_MYPY], "src")
+        else:
+            checks.skip("mypy", "not run, no source folder of a Python package in the tree")
+        if (root / tests).is_dir():
+            checks.check(
+                "pytest",
+                self.packages.pytest_command(tests, root, self.ENGINE_IGNORES),
+                tests,
+                env=self.CI_ENVIRONMENT,
+            )
+        else:
+            checks.skip("pytest", "no test folder in the tree")
+
     def _apply(self, checks: TicketChecks, changed: List[str]) -> None:
         """Run ruff, mypy and pytest on the Python files the ticket changed, and ruff format on its Markdown pages.
 
         Args:
             checks (TicketChecks): The checks of the ticket.
             changed (List[str]): The files the ticket changed.
+
+        Notes:
+            A selected round (``checks.selection``) judges the files changed or failed since the last full run, and
+            runs mypy and pytest on its selection only (TKT-6): a module deleted since the full run still calls for
+            its job, whose selection holds the tests of its importers.
         """
         root = checks.root
-        files = [
-            f for f in changed if f.endswith(".py") and f.startswith(self.PROJECT_PREFIXES) and (root / f).exists()
-        ]
-        pages = [f for f in changed if f.endswith(self.MARKDOWN_SUFFIX) and (root / f).exists()]
-        workspace = any(f in self.WORKSPACE_FILES for f in changed)
+        selection = checks.selection if checks.selection is not None and checks.selection.selected else None
+        judged = list(selection.files) if selection is not None else changed
+        python = [f for f in judged if f.endswith(".py") and f.startswith(self.PROJECT_PREFIXES)]
+        files = [f for f in python if (root / f).exists()]
+        jobs = python if selection is not None else files
+        pages = [f for f in judged if f.endswith(self.MARKDOWN_SUFFIX) and (root / f).exists()]
+        workspace = any(f in self.WORKSPACE_FILES for f in judged)
         if files or pages:
             formatted = [*files, *pages]
             checks.check(
                 "ruff format", ["uv", "run", "ruff", "format", "--check", "--force-exclude", *formatted], formatted[0]
             )
-        if not files and not workspace:
+        if not jobs and not workspace:
             checks.skip("python", "no Python project file changed")
             return
         if files:
             checks.check("ruff check", ["uv", "run", "ruff", "check", *files], files[0])
-        harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in files)
+        harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in jobs)
         engine = workspace or any(
-            f.startswith(self.ENGINE_PREFIXES) and not f.startswith(self.HARNESS_PREFIXES) for f in files
+            f.startswith(self.ENGINE_PREFIXES) and not f.startswith(self.HARNESS_PREFIXES) for f in jobs
         )
         if engine:
-            if self.packages.source_folders(root):
-                checks.check("mypy", ["uv", "run", "mypy", *self.ENGINE_MYPY], "src")
-            else:
-                checks.skip("mypy", "not run, no source folder of a Python package in the tree")
-            tests = self.packages.ENGINE_TESTS
-            if (root / tests).is_dir():
-                checks.check(
-                    "pytest",
-                    self.packages.pytest_command(tests, root, self.ENGINE_IGNORES),
-                    tests,
-                    env=self.CI_ENVIRONMENT,
-                )
-            else:
-                checks.skip("pytest", "no test folder in the tree")
+            self._engine_job(checks, selection)
         if harness:
-            folders = [f for f in self.packages.HARNESS_TESTS if (root / f).is_dir()]
+            listed = selection.harness_tests if selection is not None else self.packages.HARNESS_TESTS
+            folders = [f for f in listed if (root / f).exists()]
             if folders:
                 checks.check(
                     "pytest harness",
@@ -118,6 +154,8 @@ class PythonChecks(CodeCheck):
                     folders[0],
                     env=self.CI_ENVIRONMENT,
                 )
+            elif selection is not None:
+                checks.skip("pytest harness", "no test of the harness job in the selection")
             conventions = self.packages.CONVENTIONS
             if not engine and (root / conventions).is_dir():
                 checks.check(

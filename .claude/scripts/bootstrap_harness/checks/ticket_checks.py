@@ -13,6 +13,7 @@ from bootstrap_harness.checks.failures.environment_failures import EnvironmentFa
 from bootstrap_harness.checks.failures.failing_files import FailingFiles
 from bootstrap_harness.checks.models.check_entry import CheckEntry
 from bootstrap_harness.checks.models.check_status import CheckStatus
+from bootstrap_harness.checks.models.suite_selection import SuiteSelection
 
 
 class TicketChecks:
@@ -36,6 +37,7 @@ class TicketChecks:
         passed (List[str]): The names of the checks that passed.
         entries (List[CheckEntry]): One entry per recorded check, in order.
         outputs (Dict[str, Tuple[str, str]]): Each check's command, as its evidence shows it, and its evidence path.
+        selection (Optional[SuiteSelection]): The tests a selected round runs, None for the whole suite (TKT-6).
         logger (Logger): Logger instance.
     """
 
@@ -77,6 +79,7 @@ class TicketChecks:
         self.passed: List[str] = []
         self.entries: List[CheckEntry] = []
         self.outputs: Dict[str, Tuple[str, str]] = {}
+        self.selection: Optional[SuiteSelection] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################

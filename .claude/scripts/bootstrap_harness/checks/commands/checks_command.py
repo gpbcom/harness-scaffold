@@ -5,7 +5,7 @@ import json
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from bootstrap_harness.checks.check_commands import CheckCommands
@@ -13,6 +13,10 @@ from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.load.heavy_slots import HeavySlots
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, SESlotWaitError, SEVerdictFileError
+from bootstrap_harness.checks.selection.full_baseline import FullBaseline
+from bootstrap_harness.checks.selection.open_failures import OpenFailures
+from bootstrap_harness.checks.selection.suite_mode import SuiteMode
+from bootstrap_harness.checks.selection.suite_selector import SuiteSelector
 from bootstrap_harness.checks.ticket_verifier import TicketVerifier
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.trees.develop_base import DevelopBase
@@ -26,7 +30,7 @@ from bootstrap_harness.models.json_types import JsonTypes
 
 
 class ChecksCommand(HarnessCommand):
-    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--render-plan]``: the done check (TKT-6).
+    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--select] [--render-plan]``: the done check.
 
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
@@ -36,6 +40,8 @@ class ChecksCommand(HarnessCommand):
         PAGE_OPTION (str): The option that prints one page of the verdict file and runs no check.
         PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
         RENDER_PLAN_OPTION (str): The option that draws the view of ``PLAN.md`` in the tree of the checks.
+        SELECT_OPTION (str): The option that runs only the tests the files changed since the last full run reach.
+        FULL_REASON (str): Why a run without ``SELECT_OPTION`` runs the whole suite.
         DEFAULT_BASE (str): The base branch when none is given.
         runner (CheckCommands): Runs the commands of the checks.
         repository (CheckRepository): Reads the repository and the ticket's own files.
@@ -48,6 +54,9 @@ class ChecksCommand(HarnessCommand):
         slots (HeavySlots): The machine-wide queue the code checks wait in, at most ``HS_HEAVY_SLOTS`` at once.
         verdict_file (VerdictFile): The verdict file of a ticket, cleared by a run and read by ``--page``.
         plan_view (PlanView): Draws the view of ``PLAN.md`` in the tree its check runs in.
+        selector (SuiteSelector): Chooses the tests of a selected round.
+        baseline (FullBaseline): The last full run of the ticket, that a selected round follows.
+        open_failures (OpenFailures): Reads the files a verdict's failed code checks name.
         logger (Logger): Logger instance.
 
     Notes:
@@ -100,6 +109,15 @@ class ChecksCommand(HarnessCommand):
           its json blocks unchanged, then removes the tree (TKT-27). It exits 0 once drawn, 1 when it cannot be. A view
           drawn with ``plan.py render`` in the main checkout failed the next round again on T8.05, T9.05 and T5.09
           (2026-12-22), drawn by T5.31's uncommitted renderer.
+        - **``--select`` runs only what the changes since the last full run reach** (TKT-6, L-210): a full run that
+          judged the code records its tree and the files its failures named (``FullBaseline``); a selected round lists
+          the files changed since that tree, adds those failed since, and runs ruff on them, mypy on them and their
+          importers, and pytest on the tests that mirror or import them, with the convention tests
+          (``SuiteSelector``). A fallback root (the workspace, a ``conftest.py``, the engine's ``core/`` and
+          ``conf/``, the checks' own code), no full run to follow, or files that cannot be listed run the whole suite.
+          The verdict names its ``selection`` (``full`` or ``selected``, with its test paths), and a selected verdict
+          is never recorded for reuse. The engine suite took 19 to 31 minutes at each of about four and a half rounds
+          per ticket, its cap at its ceiling (L-163, L-207, L-208).
     """
 
     USAGE: ClassVar[
@@ -110,6 +128,7 @@ Usage, from the repository root, on the ticket branch:
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --render-plan [--base develop]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 --select [--base develop]
 
 Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no Python source for
 mypy) is reported under
@@ -155,6 +174,14 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
 ``--render-plan`` runs no check: it draws the readable view of ``docs/tickets/<ID>/PLAN.md`` with ``plan.py render`` in
 the tree the ``plan view`` check runs in, and writes back only that file, its json blocks unchanged. Fix a failed
 ``plan view`` with it, never with ``plan.py render`` in the main checkout, whose renderer another ticket may change.
+
+``--select`` runs only what the files changed since the ticket's last full run reach: ruff on those files and on the
+files that failed since, mypy on them and the files that import them, and pytest on the tests that mirror or import
+them, with ``tests/convention`` and ``tests/layout``. The whole suite runs instead when no full run is recorded, when
+``origin/develop``, this script or the tools changed since it, when the changed files cannot be listed, or when one is
+``pyproject.toml``, ``uv.lock``, a ``conftest.py`` or under ``src/hscaffold/core/``, ``src/hscaffold/conf/`` or the
+checks' own code. The verdict names its ``selection``: ``full``, or ``selected`` with its test paths and the changed
+modules imported by more than one package (``wide``). A selected verdict is never recorded for reuse.
 """  # noqa: E501
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
@@ -162,6 +189,8 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
     PAGE_OPTION: ClassVar[str] = "--page"
     PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
     RENDER_PLAN_OPTION: ClassVar[str] = "--render-plan"
+    SELECT_OPTION: ClassVar[str] = "--select"
+    FULL_REASON: ClassVar[str] = "a full run was asked for"
     DEFAULT_BASE: ClassVar[str] = "develop"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -182,6 +211,9 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
         self.slots = HeavySlots(self.repository)
         self.verdict_file = VerdictFile(self.repository.ROOT)
         self.plan_view = PlanView(self.runner)
+        self.selector = SuiteSelector()
+        self.baseline = FullBaseline(self.runner, self.repository)
+        self.open_failures = OpenFailures()
 
     ############################
     # Internal Helpers Methods #
@@ -280,6 +312,34 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             )
             return self.repository.ROOT
 
+    def _follow(self, ticket: str, key: Dict[str, str], verdict: JsonTypes.Object) -> None:
+        """Record what the next selected round follows: a full run's tree, or the files a selected round failed on.
+
+        Args:
+            ticket (str): The ticket ID.
+            key (Dict[str, str]): The key of what the run judged.
+            verdict (JsonTypes.Object): The run's verdict.
+
+        Notes:
+            A run whose failures cannot be followed (a timeout, the environment, no code check run, a failure that
+            names no file) removes the record, so that the next selected round runs the whole suite.
+        """
+        try:
+            document: Optional[JsonTypes.Object] = self.verdict_file.read(ticket)
+        except SEVerdictFileError:
+            self.logger.warning("The verdict file of %s cannot be read: no selection follows this run.", ticket)
+            document = None
+        open_files = self.open_failures.files(document, self.repository.ROOT) if document is not None else None
+        selection = verdict.get("selection")
+        mode = selection.get("mode") if isinstance(selection, dict) else None
+        if open_files is None or mode is None:
+            self.baseline.clear(ticket)
+        elif mode == SuiteMode.SELECTED:
+            self.baseline.add_open(ticket, open_files)
+        else:
+            self.baseline.record(ticket, key, open_files)
+        self.logger.debug("%s: the next selected round follows %s.", ticket, "nothing" if open_files is None else mode)
+
     def _render_plan(self, ticket: str, base: str) -> int:
         """Draw the view of the ticket's ``PLAN.md`` in the tree its ``plan view`` check runs in.
 
@@ -315,7 +375,15 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
     # Publicly Exposed Methods #
     ############################
 
-    def code_verdict(self, ticket: str, base: str, changed: List[str], onto: CheckBase) -> JsonTypes.Object:
+    def code_verdict(
+        self,
+        ticket: str,
+        base: str,
+        changed: List[str],
+        onto: CheckBase,
+        since: Optional[List[str]] = None,
+        reason: str = "",
+    ) -> JsonTypes.Object:
         """Run the code checks of a ticket in a heavy-work slot and its clean tree, and return their verdict.
 
         Args:
@@ -323,6 +391,9 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             base (str): The branch the ticket's branch left.
             changed (List[str]): The files the ticket changed.
             onto (CheckBase): The commits the changes are checked on.
+            since (Optional[List[str]]): The files changed or failed since the last full run, for a selected round;
+                None runs the whole suite.
+            reason (str): What ``since`` was listed from, or why the whole suite runs.
 
         Returns:
             JsonTypes.Object: The verdict: the checks', failed on the files that conflict when the changes do not
@@ -346,7 +417,8 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
                 try:
                     if tree != root:
                         self._refresh_derived(tree, changed)
-                    return self.verifier.run_checks(ticket, base, changed, tree, onto)
+                    selection = self.selector.select(tree, since, reason or self.FULL_REASON)
+                    return self.verifier.run_checks(ticket, base, changed, tree, onto, selection)
                 except Exception as error:
                     self.logger.error("The checks of %s stopped on %s.", ticket, type(error).__name__)
                     print(f"The checks stopped: {type(error).__name__}: {error}", file=sys.stderr)
@@ -362,7 +434,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--render-plan]``, or
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--select] [--render-plan]``, or
                 ``--ticket <ID> --page <offset>``.
 
         Returns:
@@ -375,7 +447,8 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             A verdict recorded for the same ticket, base, ``origin/develop`` and files is reused unless ``--no-reuse``
             is given, and the clean tree is removed whatever happens (TKT-27). Changes that do not merge onto
             ``origin/develop`` fail on the files that conflict. A check that stops on an error reports it on stderr, and
-            the error ends the command.
+            the error ends the command. A run without ``--select`` removes the record of the last full run before any
+            check, and writes it again once its code checks judged the code.
         """
         args = list(argv)
         ticket = self._option(args, self.TICKET_OPTION, "")
@@ -402,9 +475,16 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             finally:
                 if documents != root:
                     self.trees.remove_tree(documents)
+            self.baseline.record(ticket, key, [])
             print(json.dumps(verdict))
             return 0 if verdict["passed"] else 1
-        verdict = self.code_verdict(ticket, base, changed, onto)
+        if self.SELECT_OPTION in args:
+            since, reason = self.baseline.since(ticket, key)
+        else:
+            self.baseline.clear(ticket)
+            since, reason = None, self.FULL_REASON
+        verdict = self.code_verdict(ticket, base, changed, onto, since, reason)
+        self._follow(ticket, key, verdict)
         if verdict["passed"]:
             self.store.record_verdict(ticket, key, verdict, self.store.code_check_names(verdict))
         print(json.dumps(verdict))

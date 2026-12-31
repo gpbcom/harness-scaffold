@@ -26,12 +26,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   check, `readmes.py check` on their folders, before the next verification; its problems go back to each README's
   owner once, like the other fixers' retries. No check sees a false statement, so the reviewer of a confirm round
   re-reads every README line a fix changed.
+- **The verify after a review fix runs the selection** (TKT-6, L-210): `checks.py --select` runs only what the files
+  changed since the last full run reach. Before `**Push:** 🟡 Awaiting code review`, one more full run is made when a
+  selected round touched a module imported by more than one package.
 
 **Why:** a fresh full review finds new things every time; without severity and a confirm-only mode, a ticket never
 converges and every round costs an opus review. In P0 (`docs/tickets/HARNESS-EFFICIENCY-P0.md`, LV-P0-07) 25 tickets
 had 33 full reviews: the 8 extra were re-runs after a stop on blocking findings, each a new full opus review of 1.76M
 tokens that found new things instead of confirming the old ones. A review fix that broke a README was found only by the
-next full verification, 21 minutes later, or never when it wrote a false statement (L-180).
+next full verification, 21 minutes later, or never when it wrote a false statement (L-180). The verify after a review fix ran
+the whole suite again, 19 to 31 minutes, for a fix of a few files (L-210).
 
 **Check:** `PROGRESS.md` shows at most one full review per run, and the merge happens with follow-ups open. The tests
 of `tests/harness/workflows/test_review_continues.py` pass: a re-run after blocking findings sends the reviewer only a
@@ -39,4 +43,5 @@ confirm-only review of them, from the tree it saw; a first run, an approved revi
 review; the findings left open are written for the next run. The tests of
 `tests/harness/workflows/readme/test_review_fix_readmes.py` pass: a README a review fix changed is checked before the
 verifier and its failure goes back to its owner once, one that passes or is of no README folder goes to no fixer, and
-the reviewer re-reads every README line a fix changed.
+the reviewer re-reads every README line a fix changed. `tests/harness/workflows/selection/test_selected_rounds.py` fails when the verify after a
+review fix runs the whole suite rather than the selection.

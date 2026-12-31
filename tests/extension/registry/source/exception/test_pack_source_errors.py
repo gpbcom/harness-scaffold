@@ -11,6 +11,7 @@ from hscaffold.core.exception import SEError
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.extension.registry.source import exception as source_exceptions
 from hscaffold.extension.registry.source.exception import (
+    SEPackSourceBaseError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
@@ -30,6 +31,7 @@ from hscaffold.extension.registry.source.exception import (
 )
 
 NAMES: List[str] = [
+    "SEPackSourceBaseError",
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",
@@ -48,6 +50,7 @@ NAMES: List[str] = [
     "SEPackSourceWriteError",
 ]
 FAMILY: List[Type[SEPackSourceError]] = [
+    SEPackSourceBaseError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceIndexError,

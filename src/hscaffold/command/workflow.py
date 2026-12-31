@@ -29,6 +29,7 @@ class WorkflowCommand(LifecycleCommand):
         ROLLBACK_HELP (str): Help of the ``--rollback`` option.
         FROM_HELP (str): Help of the ``--from`` option.
         NAME_HELP (str): Help of the ``--name`` option.
+        COPY_HELP (str): Help of the ``--copy`` option.
         PACK_HELP (str): Help of the pack name argument.
         logger (Logger): Logger instance.
 
@@ -39,7 +40,7 @@ class WorkflowCommand(LifecycleCommand):
     NAME: ClassVar[str] = "workflow"
     HELP: ClassVar[str] = "Manage the workflow packs and model catalogues: update, new, check and explain."
     UPDATE_HELP: ClassVar[str] = "Update the pinned workflow packs and model catalogues, after a preview."
-    NEW_HELP: ClassVar[str] = "Copy a shipped workflow pack into the project, to make your own."
+    NEW_HELP: ClassVar[str] = "Write an extension of a shipped workflow pack into the project, to make your own."
     CHECK_HELP: ClassVar[str] = "Check that a workflow pack is valid."
     EXPLAIN_HELP: ClassVar[str] = "Draw the steps of a workflow pack as a Mermaid diagram."
     DRY_RUN_HELP: ClassVar[str] = "Show the preview and write nothing."
@@ -47,6 +48,7 @@ class WorkflowCommand(LifecycleCommand):
     ROLLBACK_HELP: ClassVar[str] = "Return one pack to its previous pin, after a preview."
     FROM_HELP: ClassVar[str] = "Name of the shipped pack to copy."
     NAME_HELP: ClassVar[str] = "Name of the copy, the name of the shipped pack when not given."
+    COPY_HELP: ClassVar[str] = "Write the whole copy of the pack instead of an extension of it."
     PACK_HELP: ClassVar[str] = "Name of the workflow pack."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -111,18 +113,20 @@ class WorkflowCommand(LifecycleCommand):
         ctx: typer.Context,
         source: Annotated[str, typer.Option("--from", help=WorkflowCommand.FROM_HELP)] = "default",
         name: Annotated[Optional[str], typer.Option("--name", help=WorkflowCommand.NAME_HELP)] = None,
+        copy: Annotated[bool, typer.Option("--copy", help=WorkflowCommand.COPY_HELP)] = False,
         yes: Annotated[bool, typer.Option("--yes", help=WorkflowCommand.YES_HELP)] = False,
     ) -> None:
-        """Copy a shipped workflow pack into the project.
+        """Write an extension, or with ``--copy`` a whole copy, of a shipped workflow pack into the project.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             source (str): Name of the shipped pack.
-            name (Optional[str]): Name of the copy, that of the shipped pack when ``None``.
+            name (Optional[str]): Name of the new pack, that of the shipped pack when ``None``.
+            copy (bool): Whether to write the whole copy instead of an extension.
             yes (bool): Write without asking.
         """
-        self.logger.debug("Workflow new, from %s, name %s, yes %s.", source, name, yes)
-        code = CustomWorkflow(self._roots().project, assume_yes=yes).new(source, name)
+        self.logger.debug("Workflow new, from %s, name %s, copy %s, yes %s.", source, name, copy, yes)
+        code = CustomWorkflow(self._roots().project, assume_yes=yes).new(source, name, copy)
         self._leave(ctx, code)
 
     def check(

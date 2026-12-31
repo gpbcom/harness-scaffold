@@ -8,6 +8,10 @@ class SEPackSourceError(SEError):
     """Base class for every error raised while installing a pack from a source."""
 
 
+class SEPackSourceBaseError(SEPackSourceError):
+    """Raised when the base of an extension is not pinned, or is pinned outside its range."""
+
+
 class SEPackSourceCredentialError(SEPackSourceError):
     """Raised when a source holds a credential."""
 

@@ -13,6 +13,7 @@ from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.licence.exception import SEPackLicenceInvalidText
 from hscaffold.model.extension.registry.source.licence.licence import PackLicence
 from hscaffold.model.extension.registry.source.pin.exception import (
+    SEPackPinInvalidBase,
     SEPackPinInvalidEngine,
     SEPackPinInvalidHash,
     SEPackPinInvalidIndex,
@@ -35,6 +36,7 @@ class PackPin(BaseModel):
         UNSIGNED (ClassVar[str]): The signature of a pack that carries none.
         NAME_PATTERN (ClassVar[str]): The pattern of a pack name, kebab-case.
         VERSION_PATTERN (ClassVar[str]): The pattern of an exact version.
+        BASE_PATTERN (ClassVar[str]): The pattern of a base, a pack name, ``@`` and an exact version.
         SIGNATURE_PATTERN (ClassVar[str]): The pattern of a signature, a scheme and a fingerprint.
         HASH_PATTERN (ClassVar[str]): The pattern of a content hash.
         CREDENTIAL_SCHEMES (ClassVar[Tuple[str, ...]]): The URL schemes whose user name is a credential.
@@ -50,11 +52,13 @@ class PackPin(BaseModel):
         previous (Optional[str]): The version pinned before this one, if any.
         licence (Optional[str]): The licence of the pack, ``not stated``, or ``None`` in an older lock.
         index (Optional[str]): The pack index and its tag the name was resolved through, ``<url>@<tag>``, if any.
+        base (Optional[str]): For a pack that extends another, the ``<name>@<version>`` it was merged with.
     """
 
     UNSIGNED: ClassVar[str] = "unsigned"
     NAME_PATTERN: ClassVar[str] = r"^[a-z0-9]+(-[a-z0-9]+)*$"
     VERSION_PATTERN: ClassVar[str] = r"^v?[0-9]+([.][0-9]+)*([-+][0-9A-Za-z.-]+)?$"
+    BASE_PATTERN: ClassVar[str] = r"^[a-z0-9]+(-[a-z0-9]+)*@v?[0-9]+([.][0-9]+)*([-+][0-9A-Za-z.-]+)?$"
     SIGNATURE_PATTERN: ClassVar[str] = r"^[a-z0-9]+:[!-~]+$"
     HASH_PATTERN: ClassVar[str] = r"^sha256:[0-9a-f]{64}$"
     CREDENTIAL_SCHEMES: ClassVar[Tuple[str, ...]] = ("http", "https")
@@ -75,6 +79,11 @@ class PackPin(BaseModel):
     )
     index: Optional[str] = Field(
         default=None, exclude_if=lambda value: value is None, description="The pack index and its tag, as <url>@<tag>."
+    )
+    base: Optional[str] = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="The base the pack was merged with, as <name>@<exact version>, such as default@1.4.0.",
     )
 
     ############################
@@ -330,4 +339,26 @@ class PackPin(BaseModel):
             raise refusal from None
         if parts.password is not None or (parts.username is not None and parts.scheme in cls.CREDENTIAL_SCHEMES):
             raise refusal
+        return text
+
+    @field_validator("base", mode="before")
+    def validate_base(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``base`` is empty or ``<name>@<exact version>`` and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped base, or ``None``.
+
+        Raises:
+            SEPackPinInvalidBase: If the value is no pack name, ``@`` and an exact version.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not re.match(cls.BASE_PATTERN, text):
+            raise SEPackPinInvalidBase(
+                f"Invalid base: {value!r}.", "Must be <name>@<exact version>, as in default@1.4.0, or empty."
+            )
         return text

@@ -8,6 +8,11 @@ from typing import Dict
 
 from pydantic import JsonValue
 
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.module.qa.enums import ContractName
 from hscaffold.model.module.qa.scenario.answer.answer import ScenarioAnswer
 from hscaffold.module.qa.contract.contract import FleetContract
@@ -86,7 +91,7 @@ class TestAnswer:
         assert CHANGED not in [finding.spec_id for finding in run.compilation.findings]
 
     def test_an_answer_with_only_the_keys_the_shipped_template_names_is_accepted(
-        self, project: Dict[str, Path]
+        self, project: Dict[str, Path], tmp_path: Path
     ) -> None:
         template = ScenarioCompilerAgent(project["specs"]).template.read_text(encoding="utf-8")
         line = next(item for item in template.splitlines() if item.startswith("- Each scenario is a mapping"))
@@ -103,13 +108,21 @@ class TestAnswer:
         }
         adapter = RecordingAdapter(f"print({json.dumps(result)!r})")
         write_manifest(project["manifest"], CURRENT, [ADDED])
+        credit = CreditCheck(CreditPolicy(), folder=tmp_path / "credits")
+        agent = ScenarioCompilerAgent(
+            project["specs"],
+            routing=AgentRouting(build_config(), adapters={"claude-code": adapter}),
+            throttle=MachineThrottle(None, str(project["specs"]), credit=credit, folder=tmp_path / "throttle"),
+            credit=credit,
+            journal=CallJournal(project["specs"], home=tmp_path / "home"),
+        )
         run = ScenarioCompileRun(
             build_config(),
             project["specs"],
             project["manifest"],
             project["personas"],
             project["scenarios"],
-            agent=ScenarioCompilerAgent(project["specs"], adapter),
+            agent=agent,
         )
 
         asyncio.run(run.execute())

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from pathlib import Path
 from typing import Callable, Dict, List, Sequence
 
 # Third-party imports
 import pytest
-import yaml
 from pydantic import JsonValue
 
 # First-party imports
@@ -39,6 +39,13 @@ def _project(tmp_path: Path, qa: bool) -> Path:
     _write(root / "src" / "app.py", "SECRET = 1\n")
     (tmp_path / "home").mkdir()
     return root
+
+
+@pytest.fixture(autouse=True)
+def _private_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep the journal, throttle and credit files of the agent calls under ``tmp_path``."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "home"))
 
 
 @pytest.fixture
@@ -101,6 +108,6 @@ def record() -> Callable[..., Dict[str, JsonValue]]:
 @pytest.fixture
 def answer() -> Callable[..., str]:
     def build(records: Sequence[Dict[str, JsonValue]], denied: Sequence[str] = ()) -> str:
-        return yaml.safe_dump({"personas": list(records), "denied": list(denied)}, sort_keys=False)
+        return json.dumps({"personas": list(records), "denied": list(denied)})
 
     return build

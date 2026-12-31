@@ -72,7 +72,7 @@ class TestPersonaRefusal:
         assert (folder / "field-technician.yaml").is_file()
         assert "empty-refs" in probe.output.getvalue()
 
-    def test_two_answers_that_are_not_yaml_raise_agent_output_invalid_and_keep_the_records(
+    def test_two_answers_with_no_structured_result_raise_agent_output_invalid_and_keep_the_records(
         self,
         project: Path,
         roots: Callable[[Path], ScopeRoots],
@@ -88,7 +88,7 @@ class TestPersonaRefusal:
         (project / "docs" / "specs" / "02-functional" / "f01-orders" / "use-cases" / "uc-f1-02-cancel.md").write_text(
             "# Cancel\n", encoding="utf-8"
         )
-        adapter = adapter_for(["personas: [unclosed\n", "personas: [still: [unclosed\n"])
+        adapter = adapter_for(["not a result", "still not a result"])
 
         with pytest.raises(SEPersonaOutputInvalid) as raised:
             self._flow(project, roots, console, adapter).personas()

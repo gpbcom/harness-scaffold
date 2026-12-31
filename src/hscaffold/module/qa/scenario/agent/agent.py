@@ -3,75 +3,125 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, Optional, Sequence
+from typing import ClassVar, Optional, Sequence
 
 # Third-party imports
 import yaml
-from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
 from hscaffold.core.config.app.file import AppConfigFile
-from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
-from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
-from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.exception import SERoutingToolMissingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentAnswerInvalid, SEAgentNotDone
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus, AgentTier
-from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.qa.persona.persona import QaPersona
 from hscaffold.model.module.qa.scenario.answer.answer import ScenarioAnswer
 from hscaffold.module.qa.scenario.exception import SEScenarioAnswerInvalid, SEScenarioToolMissing
 
 
 class ScenarioCompilerAgent:
-    """Starts one scenario compiler agent for one specification item.
+    """Asks one scenario compiler agent about one specification item.
 
     Attributes:
-        TIMEOUT_S (ClassVar[int]): The time one agent run may take, in seconds.
+        KIND (ClassVar[AgentKind]): The kind of agent asked.
         OWNER (ClassVar[str]): The folder of the templates of the QA module.
         TEMPLATE (ClassVar[str]): The file name of the prompt template.
-        TIER (ClassVar[AgentTier]): The capability tier of the agent.
-        spec_folder (Path): The specifications folder the agent works in.
-        adapter (Optional[AiToolAdapter]): The adapter to use, or ``None`` to load the first configured tool.
-        lookup (AdapterLookup): The loader of the adapters.
+        ACTION (ClassVar[str]): The action of the error of an answer that cannot be used.
+        spec_folder (Path): The specifications folder of the items.
+        routing (Optional[AgentRouting]): The routing of the call, ``None`` to build it from the configuration.
         template (Path): The prompt template.
+        project (Path): The project of the call.
+        throttle (Optional[MachineThrottle]): The throttle of the call, ``None`` to build it from the configuration.
+        credit (Optional[CreditCheck]): The credit check of the call, ``None`` to build it from the configuration.
+        journal (Optional[CallJournal]): The journal of the call, ``None`` for the project's.
         logger (Logger): The logger of the class.
 
     Notes:
-        - **The prompt and the answer are never logged**, only the specification item and the status (BR-F8-01).
+        - **The prompt and the answer are never logged**, only the specification item (BR-F8-01).
         - The agent sees the specification text and the personas only (BR-F8-01), gets no tool, and nothing of the code.
     """
 
-    TIMEOUT_S: ClassVar[int] = 1800
+    KIND: ClassVar[AgentKind] = AgentKind.SCENARIO_WRITER
     OWNER: ClassVar[str] = "qa"
     TEMPLATE: ClassVar[str] = "scenario-compiler.md"
-    TIER: ClassVar[AgentTier] = AgentTier.MID
+    ACTION: ClassVar[str] = "Run the command again, and check the AI tool."
 
     def __init__(
         self,
         spec_folder: Path,
-        adapter: Optional[AiToolAdapter] = None,
-        lookup: Optional[AdapterLookup] = None,
+        routing: Optional[AgentRouting] = None,
         template: Optional[Path] = None,
+        project: Optional[Path] = None,
+        throttle: Optional[MachineThrottle] = None,
+        credit: Optional[CreditCheck] = None,
+        journal: Optional[CallJournal] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the agent call.
 
         Args:
-            spec_folder (Path): The specifications folder the agent works in.
-            adapter (Optional[AiToolAdapter]): The adapter to use, the first configured tool when ``None``.
-            lookup (Optional[AdapterLookup]): The loader of the adapters, a new one when ``None``.
+            spec_folder (Path): The specifications folder of the items.
+            routing (Optional[AgentRouting]): The routing, built from the configuration when ``None``.
             template (Optional[Path]): The prompt template, the shipped one when ``None``.
+            project (Optional[Path]): The project of the call, the specifications folder when ``None``.
+            throttle (Optional[MachineThrottle]): The throttle, built from the configuration when ``None``.
+            credit (Optional[CreditCheck]): The credit check, built from the configuration when ``None``.
+            journal (Optional[CallJournal]): The journal of the call, the project's when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.spec_folder = spec_folder
-        self.adapter = adapter
-        self.lookup = lookup if lookup else AdapterLookup()
+        self.routing = routing
         self.template = template if template else AppConfigFile().templates(self.OWNER) / self.TEMPLATE
+        self.project = project if project else spec_folder
+        self.throttle = throttle
+        self.credit = credit
+        self.journal = journal
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    async def _call(self, config: HarnessConfig, spec_id: str, prompt: str) -> ScenarioAnswer:
+        """Make the one-off call of the agent.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            spec_id (str): The ID of the specification item.
+            prompt (str): The prompt.
+
+        Returns:
+            ScenarioAnswer: The validated answer.
+
+        Raises:
+            SEScenarioAnswerInvalid: When the call ends with no answer.
+        """
+        call = OneShotAgentFactory(
+            self.KIND,
+            spec_id,
+            prompt,
+            ScenarioAnswer,
+            config,
+            self.project,
+            routing=self.routing,
+            throttle=self.throttle,
+            credit=self.credit,
+            journal=self.journal,
+        ).create()
+        self.logger.debug("Asking the compiler agent of %s.", spec_id)
+        await call.execute()
+        if call.answer is None:
+            self.logger.error("The compiler agent of %s gave no usable answer.", spec_id)
+            raise SEScenarioAnswerInvalid(f"The compiler agent of {spec_id} gave no usable answer.", self.ACTION)
+        self.logger.info("The compiler agent of %s answered with %d rules.", spec_id, len(call.answer.rules))
+        return call.answer
 
     ############################
     # Publicly Exposed Methods #
@@ -99,75 +149,6 @@ class ScenarioCompilerAgent:
         self.logger.debug("Filling the prompt of %s.", spec_id)
         return TemplateRenderer().fill(self.template, values)
 
-    def request(self, spec_id: str, prompt: str) -> AgentRequest:
-        """Build the request of the agent, with no tool, on the specifications folder.
-
-        Args:
-            spec_id (str): The ID of the specification item.
-            prompt (str): The prompt.
-
-        Returns:
-            AgentRequest: The request.
-        """
-        return AgentRequest(
-            task_id=spec_id,
-            tier=self.TIER,
-            prompt=prompt,
-            tools=[],
-            worktree=str(self.spec_folder),
-            timeout_s=self.TIMEOUT_S,
-        )
-
-    def adapter_for(self, config: HarnessConfig) -> AiToolAdapter:
-        """Find the adapter to run the agent with.
-
-        Args:
-            config (HarnessConfig): The validated ``harness.yaml``.
-
-        Returns:
-            AiToolAdapter: The adapter given, else the one of the first tool of ``ai-tools``.
-
-        Raises:
-            SEScenarioToolMissing: When no adapter was given and the configuration lists no tool.
-        """
-        if self.adapter is not None:
-            self.logger.debug("Using the adapter given.")
-            return self.adapter
-        adapters = self.lookup.ai_tools(config, AiToolScope.PROJECT, AiToolScope.PROJECT)
-        if not adapters:
-            self.logger.error("The configuration lists no AI tool.")
-            raise SEScenarioToolMissing(
-                "The configuration lists no AI tool.",
-                "Add an AI tool to ai-tools in harness.yaml.",
-            )
-        self.logger.debug("Using the adapter of %s.", adapters[0].ID)
-        return adapters[0]
-
-    def answer(self, result: Dict[str, JsonValue], spec_id: str) -> ScenarioAnswer:
-        """Validate the structured result of the agent.
-
-        Args:
-            result (Dict[str, JsonValue]): The structured result, with its ``status`` key.
-            spec_id (str): The ID of the specification item.
-
-        Returns:
-            ScenarioAnswer: The validated answer.
-
-        Raises:
-            SEScenarioAnswerInvalid: When the answer is refused by ``ScenarioAnswer``.
-        """
-        data = {key: value for key, value in result.items() if key != AgentRun.STATUS_KEY}
-        try:
-            answer = ScenarioAnswer.model_validate(data)
-        except (SEInvalidModelException, ValidationError) as error:
-            self.logger.error("The answer for %s is invalid: %s.", spec_id, type(error).__name__)
-            raise SEScenarioAnswerInvalid(
-                f"The compiler agent of {spec_id} gave an invalid answer.",
-                "Run the command again, and check the AI tool.",
-            ) from error
-        self.logger.debug("The answer for %s holds %d rules.", spec_id, len(answer.rules))
-        return answer
-
     async def ask(
         self,
         config: HarnessConfig,
@@ -176,7 +157,7 @@ class ScenarioCompilerAgent:
         text: str,
         personas: Sequence[QaPersona],
     ) -> ScenarioAnswer:
-        """Run one compiler agent on one specification item.
+        """Ask one compiler agent about one specification item.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
@@ -190,21 +171,31 @@ class ScenarioCompilerAgent:
 
         Raises:
             SEScenarioAnswerInvalid: When the run is not done or the answer is refused.
-            SEScenarioToolMissing: When there is no adapter to run with.
+            SEScenarioToolMissing: When the configuration lists no AI tool for the agent.
             SETemplateVariableMissing: When a placeholder has no value.
+            SEAgentUnavailable: When the tool cannot run the agent.
+            SEAgentTimeout: When the agent ran past its timeout.
+            SEAgentOutputUnreadable: When the answer of the tool cannot be read.
+            SEAgentWriteRefused: When the agent changed its throwaway area.
         """
         prompt = self.prompt(release, spec_id, text, personas)
-        request = self.request(spec_id, prompt)
-        run = AgentRunFactory(self.adapter_for(config), request).create()
-        self.logger.debug("Asking the compiler agent of %s.", spec_id)
-        await run.execute()
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE or result.output.result is None:
-            status = result.status.value if result is not None else "none"
-            self.logger.error("The compiler agent of %s gave no usable answer, status %s.", spec_id, status)
-            raise SEScenarioAnswerInvalid(
-                f"The compiler agent of {spec_id} gave no usable answer.",
-                "Run the command again, and check the AI tool.",
-            )
-        self.logger.info("The compiler agent of %s is done.", spec_id)
-        return self.answer(result.output.result, spec_id)
+        not_done = AsyncCallGuard(
+            SEScenarioAnswerInvalid,
+            cause=f"The compiler agent of {spec_id} gave no usable answer.",
+            action=self.ACTION,
+            mapped=(SEAgentNotDone,),
+        )
+        refused = AsyncCallGuard(
+            SEScenarioAnswerInvalid,
+            cause=f"The compiler agent of {spec_id} gave an invalid answer.",
+            action=self.ACTION,
+            mapped=(SEAgentAnswerInvalid,),
+        )
+        no_tool = AsyncCallGuard(
+            SEScenarioToolMissing,
+            cause="The configuration lists no AI tool.",
+            action="Add an AI tool to ai-tools in harness.yaml.",
+            mapped=(SERoutingToolMissingError,),
+        )
+        self.logger.debug("Guarding the call of %s.", spec_id)
+        return await no_tool(refused(not_done(self._call)))(config, spec_id, prompt)

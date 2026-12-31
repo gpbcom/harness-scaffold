@@ -2,8 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import contextlib
+import logging
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Type
 
 # Third-party imports
 import pytest
@@ -11,21 +13,35 @@ import yaml
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.exception import SEError
 from hscaffold.engine.managed.exception import SETemplateVariableMissing
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.exception import (
+    SEAgentAnswerInvalid,
+    SEAgentNotDone,
+    SEAgentOutputUnreadable,
+    SEAgentUnavailable,
+)
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.qa.persona.persona import QaPersona
 from hscaffold.model.module.qa.scenario.answer.answer import ScenarioAnswer
 from hscaffold.module.qa.scenario.agent.agent import ScenarioCompilerAgent
 from hscaffold.module.qa.scenario.exception import SEScenarioAnswerInvalid, SEScenarioToolMissing
-from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 from tests.module.qa.scenario.agent.stand_in_adapter import RecordingAdapter
 
 DONE_SCRIPT = (
     "import json\n"
-    "print(json.dumps({'status': 'done', 'rules': [{'rule': 'BR-F1-01', 'forbids': False,"
+    "print(json.dumps({'status': 'done', 'rules': [{'rule': 'ANSWER-MARKER', 'forbids': False,"
     " 'positive': {'title': 'A scenario'}}], 'ambiguity': None}))"
 )
+REFUSED_SCRIPT = 'print(\'{"status": "done", "rules": [], "note": "ANSWER-MARKER"}\')'
+WRITING_SCRIPT = "open('written.txt', 'w', encoding='utf-8').write('x')\n" + DONE_SCRIPT
 
 
 def config_of(tools: List[Dict[str, JsonValue]]) -> HarnessConfig:
@@ -54,12 +70,25 @@ def a_persona(persona_id: str, name: str) -> QaPersona:
     )
 
 
-def a_result() -> Dict[str, JsonValue]:
-    return {
-        "status": "done",
-        "rules": [{"rule": "BR-F1-01", "forbids": False, "positive": {"title": "A scenario"}}],
-        "ambiguity": None,
-    }
+def an_agent(
+    root: Path,
+    config: HarnessConfig,
+    adapter: Optional[RecordingAdapter] = None,
+    template: Optional[Path] = None,
+) -> ScenarioCompilerAgent:
+    """Give an agent on the stand-in tool, with every shared folder under ``root``."""
+    specs = root / "specs"
+    specs.mkdir(exist_ok=True)
+    credit = CreditCheck(CreditPolicy(), folder=root / "credits")
+    adapters = {"claude-code": adapter} if adapter else {}
+    return ScenarioCompilerAgent(
+        specs,
+        routing=AgentRouting(config, adapters=adapters),
+        template=template,
+        throttle=MachineThrottle(None, str(specs), credit=credit, folder=root / "throttle"),
+        credit=credit,
+        journal=CallJournal(specs, home=root / "home"),
+    )
 
 
 class TestScenarioCompilerAgent:
@@ -100,60 +129,100 @@ class TestScenarioCompilerAgent:
         assert "SPEC-TEXT-MARKER" in text
         assert "{{" not in text
 
-    def test_the_request_has_no_tool_and_the_mid_tier(self, tmp_path: Path) -> None:
-        request = ScenarioCompilerAgent(tmp_path).request("BR-F1-01", "A prompt.")
-        assert (request.tools, request.tier, request.task_id) == ([], AgentTier.MID, "BR-F1-01")
+    def test_the_project_of_the_call_is_the_specifications_folder_unless_given(self, tmp_path: Path) -> None:
+        assert ScenarioCompilerAgent(tmp_path).project == tmp_path
+        assert ScenarioCompilerAgent(tmp_path / "specs", project=tmp_path).project == tmp_path
 
-    def test_the_worktree_is_the_specifications_folder_and_the_timeout_is_set(self, tmp_path: Path) -> None:
-        specs = tmp_path / "docs" / "specs"
-        request = ScenarioCompilerAgent(specs).request("BR-F1-01", "A prompt.")
-        assert (request.worktree, request.timeout_s) == (str(specs), ScenarioCompilerAgent.TIMEOUT_S)
-
-    def test_the_answer_drops_the_status_and_is_validated(self, tmp_path: Path) -> None:
-        answer = ScenarioCompilerAgent(tmp_path).answer(a_result(), "BR-F1-01")
+    def test_a_done_run_with_a_structured_answer_returns_the_scenario_answer(
+        self, tmp_path: Path, config: HarnessConfig
+    ) -> None:
+        agent = an_agent(tmp_path, config, RecordingAdapter(DONE_SCRIPT))
+        answer = asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
         assert isinstance(answer, ScenarioAnswer)
-        assert [rule.rule for rule in answer.rules] == ["BR-F1-01"]
+        assert [rule.rule for rule in answer.rules] == ["ANSWER-MARKER"]
 
-    def test_the_answer_leaves_the_result_it_is_given_untouched(self, tmp_path: Path) -> None:
-        result = a_result()
-        ScenarioCompilerAgent(tmp_path).answer(result, "BR-F1-01")
-        assert result["status"] == "done"
-
-    def test_an_answer_with_no_rule_and_no_ambiguity_is_refused(self, tmp_path: Path) -> None:
-        with pytest.raises(SEScenarioAnswerInvalid):
-            ScenarioCompilerAgent(tmp_path).answer({"status": "done", "rules": []}, "BR-F1-01")
-
-    def test_the_adapter_given_is_the_one_used(self, tmp_path: Path, config: HarnessConfig) -> None:
-        adapter = StandInAiToolAdapter()
-        assert ScenarioCompilerAgent(tmp_path, adapter).adapter_for(config) is adapter
-
-    def test_a_configuration_with_no_tool_and_no_adapter_is_refused(self, tmp_path: Path) -> None:
-        with pytest.raises(SEScenarioToolMissing):
-            ScenarioCompilerAgent(tmp_path).adapter_for(config_of([]))
-
-    def test_ask_returns_the_answer_the_agent_prints(self, tmp_path: Path, config: HarnessConfig) -> None:
-        adapter = RecordingAdapter(DONE_SCRIPT)
-        agent = ScenarioCompilerAgent(tmp_path, adapter)
-        answer = asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "SPEC-TEXT-MARKER", self.PERSONAS))
-        assert [rule.rule for rule in answer.rules] == ["BR-F1-01"]
-
-    def test_ask_runs_the_agent_with_no_tool_on_the_specifications_folder(
+    def test_the_request_is_that_of_a_scenario_writer_with_no_tool_and_holds_the_prompt(
         self, tmp_path: Path, config: HarnessConfig
     ) -> None:
         adapter = RecordingAdapter(DONE_SCRIPT)
-        agent = ScenarioCompilerAgent(tmp_path, adapter)
+        agent = an_agent(tmp_path, config, adapter)
         asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "SPEC-TEXT-MARKER", self.PERSONAS))
-        request = adapter.requests[0]
-        assert (request.tools, request.worktree, "SPEC-TEXT-MARKER" in request.prompt) == ([], str(tmp_path), True)
+        (request,) = adapter.requests
+        assert (request.agent_kind, request.tools, request.task_id) == (AgentKind.SCENARIO_WRITER, [], "BR-F1-01")
+        assert request.prompt.startswith(agent.prompt("2026.1", "BR-F1-01", "SPEC-TEXT-MARKER", self.PERSONAS))
 
-    @pytest.mark.parametrize("status", ["blocked", "failed"])
-    def test_ask_refuses_a_run_that_is_not_done(self, tmp_path: Path, config: HarnessConfig, status: str) -> None:
-        adapter = RecordingAdapter(f'print(\'{{"status": "{status}"}}\')')
-        agent = ScenarioCompilerAgent(tmp_path, adapter)
-        with pytest.raises(SEScenarioAnswerInvalid):
+    def test_the_agent_works_in_a_throwaway_folder_that_is_removed(self, tmp_path: Path, config: HarnessConfig) -> None:
+        adapter = RecordingAdapter(DONE_SCRIPT)
+        asyncio.run(an_agent(tmp_path, config, adapter).ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
+        worktree = Path(adapter.requests[0].worktree)
+        assert worktree != tmp_path / "specs"
+        assert not worktree.exists()
+
+    @pytest.mark.parametrize(
+        "script",
+        ['print(\'{"status": "blocked"}\')', 'print(\'{"status": "failed"}\')', "print('All done.')"],
+        ids=["blocked", "failed", "plain-text"],
+    )
+    def test_a_run_that_is_not_done_is_refused_as_no_usable_answer(
+        self, tmp_path: Path, config: HarnessConfig, script: str
+    ) -> None:
+        agent = an_agent(tmp_path, config, RecordingAdapter(script))
+        with pytest.raises(SEScenarioAnswerInvalid) as caught:
+            asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
+        assert caught.value.cause == "The compiler agent of BR-F1-01 gave no usable answer."
+        assert caught.value.action == ScenarioCompilerAgent.ACTION
+        assert isinstance(caught.value.__cause__, SEAgentNotDone)
+
+    def test_an_answer_the_model_refuses_is_reported_as_an_invalid_answer(
+        self, tmp_path: Path, config: HarnessConfig
+    ) -> None:
+        agent = an_agent(tmp_path, config, RecordingAdapter(REFUSED_SCRIPT))
+        with pytest.raises(SEScenarioAnswerInvalid) as caught:
+            asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
+        assert caught.value.cause == "The compiler agent of BR-F1-01 gave an invalid answer."
+        assert caught.value.action == ScenarioCompilerAgent.ACTION
+        assert isinstance(caught.value.__cause__, SEAgentAnswerInvalid)
+        assert "ANSWER-MARKER" not in str(caught.value)
+
+    def test_a_configuration_that_lists_no_tool_is_refused(self, tmp_path: Path) -> None:
+        config = config_of([])
+        with pytest.raises(SEScenarioToolMissing) as caught:
+            asyncio.run(an_agent(tmp_path, config).ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
+        assert caught.value.cause == "The configuration lists no AI tool."
+        assert caught.value.action == "Add an AI tool to ai-tools in harness.yaml."
+
+    @pytest.mark.parametrize(
+        ("script", "executable", "error"),
+        [
+            (DONE_SCRIPT, "no-such-tool", SEAgentUnavailable),
+            ("pass", None, SEAgentOutputUnreadable),
+            (WRITING_SCRIPT, None, SEAgentWriteRefused),
+        ],
+        ids=["unavailable", "unreadable", "write-refused"],
+    )
+    def test_the_other_errors_of_the_call_pass_unchanged(
+        self,
+        tmp_path: Path,
+        config: HarnessConfig,
+        script: str,
+        executable: Optional[str],
+        error: Type[SEError],
+    ) -> None:
+        missing = str(tmp_path / executable) if executable else None
+        agent = an_agent(tmp_path, config, RecordingAdapter(script, executable=missing))
+        with pytest.raises(error):
             asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
 
-    def test_ask_refuses_an_answer_in_plain_text(self, tmp_path: Path, config: HarnessConfig) -> None:
-        agent = ScenarioCompilerAgent(tmp_path, RecordingAdapter("print('All done.')"))
-        with pytest.raises(SEScenarioAnswerInvalid):
-            asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "x", self.PERSONAS))
+    @pytest.mark.parametrize("script", [DONE_SCRIPT, REFUSED_SCRIPT], ids=["done", "refused"])
+    def test_the_prompt_and_the_answer_are_never_logged(
+        self, tmp_path: Path, config: HarnessConfig, caplog: pytest.LogCaptureFixture, script: str
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        adapter = RecordingAdapter(script)
+        agent = an_agent(tmp_path, config, adapter)
+        with contextlib.suppress(SEScenarioAnswerInvalid):
+            asyncio.run(agent.ask(config, "2026.1", "BR-F1-01", "SPEC-TEXT-MARKER", self.PERSONAS))
+        assert adapter.requests
+        assert "BR-F1-01" in caplog.text
+        assert "SPEC-TEXT-MARKER" not in caplog.text
+        assert "ANSWER-MARKER" not in caplog.text

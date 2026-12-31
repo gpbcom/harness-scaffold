@@ -10,10 +10,13 @@ from typing import ClassVar, Optional
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.qa.persona.draw.draw import PersonaDraw
 from hscaffold.model.module.qa.persona.inventory.inventory import PersonaInventory
@@ -107,21 +110,27 @@ class PersonaFlow(LifecycleFlow):
         self.logger.debug("Using the adapter of %s.", adapters[0].ID)
         return adapters[0]
 
-    def _draw(self, bundle: SpecBundle, adapter: AiToolAdapter, roster: PersonaRoster) -> PersonaDraw:
+    def _draw(self, bundle: SpecBundle, config: HarnessConfig, roster: PersonaRoster) -> PersonaDraw:
         """Export the specifications outside the project and run the agent on them.
 
         Args:
             bundle (SpecBundle): The specifications.
-            adapter (AiToolAdapter): The adapter of the agent.
+            config (HarnessConfig): The validated ``harness.yaml``.
             roster (PersonaRoster): The roster that validates the records.
 
         Returns:
             PersonaDraw: What the agent drew.
         """
+        if self.adapter is not None:
+            tool = AgentRouting(config).tool_for(AgentKind.PERSONA_WRITER)
+            routing = AgentRouting(config, adapters={tool: self.adapter})
+        else:
+            routing = AgentRouting(config, lookup=self.lookup)
         with tempfile.TemporaryDirectory(prefix="hscaffold-personas-") as folder:
             export = bundle.export(Path(folder))
             self.logger.debug("Exported the specifications for the agent.")
-            return asyncio.run(PersonaAgent(adapter, roster).draw(export))
+            agent = PersonaAgent(roster, routing=routing, journal=CallJournal(self.root))
+            return asyncio.run(agent.draw(config, export))
 
     ############################
     # Publicly Exposed Methods #
@@ -155,9 +164,9 @@ class PersonaFlow(LifecycleFlow):
                 self.console.write(line)
             self.console.write("The specifications are unchanged: no persona was drawn and nothing was written.")
             return ExitCode.SUCCESS
-        adapter = self._adapter_for(config)
+        self._adapter_for(config)
         roster = PersonaRoster(ids)
-        drawn = self._draw(bundle, adapter, roster)
+        drawn = self._draw(bundle, config, roster)
         refusals = drawn.refusals
         personas, added, retired = roster.merge(drawn.personas, previous)
         for line in PersonaTable().lines(personas):

@@ -9,15 +9,38 @@ from pathlib import Path
 import pytest
 
 # First-party imports
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin, ExtractedRuleStatus
 from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
 from hscaffold.module.adoption.inference.inference.inference import ConventionInference
 from hscaffold.module.adoption.inference.rule.rule import InferredRuleMaker
 from tests.module.adoption.inference.fake.tool import StandInTool
-from tests.module.adoption.inference.inference.helpers import EVIDENCE_PATH, STATEMENT, a_convention, inferred
+from tests.module.adoption.inference.inference.helpers import (
+    EVIDENCE_PATH,
+    STATEMENT,
+    a_convention,
+    a_routing,
+    an_inference,
+    inferred,
+)
 
 
 class TestProposal:
+    def test_the_inference_asks_the_convention_analyst(self) -> None:
+        assert ConventionInference.KIND is AgentKind.CONVENTION_ANALYST
+        assert ConventionInference.TASK_ID == "adoption-inference"
+
+    def test_a_given_routing_names_the_tool_that_is_run(self, project: Path, tool: StandInTool, tmp_path: Path) -> None:
+        tool.plan(tool.answer({"conventions": [a_convention()]}))
+        inference = an_inference(
+            project, tmp_path / "missing" / "claude", tmp_path / "state", routing=a_routing(tool.executable)
+        )
+
+        rules = inferred(inference)
+
+        assert len(tool.calls()) == 1
+        assert [rule.statement for rule in rules] == [STATEMENT]
+
     def test_a_habit_of_the_code_becomes_a_proposed_rule_with_its_evidence(
         self, inference: ConventionInference, tool: StandInTool, project: Path
     ) -> None:

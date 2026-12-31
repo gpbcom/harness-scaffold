@@ -11,10 +11,12 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.module.adoption.screen.draft.enums import DraftOutcome
 from hscaffold.model.module.adoption.screen.draft.finding.finding import DraftFinding
@@ -249,7 +251,7 @@ class ScreenDrawing:
     async def _agent_body(
         self,
         agent: DrawingAgent,
-        adapter: AiToolAdapter,
+        config: HarnessConfig,
         screen: FoundScreen,
         shots: Sequence[ScreenshotEntry],
         template: str,
@@ -258,7 +260,7 @@ class ScreenDrawing:
 
         Args:
             agent (DrawingAgent): The caller of the agent.
-            adapter (AiToolAdapter): The AI tool.
+            config (HarnessConfig): The validated ``harness.yaml``.
             screen (FoundScreen): The screen, with every state it was seen in.
             shots (Sequence[ScreenshotEntry]): The screenshots of the screen.
             template (str): The text of the screen template.
@@ -276,14 +278,14 @@ class ScreenDrawing:
         brief = briefs.drawing_brief(screen, files, [shot.path for shot in shots], template)
         slug = self._creation().slug(f"{screen.interface} {screen.route}")
         task_id = f"{self.TASK_PREFIX}{slug}"
-        body = DrawnPage().body_of(await agent.draw(adapter, task_id, brief))
+        body = DrawnPage().body_of(await agent.draw(config, task_id, brief))
         findings = check.problems(body, template, screen.states)
         for _ in range(self.RETRIES):
             if not findings:
                 break
             self.logger.warning("Asking again for %s after %d findings.", screen.route, len(findings))
             try:
-                page = await agent.draw(adapter, task_id, briefs.retry_brief(brief, findings))
+                page = await agent.draw(config, task_id, briefs.retry_brief(brief, findings))
             except SEDrawingAgentFailedError as error:
                 self.logger.warning("The retry of %s failed: %s.", screen.route, type(error).__name__)
                 break
@@ -340,7 +342,12 @@ class ScreenDrawing:
         retro = source.retro_folder()
         template = self._template(config, source.specs_folder())
         self._check_folders(config, [owner for item in inventory.screens if (owner := owners.get(item.interface))])
-        agent = DrawingAgent(self.root, self.adapter, self.lookup)
+        routing = (
+            AgentRouting(config, adapters={AgentRouting(config).tool_for(AgentKind.SCREEN_DRAWER): self.adapter})
+            if self.adapter
+            else AgentRouting(config, lookup=self.lookup)
+        )
+        agent = DrawingAgent(self.root, routing)
         adapter = agent.drawing_tool(config)
         skeleton = adapter is None
         records = DraftRecordFile(self.root, retro)
@@ -373,7 +380,7 @@ class ScreenDrawing:
                     body = drawn.skeleton_body(template, seen, shots)
                     findings = DraftCheck(self.root).problems(body, template, states)
                 else:
-                    body, findings = await self._agent_body(agent, adapter, seen, shots, template)
+                    body, findings = await self._agent_body(agent, config, seen, shots, template)
             except SEDrawingWriteRefusedError as error:
                 self.logger.warning("A write of an agent is refused: %s.", type(error).__name__)
                 self.console.line(LineKind.FAILED, error.cause)

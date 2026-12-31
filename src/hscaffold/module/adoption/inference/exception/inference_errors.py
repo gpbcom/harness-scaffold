@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List, Sequence
+from typing import ClassVar
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -18,6 +18,16 @@ class SEInferenceError(SEAdoptionError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEInferenceAgentUnavailableError(SEInferenceError):
+    """Raised when the AI coding tool cannot run the agent.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unavailable agent, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SEInferenceAnswerUnreadableError(SEInferenceError):
     """Raised when the answer of the agent is not structured data.
 
@@ -28,33 +38,21 @@ class SEInferenceAnswerUnreadableError(SEInferenceError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
-class SEInferenceFolderChangedError(SEInferenceError):
-    """Raised when the project folder changed while the agent only had to read it.
+class SEInferenceRunFailedError(SEInferenceError):
+    """Raised when the run of the agent ends without a usable result.
 
     Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of a changed folder, ``ExitCode.FAILURE``.
-        changed (List[str]): The relative paths that changed.
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a failed run, ``ExitCode.FAILURE``.
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
-    def __init__(self, changed: Sequence[str], cause: str, action: str) -> None:
-        """Create the error from the changed paths, its cause and its action.
 
-        Args:
-            changed (Sequence[str]): The relative paths that changed.
-            cause (str): One sentence that names what went wrong, ending with a full stop.
-            action (str): One sentence that says what to do next, ending with a full stop.
-        """
-        super().__init__(cause, action)
-        self.changed: List[str] = list(changed)
-
-
-class SEInferenceToolRefusedError(SEInferenceError):
-    """Raised when the request to the agent holds a tool that is not read-only.
+class SEInferenceTimeoutError(SEInferenceError):
+    """Raised when the run of the agent times out.
 
     Attributes:
-        EXIT_CODE (ClassVar[ExitCode]): The exit code of a refused tool, ``ExitCode.FAILURE``.
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a run that timed out, ``ExitCode.FAILURE``.
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE

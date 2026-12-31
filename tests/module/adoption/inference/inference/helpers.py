@@ -9,7 +9,13 @@ from typing import Dict, List, Optional, Sequence
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.module.adoption.inference.config.config import InferenceConfig
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
@@ -55,8 +61,34 @@ def a_snapshot(root: Path) -> Dict[str, bytes]:
     return {path.relative_to(root).as_posix(): path.read_bytes() for path in root.rglob("*") if path.is_file()}
 
 
-def an_inference(root: Path, executable: Path) -> ConventionInference:
-    return ConventionInference(root, ClaudeCodeAdapter(executable=str(executable)), InferenceConfig(timeout_s=60))
+def a_routing(executable: Path) -> AgentRouting:
+    config = HarnessConfig.model_validate(
+        {
+            "project": {"name": "demo"},
+            "languages": [],
+            "git": {"host": "github"},
+            "project-management": {"tool": "none"},
+            "ai-tools": [{"id": "claude-code", "scope": "project"}],
+            "modules": {"tickets": True},
+        }
+    )
+    return AgentRouting(config, adapters={"claude-code": ClaudeCodeAdapter(executable=str(executable))})
+
+
+def an_inference(
+    root: Path, executable: Path, state: Path, routing: Optional[AgentRouting] = None
+) -> ConventionInference:
+    """Build an inference whose throttle, credit and journal are all kept under ``state``."""
+    credit = CreditCheck(CreditPolicy(), folder=state / "credits")
+    return ConventionInference(
+        root,
+        ClaudeCodeAdapter(executable=str(executable)),
+        InferenceConfig(timeout_s=60),
+        routing=routing,
+        throttle=MachineThrottle(None, str(root), credit=credit, folder=state / "throttle"),
+        credit=credit,
+        journal=CallJournal(root, home=state / "home"),
+    )
 
 
 def inferred(inference: ConventionInference, rules: Sequence[ExtractedRule] = ()) -> List[ExtractedRule]:

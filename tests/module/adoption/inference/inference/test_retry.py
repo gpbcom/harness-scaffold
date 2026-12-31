@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+# Standard library imports
+import json
+
 # Third-party imports
 import pytest
 
@@ -15,21 +18,26 @@ from tests.module.adoption.inference.inference.helpers import (
 )
 
 
-class TestRetry:
-    def test_the_agent_is_run_again_once_at_most(self) -> None:
-        assert ConventionInference.RETRIES == 1
+def an_envelope(text: str) -> str:
+    return json.dumps({"type": "result", "is_error": False, "result": text})
 
+
+class TestRetry:
     @pytest.mark.parametrize(
-        "stdout",
+        ("stdout", "skip_reason"),
         [
-            "not json",
-            '{"type": "result", "is_error": false, "result": "The code looks tidy."}',
-            '{"type": "result", "is_error": false, "result": "{\\"conventions\\": \\"none\\"}"}',
+            ("not json", "The answer of Claude Code was not structured data."),
+            (an_envelope('{"conventions": "none"}'), "The answer of Claude Code was not structured data."),
+            (
+                an_envelope('{"conventions": [], "summary": "Tidy."}'),
+                "The answer of Claude Code was not structured data.",
+            ),
+            (an_envelope("The code looks tidy."), "The run of Claude Code failed, so its output was discarded."),
         ],
-        ids=["unreadable-output", "text-answer", "conventions-not-a-list"],
+        ids=["unreadable-output", "conventions-not-a-list", "unknown-key", "text-answer"],
     )
-    def test_an_answer_that_is_not_structured_is_retried_once_then_skipped(
-        self, inference: ConventionInference, tool: StandInTool, stdout: str
+    def test_an_answer_the_call_refuses_is_asked_twice_then_skipped(
+        self, inference: ConventionInference, tool: StandInTool, stdout: str, skip_reason: str
     ) -> None:
         tool.plan(tool.raw(stdout))
         rule = an_extracted_rule()
@@ -38,7 +46,8 @@ class TestRetry:
 
         assert len(tool.calls()) == 2
         assert rules == [rule]
-        assert inference.skip_reason
+        assert inference.skip_reason == skip_reason
+        assert inference.incomplete is False
 
     def test_a_second_valid_answer_is_used(self, inference: ConventionInference, tool: StandInTool) -> None:
         tool.plan(tool.raw("not json"), tool.answer({"conventions": [a_convention()]}))

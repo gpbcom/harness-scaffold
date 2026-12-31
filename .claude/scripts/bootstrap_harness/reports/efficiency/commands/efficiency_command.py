@@ -66,9 +66,14 @@ It also reads what ``progress.py`` records besides the timings: the person's cod
 coordinator's work of ``docs/tickets/HARNESS-WORK-P<n>.md`` (``progress.py coordinator --phase P<n> --write``); and,
 with ``gh``, whether a pull request was left to a person (its ``needs-person`` label, TKT-15).
 
+Its Queues section (TKT-30) gives, per ticket, the timed runs of its code checks (``check-times.json``) with their
+slot waits and time by check, the hand-back hooks that gave up on a slot, the time from the plan's approval to the
+first build run and what the start rule held it for; and, from the records of this machine, the API throttle's waits and
+the give-ups of hooks of no ticket.
+
 ``check`` prints one line per problem of each report present (a section missing or out of order, no lever, a lever
-with no priority, a placeholder left) and, for every **done** phase (all its tickets done, ``done_tickets()``,
-TKT-23), a missing report. It exits 1 when it prints anything.
+with no priority, a placeholder left, from P10 no ``### 🚦 Queues`` heading) and, for every **done** phase (all its
+tickets done, ``done_tickets()``, TKT-23), a missing report. It exits 1 when it prints anything.
 
 Times read from ``PROGRESS.md`` are the local times of the machine that wrote them; git dates are converted to this
 machine's local time. Token figures are summed from the rounded values of ``PROGRESS.md`` (k: thousand, M: million).

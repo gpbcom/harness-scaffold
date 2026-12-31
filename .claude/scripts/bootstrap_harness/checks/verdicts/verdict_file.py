@@ -31,8 +31,9 @@ class VerdictFile:
         - **A page shows a command of at most ``COMMAND_CHARS_MAX`` characters**: a check run on every file of a
           large ticket has a command line of tens of kilobytes, which no reader of the page can see whole. Its
           failures are never cut, and the file itself keeps the whole command.
-        - The file is written without a timestamp, so the same input gives the same bytes, and the routes of its
-          failures (REQ-T06-10) are the same each time it is read.
+        - The file holds when each command ran and how long (``started``, ``ended``, ``duration_s``, only on a check
+          whose command ran) and the run's wait for a heavy-work slot (``slot_wait_s``), so that the time of a verifier
+          is measured (TKT-30); the routes of its failures (REQ-T06-10) are the same each time it is read.
     """
 
     FILE_NAME: ClassVar[str] = "verdict.json"
@@ -102,13 +103,16 @@ class VerdictFile:
         else:
             self.logger.debug("No verdict file to clear for %s.", ticket)
 
-    def write(self, ticket: str, verdict: JsonTypes.Object, entries: List[CheckEntry]) -> Path:
+    def write(
+        self, ticket: str, verdict: JsonTypes.Object, entries: List[CheckEntry], slot_wait_s: Optional[float] = None
+    ) -> Path:
         """Write the verdict file whole.
 
         Args:
             ticket (str): The ticket ID.
             verdict (JsonTypes.Object): The verdict, with its ``passed`` and optional ``reused``.
             entries (List[CheckEntry]): The checks, in order.
+            slot_wait_s (Optional[float]): How long the run waited for a heavy-work slot, ``None`` when it took none.
 
         Returns:
             Path: The file written.
@@ -121,6 +125,8 @@ class VerdictFile:
         }
         if "reused" in verdict:
             document["reused"] = verdict["reused"]
+        if slot_wait_s is not None:
+            document["slot_wait_s"] = slot_wait_s
         path = self.path(ticket)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")

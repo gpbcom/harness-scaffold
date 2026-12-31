@@ -69,4 +69,4 @@ None.
 
 ---
 
-⬅️ [REQ-T06-30 Only a material change of an approved task runs it again](req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T06-30 Only a material change of an approved task runs it again](req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T06-32 The push run reuses the passing verdict of the ticket's own tree](req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md)

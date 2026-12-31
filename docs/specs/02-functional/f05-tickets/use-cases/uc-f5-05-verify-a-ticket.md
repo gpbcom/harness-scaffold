@@ -47,8 +47,10 @@ At least once per run, and once more after each fix round and after the person's
 
 1. At step 1, the clean tree cannot merge onto the development branch: the check `onto the development branch` fails on each conflicting file, and no code check runs on the old base.
 2. At step 1, there is no remote or no merge base: the checks run on the shared branch and say that the merge check is not applicable, with the reason.
-3. At step 3, the code is unchanged since the last passing run: the engine reuses that verdict and checks only the documents. One changed byte runs every check.
+3. At step 3, the code is unchanged since the last passing run: the engine reuses that verdict and checks only the documents. One changed byte runs every check, but in a selected round (alternative flow 6).
 4. A ticket with a front end lists its screens and runs their Playwright tests (see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
+5. In the push run, the passing verdict is reused while the ticket's own files and the checks' own code are unchanged, even when the development branch moved; the merge, the documents and the conventions are still checked ([REQ-T06-32](../../../03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md)).
+6. In a later fix round, or after the fixes of a review, only what the fix changed is verified, or the whole suite when the selection cannot be trusted ([REQ-T06-34](../../../03-technical/t06-orchestrator/requirements/req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md)).
 
 ## 🚨 Error flows
 

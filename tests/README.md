@@ -153,9 +153,9 @@ environment.
 
 ### Where the tests run in CI
 
-[`ci.yml`](../.github/workflows/README.md) runs two sets. The **`checks`** job runs
-`pytest -n 2 --ignore=tests/harness --ignore=tests/ci` on Python 3.11, and on macOS, Windows and Python 3.14 when the
-scope says so. The **`harness`** job runs `pytest -n 2 tests/harness tests/ci` on Linux with Python 3.13. The
+[`ci.yml`](../.github/workflows/README.md) runs two sets. The **`checks`** job runs every folder but `harness/` and
+`ci/`, in three shards side by side (`pytest -n 2 <the shard's folders>`), on Python 3.11, and on macOS, Windows and
+Python 3.14 when the scope says so: a new test folder is added to one shard of `ci.yml`. The **`harness`** job runs `pytest -n 2 tests/harness tests/ci` on Linux with Python 3.13. The
 `typescript-pack`, `keyring` and `freeze` jobs run their folders again with their variables set.
 
 ## 🕸️ Code graph

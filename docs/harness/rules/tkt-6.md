@@ -174,7 +174,9 @@ On 2026-12-30 T9.39's push run stopped at Verify: its suite took 1611 s with six
 On 2026-12-30 T9.40 stopped at Verify the same way: its suite took 1823 s with four tickets running, past a third of
 the 5400 s cap (L-208); the cap is now 6000 s.
 
-**Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
+**Check:** `tests/ci/workflows/test_ci_shards.py` (CI's test job, split in shards, still runs every test of the
+engine once),
+`tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the
 checks run the stack exactly when CI does), `tests/ci/workflows/test_ci_workflow.py` and
 `tests/ci/workflows/checks/test_images_workflow.py` (the `e2e` switch, always on where images are published) and

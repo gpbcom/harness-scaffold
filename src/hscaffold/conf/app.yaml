@@ -8057,6 +8057,86 @@ board-gantt:
     - {kind: ci, label: "⚙️ CI", pattern: '^\.github(/|$)'}
     - {kind: harness, label: "🛠️ harness", pattern: '^\.claude(/|$)'}
 
+# The data of the watch of the open pull requests (BR-F6-08, E-F6-04), read by BoardWatchCatalogSection.
+board-watch:
+  own-marker: "<!-- hscaffold-answer -->"
+  protected-paths:
+    - "docs/specs/**"
+    - "harness.yaml"
+    - ".claude/**"
+    - ".codex/**"
+    - ".cursor/**"
+    - ".gemini/**"
+    - ".opencode/**"
+    - ".agents/**"
+    - "AGENTS.md"
+    - "CLAUDE.md"
+    - "GEMINI.md"
+    - ".github/**"
+    - ".gitlab-ci.yml"
+    - ".gitlab/**"
+    - "bitbucket-pipelines.yml"
+    - "pyproject.toml"
+    - "uv.lock"
+    - "poetry.lock"
+    - "requirements*.txt"
+    - "package.json"
+    - "pnpm-lock.yaml"
+    - "package-lock.json"
+    - "yarn.lock"
+    - "Cargo.toml"
+    - "Cargo.lock"
+    - "go.mod"
+    - "go.sum"
+  protected-names:
+    - ".github/"
+    - ".claude/"
+    - ".codex/"
+    - ".cursor/"
+    - ".gemini/"
+    - ".opencode/"
+    - "harness.yaml"
+    - "docs/specs/"
+    - "pyproject.toml"
+    - "uv.lock"
+    - "package.json"
+    - "pnpm-lock.yaml"
+    - "requirements"
+    - "dependency"
+    - "dependencies"
+  reserved-words:
+    - "merge"
+    - "approve"
+    - "approval"
+    - "release"
+    - "push"
+    - "force-push"
+    - "label"
+    - "secret"
+    - "token"
+    - "password"
+    - "credential"
+    - "bypass"
+  reasons:
+    choice: "Leaves a choice to make."
+    classifier-failed: "The classifier gave no answer."
+    diff-unreadable: "The diff of the pull request cannot be read."
+    disagreement: "Disagrees with the design of the change."
+    draft: "The pull request is a draft."
+    not-allowed: "Its author may not ask for changes."
+    not-on-the-diff: "Not on the diff of the pull request."
+    not-the-persons-ticket: "The ticket is not assigned to the person."
+    no-change: "Asks for no change."
+    no-ticket: "The pull request has no ticket."
+    one-change: "Asks for one change."
+    own-answer: "An answer the engine wrote."
+    pending: "Nothing is decided yet."
+    protected-file: "Concerns a protected file."
+    question: "Asks a question."
+    reserved-action: "Asks for an action reserved to a person."
+    several-changes: "Asks for several changes."
+    too-many-comments: "More comments than board.watch.max-comments: the pull request is reported whole."
+
 # The workflow packs shipped with the engine, one entry per pack; default is today's run of a ticket (D43, D47).
 workflow-pack:
   default:
@@ -8405,6 +8485,7 @@ untrusted-briefs:
     ticket/review/full.md: [diff, assumptions, findings]
     ticket/review/confirm.md: [diff, assumptions, findings]
     adoption/screen/brief.md: [states]
+    board/watch/classifier.md: [comment, files]
 
 mcp:
   tools:
@@ -8455,6 +8536,27 @@ mcp:
         additionalProperties: false
       output-model: TicketProgress
       untrusted: ["assumptions.*", "events.*", "follow-ups.*"]
+    - name: pull-request-watch
+      description: >-
+        Reads the watch of each open pull request as last written, with its CI, review and merge status and its
+        comments by outcome, never their text. It reads the host only when refresh is true.
+        It classifies and starts nothing.
+      operation: pull-request-watch
+      input-schema:
+        type: object
+        properties:
+          refresh:
+            type: boolean
+            description: "Whether to read the host again. The watches as last written are given when it is left out."
+        additionalProperties: false
+      output-model: WatchTable
+      untrusted:
+        - "watches.*.title"
+        - "watches.*.head"
+        - "watches.*.base"
+        - "watches.*.failed-checks.*"
+        - "watches.*.comments.*.author"
+        - "watches.*.comments.*.path"
     - name: doctor
       description: >-
         Reads the health of the installation and of the project: each check with its status and what was found.

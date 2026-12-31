@@ -11,6 +11,7 @@ from pydantic import BaseModel, JsonValue, ValidationError
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.board.view.screen.screen import BoardScreen
 from hscaffold.model.module.board.view.ticket.ticket import BoardTicketLine
+from hscaffold.model.module.board.watch.table.table import WatchTable
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.mcp.catalog.catalog import McpCatalog
 from hscaffold.model.module.mcp.catalog.entry.enums import McpOperation
@@ -56,6 +57,7 @@ class McpCatalogContract:
         "BoardTicketLine": BoardTicketLine,
         "TicketProgress": TicketProgress,
         "Diagnostic": Diagnostic,
+        "WatchTable": WatchTable,
     }
 
     ############################

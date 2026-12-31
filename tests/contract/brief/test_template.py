@@ -25,6 +25,7 @@ class TestBriefTemplates:
             "ticket/review/full.md": review,
             "ticket/review/confirm.md": review,
             "adoption/screen/brief.md": ["states"],
+            "board/watch/classifier.md": ["comment", "files"],
         }
 
     def test_a_field_moved_out_of_its_block_is_named_with_its_template(self, tmp_path: Path) -> None:

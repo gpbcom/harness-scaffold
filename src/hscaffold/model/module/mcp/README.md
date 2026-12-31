@@ -11,8 +11,8 @@
 
 <p align="center">
   <strong>The <b>Pydantic models</b> of the MCP server</strong>: the catalogue entries read from <code>app.yaml</code>, the
-  description and the arguments of each tool, the answers with their <b>untrusted text</b> set apart, and the ticket
-  progress they report, with their own errors.
+  description and the arguments of each tool, the answers with their <b>untrusted text</b> set apart, the ticket
+  progress and the <b>pull request watches</b> they report, with their own errors.
 </p>
 
 > [!NOTE]
@@ -50,6 +50,10 @@ the core, and they never log.
   ([REQ-T08-08](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)).
 - **Read only.** The models have no field that holds a change: an answer is a report, and no model describes a write
   ([REQ-T08-04](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+- **A watch carries no comment text.** The answer of `pull-request-watch` holds the watches of
+  [E-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md) as
+  last written: the hashes, ids and verdicts of each comment, never its body, and the title of a pull request is an
+  untrusted text with its path, as the other text from outside.
 
 ## ⚙️ How it works
 
@@ -101,7 +105,18 @@ classDiagram
     McpToolEntry --> McpToolDescription : described as
     McpToolArguments ..> McpToolEntry : one model for every entry
     McpAnswer "1" --> "*" McpUntrustedText
+    class PullRequestWatch {
+        number
+        url
+        title: untrusted
+        checks
+        review
+        merge
+        comments: no body
+        read_at
+    }
     McpAnswer ..> TicketProgress : carries
+    McpAnswer ..> PullRequestWatch : carries, as last written
 ```
 
 The mechanism, step by step:
@@ -120,6 +135,9 @@ The mechanism, step by step:
    with `SEMcpUntrustedTextInvalidPath`.
 6. **The progress of a ticket is modelled.** [`TicketProgress`](progress/progress.py) holds the assumptions, the events
    and the follow-ups of one ticket, which the `progress-report` tool returns.
+7. **The pull request watches are carried.** The `pull-request-watch` tool returns the watches of the board module
+   ([`model/module/board/watch/`](../board/watch/)) as last written, each with its comments reduced to their
+   verdict, outcome and hash. The `refresh` argument, which reads the host, is checked with the arguments of the call.
 
 The errors of each model are in its `exception/` folder, one grouped file per model, and each one's base class is the
 `SEInvalid...Exception` of that model.
@@ -143,7 +161,7 @@ model/module/mcp/
 │   └── exception/           the catalogue's errors
 ├── description/description.py  McpToolDescription: the tool as a client sees it
 ├── progress/progress.py     TicketProgress: the assumptions, events and follow-ups of a ticket
-└── __init__.py
+└── __init__.py                (the watches are the board's, in model/module/board/watch/)
 ```
 
 ## 🧪 Testing

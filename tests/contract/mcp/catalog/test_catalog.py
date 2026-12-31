@@ -40,13 +40,14 @@ class TestMcpCatalogContract:
     def test_the_shipped_catalogue_gives_no_failure(self) -> None:
         assert self.contract.failures(self._section()) == []
 
-    def test_the_shipped_catalogue_holds_exactly_the_four_reading_tools(self) -> None:
+    def test_the_shipped_catalogue_holds_exactly_the_five_reading_tools(self) -> None:
         catalog = McpCatalog.model_validate(self._section())
 
         assert sorted(tool.name for tool in catalog.tools) == [
             "board-show",
             "doctor",
             "progress-report",
+            "pull-request-watch",
             "ticket-status",
         ]
 
@@ -62,6 +63,7 @@ class TestMcpCatalogContract:
             "ticket-status": "BoardTicketLine",
             "progress-report": "TicketProgress",
             "doctor": "Diagnostic",
+            "pull-request-watch": "WatchTable",
         }
 
     def test_each_catalogue_name_equals_its_operation(self) -> None:

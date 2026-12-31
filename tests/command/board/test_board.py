@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Callable, List
 
 import pytest
 from typer.testing import Result
 
+from hscaffold.command.board.babysit.babysit import BabysitCommand
 from hscaffold.command.board.board import BoardCommand
 from hscaffold.command.board.branches import BranchesCommand
+from hscaffold.command.board.watch.watch import WatchCommand
 
 
 class TestBoard:
@@ -18,6 +21,19 @@ class TestBoard:
         assert result.exit_code == 0
         assert BranchesCommand.NAME in result.stdout
         assert BranchesCommand.PRUNE_NAME in result.stdout
+
+    def test_the_group_help_lists_watch_and_babysit(
+        self, repository: Path, invoke: Callable[[List[str]], Result]
+    ) -> None:
+        result = invoke(["board", "--help"])
+        assert result.exit_code == 0
+        listed = re.findall(r"^[^\w-]*([a-z]+)\s{2,}", result.stdout, re.MULTILINE)
+        assert {WatchCommand.NAME, BabysitCommand.NAME} <= set(listed)
+
+    def test_the_group_holds_the_watch_and_babysit_commands(self) -> None:
+        command = BoardCommand()
+        assert isinstance(command.watch, WatchCommand)
+        assert isinstance(command.babysit, BabysitCommand)
 
     def test_the_group_has_its_help_text(self) -> None:
         assert BoardCommand.NAME == "board"

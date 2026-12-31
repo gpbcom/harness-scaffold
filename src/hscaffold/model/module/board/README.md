@@ -50,6 +50,14 @@
 > of [`release/definition/enums.py`](release/definition/enums.py), and their exceptions. The reader of the releases page that
 > builds them is not in this folder yet.
 
+> The pull request watch writes the models `PullRequestWatch`, the watch of one open pull request, `WatchedComment`, one
+> comment of it without its body, `FixRound`, one round of fixes, `WatchTable`, the table of one reading,
+> `CommentClassification`, the classifier's answer, and `BoardWatchCatalog`, the data of the watch, with the enums
+> `CommentOutcome`, `CommentVerdict`, `MergeStatus` and `RoundGate` of [`watch/enums.py`](watch/enums.py), `WatchReason`
+> of [`watch/catalog/enums.py`](watch/catalog/enums.py) and `ClassifierReason` and `ClassifierVerdict` of
+> [`watch/classification/enums.py`](watch/classification/enums.py), and their exceptions. The round that builds them is
+> in [`module/board/watch/`](../../../module/board/watch/watch.py).
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -97,6 +105,15 @@ rule asks:
 | [`cache/entry/`](cache/entry/entry.py) | `CacheEntry` | What the cache knows about one item: its roadmap id, its column and whether it is closed |
 | [`cache/pending/`](cache/pending/pending.py) | `PendingMove` | A move of a card the board tool has not received yet, one per roadmap id |
 | [`move/`](move/enums.py) | `BoardMoveOutcome`, `TicketStep` | The enums of a card move and of the ticket steps that move a card, in [`move/enums.py`](move/enums.py) |
+| [`watch/watch.py`](watch/watch.py) | `PullRequestWatch` | What the engine read of one open pull request: its CI, review and merge status, its comments, its fix round and when it was read |
+| [`watch/comment/`](watch/comment/comment.py) | `WatchedComment` | One comment of a watched pull request, without its body: its author, its file and line, the SHA-256 of its body, its verdict and its outcome |
+| [`watch/round/`](watch/round/round.py) | `FixRound` | One round of fixes on a watched pull request: the comments it fixes, its gate, its reason and its QA run |
+| [`watch/table/`](watch/table/table.py) | `WatchTable` | The watched pull requests after one reading, with the closed and set-aside files, the held lines and whether the host answered |
+| [`watch/classification/`](watch/classification/classification.py) | `CommentClassification` | The typed answer of the classifier for one comment: whether it is simple and why |
+| [`watch/catalog/`](watch/catalog/catalog.py) | `BoardWatchCatalog` | The data of the watch: the marker of its own answers, the protected paths and names, the reserved words and the sentence of each reason |
+| [`watch/`](watch/enums.py) | `CommentOutcome`, `CommentVerdict`, `MergeStatus`, `RoundGate` | The enums of a watch, in [`watch/enums.py`](watch/enums.py) |
+| [`watch/catalog/`](watch/catalog/enums.py) | `WatchReason` | Why a comment or a pull request is treated as it is, in [`watch/catalog/enums.py`](watch/catalog/enums.py) |
+| [`watch/classification/`](watch/classification/enums.py) | `ClassifierReason`, `ClassifierVerdict` | The classifier's verdict and reason, in [`watch/classification/enums.py`](watch/classification/enums.py) |
 
 The models deliver the following specification:
 
@@ -108,6 +125,7 @@ The models deliver the following specification:
 | The release record: its version, its tag, its branch, its suites and its verdict | [E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [UC-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md) |
 | The release definition: its version, its name, the step that reaches it and its artefacts, and its state | [E-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-05-release-definition.md), [BR-F6-10](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-10-a-release-is-optional-and-reached-when-its-step-is-reached.md), [D62](../../../../../docs/specs/06-decisions/product/d62-optional-releases-defined-in-the-roadmap.md) |
 | The customer issue, its kind and its labels, and the report of its forms | [UC-F6-07](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
+| The watch of the open pull requests: their status, their comments, their verdicts, their fix rounds and the table | [E-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-04-pull-request-watch.md), [UC-F6-08](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-08-babysit-the-open-pull-requests-on-a-schedule.md), [BR-F6-08](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md) |
 
 ## 💼 Business logic
 
@@ -163,6 +181,17 @@ The models deliver the following specification:
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
 models, no `@classmethod`, and the layers of `model/`).
+
+- **A watch holds no comment body.** `WatchedComment` keeps the SHA-256 of the body, in hexadecimal, and never the body,
+  so that a watch file cannot leak the text of a comment.
+- **A comment is acted on only when its author is allowed.** `WatchedComment.allowed` records whether its author may ask
+  for changes (BR-F6-08). A comment of any other author carries the verdict `not-allowed` and is reported.
+- **A round names its comments and its gate.** `FixRound` lists the ids of the comments it fixes, and its gate is one of
+  the `RoundGate` values, from `plan-approval` to `stopped`.
+- **A watch reads only well-formed ids.** `PullRequestWatch` refuses a ticket that is not a roadmap id `T<phase>.<nn>` and
+  a commit id that is not 7 to 40 lowercase hexadecimal digits. Each rule has its own `SEPullRequestWatch` exception.
+- **The catalogue holds every sentence.** `BoardWatchCatalog` keeps the sentence of each `WatchReason`, so that the table
+  never invents one.
 
 ## ⚙️ How it works
 
@@ -664,6 +693,75 @@ Pydantic models, with the kebab-case aliases of their fields, so the JSON has da
   when the time left is shown (BR-F9-07).
 - **Read only.** No model of this group is written to a tracked file. They are the answer of a read.
 
+### The pull request watch
+
+`PullRequestWatch` is the record of one open pull request, and `WatchTable` the list of them after one reading. A watch
+holds its comments as `WatchedComment` records, and its fix round as `FixRound`. The classifier's answer is a
+`CommentClassification` that a comment takes its verdict and reason from. `BoardWatchCatalog` holds the data the
+bounds read.
+
+```mermaid
+classDiagram
+    direction LR
+    class PullRequestWatch {
+        +int number
+        +str url
+        +Optional~str~ ticket
+        +CheckState checks
+        +ReviewState review
+        +MergeStatus merge
+        +List~WatchedComment~ comments
+        +Optional~FixRound~ round
+        +datetime read_at
+    }
+    class WatchedComment {
+        +str id
+        +str author
+        +bool allowed
+        +str body_sha
+        +Optional~CommentVerdict~ verdict
+        +CommentOutcome outcome
+        +Optional~str~ fix_sha
+    }
+    class FixRound {
+        +str id
+        +List~str~ comments
+        +RoundGate gate
+        +Optional~str~ reason
+        +Optional~str~ qa_run
+    }
+    class WatchTable {
+        +List~PullRequestWatch~ watches
+        +List~int~ closed
+        +List~str~ set_aside
+        +List~str~ held
+        +bool reachable
+    }
+    class CommentClassification {
+        +ClassifierVerdict verdict
+        +ClassifierReason reason
+    }
+    class BoardWatchCatalog {
+        +str own_marker
+        +List~str~ protected_paths
+        +List~str~ protected_names
+        +List~str~ reserved_words
+        +Dict~WatchReason,str~ reasons
+    }
+    PullRequestWatch "1" *-- "many" WatchedComment : comments
+    PullRequestWatch "1" o-- "0..1" FixRound : round
+    WatchTable "1" o-- "many" PullRequestWatch : watches
+    CommentClassification ..> WatchedComment : gives verdict and reason
+    BoardWatchCatalog ..> WatchedComment : judges with
+```
+
+- **Enums.** `CommentVerdict` is `simple`, `not-simple`, `not-allowed` or `own`; `CommentOutcome` is `pending`,
+  `planned`, `fixed`, `pushed`, `answered`, `declined` or `reported`; `MergeStatus` names what holds a pull request, or
+  `will-merge`; `RoundGate` is the gate of a round. `ClassifierVerdict` and `ClassifierReason` are the classifier's own
+  answer, and `WatchReason` is the reason of a verdict or a hold.
+- **Read only.** A watch is written to the untracked watch folder by the round, never to a tracked file, and no model of
+  this group calls the host.
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -777,6 +875,27 @@ board/
 │   │   ├── exception/ # The SEBoardTicketLine errors
 │   │   └── ticket.py  # The ticket model
 │   └── enums.py       # BoardDataSource, PullRequestCell
+├── watch/             # The pull request watch: its models, one entity per folder
+│   ├── catalog/       # BoardWatchCatalog: the data of the watch, with its enums
+│   │   ├── exception/ # The SEBoardWatchCatalog errors
+│   │   ├── catalog.py # The catalogue model
+│   │   └── enums.py   # WatchReason
+│   ├── classification/ # CommentClassification: the classifier's typed answer
+│   │   ├── exception/ # The SECommentClassification errors
+│   │   ├── classification.py # The classification model
+│   │   └── enums.py   # ClassifierReason, ClassifierVerdict
+│   ├── comment/       # WatchedComment: one comment of a watched pull request, without its body
+│   │   ├── exception/ # The SEWatchedComment errors
+│   │   └── comment.py # The comment model
+│   ├── exception/     # The SEPullRequestWatch errors
+│   ├── round/         # FixRound: one round of fixes and its gate
+│   │   ├── exception/ # The SEFixRound errors
+│   │   └── round.py   # The round model
+│   ├── table/         # WatchTable: the watched pull requests after one reading
+│   │   ├── exception/ # The SEWatchTable errors
+│   │   └── table.py   # The table model
+│   ├── enums.py       # CommentOutcome, CommentVerdict, MergeStatus, RoundGate
+│   └── watch.py       # PullRequestWatch: what the engine read of one open pull request
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

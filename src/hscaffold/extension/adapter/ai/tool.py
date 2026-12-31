@@ -472,6 +472,17 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         return [command.name]
 
+    def _lacks_scheduler(self, command: HarnessCommand) -> bool:
+        """Say whether a command needs a scheduler that the tool does not name.
+
+        Args:
+            command (HarnessCommand): The command.
+
+        Returns:
+            bool: ``True`` when the command is not rendered for the tool.
+        """
+        return command.needs_scheduler and self.desktop_profile().scheduler is None
+
     def _agent_copies(self, kind: AgentKind) -> List[str]:
         """Give the file names of the copies of the agent of one kind.
 
@@ -825,11 +836,26 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         self.logger.debug("%s offers no form for the harness commands.", self.ID)
         return None
 
+    def rendered_commands(self) -> List[HarnessCommand]:
+        """List the person commands the tool gets a skill or command file for.
+
+        Returns:
+            List[HarnessCommand]: The person commands in catalogue order, without those that need a scheduler when
+                the desktop profile names none.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+        """
+        person = self.commands().person_commands()
+        found = [command for command in person if not self._lacks_scheduler(command)]
+        self.logger.debug("%s leaves out %d commands that need a scheduler.", self.ID, len(person) - len(found))
+        return found
+
     def command_templates(self) -> List[Template]:
         """List the templates of the command skills.
 
         Returns:
-            List[Template]: One template per copy of each person command, empty when the tool has no command form.
+            List[Template]: One template per copy of each rendered command, empty when the tool has no command form.
 
         Raises:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
@@ -839,7 +865,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         folder = AppConfigFile().templates(*self.COMMAND_TEMPLATE_OWNER)
         found = [
             Template(id=f"{self.ID}-command-{copy}", version=self.TEMPLATE_VERSION, path=folder / f"{command.name}.md")
-            for command in self.commands().person_commands()
+            for command in self.rendered_commands()
             for copy in self._command_names(command)
         ]
         self.logger.debug("%s holds %d command templates.", self.ID, len(found))
@@ -852,7 +878,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             scope (AiToolScope): The scope to generate for.
 
         Returns:
-            List[FileSpec]: One file per copy of each person command, empty when the tool has no command form or
+            List[FileSpec]: One file per copy of each rendered command, empty when the tool has no command form or
                 the scope does not hold it.
 
         Raises:
@@ -872,7 +898,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
                 template_version=self.TEMPLATE_VERSION,
                 repository_only=False,
             )
-            for command in self.commands().person_commands()
+            for command in self.rendered_commands()
             for copy in self._command_names(command)
         ]
         self.logger.debug("%s lists %d command files at %s.", self.ID, len(specs), scope.value)
@@ -886,14 +912,15 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             scope (AiToolScope): The scope the files are for.
 
         Returns:
-            List[str]: The relative paths, empty when the tool has no command form or the scope does not hold it.
+            List[str]: The relative paths, empty when the tool has no command form, the scope does not hold it, or the
+                command needs a scheduler and the tool names none.
 
         Raises:
             SEAdapterScopeUnsupported: When the adapter does not declare the scope.
         """
         kinds = self.scope(scope).kinds
         form = self.command_form()
-        if form is None or form not in kinds:
+        if form is None or form not in kinds or self._lacks_scheduler(command):
             self.logger.debug("%s has no path for %s at %s.", self.ID, command.name, scope.value)
             return []
         paths = [self.target_path(form, copy, scope) for copy in self._command_names(command)]
@@ -1070,7 +1097,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         else:
             found = any(
                 command.side_effects
-                for command in self.commands().person_commands()
+                for command in self.rendered_commands()
                 for copy in self._command_names(command)
                 if spec.template == f"{self.ID}-command-{copy}"
             )

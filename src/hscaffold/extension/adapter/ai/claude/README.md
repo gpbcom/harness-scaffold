@@ -473,6 +473,23 @@ flowchart LR
     profile --> conversation[conversation: lack]
 ```
 
+### The scheduler and its steps
+
+Claude Code's profile names the scheduler `Claude desktop app scheduled tasks`, so `rendered_commands()` keeps
+`board-schedule` for this tool. Its steps, from `SCHEDULER_STEPS` of `claude.py`, are the ones the skill shows the
+person: make the task in the form of the Scheduled page or describe it in a local Desktop session, schedule it at most
+once an hour, keep the app open and the computer awake, and change it through the Edit form or by asking Claude.
+The scheduled run stays a lack: no run is created by file or API, and the replacement is `board-schedule`, which asks
+the app's chat only after the person's yes.
+
+```mermaid
+flowchart LR
+    claude[Claude Code] --> scheduler[Claude desktop app scheduled tasks]
+    scheduler --> steps[four steps of the form]
+    claude --> lack[scheduled run: lack]
+    lack --> replace[board-schedule replaces it]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Claude Code adapter](.graphify/graph.svg)

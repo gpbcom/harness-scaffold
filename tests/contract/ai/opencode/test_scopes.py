@@ -118,7 +118,7 @@ class TestOpenCodeScopes:
 
     def test_the_project_files_are_the_templates_then_the_agent_and_the_command_files(self) -> None:
         adapter = OpenCodeAdapter()
-        commands = adapter.commands().person_commands()
+        commands = adapter.rendered_commands()
 
         specs = adapter.files(self._config(), AiToolScope.PROJECT)
 

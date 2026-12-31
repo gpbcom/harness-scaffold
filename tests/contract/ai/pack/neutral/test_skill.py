@@ -24,7 +24,15 @@ from hscaffold.module.lifecycle.upgrade.render.render import ScopeRender
 
 
 class TestNeutralSkillPack:
-    SIDE_EFFECT_COMMANDS = {"board-release", "board-publish", "tickets-approve", "board-create", "board-prune"}
+    SIDE_EFFECT_COMMANDS = {
+        "board-release",
+        "board-publish",
+        "tickets-approve",
+        "board-create",
+        "board-prune",
+        "board-babysit",
+        "board-schedule",
+    }
 
     def _adapter(self, adapter_id: str) -> AiToolAdapter:
         return Registry().get(RegistryKind.AI_TOOL, adapter_id)()

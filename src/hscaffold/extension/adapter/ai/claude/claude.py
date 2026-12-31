@@ -77,6 +77,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The rate-limit answer.
         DESKTOP_LACKS (ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]): The scheduled run and the
             conversation.
+        SCHEDULER (ClassVar[str]): The name of the Claude desktop app's scheduled tasks.
+        SCHEDULER_STEPS (ClassVar[Tuple[str, ...]]): The steps to schedule a task in the Claude desktop app.
         output_reader (ClaudeCodeOutputReader): The reader of the output of a headless run.
         logger (Logger): Logger instance.
 
@@ -89,6 +91,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
           https://code.claude.com/docs/en/hooks.md, scheduled tasks in
           https://code.claude.com/docs/en/desktop-scheduled-tasks.md and conversations in
           https://code.claude.com/docs/en/cli-reference.md.
+        - The person schedules a task once: no run is created by file or API, so the profile names the scheduler and
+          its steps and still lacks ``scheduled-run``. The steps say only what REQ-T13-12 quotes of the vendor's page.
         - The agents and skills are those of the neutral packs: agents at ``.claude/agents/<kind>.md``, skills and
           the skill of each harness command a person runs at ``.claude/skills/<name>/SKILL.md``.
         - The neutral skills name no tool, so ``finish_file`` adds the question tool to the interview skill.
@@ -225,6 +229,14 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             "Replacement: Every ticket stays reachable by its ID, each report naming the ticket, its pull request "
             "and the skill to call, with claude --from-pr <number> for a ticket with a pull request.",
         ),
+    )
+
+    SCHEDULER: ClassVar[str] = "Claude desktop app scheduled tasks"
+    SCHEDULER_STEPS: ClassVar[Tuple[str, ...]] = (
+        "Make the task in the form of the Scheduled page, or describe what you want in a local Desktop session.",
+        "Schedule it at most once an hour in the form.",
+        "Keep the app open and the computer awake, since a local task runs only then.",
+        "Change its schedule, folder or enabled state through the Edit form, or ask Claude.",
     )
 
     def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
@@ -367,8 +379,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         """Say what the desktop side of Claude Code offers, and what it lacks.
 
         Returns:
-            DesktopProfile: The plugin, the MCP file, the notification event and the pull request hint, with one
-                lack per row of ``DESKTOP_LACKS``.
+            DesktopProfile: The plugin, the MCP file, the notification event, the pull request hint and the
+                scheduler with its steps, with one lack per row of ``DESKTOP_LACKS``.
         """
         self.logger.debug("Claude Code describes its desktop profile.")
         return DesktopProfile(
@@ -378,6 +390,8 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             mcp_key="mcpServers",
             notify_event=self.HOOK_EVENTS["notify"],
             pull_request_hint="claude --from-pr {number}",
+            scheduler=self.SCHEDULER,
+            scheduler_steps=list(self.SCHEDULER_STEPS),
             lacks=[
                 Lack(capability=capability, replacement=replacement, message=message.format(name=self.DISPLAY_NAME))
                 for capability, replacement, message in self.DESKTOP_LACKS

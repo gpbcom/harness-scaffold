@@ -380,6 +380,29 @@ replacement that the progress report and the engine's own sinks give
 [REQ-T06-25](../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
 The desktop choices come from [D60](../../../../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md).
 
+### Rendered commands and the scheduler
+
+`rendered_commands()` lists the person commands that the tool gets a skill or a command file for, in catalogue order.
+A command marked `needs-scheduler` (the `board-schedule` skill of
+[REQ-T13-12](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-12-skills-for-the-apps-scheduled-tasks.md))
+is left out when the desktop profile names no scheduler. The command files, their templates and their paths all
+follow this one list, so a tool without a scheduler never gets the file, and no path is written for it.
+
+```mermaid
+flowchart LR
+    catalog[person commands] --> rendered[rendered_commands]
+    profile[desktop_profile] --> scheduler{names a scheduler?}
+    scheduler -->|yes| rendered
+    scheduler -->|no| left[board-schedule left out]
+    rendered --> files[command files and templates]
+```
+
+A tool that names no scheduler still lacks `scheduled-run`, reported with its replacement: the person calls
+`board-babysit` by hand ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+Where a profile names a scheduler, its steps tell the person how to schedule the task once in the app, as
+[REQ-T05-13](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)
+says. The Claude Code and Codex adapters name their apps' schedulers, and their lack stays reported.
+
 ## 🕸️ Code graph
 
 ![graphify graph of the AI coding tool adapters](.graphify/graph.svg)

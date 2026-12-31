@@ -25,11 +25,15 @@ class TestRun:
         "board-branches": ["board", "branches"],
         "board-prune": ["board", "prune"],
         "board-release": ["release"],
+        "board-watch": ["board", "watch"],
+        "board-babysit": ["board", "babysit"],
+        "board-schedule": ["board", "schedule"],
         "claim-take": ["claim", "take"],
         "claim-handover": ["claim", "handover"],
         "claim-release": ["claim", "release"],
         "claim-idle": ["claim", "idle"],
     }
+    WITH_ARGUMENTS: ClassVar[List[str]] = [name for name in COMMANDS if name != "board-babysit"]
     REPORT: ClassVar[str] = (
         "Show its output in the chat as it is. Report a failure when the exit code is not 0, and a success otherwise."
     )
@@ -39,7 +43,7 @@ class TestRun:
     ) -> None:
         assert {name: words for name, (words, _) in catalogue.items()} == self.COMMANDS
 
-    @pytest.mark.parametrize("name", COMMANDS)
+    @pytest.mark.parametrize("name", WITH_ARGUMENTS)
     def test_the_line_of_a_skill_runs_the_command_with_the_given_arguments(
         self,
         name: str,
@@ -77,7 +81,7 @@ class TestRun:
 
         assert stand_in.record()["arguments"] == ["ticket", "approve", *expected]
 
-    @pytest.mark.parametrize("name", COMMANDS)
+    @pytest.mark.parametrize("name", WITH_ARGUMENTS)
     def test_the_command_runs_in_the_project_folder(
         self,
         name: str,
@@ -93,7 +97,7 @@ class TestRun:
         assert Path(str(stand_in.record()["folder"])).resolve() == project_folder.resolve()
 
     @pytest.mark.parametrize("exit_code", [0, 3])
-    @pytest.mark.parametrize("name", COMMANDS)
+    @pytest.mark.parametrize("name", WITH_ARGUMENTS)
     def test_the_output_and_the_exit_code_are_those_of_the_command(
         self,
         name: str,

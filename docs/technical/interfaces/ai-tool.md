@@ -19,6 +19,7 @@ The public operations an adapter provides or overrides. The two abstract private
 | `target_path` | Returns the path a kind of file takes in one scope, inside that scope's root. |
 | `files` | Lists the files the harness writes for one scope, from the configuration, then those of the command skills. |
 | `commands` | Returns the catalogue of the harness commands, read once. |
+| `rendered_commands` | Lists the person commands the tool gets a skill or command file for, without those that need a scheduler when the desktop profile names none. |
 | `command_form` | Returns the form the tool offers for the harness commands, a skill, otherwise a custom command, or nothing. |
 | `command_templates` | Lists the templates of the command skills. |
 | `command_files` | Lists the files of the command skills at one scope. |
@@ -68,6 +69,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]: ...
 
     def commands(self) -> HarnessCommandCatalog: ...
+
+    def rendered_commands(self) -> List[HarnessCommand]: ...
 
     def command_form(self) -> Optional[FileKind]: ...
 

@@ -29,7 +29,7 @@ class TestAgentsMdAdapter:
     NAMES = tuple(SkillPackFile().names())
 
     def _command_names(self) -> List[str]:
-        return [command.name for command in AgentsMdAdapter().commands().person_commands()]
+        return [command.name for command in AgentsMdAdapter().rendered_commands()]
 
     def _expected(self) -> List[Tuple[FileKind, str, str]]:
         found = [(FileKind.INSTRUCTIONS, "AGENTS.md", "agents-md-instructions")]

@@ -8137,6 +8137,18 @@ board-watch:
     several-changes: "Asks for several changes."
     too-many-comments: "More comments than board.watch.max-comments: the pull request is reported whole."
 
+# The scheduled babysit task of the desktop apps (REQ-T13-12, UC-F6-08), read by BoardScheduleCatalogSection.
+board-schedule:
+  task-name: hscaffold-babysit
+  prompt: "Call the board-babysit skill of this project and show its table as it is."
+  schedule: hourly on weekdays
+  permissions:
+    - "Run the command hscaffold board babysit."
+    - "Run the command hscaffold board watch."
+    - "Run the command hscaffold doctor."
+  always-allow: ['hscaffold board watch', 'hscaffold doctor']
+  cloud-reason: "A cloud scheduled task starts from a fresh clone, without the person's credentials or the engine installed, so the engine refuses it, and this is the lack scheduled-run."
+
 # The workflow packs shipped with the engine, one entry per pack; default is today's run of a ticket (D43, D47).
 workflow-pack:
   default:
@@ -8408,6 +8420,28 @@ harness-commands:
     confirms: true
     side-effects: true
     summary: "Release a version by starting the release job on the host, which writes and merges the release."
+  - name: board-watch
+    words: [board, watch]
+    arguments: "[--json]"
+    kind: person
+    confirms: false
+    side-effects: false
+    summary: "Show every open pull request with its CI, review and merge status, changing nothing."
+  - name: board-babysit
+    words: [board, babysit]
+    arguments: ""
+    kind: person
+    confirms: true
+    side-effects: true
+    summary: "Run one babysitting round of the open pull requests and stop at the gates that wait for you."
+  - name: board-schedule
+    words: [board, schedule]
+    arguments: "[--tool <id>] [--cloud]"
+    kind: person
+    confirms: true
+    side-effects: true
+    needs-scheduler: true
+    summary: "Give the scheduled babysit task and the steps to schedule it once in the desktop app."
   - name: claim-take
     words: [claim, take]
     arguments: "<tickets>"

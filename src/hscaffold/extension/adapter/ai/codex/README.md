@@ -328,6 +328,22 @@ flowchart LR
     profile --> conversation[conversation: lack]
 ```
 
+### The scheduler and its steps
+
+Codex's profile names the scheduler `ChatGPT desktop app scheduled tasks`, so `rendered_commands()` keeps
+`board-schedule` for this tool. Its steps, from `SCHEDULER_STEPS` of `codex.py`, are the ones the skill shows the
+person: ask a ChatGPT or Codex chat to create the task or update it later, choose to run it in the project directory
+rather than an isolated worktree, and do not look for it in the Codex command line, which has no Scheduled management
+interface. The scheduled run stays a lack, with `board-schedule` as its replacement, as for Claude Code.
+
+```mermaid
+flowchart LR
+    codex[Codex] --> scheduler[ChatGPT desktop app scheduled tasks]
+    scheduler --> steps[three steps of the chat]
+    codex --> lack[scheduled run: lack]
+    lack --> replace[board-schedule replaces it]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of the Codex adapter](.graphify/graph.svg)

@@ -329,6 +329,10 @@ flowchart LR
     boardprune --> pruneflow[BranchPrune.prune in module/board/branch/prune]
     board --> boardpublish[PublishCommand.publish]
     boardpublish --> publication[BranchPublication.publish in module/board/publication]
+    board --> boardschedule[ScheduleCommand.schedule]
+    boardschedule --> schedguide[BoardSchedule.show in module/board/schedule]
+    app --> rootcb[root callback]
+    rootcb --> mark[ScheduledMark.apply in module/board/schedule/mark]
     listing --> leave
     pruneflow --> leave
     publication --> leave
@@ -812,6 +816,21 @@ tell the repository), the tickets (`running <ids>` for each ticket whose journal
 The line reads only Git and the files of the Git common folder, never the network, and it does not read the standard
 input. It always exits `0`: each failure is logged as a warning and shows as a word on the line
 ([REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md)).
+
+### The board schedule command
+
+`hscaffold board schedule [--tool <id>] [--cloud]` is the sub-command `schedule` of the `board` group, registered by
+[`ScheduleCommand`](board/schedule/schedule.py). It calls `BoardSchedule.show` of
+[`module/board/schedule/`](../module/board/schedule/schedule.py) with the project's folder and holds no logic. It prints
+one guide per chosen AI coding tool that names a scheduler, with the task, its folder, its schedule, its permission
+prompts and its steps, and writes no file and calls no scheduler API (REQ-T13-12, UC-F6-08). `--tool` restricts the
+guide to one tool by its id, and `--cloud` asks for a task that runs in the cloud, which is refused with the reason of
+the catalogue. The command exits with `0` once the guides are printed, and with a failure when no tool names a scheduler
+or `harness.yaml` cannot be used.
+
+The root callback of the `hscaffold` application calls `ScheduledMark().apply()` before anything else, so a run that a
+scheduler starts carries the agent mark ([`hscaffold.py`](hscaffold.py)). The mark is read from the environment, never
+from a flag, and it only adds the agent mark to a run that does not carry one.
 
 ### The telemetry group
 

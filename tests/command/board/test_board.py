@@ -30,6 +30,12 @@ class TestBoard:
         listed = re.findall(r"^[^\w-]*([a-z]+)\s{2,}", result.stdout, re.MULTILINE)
         assert {WatchCommand.NAME, BabysitCommand.NAME} <= set(listed)
 
+    def test_the_group_help_lists_schedule(self, repository: Path, invoke: Callable[[List[str]], Result]) -> None:
+        result = invoke(["board", "--help"])
+        assert result.exit_code == 0
+        listed = re.findall(r"^[^\w-]*([a-z]+)\s{2,}", result.stdout, re.MULTILINE)
+        assert "schedule" in listed
+
     def test_the_group_holds_the_watch_and_babysit_commands(self) -> None:
         command = BoardCommand()
         assert isinstance(command.watch, WatchCommand)

@@ -1193,6 +1193,45 @@ flowchart TD
 Each step writes nothing on the host. The round ends with `SUCCESS`, or `FAILURE` when the host could not be read, and a
 credential that is missing or refused is named by its command, never its value.
 
+### How the scheduled babysit task is given
+
+`BoardSchedule` ([`schedule.py`](schedule/schedule.py)) gives the person the scheduled task that runs
+`hscaffold board babysit` once an hour, on weekdays, in each chosen AI coding tool that names a scheduler (REQ-T13-12,
+UC-F6-08). It reads the chosen tools of the project's `harness.yaml` and the data of the task in the `board-schedule`
+section of `app.yaml`, which [`BoardScheduleCatalogSection`](schedule/catalog/catalog.py) reads and validates. For each
+tool with a scheduler it builds one guide: the tool, the scheduler, the task's name and prompt, the project's folder, the
+schedule, the permission prompts of the first run, and the steps of the desktop app. The guide also says which commands
+may be always allowed: `hscaffold board watch` and `hscaffold doctor`, which only read, and never `hscaffold` as a
+whole.
+
+The task runs in the project's folder, not in an app worktree, because the engine makes its own worktrees. A tool with
+no scheduler gives no guide, and when no chosen tool names one, the command refuses and names the `board-babysit` skill
+to call by hand.
+
+**No scheduler file is written, no process is started and no scheduler API is called.** The person creates the task in
+the app. A cloud task is refused: a cloud run starts from a fresh clone, without the person's credentials or the engine,
+so `BoardSchedule` refuses it with the reason of the catalogue. [`ScheduledMark`](mark/mark.py) marks the runs that a
+scheduler starts, and [the rule module](../rule/README.md) reads that mark.
+
+```mermaid
+flowchart TD
+    cmd[hscaffold board schedule --tool --cloud] --> cloud{--cloud?}
+    cloud -->|yes| refuse[SEScheduleCloudRefusedError: the reason, exit with failure]
+    cloud -->|no| tools[Chosen AI tools of harness.yaml]
+    tools --> sched{Names a scheduler?}
+    sched -->|none| none[SEScheduleNoSchedulerError: call board-babysit by hand]
+    sched -->|yes| guide[ScheduleGuide per tool, from the board-schedule section]
+    guide --> print[Print the guide, no file written, no API called]
+```
+
+### The scheduled mark
+
+`ScheduledMark` ([`mark/mark.py`](mark/mark.py)) is the mark of a run that a scheduler starts. The run sets
+`HSCAFFOLD_SCHEDULED`, and any value that is not blank marks it, so a doubtful run is refused the actions reserved to a
+person. `apply()` gives the run the agent mark `HSCAFFOLD_AGENT=scheduled` unless an agent mark is already set. The
+root callback of the command calls it on every invocation, and the git guard reads it under the rule module
+(REQ-T08-08). No value of the environment is logged.
+
 ### Comments and authors
 
 `CommentSorter` tells the engine's own answers from the others, and the allowed authors from the rest (BR-F6-08):

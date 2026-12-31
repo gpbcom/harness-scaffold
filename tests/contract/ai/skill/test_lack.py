@@ -16,7 +16,7 @@ class TestLack:
         self, harness_config: HarnessConfig
     ) -> None:
         adapter = CommandAiToolAdapter()
-        names = [command.name for command in adapter.commands().person_commands()]
+        names = [command.name for command in adapter.rendered_commands()]
 
         found = adapter.command_files(AiToolScope.PROJECT)
 

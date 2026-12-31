@@ -974,6 +974,34 @@ It reports each heading that does not, under the `icon-missing` kind, and it can
 folder. `LessonCheck` is its only caller: it uses it to judge the icons of the lessons page, so a lesson page that
 drops an icon fails `rule check`. No command runs it on any other generated page yet.
 
+### The scheduled runs
+
+A run that a scheduler starts carries the scheduled mark (see [`ScheduledMark`](../board/schedule/mark/mark.py)).
+Under that mark the guard judges first the operations that `ReservedOperationReader`
+([`reserved/reserved.py`](hook/guard/reserved/reserved.py)) finds among the simple commands of a shell line: the merge
+or ready of a pull request, the edit of a project item, the deletion of a label, a workflow run, a release, the approval
+of a ticket and the removal of the label `needs-maintainer-approval`. A scheduled run that asks for one of them is
+refused with the reason that a scheduled run takes no action reserved to a person (REQ-T08-08). The same actions are
+refused to an agent whatever its role (REQ-T08-04).
+
+`guard-git` ([`git/git.py`](hook/guard/git/git.py)) reads the mark both in the environment of the hook and in the
+leading settings of each command, such as `HSCAFFOLD_SCHEDULED=1 gh pr merge`, and judges the reserved operations before
+the branch rules. The bypass setting `HSCAFFOLD_GITFLOW_BYPASS` is a person's to set: a command that names it is refused
+whatever the mark, so a scheduled run cannot switch the long-lived branch rules off. The text of a command is never
+logged, only that an operation was found.
+
+```mermaid
+flowchart TD
+    run[Shell command of an agent] --> mark{Scheduled mark?}
+    mark -->|yes| reserved{Reserved operation found?}
+    reserved -->|yes| refuse[Refused: REQ-T08-08, no action reserved to a person]
+    reserved -->|no| branch[Branch rules]
+    mark -->|no| branch
+    branch --> bypass{Names HSCAFFOLD_GITFLOW_BYPASS?}
+    bypass -->|yes| refuse2[Refused: a person's to set]
+    bypass -->|no| allow[Allowed]
+```
+
 ### The notify hook
 
 `hscaffold hook notify` is the `Notification` entry of the Claude Code settings (see [the conf folder](../../conf/README.md)).

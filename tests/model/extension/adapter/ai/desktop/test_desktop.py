@@ -174,7 +174,9 @@ class TestDesktopProfile:
         with pytest.raises(SEDesktopProfileCapabilityConflict):
             DesktopProfile(lacks=[_lack(AdapterCapability.NOTIFY), _lack(AdapterCapability.NOTIFY)])
 
-    @pytest.mark.parametrize("capability", FIVE)
+    @pytest.mark.parametrize(
+        "capability", [capability for capability in FIVE if capability is not AdapterCapability.SCHEDULED_RUN]
+    )
     def test_a_capability_both_had_and_lacked_is_refused(self, capability: AdapterCapability) -> None:
         with pytest.raises(SEDesktopProfileCapabilityConflict):
             DesktopProfile.model_validate({**HAVING[capability], "lacks": [_lack(capability)]})
@@ -190,3 +192,27 @@ class TestDesktopProfile:
     def test_a_field_without_its_parent_is_refused(self, data: Dict[str, JsonValue]) -> None:
         with pytest.raises(SEDesktopProfileMissingParent):
             DesktopProfile.model_validate(data)
+
+    def test_a_scheduler_the_person_fills_in_may_lack_scheduled_run(self) -> None:
+        profile = DesktopProfile.model_validate(
+            {
+                "scheduler": "Scheduled tasks",
+                "scheduler_steps": ["Open the schedule.", "Save it."],
+                "lacks": [_lack(AdapterCapability.SCHEDULED_RUN)],
+            }
+        )
+
+        assert profile.scheduler == "Scheduled tasks"
+        assert profile.scheduler_steps == ["Open the schedule.", "Save it."]
+        assert AdapterCapability.SCHEDULED_RUN not in profile.has()
+        assert profile.lacking() == [AdapterCapability.SCHEDULED_RUN]
+
+    def test_a_scheduler_with_no_lack_has_scheduled_run(self) -> None:
+        profile = DesktopProfile(scheduler="Scheduled tasks", scheduler_steps=["Save it."])
+
+        assert profile.has() == [AdapterCapability.SCHEDULED_RUN]
+        assert profile.lacking() == []
+
+    def test_a_lack_of_scheduled_run_does_not_replace_the_scheduler_of_the_steps(self) -> None:
+        with pytest.raises(SEDesktopProfileMissingParent):
+            DesktopProfile(scheduler_steps=["Save it."], lacks=[_lack(AdapterCapability.SCHEDULED_RUN)])

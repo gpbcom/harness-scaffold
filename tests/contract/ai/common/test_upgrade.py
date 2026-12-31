@@ -35,6 +35,8 @@ COMMAND_SKILLS = (
     "board-branches",
     "board-prune",
     "board-release",
+    "board-watch",
+    "board-babysit",
     "claim-take",
     "claim-handover",
     "claim-release",

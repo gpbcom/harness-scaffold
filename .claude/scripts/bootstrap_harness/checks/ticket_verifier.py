@@ -10,6 +10,7 @@ from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.failures.merge_conflicts import MergeConflicts
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
+from bootstrap_harness.checks.kinds.convention_checks import ConventionChecks
 from bootstrap_harness.checks.kinds.layout.folder_counts import FolderCounts
 from bootstrap_harness.checks.kinds.layout.structure_checks import StructureChecks
 from bootstrap_harness.checks.kinds.python_checks import PythonChecks
@@ -37,6 +38,7 @@ class TicketVerifier:
         runner (CheckCommands): Runs the commands of the checks.
         repository (Path): The repository of the checks, whose ``docs/tickets/<ID>/`` holds the evidence.
         kinds (List[CodeCheck]): The kinds of code checks, in the order they run.
+        conventions (ConventionChecks): The one test run of a push run.
         verdict_file (VerdictFile): Writes the verdict file of the done check (REQ-T06-12).
         conflicts (MergeConflicts): Writes the merge of each file that does not merge onto ``origin/develop``.
         logger (Logger): Logger instance.
@@ -44,8 +46,10 @@ class TicketVerifier:
     Notes:
         Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet is
         reported under ``not_applicable`` with its reason.
-        Whichever path the check takes (the checks run, changes that do not merge, a reused verdict), the verdict file
-        of the ticket is written before the verdict is returned, and the verdict keeps its keys.
+        Whichever path the check takes (the checks run, changes that do not merge, a reused verdict, a push run), the
+        verdict file of the ticket is written before the verdict is returned, and the verdict keeps its keys. A verdict
+        of checks that ran or were reused names its ``mode``: ``full``, ``selected`` (a selected round, TKT-6),
+        ``push`` or ``reused``, and its ``selection``.
     """
 
     TICKET_REFS: ClassVar[str] = "ticket refs"
@@ -78,9 +82,60 @@ class TicketVerifier:
             PythonChecks(PythonPackages(CleanTrees(self.runner, reads))),
             StructureChecks(reads, FolderCounts()),
         ]
+        self.conventions = ConventionChecks(PythonPackages(CleanTrees(self.runner, reads)))
         self.verdict_file = VerdictFile(self.repository)
         self.conflicts = MergeConflicts()
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _with_recorded(
+        self, checks: TicketChecks, recorded: JsonTypes.Object, mode: str, note: str
+    ) -> JsonTypes.Object:
+        """Return and write the verdict of the checks run again, with the recorded code checks that were not.
+
+        Args:
+            checks (TicketChecks): The checks run again.
+            recorded (JsonTypes.Object): The recorded verdict.
+            mode (str): How the code was judged, ``push`` or ``reused``.
+            note (str): What the evidence says of it.
+
+        Returns:
+            JsonTypes.Object: The verdict, with ``reused``, ``mode`` and a ``full`` selection: only a verdict of the
+            whole suite is recorded (TKT-6).
+
+        Notes:
+            A check run again keeps its new result, never the recorded one.
+        """
+        again = [entry.name for entry in checks.entries]
+        checks.save("reused verdict", "# checks.py", "the code checks were not run again (TKT-18)", note)
+        verdict = self.verdict_of(checks)
+        listed = recorded.get("passed_checks", [])
+        skipped = recorded.get("not_applicable", [])
+        reused = [str(name) for name in listed if str(name) not in again] if isinstance(listed, list) else []
+        kept = (
+            [str(text) for text in skipped if str(text).partition(": ")[0] not in again]
+            if isinstance(skipped, list)
+            else []
+        )
+        verdict["passed_checks"] = [*reused, *checks.passed]
+        verdict["not_applicable"] = [*kept, *checks.not_applicable]
+        verdict["reused"] = {"tree": str(recorded.get("tree")), "at": str(recorded.get("at"))}
+        verdict["mode"] = mode
+        at = recorded.get("at")
+        verdict["selection"] = SuiteSelection(SuiteMode.FULL, f"{mode}: reused the full verdict of {at}").to_json()
+        entries = [
+            CheckEntry(name, "", None, CheckStatus.PASSED, "", reason=f"reused from the verdict of {at}")
+            for name in reused
+        ]
+        for text in kept:
+            name, separator, reason = text.partition(": ")
+            entries.append(CheckEntry(name if separator else text, "", None, CheckStatus.SKIPPED, "", reason=reason))
+        self.write_verdict(checks, verdict, [*entries, *checks.entries])
+        self.logger.info("%s: verdict in %s mode, %d checks reused.", checks.ticket, mode, len(reused))
+        return verdict
 
     ############################
     # Publicly Exposed Methods #
@@ -283,10 +338,46 @@ class TicketVerifier:
         self.document_checks(checks, ticket)
         self.logger.info("%s: %d checks passed, %d failures.", ticket, len(checks.passed), len(checks.failures))
         verdict = self.verdict_of(checks)
+        verdict["mode"] = selection.mode.value if selection is not None else SuiteMode.FULL.value
         if selection is not None:
             verdict["selection"] = selection.to_json()
         self.write_verdict(checks, verdict)
         return verdict
+
+    def push_checks(
+        self,
+        ticket: str,
+        recorded: JsonTypes.Object,
+        changed: List[str],
+        root: Path,
+        onto: Optional[CheckBase] = None,
+    ) -> JsonTypes.Object:
+        """Return the verdict of a push run: the recorded code checks, plus what may differ since (TKT-18).
+
+        Args:
+            ticket (str): The ticket ID.
+            recorded (JsonTypes.Object): The last verdict that passed, of the same own tree.
+            changed (List[str]): The files the ticket changed.
+            root (Path): The tree the checks run in, the ticket's changes merged onto ``origin/develop``.
+            onto (Optional[CheckBase]): The commits the tree was made from, recorded as ``onto develop``.
+
+        Returns:
+            JsonTypes.Object: The verdict, with ``reused`` and the mode ``push``.
+
+        Notes:
+            The merge onto ``develop``, the ticket's documents and ``tests/convention`` are checked again; CI runs the
+            whole suite on the merge before ``automerge.yml`` merges it (TKT-15).
+        """
+        checks = self.new_checks(ticket, root, changed)
+        self.base_check(checks, onto)
+        self.conventions.apply(checks, changed)
+        self.document_checks(checks, ticket)
+        note = (
+            f"Push mode: reused the code checks of the verdict of {recorded.get('at')}, the ticket's own files and "
+            "the checks' code unchanged since. Run again: onto develop, the documents and the convention tests. "
+            "CI runs the whole suite on the merge before automerge.yml merges it (TKT-15)."
+        )
+        return self._with_recorded(checks, recorded, "push", note)
 
     def reused_checks(self, ticket: str, recorded: JsonTypes.Object, root: Optional[Path] = None) -> JsonTypes.Object:
         """Return the verdict of a run whose code is unchanged since it passed, its documents checked again (TKT-18).
@@ -309,27 +400,4 @@ class TicketVerifier:
             f"Reused the verdict of {recorded.get('at')}: the code is the tree {recorded.get('tree')}, "
             "unchanged since it passed."
         )
-        checks.save("reused verdict", "# checks.py", "the code checks were not run again (TKT-18)", note)
-        verdict = self.verdict_of(checks)
-        listed = recorded.get("passed_checks", [])
-        skipped = recorded.get("not_applicable", [])
-        reused = [str(name) for name in listed] if isinstance(listed, list) else []
-        verdict["passed_checks"] = [*reused, *checks.passed]
-        verdict["not_applicable"] = [str(name) for name in skipped] if isinstance(skipped, list) else []
-        verdict["reused"] = {"tree": str(recorded.get("tree")), "at": str(recorded.get("at"))}
-        verdict["selection"] = SuiteSelection(
-            SuiteMode.FULL, f"reused the full verdict of {recorded.get('at')}"
-        ).to_json()
-        at = recorded.get("at")
-        entries = [
-            CheckEntry(str(name), "", None, CheckStatus.PASSED, "", reason=f"reused from the verdict of {at}")
-            for name in reused
-        ]
-        for text in verdict["not_applicable"] if isinstance(verdict["not_applicable"], list) else []:
-            name, separator, reason = str(text).partition(": ")
-            entries.append(
-                CheckEntry(name if separator else str(text), "", None, CheckStatus.SKIPPED, "", reason=reason)
-            )
-        self.write_verdict(checks, verdict, [*entries, *checks.entries])
-        self.logger.info("Reused the verdict of %s: %d checks passed before.", ticket, len(reused))
-        return verdict
+        return self._with_recorded(checks, recorded, "reused", note)

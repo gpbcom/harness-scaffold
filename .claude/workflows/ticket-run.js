@@ -381,8 +381,11 @@ function inHome(text) {
 // TKT-6 (L-214): the first verify of a build run runs the whole suite; the later rounds run checks.py --select, which
 // runs only what the files changed or failed since that full run reach (the engine suite took 19 to 31 minutes at each
 // of about four and a half rounds per ticket).
+// TKT-18: the push run passes --push. checks.py then reuses the code checks of the last verdict that passed while the
+// ticket's own files and the checks' code are unchanged, even if develop moved, and CI runs the whole suite on the merge.
 function verifyPrompt(mode) {
-  const command = `python3 .claude/scripts/tickets/checks.py --ticket ${ID}${mode === 'selected' ? ' --select' : ''}`
+  const option = mode === 'selected' ? ' --select' : mode === 'push' ? ' --push' : ''
+  const command = `python3 .claude/scripts/tickets/checks.py --ticket ${ID}${option}`
   return inHome(`Verify ticket ${ID}: ${command} checks only its own files. Run exactly that command. ` +
     'Run it once, in the foreground, in one Bash call with timeout 7200000, as your definition says; it may first wait for a heavy-work slot. ' +
     'Never run it again, in the background or otherwise: if the call times out, report it as one environment failure. ' +
@@ -456,8 +459,10 @@ async function verdictFromFile(phaseName) {
   const passed = pages[0].passed === true && !checks.some(c => c.status === 'failed' || c.status === 'timed-out')
   const notApplicable = checks.filter(c => c.status === 'skipped').map(c => `${c.name}: ${c.reason}`)
   log(`Verify: routed from verdict.json, ${failures.length} failure(s) in ${pages.length} page(s) (REQ-T06-12)`)
+  const mode = typeof pages[0].mode === 'string' ? pages[0].mode : ''
+  if (mode) log(`Verify: checks.py ran in ${mode} mode (TKT-18)`)
   const selection = pages[0].selection && typeof pages[0].selection === 'object' ? pages[0].selection : null
-  return { passed, failures, not_applicable: notApplicable, selection }
+  return { passed, failures, not_applicable: notApplicable, mode, selection }
 }
 // TKT-6 (L-214): a selected round judged only what its changes reach. When one touched a module imported by more than
 // one package (wide), or when what it ran is not known, the last full run no longer stands for the ticket: one more
@@ -478,7 +483,8 @@ function followSelection(verdict, mode) {
   log(`Verify: ${ran === 'selected' ? `selected run of ${tests.length} test path(s): ${tests.join(', ')}` : ran === 'full' ? `full run${selection && selection.reason ? ` (${selection.reason})` : ''}` : 'selection not known'}` +
     `${selection && Array.isArray(selection.wide) && selection.wide.length ? `; wide: ${selection.wide.join(', ')}` : ''}`)
 }
-// REQ-T06-12: the verifier runs, then the verdict file decides; the verifier's report is the fallback.
+// REQ-T06-12: the verifier runs, then the verdict file decides; the verifier's report is the fallback. mode is 'full',
+// 'selected' (checks.py --select, TKT-6) or 'push' (checks.py --push, TKT-18).
 async function verify(label, phaseName, mode) {
   const reported = await agent(verifyPrompt(mode), { agentType: 'verifier', schema: VERDICT, phase: phaseName, label })
   if (!reported) return reported // a verifier that gave no report ran no checks.py: verdict.json may be an earlier tree's (TKT-6)
@@ -2035,8 +2041,8 @@ for (let w = 1; w <= waveCount; w++) {
 phase('Verify')
 let verdict = null
 for (let round = 0; round <= MAX_FIX_ROUNDS; round++) {
-  verdict = await verify(`verifier round ${round + 1}`, 'Verify', round === 0 ? 'full' : 'selected')
-  note(`Verify ${round + 1}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
+  verdict = await verify(`verifier round ${round + 1}`, 'Verify', pushOnly ? 'push' : round === 0 ? 'full' : 'selected')
+  note(`Verify ${round + 1}${verdict && verdict.mode && verdict.mode !== 'full' ? ` (${verdict.mode} mode)` : ''}${verdict && verdict.not_applicable && verdict.not_applicable.length ? ` (${verdict.not_applicable.length} not applicable)` : ''}`, 'verifier', verdict && verdict.passed ? '✅ passed' : `❌ ${verdict ? verdict.failures.length : '?'} failures`)
   if (!verdict || verdict.passed || round === MAX_FIX_ROUNDS) break
   // TKT-6: a missing tool or module is the environment's fault; fixers cannot repair it, so stop at once. So are
   // Playwright tests that ran out of time twice, the second time alone, on an overloaded machine (T1.40): a fixer

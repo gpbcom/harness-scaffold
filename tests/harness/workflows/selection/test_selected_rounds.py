@@ -85,9 +85,8 @@ class TestSelectedRounds:
         assert SELECT not in str(calls[0]["prompt"])
         assert f"checks.py --ticket {TICKET} checks only its own files" in str(calls[0]["prompt"])
         assert SELECT in str(calls[1]["prompt"])
-        assert any(
-            "selected run of 2 test path(s): tests/convention, tests/module/a" in str(log) for log in ran["logs"]
-        )  # type: ignore[union-attr]
+        logs = cast(List[str], ran["logs"])
+        assert any("selected run of 2 test path(s): tests/convention, tests/module/a" in log for log in logs)
 
     def test_the_verify_after_a_review_fix_runs_the_selection(self, tmp_path: Path) -> None:
         pages = [page(True, "full", []), page(True, "selected", [])]

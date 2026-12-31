@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 # First-party imports
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.selection.suite_mode import SuiteMode
+from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
 from bootstrap_harness.models.json_types import JsonTypes
 
 
@@ -25,6 +26,9 @@ class VerdictStore:
     Notes:
         The push run after the person's code review checked the same code a minute after the last verify that passed
         (28 times in P0, LV-P0-13): the code checks are not run again while the key of what they judge is the same.
+        With ``develop`` moving many times a day the whole key nearly always differed by the push run, so the push run
+        also reuses the record when the ticket's own files and the code of the checks are those that passed
+        (``VerdictKey.PUSH_PARTS``).
         **Only a verdict of the whole suite is recorded and reused** (TKT-6): a selected round judged only the tests
         its changes reach, so its verdict never stands for a full one.
     """
@@ -91,6 +95,39 @@ class VerdictStore:
             return recorded
         return None
 
+    def push_verdict(self, ticket: str, key: Dict[str, str], root: Optional[Path] = None) -> Optional[JsonTypes.Object]:
+        """Return the last verdict that passed, for a push run, when the ticket's own tree is the one that passed.
+
+        Args:
+            ticket (str): The ticket ID.
+            key (Dict[str, str]): The key of what the checks judge now.
+            root (Optional[Path]): The checkout, ``ROOT`` by default.
+
+        Returns:
+            Optional[JsonTypes.Object]: The record whose ``PUSH_PARTS`` equal the key's, or None.
+
+        Notes:
+            ``origin/develop``, the base, the tools and the other open tickets may differ: the push run checks the
+            merge onto ``develop``, the documents and the conventions again, and CI runs the whole suite on the merge.
+        """
+        path = self.verified_path(ticket, root)
+        if path is None or not path.is_file():
+            return None
+        try:
+            recorded = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            self.logger.debug("%s does not parse: it is not reused.", path)
+            return None
+        if isinstance(recorded, dict) and recorded.get("selection", SuiteMode.FULL) != SuiteMode.FULL:
+            self.logger.warning("%s records a verdict of a selection: no push run reuses it.", path)
+            return None
+        parts = VerdictKey.PUSH_PARTS
+        if isinstance(recorded, dict) and all(key.get(part) and recorded.get(part) == key[part] for part in parts):
+            self.logger.info("The ticket's own tree of %s passed at %s.", ticket, recorded.get("at"))
+            return recorded
+        self.logger.info("%s: its own files or the checks changed since its last verdict that passed.", ticket)
+        return None
+
     def record_verdict(
         self,
         ticket: str,
@@ -122,6 +159,7 @@ class VerdictStore:
         record = {
             "key": key["key"],
             "tree": key["tree"],
+            **{part: key.get(part, "") for part in VerdictKey.PUSH_PARTS},
             "at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "passed_checks": passed,
             "not_applicable": verdict.get("not_applicable", []),

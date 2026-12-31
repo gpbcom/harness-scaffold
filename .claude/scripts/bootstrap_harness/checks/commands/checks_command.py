@@ -30,13 +30,14 @@ from bootstrap_harness.models.json_types import JsonTypes
 
 
 class ChecksCommand(HarnessCommand):
-    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--select] [--render-plan]``: the done check.
+    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--push] [--select] [--render-plan]``.
 
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
         TICKET_OPTION (str): The option that names the ticket.
         BASE_OPTION (str): The option that names the base branch.
         NO_REUSE_OPTION (str): The option that runs every check whatever was recorded.
+        PUSH_OPTION (str): The option of the push run, which reuses the verdict of an unchanged own tree.
         PAGE_OPTION (str): The option that prints one page of the verdict file and runs no check.
         PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
         RENDER_PLAN_OPTION (str): The option that draws the view of ``PLAN.md`` in the tree of the checks.
@@ -87,6 +88,10 @@ class ChecksCommand(HarnessCommand):
         - A verdict that passed is recorded with the key of what it checked; a later run with the same key reuses it
           instead of running the code checks again (``"reused"`` in the verdict, TKT-18), and the ticket's documents
           are always checked again. ``--no-reuse`` runs every check whatever was recorded.
+        - **The push run** (``--push``) reuses the code checks of the last verdict that passed whenever the ticket's
+          own files and the code of the checks are those that passed, even if ``origin/develop`` or the other open
+          tickets moved: it runs only the merge onto ``develop``, the documents and ``tests/convention`` (mode
+          ``push``), and CI runs the whole suite on the merge. Any change to either runs every check (mode ``full``).
         - **The code checks queue for a heavy-work slot** (``HeavySlots``, TKT-16): from the clean tree to its
           removal, a run holds one of the ``HS_HEAVY_SLOTS`` slots (2 by default) of
           ``<git common dir>/erp/locks/heavy/``, and a third run waits, saying for whom. A reused verdict holds
@@ -125,7 +130,7 @@ class ChecksCommand(HarnessCommand):
     ] = """Run every applicable check of a ticket deterministically, save the evidence, and print the verdict as JSON.
 
 Usage, from the repository root, on the ticket branch:
-    python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse] [--push]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --render-plan [--base develop]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --select [--base develop]
@@ -167,6 +172,11 @@ script and the tools on the ``PATH``, and the other open tickets' files. A later
 code checks again (``"reused"`` in the verdict, TKT-18); the ticket's documents are always checked again, since the
 documents change between runs. ``--no-reuse`` runs every check whatever was recorded.
 
+``--push`` is the push run, after the person approved the push: when the ticket's own files and the code of the checks
+are those of the last verdict that passed, its code checks are reused even if ``origin/develop`` or the other open
+tickets moved, and only ``onto develop``, the documents and ``tests/convention`` run (``"mode": "push"``); CI runs the
+whole suite on the merge. The verdict's ``mode`` is ``push``, ``reused`` (nothing moved at all), ``selected`` or ``full``.
+
 The verdict is also written to ``docs/tickets/<ID>/tests-evidences/verdict.json``, and a run clears the file of an
 earlier run before any check. ``--page <offset>`` runs no check and prints one page of that file as one JSON line;
 ``--page-size <chars>`` sets the page (20000 characters by default), and a page never cuts a check.
@@ -186,6 +196,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
     NO_REUSE_OPTION: ClassVar[str] = "--no-reuse"
+    PUSH_OPTION: ClassVar[str] = "--push"
     PAGE_OPTION: ClassVar[str] = "--page"
     PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
     RENDER_PLAN_OPTION: ClassVar[str] = "--render-plan"
@@ -381,6 +392,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         base: str,
         changed: List[str],
         onto: CheckBase,
+        recorded: Optional[JsonTypes.Object] = None,
         since: Optional[List[str]] = None,
         reason: str = "",
     ) -> JsonTypes.Object:
@@ -391,6 +403,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
             base (str): The branch the ticket's branch left.
             changed (List[str]): The files the ticket changed.
             onto (CheckBase): The commits the changes are checked on.
+            recorded (Optional[JsonTypes.Object]): The verdict a push run reuses, whose code checks are not run again.
             since (Optional[List[str]]): The files changed or failed since the last full run, for a selected round;
                 None runs the whole suite.
             reason (str): What ``since`` was listed from, or why the whole suite runs.
@@ -417,6 +430,8 @@ modules imported by more than one package (``wide``). A selected verdict is neve
                 try:
                     if tree != root:
                         self._refresh_derived(tree, changed)
+                    if recorded is not None:
+                        return self.verifier.push_checks(ticket, recorded, changed, tree, onto)
                     selection = self.selector.select(tree, since, reason or self.FULL_REASON)
                     return self.verifier.run_checks(ticket, base, changed, tree, onto, selection)
                 except Exception as error:
@@ -434,7 +449,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--select] [--render-plan]``, or
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--push] [--select] [--render-plan]``, or
                 ``--ticket <ID> --page <offset>``.
 
         Returns:
@@ -478,14 +493,21 @@ modules imported by more than one package (``wide``). A selected verdict is neve
             self.baseline.record(ticket, key, [])
             print(json.dumps(verdict))
             return 0 if verdict["passed"] else 1
-        if self.SELECT_OPTION in args:
+        if self.PUSH_OPTION in args and self.NO_REUSE_OPTION not in args:
+            recorded = self.store.push_verdict(ticket, key)
+        if recorded is not None:
+            since, reason = None, self.FULL_REASON
+        elif self.SELECT_OPTION in args:
             since, reason = self.baseline.since(ticket, key)
         else:
             self.baseline.clear(ticket)
             since, reason = None, self.FULL_REASON
-        verdict = self.code_verdict(ticket, base, changed, onto, since, reason)
-        self._follow(ticket, key, verdict)
-        if verdict["passed"]:
+        mode = "push" if recorded is not None else ("selected" if since is not None else "full")
+        self.logger.info("Checking %s in %s mode.", ticket, mode)
+        verdict = self.code_verdict(ticket, base, changed, onto, recorded, since, reason)
+        if recorded is None:
+            self._follow(ticket, key, verdict)
+        if verdict["passed"] and recorded is None:
             self.store.record_verdict(ticket, key, verdict, self.store.code_check_names(verdict))
         print(json.dumps(verdict))
         return 0 if verdict["passed"] else 1

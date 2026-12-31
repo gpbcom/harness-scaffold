@@ -107,7 +107,8 @@ class VerdictFile:
 
         Args:
             ticket (str): The ticket ID.
-            verdict (JsonTypes.Object): The verdict, with its ``passed`` and optional ``reused`` and ``selection``.
+            verdict (JsonTypes.Object): The verdict, with its ``passed`` and optional ``reused``, ``mode`` and
+                ``selection``.
             entries (List[CheckEntry]): The checks, in order.
 
         Returns:
@@ -119,9 +120,9 @@ class VerdictFile:
             "passed": bool(verdict.get("passed")) and all(entry.status in accepted for entry in entries),
             "checks": [entry.to_json() for entry in entries],
         }
-        for kept in ("reused", "selection"):
-            if kept in verdict:
-                document[kept] = verdict[kept]
+        for name in ("reused", "mode", "selection"):
+            if name in verdict:
+                document[name] = verdict[name]
         path = self.path(ticket)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(document, indent=1) + "\n", encoding="utf-8")
@@ -200,7 +201,9 @@ class VerdictFile:
                 used += length
         end = offset + len(taken)
         self.logger.debug("Page of %s from %d: %d of %d checks.", ticket, offset, len(taken), total)
+        mode: JsonTypes.Object = {"mode": document["mode"]} if "mode" in document else {}
         shown: JsonTypes.Object = {
+            **mode,
             "ticket": document.get("ticket", ticket),
             "passed": document.get("passed", False),
             "offset": offset,

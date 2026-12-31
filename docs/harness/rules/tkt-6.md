@@ -152,6 +152,11 @@ their base, the commit of `origin/develop` they are checked onto, `checks.py` it
 other open tickets' files): a verdict made onto an older `develop` is never reused once `develop` moves. A later
 run with the same key prints that verdict with `reused` and runs only the checks of the ticket's documents (`ticket refs`, `plan
 view`), which change between runs; one byte changed in the code, a failed verdict or `--no-reuse` runs every check.
+**The push run reuses it more widely** (`checks.py --push`, TKT-18): when the ticket's own files and the code of the
+checks are those of that verdict, a `develop` or another ticket that moved since does not run the suite again. It checks
+the merge onto `origin/develop`, the ticket's documents and `tests/convention`, and its verdict says `"mode": "push"`
+(`reused` when nothing moved, `full` when every check ran). **CI is the safety net**: it runs the whole suite on the
+merge with `develop` before `automerge.yml` merges the pull request (TKT-15).
 
 **The view of `PLAN.md` is judged and drawn by the same renderer**: `plan view` runs in the clean tree of the code
 checks, the reused verdict's too, never with the main checkout's renderer, which another running ticket may have
@@ -226,7 +231,9 @@ never outlives its deadline: a second command gets only the time left, a command
 still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-201); `tests/harness/checks/runs/test_checks_python.py` fails when a changed Markdown page gets no `ruff format --check` and `tests/harness/layout/test_derived_files.py` when its Python blocks are left unformatted; `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
 settings pass an unawaited coroutine used as a condition or a dropped awaitable; `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
 `ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
-(`test_checks_reuse.py`), and that the
+(`test_checks_reuse.py`), that a push run keeps it
+when only `develop` or the other tickets moved and runs everything when the ticket's files or the checks changed
+(`test_checks_push_run.py`), and that the
 ticket is checked onto `origin/develop` (`test_checks_onto_develop.py`: a rule merged on `develop` after the shared
 branch left it fails the ticket, a change that does not merge fails on the conflicting file, a verdict is not reused
 once `develop` moves, and without a remote the verdict says the checks ran on the shared branch);

@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.22",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/model/module/setup/interview/panel/answer/__init__.py src/hscaffold/model/module/setup/interview/panel/answer/answer.py src/hscaffold/model/module/setup/interview/panel/answer/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/answer/exception/panel_answer_exceptions.py src/hscaffold/model/module/setup/interview/panel/question/__init__.py src/hscaffold/model/module/setup/interview/panel/question/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/question/exception/panel_question_exceptions.py src/hscaffold/model/module/setup/interview/panel/question/question.py src/hscaffold/model/module/spec/contradiction/judgement/__init__.py src/hscaffold/model/module/spec/contradiction/judgement/exception/__init__.py src/hscaffold/model/module/spec/contradiction/judgement/exception/contradiction_judgement_exceptions.py src/hscaffold/model/module/spec/contradiction/judgement/judgement.py src/hscaffold/model/module/spec/duplicate/judgement/__init__.py src/hscaffold/model/module/spec/duplicate/judgement/exception/__init__.py src/hscaffold/model/module/spec/duplicate/judgement/exception/duplicate_judgement_exceptions.py src/hscaffold/model/module/spec/duplicate/judgement/judgement.py src/hscaffold/model/module/spec/generation/handback/__init__.py src/hscaffold/model/module/spec/generation/handback/exception/__init__.py src/hscaffold/model/module/spec/generation/handback/exception/generation_handback_exceptions.py src/hscaffold/model/module/spec/generation/handback/handback.py src/hscaffold/model/module/spec/generation/review/__init__.py src/hscaffold/model/module/spec/generation/review/exception/__init__.py src/hscaffold/model/module/spec/generation/review/exception/generation_review_exceptions.py src/hscaffold/model/module/spec/generation/review/review.py src/hscaffold/model/module/spec/mockup/drawing/__init__.py src/hscaffold/model/module/spec/mockup/drawing/drawing.py src/hscaffold/model/module/spec/mockup/drawing/exception/__init__.py src/hscaffold/model/module/spec/mockup/drawing/exception/mockup_drawing_exceptions.py src/hscaffold/module/setup/interview/facilitation/agent/headless/headless.py src/hscaffold/module/spec/contradiction/agent/agent.py src/hscaffold/module/spec/contradiction/contradiction.py src/hscaffold/module/spec/data/model/agent/headless/headless.py src/hscaffold/module/spec/duplicate/agent/agent.py src/hscaffold/module/spec/duplicate/duplicate.py src/hscaffold/module/spec/generation/agent/agent.py src/hscaffold/module/spec/generation/generation.py src/hscaffold/module/spec/mockup/generation/generation.py src/hscaffold/module/spec/mockup/mockup.py tests/model/module/setup/interview/panel/answer/test_answer.py tests/model/module/setup/interview/panel/question/test_question.py tests/model/module/spec/contradiction/judgement/test_judgement.py tests/model/module/spec/duplicate/judgement/test_judgement.py tests/model/module/spec/generation/handback/test_handback.py tests/model/module/spec/generation/review/test_review.py tests/model/module/spec/mockup/drawing/test_drawing.py tests/module/setup/interview/facilitation/agent/headless/conftest.py tests/module/setup/interview/facilitation/agent/headless/test_headless.py tests/module/spec/contradiction/agent/test_agent.py tests/module/spec/contradiction/conftest.py tests/module/spec/contradiction/contradiction/helpers.py tests/module/spec/contradiction/contradiction/test_confirmation.py tests/module/spec/data/model/agent/headless/conftest.py tests/module/spec/data/model/agent/headless/test_headless.py tests/module/spec/duplicate/agent/test_agent.py tests/module/spec/duplicate/conftest.py tests/module/spec/duplicate/duplicate/test_confirm.py tests/module/spec/duplicate/duplicate/test_questions.py tests/module/spec/generation/agent/stand_in_agent.py tests/module/spec/generation/agent/stand_in_tool.py tests/module/spec/generation/agent/test_agent.py tests/module/spec/generation/conftest.py tests/module/spec/mockup/conftest.py tests/module/spec/mockup/generation/stand_in_agent.py tests/module/spec/mockup/generation/stand_in_tool.py tests/module/spec/mockup/generation/test_generation.py docs/tickets/T9.22/EXPLAIN.md docs/tickets/T9.22/IMPLEMENTATION.md docs/tickets/T9.22/PLAN.md docs/tickets/T9.22/PROGRESS.md docs/tickets/T9.22/REVIEW.md docs/tickets/T9.22/TICKET.md docs/tickets/T9.22/tests-evidences/planner-facts.md src/hscaffold/model/module/setup/interview/README.md src/hscaffold/model/module/spec/README.md src/hscaffold/module/setup/README.md src/hscaffold/module/spec/README.md src/hscaffold/module/spec/data/model/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/setup/interview/panel/answer/__init__.py src/hscaffold/model/module/setup/interview/panel/answer/answer.py src/hscaffold/model/module/setup/interview/panel/answer/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/answer/exception/panel_answer_exceptions.py src/hscaffold/model/module/setup/interview/panel/question/__init__.py src/hscaffold/model/module/setup/interview/panel/question/exception/__init__.py src/hscaffold/model/module/setup/interview/panel/question/exception/panel_question_exceptions.py src/hscaffold/model/module/setup/interview/panel/question/question.py src/hscaffold/model/module/spec/contradiction/judgement/__init__.py src/hscaffold/model/module/spec/contradiction/judgement/exception/__init__.py src/hscaffold/model/module/spec/contradiction/judgement/exception/contradiction_judgement_exceptions.py src/hscaffold/model/module/spec/contradiction/judgement/judgement.py src/hscaffold/model/module/spec/duplicate/judgement/__init__.py src/hscaffold/model/module/spec/duplicate/judgement/exception/__init__.py src/hscaffold/model/module/spec/duplicate/judgement/exception/duplicate_judgement_exceptions.py src/hscaffold/model/module/spec/duplicate/judgement/judgement.py src/hscaffold/model/module/spec/generation/handback/__init__.py src/hscaffold/model/module/spec/generation/handback/exception/__init__.py src/hscaffold/model/module/spec/generation/handback/exception/generation_handback_exceptions.py src/hscaffold/model/module/spec/generation/handback/handback.py src/hscaffold/model/module/spec/generation/review/__init__.py src/hscaffold/model/module/spec/generation/review/exception/__init__.py src/hscaffold/model/module/spec/generation/review/exception/generation_review_exceptions.py src/hscaffold/model/module/spec/generation/review/review.py src/hscaffold/model/module/spec/mockup/drawing/__init__.py src/hscaffold/model/module/spec/mockup/drawing/drawing.py src/hscaffold/model/module/spec/mockup/drawing/exception/__init__.py src/hscaffold/model/module/spec/mockup/drawing/exception/mockup_drawing_exceptions.py src/hscaffold/module/setup/interview/facilitation/agent/headless/headless.py src/hscaffold/module/spec/contradiction/agent/agent.py src/hscaffold/module/spec/contradiction/contradiction.py src/hscaffold/module/spec/data/model/agent/headless/headless.py src/hscaffold/module/spec/duplicate/agent/agent.py src/hscaffold/module/spec/duplicate/duplicate.py src/hscaffold/module/spec/generation/agent/agent.py src/hscaffold/module/spec/generation/generation.py src/hscaffold/module/spec/mockup/generation/generation.py src/hscaffold/module/spec/mockup/mockup.py tests/model/module/setup/interview/panel/answer/test_answer.py tests/model/module/setup/interview/panel/question/test_question.py tests/model/module/spec/contradiction/judgement/test_judgement.py tests/model/module/spec/duplicate/judgement/test_judgement.py tests/model/module/spec/generation/handback/test_handback.py tests/model/module/spec/generation/review/test_review.py tests/model/module/spec/mockup/drawing/test_drawing.py tests/module/setup/interview/facilitation/agent/headless/conftest.py tests/module/setup/interview/facilitation/agent/headless/test_headless.py tests/module/spec/contradiction/agent/test_agent.py tests/module/spec/contradiction/conftest.py tests/module/spec/contradiction/contradiction/helpers.py tests/module/spec/contradiction/contradiction/test_confirmation.py tests/module/spec/data/model/agent/headless/conftest.py tests/module/spec/data/model/agent/headless/test_headless.py tests/module/spec/duplicate/agent/test_agent.py tests/module/spec/duplicate/conftest.py tests/module/spec/duplicate/duplicate/test_confirm.py tests/module/spec/duplicate/duplicate/test_questions.py tests/module/spec/generation/agent/stand_in_agent.py tests/module/spec/generation/agent/stand_in_tool.py tests/module/spec/generation/agent/test_agent.py tests/module/spec/generation/conftest.py tests/module/spec/mockup/conftest.py tests/module/spec/mockup/generation/stand_in_agent.py tests/module/spec/mockup/generation/stand_in_tool.py tests/module/spec/mockup/generation/test_generation.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2580965-vdvmyfkl-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.22",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.22",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.22/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

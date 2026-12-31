@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+import sys
 from importlib import import_module
 from importlib.util import find_spec
 from pathlib import Path
@@ -18,3 +20,18 @@ def chromium() -> str:
     if not executable.is_file():
         pytest.skip("Playwright's Chromium is not installed: run `playwright install chromium` to run this test.")
     return str(executable)
+
+
+@pytest.fixture(autouse=True)
+def user_home(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Give each test its own user home, so that the calls of the agents write nothing in the real one.
+
+    The browsers of Playwright are found below the real home, so their folder is named before the home moves.
+    """
+    caches = {"linux": Path(".cache"), "darwin": Path("Library/Caches")}
+    if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ and sys.platform in caches:
+        monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(Path.home() / caches[sys.platform] / "ms-playwright"))
+    home = tmp_path_factory.mktemp("user-home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    return home

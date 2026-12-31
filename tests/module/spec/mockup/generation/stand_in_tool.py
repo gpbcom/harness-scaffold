@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import sys
 from pathlib import Path
-from typing import ClassVar, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
@@ -20,16 +20,21 @@ class StandInMockupTool(FakeAiToolAdapter):
         REPOSITORY_ROOT (ClassVar[Path]): The root of the repository, so that the process can import the stand-in.
         html (str): The HTML the agent answers.
         fail (bool): Whether the agent exits with an error and no answer.
+        writes (str): The file the agent writes in its folder before it answers, empty for none.
+        requests (List[AgentRequest]): The request of each run that built its command.
     """
 
     REPOSITORY_ROOT: ClassVar[Path] = Path(__file__).resolve().parents[5]
 
-    def __init__(self, html: str, fail: bool = False) -> None:
+    def __init__(self, html: str, fail: bool = False, writes: str = "") -> None:
         super().__init__()
         self.html = html
         self.fail = fail
+        self.writes = writes
+        self.requests: List[AgentRequest] = []
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        self.requests.append(request)
         code = (
             f"import sys; sys.path.insert(0, {str(self.REPOSITORY_ROOT)!r}); "
             "from tests.module.spec.mockup.generation.stand_in_agent import StandInAgent; "
@@ -40,6 +45,7 @@ class StandInMockupTool(FakeAiToolAdapter):
             environment={
                 StandInAgent.HTML_VARIABLE: self.html,
                 StandInAgent.FAIL_VARIABLE: "1" if self.fail else "0",
+                StandInAgent.WRITE_VARIABLE: self.writes,
             },
             working_folder=request.worktree,
             stdin_text=request.prompt,

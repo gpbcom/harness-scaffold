@@ -608,6 +608,60 @@ indent of two, and nothing else:
 
 `--format text` is the default. The format accepts only `text` and `json`, and any other value is a usage error (exit `2`).
 
+### The agent calls
+
+Every AI agent that a specification flow starts is a one-shot call. [`OneShotAgent`](../../engine/orchestrator/run/agent/call/call.py)
+is the engine's one path for one agent of one kind, asked once, with a typed answer: its brief goes in, and the answer is
+validated against the Pydantic model the caller gives ([REQ-T06-20](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md),
+[D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). [`OneShotAgentFactory`](../../engine/orchestrator/run/agent/call/factory/factory.py)
+builds the call, so no class of this module starts a tool itself.
+
+Each agent class keeps only three things: its brief, its typed answer model and the guard that maps the call's errors to
+its own family. Its kind is fixed by the call, and the kind decides the tools and the folder the agent works in
+([REQ-T06-21](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)):
+
+| Agent class | Kind | Tools | Works in | Errors mapped to |
+| --- | --- | --- | --- | --- |
+| [`ContradictionAgent`](contradiction/agent/agent.py) | `spec-judge` | none | an empty throwaway folder | `SEContradictionError` |
+| [`DuplicateAgent`](duplicate/agent/agent.py) | `spec-judge` | none | an empty throwaway folder | `SEDuplicateError` |
+| [`MockupGeneration`](mockup/generation/generation.py) | `mockup-drawer` | read-only | a throwaway worktree of the project | `SESpecMockupError` |
+| [`GenerationAgents`](generation/agent/agent.py), writer | `spec-writer` | editing | a worktree of its own | `SESpecGenerationError` |
+| [`GenerationAgents`](generation/agent/agent.py), reviewer | `spec-reviewer` | read-only | a throwaway worktree | `SESpecGenerationError` |
+
+The folder follows the tools. A read-only agent runs in a throwaway worktree of the project, which is removed when the call
+ends, so it reads the project as it is and changes nothing in it. A no-tools agent runs in an empty throwaway folder. The
+writer is the one agent that edits: it works in a worktree of its own, and the engine integrates the files below the
+specifications. Any file a read-only or no-tools agent changes is refused: `SEAgentWriteRefused` is raised, and the
+refusal is reported in the family of the class that made the call, so the flow reads it as its own failure
+([`ScratchSpace`](../../engine/orchestrator/worktree/scratch/scratch.py)).
+
+```mermaid
+flowchart TD
+    cls["Agent class: brief, answer model, error guard"] --> factory[OneShotAgentFactory]
+    factory --> call["OneShotAgent[AnswerT]: one kind, asked once"]
+    call --> kind{Kind of the agent}
+    kind -- spec-judge --> none["Empty throwaway folder, no tool"]
+    kind -- data-modeller --> none
+    kind -- interviewer --> none
+    kind -- mockup-drawer --> ro["Throwaway worktree, read-only"]
+    kind -- spec-reviewer --> ro
+    kind -- spec-writer --> ed["Worktree of its own, editing"]
+    none --> answer["Typed answer, validated"]
+    ro --> answer
+    ed --> answer
+    call -. changed file .-> refused["SEAgentWriteRefused, in the class's family"]
+```
+
+1. **The class builds its call.** The agent class gives the factory its kind, its brief and its answer model. It holds
+   nothing else of the call: no tool, no command line, no retry.
+2. **The call runs under the kind's policy.** `OneShotAgent` takes a credit share and a slot of the machine throttle,
+   runs the tool of the kind's routing, and writes one line to the journal. The brief and the answer are never logged.
+3. **The folder is chosen by the kind.** The read-only and no-tools kinds run in a throwaway folder, and the editing kind in
+   its own worktree, as the table above says.
+4. **The answer is checked.** A run that does not finish, or whose answer does not fit the answer model, is an error of the
+   call, and the guard of the class maps it to its family. A changed file in a read-only or no-tools folder raises
+   `SEAgentWriteRefused`, which the guard reports in that family too.
+
 ### The contradiction search
 
 The contradiction search finds two statements of two pages that are about the same thing and disagree, such as two
@@ -630,7 +684,7 @@ flowchart TD
     values -- yes --> cand[ContradictionCandidate, possible]
     cand --> tool{AI coding tool set up?}
     tool -- no --> keep[Stays possible]
-    tool -- yes --> agent[ContradictionAgent: confirm or clear]
+    tool -- yes --> agent[ContradictionAgent: spec-judge, confirm or clear]
     agent -- cleared --> gone[Dropped]
     agent -- confirmed --> keep
     agent -- failed --> stays[Stays possible, with a notice]
@@ -660,10 +714,13 @@ flowchart TD
    `POSSIBLE`.
 7. **The agent confirms or clears each candidate.** `ContradictionCheck.confirm` uses the adapter given, or the first AI
    tool of `harness.yaml`. When there is none, every candidate stays possible. Otherwise
-   [`ContradictionAgent`](contradiction/agent/agent.py) reviews each candidate in order, at the light tier, with a
-   timeout of `TIMEOUT_S` seconds, and a request that holds no tool. It answers whether the two statements contradict, and
-   never which one holds. A cleared candidate is dropped, and any other one is kept. An agent that fails, or answers
-   outside its brief, keeps its candidate as possible, and the notice counts those candidates.
+   [`ContradictionAgent`](contradiction/agent/agent.py) reviews each candidate in order through the one-shot call
+   ([`OneShotAgent`](../../engine/orchestrator/run/agent/call/call.py)) of kind `spec-judge`: the light tier and the
+   300-second timeout of the `spec-judge` entry of `agent-kinds` in `conf/app.yaml`, no tool, and an empty throwaway
+   folder. Its brief and its typed answer are the only parts the class keeps. It answers whether the two statements
+   contradict, and never which one holds. A cleared candidate is dropped, and any other one is kept. An agent that
+   fails, or answers outside its brief, keeps its candidate as possible, and the notice counts those candidates. A
+   changed file in the folder is refused (`SEAgentWriteRefused`) and reported in the family `SEContradictionError`.
 8. **The finding has four options.** `ContradictionCheck.finding` writes one line, marked `Confirmed` or `Possible`, that
    quotes both statements with their pages and lines. Its options are, in this order:
 
@@ -725,8 +782,9 @@ term, sorted by term. A pair is a candidate when the two names are equal once ca
 is a glossary alias of the other, when two entities share at least 80 % of their fields (`FIELD_SHARE_MIN`, read by
 [`EntityFields`](duplicate/field/field.py)), or when two personas are cited by the same use cases. A persona and an entity
 are never paired. Each candidate is a possible pair. When an AI coding tool is set up, [`DuplicateAgent`](duplicate/agent/agent.py)
-reviews each pair in order: a pair the agent clears is dropped, and a pair it confirms or fails to judge is kept, the agent
-failure being a warning. Without a tool, every candidate stays possible.
+reviews each pair in order through the one-shot call of kind `spec-judge`, with no tool and an empty throwaway folder: a
+pair the agent clears is dropped, and a pair it confirms or fails to judge is kept, the agent failure being a warning. A
+changed file is refused and reported in `SEDuplicateError`. Without a tool, every candidate stays possible.
 
 Each kept pair becomes one finding with three options, the recommended one first. [`DuplicateEdits`](duplicate/edit/edit.py)
 writes the edits of two of them: the merge moves the links of the second page to the first, and the alias records the second
@@ -739,7 +797,7 @@ flowchart TD
     rules -- no --> dropped[Not a pair]
     rules -- yes --> tool{An AI coding tool set up?}
     tool -- no --> possible[Kept as possible]
-    tool -- yes --> agent[DuplicateAgent reviews the pair]
+    tool -- yes --> agent[DuplicateAgent: spec-judge reviews the pair]
     agent -- cleared --> gone[Dropped]
     agent -- confirmed --> kept[Kept as confirmed]
     agent -- failed --> possible
@@ -1208,7 +1266,7 @@ flowchart TD
     targets --> fresh{Sources and stamp match?}
     fresh -- yes --> kept[KEPT]
     fresh -- no --> tool{AI tool configured?}
-    tool -- yes --> agent[MockupGeneration: read-only agent]
+    tool -- yes --> agent[MockupGeneration: mockup-drawer, read-only]
     tool -- no --> skel[MockupSkeleton: placeholder table]
     agent --> stamp[MockupFile.stamp]
     skel --> stamp
@@ -1246,8 +1304,10 @@ The run, in the order it runs:
    A file whose `hscaffold-sources` stamp matches is kept (`KEPT`), unless `force` is asked or it is a skeleton while an
    AI tool is now configured.
 6. **The page is drawn.** [`MockupGeneration`](mockup/generation/generation.py) takes the first AI tool of the project
-   and asks one read-only agent per mock-up, with the brief of `conf/templates/spec/mockup/brief.md`. At most
-   `orchestrator.max_agents` agents run at once. A failed agent keeps the old file and is reported. With no tool,
+   and asks one read-only agent per mock-up through the one-shot call of kind `mockup-drawer`, with the brief of
+   `conf/templates/spec/mockup/brief.md`. The agent works in a throwaway worktree of the project, and a changed file is
+   refused and reported in `SESpecMockupError`. At most `orchestrator.max_agents` agents run at once. A failed agent keeps
+   the old file and is reported. With no tool,
    [`MockupSkeleton`](mockup/skeleton/skeleton.py) fills `skeleton.html` with a table holding one column per field, read
    from the `## Fields` section of each entity page.
 7. **The page is stamped and scanned.** [`MockupFile`](mockup/file/file.py) adds the meta tags `hscaffold-sources`,

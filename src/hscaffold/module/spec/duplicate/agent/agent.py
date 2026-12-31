@@ -6,12 +6,17 @@ from pathlib import Path
 from typing import ClassVar, Optional
 
 # First-party imports
-from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus, AgentTier
-from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentKindError, SEAgentRunError
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEScratchError
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.spec.duplicate.enums import DuplicateStatus
+from hscaffold.model.module.spec.duplicate.judgement.judgement import DuplicateJudgement
 from hscaffold.model.module.spec.duplicate.pair.pair import DuplicatePair
 from hscaffold.module.spec.duplicate.exception import SEDuplicateAgentFailed
 
@@ -20,25 +25,24 @@ class DuplicateAgent:
     """The agent that asks the AI coding tool whether two pages describe the same persona or entity.
 
     Attributes:
-        TASK_ID (ClassVar[str]): The template of the task id of a run.
-        TIER (ClassVar[AgentTier]): The tier of the agent.
-        TIMEOUT_S (ClassVar[int]): The time the agent may take, in seconds.
-        ANSWER_KEY (ClassVar[str]): The key of the structured result that holds the answer.
-        PROMPT (ClassVar[str]): The template of the prompt, with the placeholders ``kind``, ``first`` and ``second``.
-        adapter (AiToolAdapter): The adapter of the tool that runs the agent.
-        worktree (Path): The folder the agent works in.
+        TASK_ID (ClassVar[str]): The template of the task id of a call.
+        KIND (ClassVar[AgentKind]): The kind of agent asked.
+        PROMPT (ClassVar[str]): The template of the brief, with the placeholders ``kind``, ``first`` and ``second``.
+        ACTION (ClassVar[str]): The action of a failed call.
+        config (HarnessConfig): The validated ``harness.yaml``.
+        project (Path): The project of the call.
+        routing (Optional[AgentRouting]): The routing of the call, built from the configuration when ``None``.
+        journal (Optional[CallJournal]): The journal of the call, the call's own when ``None``.
         logger (Logger): The logger of the class.
 
     Notes:
-        - The agent may not read, edit, write or run anything: its request holds no tool.
+        - A spec-judge has no tool and works in an empty throwaway folder.
         - It sees the two pages only, never picks an option and never edits a page (D58).
-        - **Neither the prompt, the page texts nor the output is ever logged.**
+        - **Neither the brief, the page texts nor the answer is ever logged.**
     """
 
     TASK_ID: ClassVar[str] = "duplicate-{number}"
-    TIER: ClassVar[AgentTier] = AgentTier.LIGHT
-    TIMEOUT_S: ClassVar[int] = 300
-    ANSWER_KEY: ClassVar[str] = "same"
+    KIND: ClassVar[AgentKind] = AgentKind.SPEC_JUDGE
     PROMPT: ClassVar[str] = (
         "Two pages come from the specifications of one project.\n"
         "Say whether they describe the same {kind}.\n"
@@ -49,63 +53,91 @@ class DuplicateAgent:
         "Second page:\n{second}\n"
         "End of the two pages."
     )
+    ACTION: ClassVar[str] = "Check the AI coding tool, then run the check again."
 
-    def __init__(self, adapter: AiToolAdapter, worktree: Path, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        config: HarnessConfig,
+        project: Path,
+        routing: Optional[AgentRouting] = None,
+        journal: Optional[CallJournal] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the agent.
 
         Args:
-            adapter (AiToolAdapter): The adapter of the tool that runs the agent.
-            worktree (Path): The folder the agent works in.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            project (Path): The project of the call.
+            routing (Optional[AgentRouting]): The routing, built from the configuration when ``None``.
+            journal (Optional[CallJournal]): The journal of the calls, the call's own when ``None``.
             logger (Optional[Logger]): The logger to use, or ``None`` for the module's own.
         """
-        self.adapter = adapter
-        self.worktree = worktree
+        self.config = config
+        self.project = project
+        self.routing = routing
+        self.journal = journal
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _failed(self, cause: str) -> SEDuplicateAgentFailed:
-        """Build the exception of a failure.
+    async def _judgement(self, brief: str, number: int) -> DuplicateJudgement:
+        """Make the one call of a pair.
 
         Args:
-            cause (str): The sentence that says what went wrong, with no page text.
+            brief (str): The brief of the call.
+            number (int): The number of the pair, for the task id.
 
         Returns:
-            SEDuplicateAgentFailed: The exception to raise.
+            DuplicateJudgement: The validated answer.
+
+        Raises:
+            SEDuplicateAgentFailed: If the call ends with no answer.
+            SEAgentRunError: If the run fails or its answer is outside the brief.
+            SEAgentKindError: If the kind of agent cannot be read.
+            SERoutingError: If there is no tool to run with.
+            SEScratchError: If the throwaway folder fails or is written in.
         """
-        self.logger.debug("The confirming agent failed.")
-        return SEDuplicateAgentFailed(cause, "Check the AI coding tool, then run the check again.")
+        call = OneShotAgentFactory(
+            self.KIND,
+            self.TASK_ID.format(number=number),
+            brief,
+            DuplicateJudgement,
+            self.config,
+            self.project,
+            folder=None,
+            routing=self.routing,
+            journal=self.journal,
+        ).create()
+        await call.execute()
+        if call.answer is None:
+            self.logger.error("The call of pair %d ended with no answer.", number)
+            raise SEDuplicateAgentFailed("The call ended with no answer.", self.ACTION)
+        self.logger.debug("The call of pair %d gave an answer.", number)
+        return call.answer
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def request(self, pair: DuplicatePair, first_text: str, second_text: str, number: int) -> AgentRequest:
-        """Build the request of the agent of one pair.
+    def brief(self, pair: DuplicatePair, first_text: str, second_text: str, number: int) -> str:
+        """Fill the brief of one pair.
 
         Args:
             pair (DuplicatePair): The pair, of which only the kind is used.
             first_text (str): The text of the first page.
             second_text (str): The text of the second page.
-            number (int): The number of the pair, for the task id.
+            number (int): The number of the pair.
 
         Returns:
-            AgentRequest: The request, with no tool.
+            str: ``PROMPT``, filled.
         """
-        self.logger.debug("Building the request of pair %d.", number)
-        return AgentRequest(
-            task_id=self.TASK_ID.format(number=number),
-            tier=self.TIER,
-            prompt=self.PROMPT.format(kind=pair.kind.value, first=first_text, second=second_text),
-            tools=[],
-            worktree=str(self.worktree),
-            timeout_s=self.TIMEOUT_S,
-        )
+        self.logger.debug("Filling the brief of pair %d.", number)
+        return self.PROMPT.format(kind=pair.kind.value, first=first_text, second=second_text)
 
     async def review(self, pair: DuplicatePair, first_text: str, second_text: str, number: int) -> DuplicatePair:
-        """Ask the agent whether the two pages of a pair describe the same thing.
+        """Ask a spec-judge whether the two pages of a pair describe the same thing.
 
         Args:
             pair (DuplicatePair): The pair to review.
@@ -117,22 +149,14 @@ class DuplicateAgent:
             DuplicatePair: A new pair, confirmed or cleared.
 
         Raises:
-            SEDuplicateAgentFailed: If the run fails or its answer is outside the brief.
+            SEDuplicateAgentFailed: If the call fails or its answer is outside the brief.
         """
-        run = AgentRunFactory(self.adapter, self.request(pair, first_text, second_text, number)).create()
-        try:
-            await run.execute()
-        except SEAgentRunError as error:
-            self.logger.error("The run of pair %d failed: %s.", number, type(error).__name__)
-            raise self._failed(f"The run failed with {type(error).__name__}.") from error
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE:
-            self.logger.error("The run of pair %d did not end done.", number)
-            raise self._failed("The run did not end done.")
-        answer = result.output.result.get(self.ANSWER_KEY) if result.output.result is not None else None
-        if not isinstance(answer, bool):
-            self.logger.error("The agent of pair %d gave no yes or no answer.", number)
-            raise self._failed("The agent gave no yes or no answer.")
-        status = DuplicateStatus.CONFIRMED if answer else DuplicateStatus.CLEARED
+        guard = AsyncCallGuard(
+            SEDuplicateAgentFailed,
+            action=self.ACTION,
+            mapped=(SEAgentRunError, SEAgentKindError, SERoutingError, SEScratchError),
+        )
+        judgement = await guard(self._judgement)(self.brief(pair, first_text, second_text, number), number)
+        status = DuplicateStatus.CONFIRMED if judgement.same else DuplicateStatus.CLEARED
         self.logger.info("The agent set pair %d to %s.", number, status.value)
         return pair.with_status(status)

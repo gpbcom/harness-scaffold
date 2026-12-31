@@ -910,6 +910,40 @@ flowchart LR
     flow --> format[FreshnessReportFormat]
 ```
 
+### The answer models
+
+An agent answers a one-shot call with one structured answer, and that answer is a Pydantic model of this folder. The
+one-shot call of the orchestrator, [`call.py`](../../../engine/orchestrator/run/agent/call/call.py), validates the answer
+as the model its caller names, field by field: the first field it refuses raises the exception that names that field, so
+a caller reads the reason from the exception (REQ-T06-20, [D59](../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)).
+Each model forbids unknown keys, is frozen, and reads and writes its keys in kebab-case (D38).
+
+```mermaid
+flowchart LR
+    call[One-shot agent call] --> model{Answer model}
+    model --> field{Each field accepted?}
+    field -- no --> err[Exception of the first refused field]
+    field -- yes --> answer[Frozen answer]
+```
+
+- [`ContradictionJudgement`](contradiction/judgement/judgement.py) is the answer of the agent that judges whether two
+  statements contradict each other (BR-F4-08). Its `contradiction` is a bool and its `reason` is optional.
+- [`DuplicateJudgement`](duplicate/judgement/judgement.py) is the answer of the agent that judges whether two pages
+  describe one persona or entity (BR-F4-14). Its `same` is a bool and its `reason` is optional.
+- [`MockupDrawing`](mockup/drawing/drawing.py) is the answer of the agent that draws one mock-up: its `html`, a text that
+  is not blank, kept as the agent gave it.
+- [`GenerationReview`](generation/review/review.py) is the answer of the agent that reviews one generated page: its
+  `accepted` is a bool, and its `unsourced` lists the statements of the page that the record does not hold.
+- [`GenerationHandback`](generation/handback/handback.py) is the answer of the spec writer. The call removes its `status`
+  key first, so the model holds no field.
+- [`DataModelDraft`](data/model/draft/draft.py) is itself the answer of the data-modeller agent: the draft of the entities
+  it writes, described in [`data/model/`](data/model/README.md).
+
+A refused field has its own exception: `SEContradictionJudgementInvalidContradiction` for a `contradiction` that is not a
+bool, `SEDuplicateJudgementInvalidSame` for a `same` that is not one, `SEMockupDrawingInvalidHtml` for a blank `html`, and
+`SEGenerationReviewInvalidAccepted` and `SEGenerationReviewInvalidUnsourced` for the two fields of the review. Each family
+is in its folder's `exception/` package.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -1001,6 +1035,10 @@ spec/
 │   │   ├── __init__.py                      # The package of the line citation model
 │   │   ├── citation.py                      # LineCitation: the IDs one line of a page cites, with the line number
 │   │   └── exception/                       # The base and its exceptions, one per field
+│   ├── judgement/
+│   │   ├── __init__.py                      # The package of the contradiction judgement model
+│   │   ├── judgement.py                     # ContradictionJudgement: the agent's answer, whether two statements contradict each other
+│   │   └── exception/                       # The base and one exception per field
 │   ├── statement/
 │   │   ├── __init__.py                      # The package of the statement model
 │   │   ├── statement.py                     # ContradictionStatement: one line of a page, with its IDs and its values
@@ -1037,10 +1075,23 @@ spec/
 ├── duplicate/
 │   ├── __init__.py                          # The package of the duplicate models
 │   ├── enums.py                             # DuplicateKind: entity or persona; DuplicateReason: alias, fields, name or use-cases; DuplicateStatus: cleared, confirmed or possible
+│   ├── judgement/
+│   │   ├── __init__.py                      # The package of the duplicate judgement model
+│   │   ├── judgement.py                     # DuplicateJudgement: the agent's answer, whether two pages describe one thing
+│   │   └── exception/                       # The base and one exception per field
 │   └── pair/
 │       ├── __init__.py                      # The package of the duplicate pair model
 │       ├── pair.py                          # DuplicatePair: two persona pages or two entity pages that may describe one thing
 │       └── exception/                       # The base and one exception per field, and the same-page refusal
+├── generation/
+│   ├── handback/
+│   │   ├── __init__.py                      # The package of the generation handback model
+│   │   ├── handback.py                      # GenerationHandback: the spec writer's answer, which holds no field
+│   │   └── exception/                       # The base of the handback
+│   └── review/
+│       ├── __init__.py                      # The package of the generation review model
+│       ├── review.py                        # GenerationReview: the reviewer's answer on one page, with the statements the record does not hold
+│       └── exception/                       # The base and one exception per field
 ├── glossary/
 │   ├── __init__.py                          # The package of the glossary models
 │   └── term/
@@ -1067,6 +1118,10 @@ spec/
 │   └── exception/                           # The base and one exception per field
 ├── mockup/
 │   ├── __init__.py                          # The package of the mock-up models
+│   ├── drawing/
+│   │   ├── __init__.py                      # The package of the mock-up drawing model
+│   │   ├── drawing.py                       # MockupDrawing: the agent's answer, the HTML of one mock-up
+│   │   └── exception/                       # The base and one exception per field
 │   ├── enums.py                             # MockupOutcome: failed, kept, skeleton or written; MockupReportFormat: json or text
 │   ├── mockup.py                            # Mockup: one mock-up to draw, with its path, screen, state, device, persona and sources
 │   ├── exception/                           # The base and one exception per field
@@ -1170,3 +1225,5 @@ uv run pytest tests/model/module/spec -n 2
   [E-F10-03](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md).
 - [BR-F10-03, mock-ups show fictional data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), and [BR-F10-06, screenshots never show real personal data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md).
 - [REQ-T12-01, mock-ups rendered by a headless browser](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md).
+- [REQ-T06-20, one-off agent calls go through one engine path with a typed answer](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md).
+- [D59, one path for every one-off agent call](../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md).

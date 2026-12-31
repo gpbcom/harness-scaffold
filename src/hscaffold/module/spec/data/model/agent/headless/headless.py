@@ -1,21 +1,20 @@
 from __future__ import annotations
 
 # Standard library imports
-import json
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
-
-# Third-party imports
-from pydantic import JsonValue, ValidationError
+from typing import ClassVar, List, Optional
 
 # First-party imports
-from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
-from hscaffold.extension.adapter.ai.tool import AiToolAdapter
-from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus, AgentTier
-from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.core.call.guard.coroutine.guard import AsyncCallGuard
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.agent.call.factory.factory import OneShotAgentFactory
+from hscaffold.engine.orchestrator.run.agent.exception import SEAgentKindError, SEAgentRunError
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEScratchError
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.setup.interview.answer.enums import AnswerState
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.enums import InterviewPart
@@ -25,32 +24,32 @@ from hscaffold.module.spec.data.model.exception import SEDataModelAgentFailed
 
 
 class HeadlessDataModelAgent(DataModelAgent):
-    """The data model agent that runs one agent per draft through the AI coding tool's headless mode.
+    """The data model agent that asks a data-modeller for each draft through the one-off call.
 
     Attributes:
-        TIMEOUT_S (ClassVar[int]): The time the agent may take, in seconds.
-        ENTITIES_KEY (ClassVar[str]): The key of the answer that holds the entities.
-        TASK_ID (ClassVar[str]): The task id of a run.
-        TIER (ClassVar[AgentTier]): The tier of the agent.
+        TASK_ID (ClassVar[str]): The task id of a call.
+        KIND (ClassVar[AgentKind]): The kind of agent asked.
+        ACTION (ClassVar[str]): The action of the error of a failed call.
         FIRST_TOPICS (ClassVar[List[str]]): The topics of the personas and the entities, listed first.
         INTRODUCTION (ClassVar[str]): The sentence that opens the brief.
         DRAFT_ASK (ClassVar[str]): What the agent does when there is no model of the person.
         CHECK_ASK (ClassVar[str]): What the agent does with the model of the person.
         LIMITS (ClassVar[str]): What the agent never does.
         SHAPE (ClassVar[str]): The shape of the answer.
-        root (Path): The folder the agent works in.
-        adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+        root (Path): The project root.
+        config (HarnessConfig): The validated ``harness.yaml``.
+        routing (AgentRouting): The routing of the call.
+        journal (Optional[CallJournal]): The journal of the call, ``None`` for the call's own.
         logger (Logger): The logger of the class.
 
     Notes:
-        - The agent may not read, edit, write or run anything: its request holds no tool (REQ-T06-02).
-        - **Neither the brief, the record text nor the output is ever logged.**
+        - The agent gets no tool and works in an empty throwaway folder that the call makes (REQ-T06-23).
+        - **Neither the brief, the record text nor the answer is ever logged.**
     """
 
-    TIMEOUT_S: ClassVar[int] = 600
-    ENTITIES_KEY: ClassVar[str] = "entities"
     TASK_ID: ClassVar[str] = "data-model"
-    TIER: ClassVar[AgentTier] = AgentTier.MID
+    KIND: ClassVar[AgentKind] = AgentKind.DATA_MODELLER
+    ACTION: ClassVar[str] = "Check the AI coding tool, then draft again."
     FIRST_TOPICS: ClassVar[List[str]] = ["FT-06", "FT-11"]
     INTRODUCTION: ClassVar[str] = "You work on the data model of a project, from the answers the person gave below."
     DRAFT_ASK: ClassVar[str] = (
@@ -72,33 +71,32 @@ class HeadlessDataModelAgent(DataModelAgent):
         '"questions": [str], "known": bool}]}.'
     )
 
-    def __init__(self, root: Path, adapter: AiToolAdapter, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        config: HarnessConfig,
+        routing: Optional[AgentRouting] = None,
+        journal: Optional[CallJournal] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the agent.
 
         Args:
-            root (Path): The folder the agent works in.
-            adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+            root (Path): The project root.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            routing (Optional[AgentRouting]): The routing, built from the configuration when ``None``.
+            journal (Optional[CallJournal]): The journal of the call, or ``None`` for the call's own.
             logger (Optional[Logger]): The logger to use, or ``None`` for the module's own.
         """
         self.root = root
-        self.adapter = adapter
+        self.config = config
+        self.routing = routing if routing else AgentRouting(config)
+        self.journal = journal
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
-
-    def _failed(self, cause: str) -> SEDataModelAgentFailed:
-        """Build the exception of a failure.
-
-        Args:
-            cause (str): The sentence that says what went wrong, with no record or output text.
-
-        Returns:
-            SEDataModelAgentFailed: The exception to raise.
-        """
-        self.logger.debug("The data model agent failed.")
-        return SEDataModelAgentFailed(cause, "Check the AI coding tool, then draft again.")
 
     def _answers(self, record: InterviewRecord) -> List[str]:
         """List the answered answers of the personas, the entities and the other functional topics.
@@ -126,29 +124,36 @@ class HeadlessDataModelAgent(DataModelAgent):
         self.logger.debug("Listed %d lines of answers.", len(lines))
         return lines
 
-    def _last_object(self, text: str) -> Optional[Dict[str, JsonValue]]:
-        """Find the last JSON object of a text that holds the entities.
+    async def _ask(self, prompt: str) -> DataModelDraft:
+        """Make the one-off call of the data-modeller.
 
         Args:
-            text (str): The text.
+            prompt (str): The brief.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The object, or ``None``.
+            DataModelDraft: The validated answer.
+
+        Raises:
+            SEDataModelAgentFailed: If the call ends with no answer.
         """
-        decoder = json.JSONDecoder()
-        found: Optional[Dict[str, JsonValue]] = None
-        start = text.find("{")
-        while start >= 0:
-            try:
-                value, end = decoder.raw_decode(text, start)
-            except json.JSONDecodeError:
-                end = start + 1
-            else:
-                if isinstance(value, dict) and self.ENTITIES_KEY in value:
-                    found = value
-            start = text.find("{", end)
-        self.logger.debug("The output %s the entities.", "holds" if found is not None else "does not hold")
-        return found
+        call = OneShotAgentFactory(
+            self.KIND,
+            self.TASK_ID,
+            prompt,
+            DataModelDraft,
+            self.config,
+            self.root,
+            folder=None,
+            routing=self.routing,
+            journal=self.journal,
+        ).create()
+        self.logger.debug("Asking the data-modeller.")
+        await call.execute()
+        if call.answer is None:
+            self.logger.error("The call of the data model ended with no answer.")
+            raise SEDataModelAgentFailed("The agent gave no answer.", self.ACTION)
+        self.logger.info("Read a draft of %d entities.", len(call.answer.entities))
+        return call.answer
 
     ############################
     # Publicly Exposed Methods #
@@ -171,32 +176,8 @@ class HeadlessDataModelAgent(DataModelAgent):
         self.logger.debug("Built the brief of the data model.")
         return "\n".join(parts) + "\n"
 
-    def read(self, text: str) -> DataModelDraft:
-        """Read the draft of the agent's output.
-
-        Args:
-            text (str): The output.
-
-        Returns:
-            DataModelDraft: The draft of the last JSON object that holds the entities.
-
-        Raises:
-            SEDataModelAgentFailed: If there is no such object or it is invalid.
-        """
-        found = self._last_object(text)
-        if found is None:
-            self.logger.error("The output of the data model agent holds no entities.")
-            raise self._failed("The agent gave no entities.")
-        try:
-            draft = DataModelDraft.model_validate(found)
-        except (SEInvalidModelException, ValidationError) as error:
-            self.logger.error("The draft of the data model agent is invalid: %s.", type(error).__name__)
-            raise self._failed(f"The draft is invalid: {type(error).__name__}.") from error
-        self.logger.info("Read a draft of %d entities.", len(draft.entities))
-        return draft
-
     async def draft(self, record: InterviewRecord, given: Optional[DataModelDraft] = None) -> DataModelDraft:
-        """Run one agent and read its draft.
+        """Ask a data-modeller for one draft.
 
         Args:
             record (InterviewRecord): The record.
@@ -206,27 +187,12 @@ class HeadlessDataModelAgent(DataModelAgent):
             DataModelDraft: The drafted entities.
 
         Raises:
-            SEDataModelAgentFailed: If the run fails or its output is unreadable.
+            SEDataModelAgentFailed: If the call fails or gives no valid answer.
         """
-        request = AgentRequest(
-            task_id=self.TASK_ID,
-            tier=self.TIER,
-            prompt=self.brief(record, given),
-            tools=[],
-            worktree=str(self.root),
-            timeout_s=self.TIMEOUT_S,
+        guard = AsyncCallGuard(
+            SEDataModelAgentFailed,
+            action=self.ACTION,
+            mapped=(SEAgentRunError, SEAgentKindError, SERoutingError, SEScratchError),
         )
-        run = AgentRunFactory(self.adapter, request).create()
-        try:
-            await run.execute()
-        except SEAgentRunError as error:
-            self.logger.error("The run of the data model failed: %s.", type(error).__name__)
-            raise self._failed(f"The run failed with {type(error).__name__}.") from error
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE:
-            self.logger.error("The run of the data model did not end done.")
-            raise self._failed("The run did not end done.")
-        structured = result.output.result
-        if structured is not None and self.ENTITIES_KEY in structured:
-            return self.read(json.dumps(structured))
-        return self.read(result.output.text)
+        self.logger.debug("Guarding the call of the data model.")
+        return await guard(self._ask)(self.brief(record, given))

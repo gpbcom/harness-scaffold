@@ -3,15 +3,21 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 import json
+import logging
 from datetime import date
 from pathlib import Path
-from typing import Dict
+from typing import Dict, Optional
 
 # Third-party imports
 import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.setup.interview.answer.answer import InterviewAnswer
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.topic import InterviewTopic
@@ -20,6 +26,7 @@ from hscaffold.module.spec.data.model.agent.agent import DataModelAgent
 from hscaffold.module.spec.data.model.agent.headless.headless import HeadlessDataModelAgent
 from hscaffold.module.spec.data.model.exception import SEDataModelAgentFailed
 from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
+from tests.module.qa.scenario.agent.stand_in_adapter import RecordingAdapter
 
 
 class TestHeadlessDataModelAgent:
@@ -75,95 +82,154 @@ class TestHeadlessDataModelAgent:
             ]
         }
 
-    def _script(self, payload: Dict[str, JsonValue]) -> str:
-        return f"import json\nprint(json.dumps({payload!r}))"
+    def _script(self, reply: str, before: str = "") -> str:
+        return f"{before}\nprint({reply!a})"
 
-    def _agent(self, tmp_path: Path, script: str = "print('{}')", with_headless: bool = True) -> HeadlessDataModelAgent:
-        return HeadlessDataModelAgent(tmp_path, StandInAiToolAdapter(script=script, with_headless=with_headless))
+    def _agent(
+        self, project: Path, config: HarnessConfig, tool: Optional[StandInAiToolAdapter] = None
+    ) -> HeadlessDataModelAgent:
+        adapter = tool if tool is not None else RecordingAdapter()
+        return HeadlessDataModelAgent(
+            project,
+            config,
+            routing=AgentRouting(config, adapters={"gemini": adapter}),
+            journal=CallJournal(project, home=project.parent / "home"),
+        )
 
-    def _draft(self, agent: HeadlessDataModelAgent, record: InterviewRecord) -> DataModelDraft:
-        return asyncio.run(agent.draft(record))
+    def _draft(self, agent: HeadlessDataModelAgent) -> DataModelDraft:
+        return asyncio.run(agent.draft(self._record()))
 
-    def test_the_agent_is_a_data_model_agent_with_its_constants(self, tmp_path: Path) -> None:
-        assert isinstance(self._agent(tmp_path), DataModelAgent)
-        assert HeadlessDataModelAgent.TIMEOUT_S == 600
-        assert HeadlessDataModelAgent.ENTITIES_KEY == "entities"
+    def test_the_agent_is_a_data_model_agent_of_the_data_modeller_kind(
+        self, project: Path, config: HarnessConfig
+    ) -> None:
+        assert isinstance(self._agent(project, config), DataModelAgent)
+        assert HeadlessDataModelAgent.TASK_ID == "data-model"
+        assert HeadlessDataModelAgent.KIND == AgentKind.DATA_MODELLER
+        assert HeadlessDataModelAgent.ACTION == "Check the AI coding tool, then draft again."
 
-    def test_the_brief_names_the_personas_the_entities_and_the_other_functional_topics(self, tmp_path: Path) -> None:
-        brief = self._agent(tmp_path).brief(self._record())
+    def test_the_agent_routes_from_its_configuration_by_default(self, project: Path, config: HarnessConfig) -> None:
+        agent = HeadlessDataModelAgent(project, config)
+        assert (agent.root, agent.config) == (project, config)
+        assert isinstance(agent.routing, AgentRouting)
+
+    @pytest.mark.parametrize("name", ["TIMEOUT_S", "TIER", "ENTITIES_KEY", "read", "_last_object"])
+    def test_the_agent_no_longer_has_its_own_run_or_reader(self, name: str) -> None:
+        assert not hasattr(HeadlessDataModelAgent, name)
+
+    def test_the_brief_names_the_personas_the_entities_and_the_other_functional_topics(
+        self, project: Path, config: HarnessConfig
+    ) -> None:
+        brief = self._agent(project, config).brief(self._record())
         assert all(word in brief for word in ("FT-06", "PERSONA-ALPHA-7731"))
         assert all(word in brief for word in ("FT-11", "ENTITY-BETA-4482"))
         assert "TOPIC-GAMMA-9915" in brief
 
-    def test_the_brief_asks_for_one_json_object_with_the_entities_and_their_parts(self, tmp_path: Path) -> None:
-        brief = self._agent(tmp_path).brief(self._record())
-        assert '"entities"' in brief
-        for part in ("fields", "types", "relations", "states", "invariants", "questions"):
-            assert part in brief
-
-    def test_the_brief_says_never_to_change_a_persona_or_an_entity(self, tmp_path: Path) -> None:
-        brief = self._agent(tmp_path).brief(self._record()).lower()
-        assert "never" in brief
-        assert "persona" in brief
-        assert "proposal" in brief
-
-    def test_an_unanswered_topic_is_left_out_of_the_brief(self, tmp_path: Path) -> None:
+    def test_an_unanswered_topic_is_left_out_of_the_brief(self, project: Path, config: HarnessConfig) -> None:
         record = self._record()
         pending = InterviewTopic.model_validate(
             {"id": "FT-04", "title": "Pending topic", "part": "functional", "state": "pending"}
         )
         record = record.model_copy(update={"topics": [*record.topics, pending]})
-        assert "Pending topic" not in self._agent(tmp_path).brief(record)
+        assert "Pending topic" not in self._agent(project, config).brief(record)
 
-    def test_a_given_draft_makes_the_brief_ask_only_for_a_check_and_the_gaps(self, tmp_path: Path) -> None:
+    def test_the_brief_asks_for_a_draft_when_the_person_gave_no_model(
+        self, project: Path, config: HarnessConfig
+    ) -> None:
+        brief = self._agent(project, config).brief(self._record())
+        for part in ("INTRODUCTION", "DRAFT_ASK", "LIMITS", "SHAPE"):
+            assert getattr(HeadlessDataModelAgent, part) in brief
+        assert HeadlessDataModelAgent.CHECK_ASK not in brief
+
+    def test_the_brief_asks_only_for_a_check_of_the_model_of_the_person(
+        self, project: Path, config: HarnessConfig
+    ) -> None:
         given = DataModelDraft.model_validate(self._payload())
-        agent = self._agent(tmp_path)
-        brief = agent.brief(self._record(), given)
-        assert brief != agent.brief(self._record())
-        assert "Invoice" in brief
-        assert "gaps" in brief.lower()
+        brief = self._agent(project, config).brief(self._record(), given)
+        assert HeadlessDataModelAgent.CHECK_ASK in brief
+        assert HeadlessDataModelAgent.DRAFT_ASK not in brief
+        assert given.model_dump_json() in brief
 
-    def test_read_parses_the_json_object_that_holds_the_entities(self, tmp_path: Path) -> None:
-        text = json.dumps(self._payload())
-        draft = self._agent(tmp_path).read(f"Here it is:\n{text}\nDone.")
-        assert [entity.name for entity in draft.entities] == ["Invoice"]
-        assert draft.entities[0].fields[0].type == "Decimal"
+    def test_draft_returns_the_entities_the_data_modeller_answered(self, project: Path, config: HarnessConfig) -> None:
+        tool = RecordingAdapter(self._script(json.dumps(self._payload())))
+        draft = self._draft(self._agent(project, config, tool))
+        assert draft == DataModelDraft.model_validate(self._payload())
 
-    def test_read_takes_the_last_object_that_holds_the_entities(self, tmp_path: Path) -> None:
-        first = '{"entities": [{"name": "First"}]}'
-        second = '{"entities": [{"name": "Second"}]}'
-        other = '{"other": 1}'
-        draft = self._agent(tmp_path).read(f"{first}\n{other}\n{second}\n{other}")
-        assert [entity.name for entity in draft.entities] == ["Second"]
+    def test_the_request_is_of_a_data_modeller_with_no_tools(self, project: Path, config: HarnessConfig) -> None:
+        tool = RecordingAdapter(self._script(json.dumps(self._payload())))
+        self._draft(self._agent(project, config, tool))
+        assert [(request.agent_kind, request.tools) for request in tool.requests] == [(AgentKind.DATA_MODELLER, [])]
+        assert tool.requests[0].task_id == "data-model"
+
+    def test_the_data_modeller_works_in_an_empty_throwaway_folder(
+        self, project: Path, config: HarnessConfig, tmp_path: Path
+    ) -> None:
+        (project / "README.md").write_text("# Sample\n", encoding="utf-8")
+        seen = tmp_path / "seen.json"
+        before = (
+            "import json, os\n"
+            "from pathlib import Path\n"
+            f"Path({str(seen)!a}).write_text(json.dumps([os.getcwd(), os.listdir()]), encoding='utf-8')"
+        )
+        tool = RecordingAdapter(self._script(json.dumps(self._payload()), before))
+        self._draft(self._agent(project, config, tool))
+        folder, entries = json.loads(seen.read_text(encoding="utf-8"))
+        assert Path(folder) != project
+        assert entries == []
+        assert not Path(folder).exists()
+
+    def test_drafting_never_writes_an_answer_of_the_person(self, project: Path, config: HarnessConfig) -> None:
+        record = self._record()
+        before = record.model_dump_json()
+        tool = RecordingAdapter(self._script(json.dumps(self._payload())))
+        asyncio.run(self._agent(project, config, tool).draft(record))
+        assert record.model_dump_json() == before
+        assert list(project.iterdir()) == []
 
     @pytest.mark.parametrize(
-        "text",
-        ["", "plain words, no JSON", '{"other": []}', '{"entities": "nope"}', '{"entities": [{"fields": []}]}'],
+        "reply",
+        ['{"other": []}', '{"entities": "nope"}', '{"entities": [{"fields": []}]}'],
     )
-    def test_read_raises_the_failure_for_missing_or_invalid_output(self, tmp_path: Path, text: str) -> None:
-        with pytest.raises(SEDataModelAgentFailed):
-            self._agent(tmp_path).read(text)
-
-    def test_the_failure_of_an_invalid_draft_keeps_the_cause(self, tmp_path: Path) -> None:
+    def test_an_invalid_draft_is_asked_again_then_fails(self, project: Path, config: HarnessConfig, reply: str) -> None:
+        tool = RecordingAdapter(self._script(reply))
         with pytest.raises(SEDataModelAgentFailed) as caught:
-            self._agent(tmp_path).read('{"entities": [{"fields": []}]}')
+            self._draft(self._agent(project, config, tool))
+        assert len(tool.requests) == 2
         assert caught.value.__cause__ is not None
+        assert caught.value.action == HeadlessDataModelAgent.ACTION
 
-    def test_draft_runs_the_tool_and_returns_the_entities_it_printed(self, tmp_path: Path) -> None:
-        draft = self._draft(self._agent(tmp_path, self._script(self._payload())), self._record())
-        assert [entity.name for entity in draft.entities] == ["Invoice"]
-        assert [state for state in draft.entities[0].states] == ["Draft", "Paid"]
-
-    def test_a_tool_with_no_headless_mode_is_a_failure(self, tmp_path: Path) -> None:
-        agent = self._agent(tmp_path, self._script(self._payload()), with_headless=False)
+    def test_a_draft_given_only_in_the_text_is_a_failure(self, project: Path, config: HarnessConfig) -> None:
+        tool = RecordingAdapter(self._script(f"Here it is: {json.dumps(self._payload())} Done."))
         with pytest.raises(SEDataModelAgentFailed):
-            self._draft(agent, self._record())
+            self._draft(self._agent(project, config, tool))
+        assert len(tool.requests) == 2
 
-    def test_an_output_that_is_not_json_is_a_failure(self, tmp_path: Path) -> None:
+    def test_a_missing_executable_fails_with_no_second_attempt(
+        self, project: Path, config: HarnessConfig, tmp_path: Path
+    ) -> None:
+        tool = StandInAiToolAdapter(executable=str(tmp_path / "no-such-tool"))
+        agent = self._agent(project, config, tool)
         with pytest.raises(SEDataModelAgentFailed):
-            self._draft(self._agent(tmp_path, "print('plain words')"), self._record())
+            self._draft(agent)
+        assert agent.journal is not None
+        assert [record.attempts for record in agent.journal.read()] == [1]
 
-    def test_a_failing_script_is_a_failure(self, tmp_path: Path) -> None:
-        script = self._script(self._payload()) + "\nimport sys\nsys.exit(1)"
-        with pytest.raises(SEDataModelAgentFailed):
-            self._draft(self._agent(tmp_path, script), self._record())
+    def test_a_write_in_the_folder_is_refused(self, project: Path, config: HarnessConfig) -> None:
+        before = "from pathlib import Path\nPath('written.txt').write_text('x', encoding='utf-8')"
+        tool = RecordingAdapter(self._script(json.dumps(self._payload()), before))
+        with pytest.raises(SEDataModelAgentFailed) as caught:
+            self._draft(self._agent(project, config, tool))
+        assert isinstance(caught.value.__cause__, SEAgentWriteRefused)
+        assert caught.value.action == HeadlessDataModelAgent.ACTION
+
+    @pytest.mark.parametrize("reply", ['{"entities": []}', "plain words"])
+    def test_neither_the_brief_nor_the_record_text_is_logged(
+        self, project: Path, config: HarnessConfig, caplog: pytest.LogCaptureFixture, reply: str
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        agent = self._agent(project, config, RecordingAdapter(self._script(reply)))
+        try:
+            self._draft(agent)
+        except SEDataModelAgentFailed:
+            assert reply == "plain words"
+        for secret in ("PERSONA-ALPHA-7731", "ENTITY-BETA-4482", "TOPIC-GAMMA-9915", agent.INTRODUCTION):
+            assert secret not in caplog.text

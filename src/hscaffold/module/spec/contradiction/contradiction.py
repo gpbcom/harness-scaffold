@@ -7,6 +7,7 @@ from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.exception import SEError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -157,20 +158,35 @@ class ContradictionCheck(SemanticCheck):
         self.logger.debug("No page of the tree has the relative path asked.")
         return None
 
+    def _routing(self, config: HarnessConfig) -> AgentRouting:
+        """Build the routing of the calls, with the adapter given standing for every tool.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            AgentRouting: The routing.
+        """
+        if self.adapter is None:
+            self.logger.debug("Routing the calls as the configuration says.")
+            return AgentRouting(config)
+        self.logger.debug("Routing every tool to the adapter given.")
+        return AgentRouting(config, adapters={name: self.adapter for name in AgentRouting(config).tool_names()})
+
     async def _review_all(
-        self, adapter: AiToolAdapter, tree: SpecTree, candidates: Sequence[ContradictionCandidate]
+        self, config: HarnessConfig, tree: SpecTree, candidates: Sequence[ContradictionCandidate]
     ) -> Tuple[List[ContradictionCandidate], int]:
         """Have the agent review each candidate, in order.
 
         Args:
-            adapter (AiToolAdapter): The adapter of the AI tool.
-            tree (SpecTree): The parsed specifications, whose folder the agent works in.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            tree (SpecTree): The parsed specifications, whose folder the calls are made for.
             candidates (Sequence[ContradictionCandidate]): The candidates, in order.
 
         Returns:
             Tuple[List[ContradictionCandidate], int]: The candidates kept, and how many of them the agent failed on.
         """
-        agent = ContradictionAgent(adapter, tree.folder)
+        agent = ContradictionAgent(config, tree.folder, routing=self._routing(config))
         kept: List[ContradictionCandidate] = []
         failed = 0
         for number, candidate in enumerate(candidates, start=1):
@@ -252,7 +268,7 @@ class ContradictionCheck(SemanticCheck):
         if adapter is None:
             self.logger.info("No AI tool is set up, so %d candidates stay possible.", len(candidates))
             return list(candidates)
-        kept, failed = asyncio.run(self._review_all(adapter, tree, candidates))
+        kept, failed = asyncio.run(self._review_all(config, tree, candidates))
         if failed:
             self.notices.append(self.UNCONFIRMED_NOTICE.format(count=failed))
         return kept

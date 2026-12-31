@@ -7,6 +7,7 @@ from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.exception import SEError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
@@ -131,20 +132,35 @@ class DuplicateCheck(SemanticCheck):
         self.logger.debug("A pair has %d reasons.", len(texts))
         return ", ".join(texts)
 
+    def _routing(self, config: HarnessConfig) -> AgentRouting:
+        """Build the routing of the agent, onto the adapter given when there is one.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            AgentRouting: The routing, which runs every tool of ``ai-tools`` on the adapter given, if any.
+        """
+        if self.adapter is None:
+            self.logger.debug("Routing the agent by the configuration.")
+            return AgentRouting(config)
+        self.logger.debug("Routing the agent to the adapter given.")
+        return AgentRouting(config, adapters={name: self.adapter for name in AgentRouting(config).tool_names()})
+
     async def _review_all(
-        self, adapter: AiToolAdapter, tree: SpecTree, pairs: Sequence[DuplicatePair]
+        self, config: HarnessConfig, tree: SpecTree, pairs: Sequence[DuplicatePair]
     ) -> Tuple[List[DuplicatePair], int]:
         """Have the agent review each pair, in order.
 
         Args:
-            adapter (AiToolAdapter): The adapter of the AI tool.
-            tree (SpecTree): The parsed specifications, whose folder the agent works in.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            tree (SpecTree): The parsed specifications, whose folder is the project of the calls.
             pairs (Sequence[DuplicatePair]): The pairs, in order.
 
         Returns:
             Tuple[List[DuplicatePair], int]: The pairs kept, and how many of them the agent failed on.
         """
-        agent = DuplicateAgent(adapter, tree.folder)
+        agent = DuplicateAgent(config, tree.folder, routing=self._routing(config))
         kept: List[DuplicatePair] = []
         failed = 0
         for number, pair in enumerate(pairs, start=1):
@@ -231,7 +247,7 @@ class DuplicateCheck(SemanticCheck):
         if adapter is None:
             self.logger.info("No AI tool is set up, so %d pairs stay possible.", len(pairs))
             return list(pairs)
-        kept, failed = asyncio.run(self._review_all(adapter, tree, pairs))
+        kept, failed = asyncio.run(self._review_all(config, tree, pairs))
         if failed:
             self.notices.append(self.UNCONFIRMED_NOTICE.format(count=failed))
         return kept

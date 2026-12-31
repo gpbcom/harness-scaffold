@@ -2,24 +2,27 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import logging
 import subprocess
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import List, Optional, Union
 
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
+from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.spec.generation.ledger.entry.entry import GenerationEntry
 from hscaffold.model.module.spec.generation.verdict.verdict import GenerationVerdict
 from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.generation.agent.agent import GenerationAgents
 from hscaffold.module.spec.generation.exception import SESpecGenerationAgentFailed
-from tests.contract.ai.fake.tool import FakeAiToolAdapter
 from tests.module.spec.generation.agent.stand_in_tool import StandInGenerationTool
 from tests.module.spec.generation.helpers import a_confirmed_record, a_project
 
@@ -33,14 +36,14 @@ class TestGenerationAgents:
     SOURCED = "Sourced from the record."
     MARKER = "The invoice is paid in 30 days."
 
-    def _config(self, ai_tool: bool) -> HarnessConfig:
+    def _config(self) -> HarnessConfig:
         return HarnessConfigFile().validate(
             {
                 "project": {"name": "demo"},
                 "languages": ["python"],
                 "git": {"host": "github"},
                 "project-management": {"tool": "none"},
-                "ai-tools": [{"id": "claude-code", "scope": "project"}] if ai_tool else [],
+                "ai-tools": [{"id": "claude-code", "scope": "project"}],
             }
         )
 
@@ -59,24 +62,25 @@ class TestGenerationAgents:
     def _reviewer_brief(self) -> str:
         return f"Review this page.\n\nUC-F1-01 {self.PAGE}\n"
 
-    def _agents(self, root: Path) -> GenerationAgents:
-        return GenerationAgents(root, self.TICKET)
+    def _agents(self, root: Path, tool: Optional[StandInGenerationTool] = None) -> GenerationAgents:
+        config = self._config()
+        adapters = {"claude-code": tool} if tool is not None else {}
+        return GenerationAgents(root, self.TICKET, config, routing=AgentRouting(config, adapters=adapters))
 
-    def _write(self, root: Path, tool: StandInGenerationTool) -> List[str]:
-        return asyncio.run(self._agents(root).write(tool, self.TASK, self._writer_brief(), self.SPECS, self.RECORD))
+    def _write(self, root: Path, tool: StandInGenerationTool, brief: Optional[str] = None) -> List[str]:
+        text = brief if brief is not None else self._writer_brief()
+        return asyncio.run(self._agents(root, tool).write(self.TASK, text, self.SPECS, self.RECORD))
 
     def _review(self, root: Path, tool: StandInGenerationTool) -> GenerationVerdict:
-        return asyncio.run(self._agents(root).review(tool, "K02", self._reviewer_brief(), self.PAGE))
+        return asyncio.run(self._agents(root, tool).review("K02", self._reviewer_brief(), self.PAGE))
+
+    def _worktrees_are_gone(self, root: Path) -> bool:
+        folder = WorktreeFolder(root, self.TICKET).path
+        left = list(folder.iterdir()) if folder.exists() else []
+        return not left and len(self._git(root, "worktree", "list").splitlines()) == 1
 
     def _lines(self, calls: Path) -> List[str]:
         return calls.read_text(encoding="utf-8").splitlines() if calls.is_file() else []
-
-    def test_the_adapter_given_is_the_tool(self, tmp_path: Path) -> None:
-        adapter = FakeAiToolAdapter()
-        assert GenerationAgents(tmp_path, self.TICKET, adapter=adapter).tool_for(self._config(True)) is adapter
-
-    def test_without_an_ai_tool_there_is_no_tool(self, tmp_path: Path) -> None:
-        assert GenerationAgents(tmp_path, self.TICKET).tool_for(self._config(False)) is None
 
     def test_the_writer_brief_holds_the_record_the_topic_its_facts_the_pages_and_the_findings(
         self, tmp_path: Path
@@ -149,32 +153,57 @@ class TestGenerationAgents:
         assert not asyncio.run(HandoffFile(root, self.TICKET).patch_path(self.TASK)).exists()
         assert not asyncio.run(HandoffFile(root, self.TICKET).record_path(self.TASK)).exists()
 
+    def test_the_writer_is_a_spec_writer_in_its_worktree_under_the_run_ticket(
+        self, tmp_path: Path, tool: StandInGenerationTool
+    ) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+
+        self._write(root, tool)
+
+        [request] = tool.requests
+        assert request.agent_kind == AgentKind.SPEC_WRITER
+        assert request.task_id == self.TASK
+        assert Path(request.worktree) == WorktreeFolder(root, self.TICKET).worktree_path(self.TASK).resolve()
+
     @pytest.mark.parametrize(
-        "make",
+        ("attribute", "value", "cause", "runs"),
         [
-            lambda calls: StandInGenerationTool(calls, touch_record=True),
-            lambda calls: StandInGenerationTool(calls, commit=True),
-            lambda calls: StandInGenerationTool(calls, fail="writer"),
+            ("touch_record", True, "The hand-off of K01 was refused or conflicts.", 1),
+            ("stray", "docs/specs/.generation.json", "The hand-off of K01 was refused or conflicts.", 1),
+            ("stray", "src/outside.py", "The hand-off of K01 was refused or conflicts.", 1),
+            ("commit", True, "The writer of K01 committed.", 1),
+            ("fail", "writer", "The agent of K01 failed.", 2),
+            ("block", "writer", "The agent of K01 did not finish.", 2),
         ],
-        ids=["touches the record", "commits", "fails"],
+        ids=["touches the record", "writes the ledger", "writes outside", "commits", "fails", "is blocked"],
     )
-    def test_a_writer_that_touches_the_record_commits_or_fails_applies_nothing(
-        self, tmp_path: Path, calls: Path, make: Callable[[Path], StandInGenerationTool]
+    def test_a_writer_that_strays_commits_or_fails_applies_nothing(
+        self,
+        tmp_path: Path,
+        calls: Path,
+        tool: StandInGenerationTool,
+        attribute: str,
+        value: Union[bool, str],
+        cause: str,
+        runs: int,
     ) -> None:
         root = a_project(tmp_path, a_confirmed_record())
         record = (root / self.RECORD).read_bytes()
         head = self._git(root, "rev-parse", "HEAD")
+        setattr(tool, attribute, value)
 
-        with pytest.raises(SESpecGenerationAgentFailed):
-            self._write(root, make(calls))
+        with pytest.raises(SESpecGenerationAgentFailed) as raised:
+            self._write(root, tool)
 
+        assert raised.value.cause == cause
+        assert self._lines(calls) == [f"writer {self.TASK}"] * runs
         assert (root / self.RECORD).read_bytes() == record
         assert not (root / self.PAGE).exists()
         assert self._git(root, "rev-parse", "HEAD") == head
         assert self._git(root, "status", "--porcelain") == ""
-        folder = WorktreeFolder(root, self.TICKET).path
-        assert not folder.exists() or not list(folder.iterdir())
+        assert self._worktrees_are_gone(root)
         assert not asyncio.run(HandoffFile(root, self.TICKET).patch_path(self.TASK)).exists()
+        assert not asyncio.run(HandoffFile(root, self.TICKET).record_path(self.TASK)).exists()
 
     def _page(self, root: Path, lines: Optional[List[str]] = None) -> None:
         path = root / self.PAGE
@@ -220,3 +249,80 @@ class TestGenerationAgents:
 
         with pytest.raises(SESpecGenerationAgentFailed):
             self._review(root, tool)
+
+        assert self._lines(calls) == ["reviewer K02", "reviewer K02"]
+
+    def test_an_invalid_verdict_names_the_reviewer(self, tmp_path: Path, tool: StandInGenerationTool) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+        self._page(root)
+        tool.bare = True
+
+        with pytest.raises(SESpecGenerationAgentFailed) as raised:
+            self._review(root, tool)
+
+        assert raised.value.cause == "The reviewer of K02 answered an invalid verdict."
+        assert raised.value.action == GenerationAgents.RETRY_ACTION
+
+    def test_a_reviewer_is_a_read_only_spec_reviewer_in_a_throwaway_worktree(
+        self, tmp_path: Path, tool: StandInGenerationTool
+    ) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+        self._page(root)
+
+        self._review(root, tool)
+
+        [request] = tool.requests
+        assert request.agent_kind == AgentKind.SPEC_REVIEWER
+        assert Path(request.worktree).resolve() != root.resolve()
+        assert not Path(request.worktree).exists()
+        assert self._worktrees_are_gone(root)
+
+    def test_the_reviewer_sees_the_uncommitted_page_the_writer_integrated(
+        self, tmp_path: Path, tool: StandInGenerationTool
+    ) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+        self._write(root, tool)
+        tool.refuse = self.SOURCED
+
+        verdict = self._review(root, tool)
+
+        assert verdict.accepted is False
+        assert verdict.unsourced == [self.SOURCED]
+
+    def test_a_reviewer_that_writes_a_file_is_refused(self, tmp_path: Path, tool: StandInGenerationTool) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+        self._page(root)
+        tool.scribble = True
+
+        with pytest.raises(SESpecGenerationAgentFailed) as raised:
+            self._review(root, tool)
+
+        assert raised.value.cause == "The agent of K02 failed."
+        assert isinstance(raised.value.__cause__, SEAgentWriteRefused)
+        assert not (root / "scribble.txt").exists()
+        assert self._worktrees_are_gone(root)
+
+    def test_a_blocked_reviewer_did_not_finish(self, tmp_path: Path, tool: StandInGenerationTool) -> None:
+        root = a_project(tmp_path, a_confirmed_record())
+        self._page(root)
+        tool.block = "reviewer"
+
+        with pytest.raises(SESpecGenerationAgentFailed) as raised:
+            self._review(root, tool)
+
+        assert raised.value.cause == "The agent of K02 did not finish."
+
+    def test_no_brief_or_page_text_is_logged(
+        self, tmp_path: Path, tool: StandInGenerationTool, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        root = a_project(tmp_path, a_confirmed_record())
+        self._write(root, tool, self._writer_brief() + "\nBRIEF-MARKER-7781\n")
+        self._page(root, [self.SOURCED, "PAGE-MARKER-3302"])
+        tool.refuse = "PAGE-MARKER-3302"
+
+        self._review(root, tool)
+
+        assert "BRIEF-MARKER-7781" not in caplog.text
+        assert "PAGE-MARKER-3302" not in caplog.text
+        assert self.SOURCED not in caplog.text

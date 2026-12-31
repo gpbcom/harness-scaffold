@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import sys
 from pathlib import Path
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
@@ -28,6 +28,11 @@ class StandInGenerationTool(FakeAiToolAdapter):
         bare (bool): Whether the reviewer answers no verdict. Set after construction, ``False`` by default.
         extra (Optional[str]): The statement of a further page the writer makes, after construction.
         ledger_only (bool): Whether the writer leaves every further page untouched, after construction.
+        stray (Optional[str]): The path of a further file the writer appends to, after construction.
+        block (Optional[str]): ``writer`` or ``reviewer``: the kind of agent that answers it is blocked, after
+            construction.
+        scribble (bool): Whether the reviewer writes a file, after construction.
+        requests (List[AgentRequest]): The request of each run that built its command.
     """
 
     REPOSITORY_ROOT: ClassVar[Path] = Path(__file__).resolve().parents[5]
@@ -51,6 +56,10 @@ class StandInGenerationTool(FakeAiToolAdapter):
         self.bare = False
         self.extra: Optional[str] = None
         self.ledger_only = False
+        self.stray: Optional[str] = None
+        self.block: Optional[str] = None
+        self.scribble = False
+        self.requests: List[AgentRequest] = []
 
     def _environment(self, request: AgentRequest) -> Dict[str, str]:
         kind = "writer" if AgentTool.WRITE in request.tools else "reviewer"
@@ -63,17 +72,21 @@ class StandInGenerationTool(FakeAiToolAdapter):
             agent.COMMIT_VARIABLE: "1" if self.commit else "0",
             agent.BARE_VARIABLE: "1" if self.bare else "0",
             agent.LEDGER_ONLY_VARIABLE: "1" if self.ledger_only else "0",
+            agent.SCRIBBLE_VARIABLE: "1" if self.scribble else "0",
         }
         optional = {
             agent.INVENT_VARIABLE: self.invent,
             agent.REFUSE_VARIABLE: self.refuse,
             agent.FAIL_VARIABLE: self.fail,
             agent.EXTRA_VARIABLE: self.extra,
+            agent.STRAY_VARIABLE: self.stray,
+            agent.BLOCK_VARIABLE: self.block,
         }
         values.update({name: value for name, value in optional.items() if value is not None})
         return values
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        self.requests.append(request)
         code = (
             f"import sys; sys.path.insert(0, {str(self.REPOSITORY_ROOT)!r}); "
             "from tests.module.spec.generation.agent.stand_in_agent import StandInAgent; "

@@ -10,6 +10,8 @@ from typing import ClassVar, Dict, List, Optional, Sequence
 from hscaffold.core.exception.base_exceptions import SEException
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.engine.orchestrator.routing.exception import SERoutingError
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
@@ -120,26 +122,38 @@ class SpecGeneration(SpecFlow):
             text = path.as_posix()
         return text
 
-    def _tool(self, agents: GenerationAgents, config: HarnessConfig) -> AiToolAdapter:
-        """Pick the AI tool, or refuse the run.
+    def _routing(self, config: HarnessConfig) -> AgentRouting:
+        """Route the agent calls, to the AI tool given when there is one.
 
         Args:
-            agents (GenerationAgents): The calls of the agents.
             config (HarnessConfig): The validated ``harness.yaml``.
 
         Returns:
-            AiToolAdapter: The tool to run.
+            AgentRouting: The routing of the configuration, every tool of ``ai-tools`` served by the adapter given.
+        """
+        if self.adapter is None:
+            self.logger.debug("The calls run on the configured tools.")
+            return AgentRouting(config)
+        self.logger.debug("The calls run on the adapter given.")
+        return AgentRouting(config, adapters={name: self.adapter for name in AgentRouting(config).tool_names()})
+
+    def _check_tool(self, routing: AgentRouting) -> None:
+        """Refuse the run when no AI tool can be used.
+
+        Args:
+            routing (AgentRouting): The routing of the agent calls.
 
         Raises:
             SESpecGenerationToolMissing: When no AI tool is configured.
         """
-        tool = agents.tool_for(config)
-        if tool is None:
-            self.logger.error("No AI tool is configured.")
+        try:
+            routing.default_adapter()
+        except SERoutingError as error:
+            self.logger.error("No AI tool is configured: %s.", type(error).__name__)
             raise SESpecGenerationToolMissing(
                 "No AI coding tool is configured in the ai-tools setting of harness.yaml.", self.MISSING_ACTION
-            )
-        return tool
+            ) from error
+        self.logger.debug("An AI tool is configured.")
 
     def _save(self, specs_dir: Path, record: str, entries: Dict[str, GenerationEntry]) -> None:
         """Write the ledger of the entries.
@@ -325,7 +339,6 @@ class SpecGeneration(SpecFlow):
 
     def _topic(
         self,
-        tool: AiToolAdapter,
         agents: GenerationAgents,
         config: HarnessConfig,
         record_text: str,
@@ -339,7 +352,6 @@ class SpecGeneration(SpecFlow):
         """Have the pages of one topic written and reviewed, up to ``TRIES_MAX`` tries.
 
         Args:
-            tool (AiToolAdapter): The AI tool to run.
             agents (GenerationAgents): The calls of the agents.
             config (HarnessConfig): The validated ``harness.yaml``.
             record_text (str): The path of the record, as the briefs hold it.
@@ -365,10 +377,10 @@ class SpecGeneration(SpecFlow):
             self.logger.debug("Try %d of the topic %s.", attempt, topic.id)
             listed = [*pages, *(extras[path] for path in sorted(extras) if path not in made)]
             listed.extend(made[path] for path in sorted(made))
-            integrated = asyncio.run(self._write(tool, agents, record_text, topic, listed, findings, attempt))
+            integrated = asyncio.run(self._write(agents, record_text, topic, listed, findings, attempt))
             self._extras(integrated, others, extras, made)
             reviewed = [*pages, *(made[path] for path in sorted(made))]
-            verdicts = asyncio.run(self._review(tool, agents, record_text, topic, reviewed, attempt))
+            verdicts = asyncio.run(self._review(agents, record_text, topic, reviewed, attempt))
             judged = [page.path for page in reviewed]
             judged.extend(path for path in integrated if path.endswith(".md") and path not in judged)
             breaches = self._findings(config, judged)
@@ -397,8 +409,9 @@ class SpecGeneration(SpecFlow):
         path = self._record_path()
         record_text = self._record_text(path)
         record = GenerationSource().read(path)
-        agents = GenerationAgents(self.root, self.TICKET, self.adapter)
-        tool = self._tool(agents, config)
+        routing = self._routing(config)
+        self._check_tool(routing)
+        agents = GenerationAgents(self.root, self.TICKET, config, routing=routing)
         maker = GenerationItems()
         specs_dir = self.root / self.folder
         ledger = GenerationLedgerFile().read(specs_dir, record_text)
@@ -431,7 +444,7 @@ class SpecGeneration(SpecFlow):
             made: Dict[str, GenerationEntry] = {}
             accepted = False
             try:
-                self._topic(tool, agents, config, record_text, topic, pages, ledger_pages, extras, made, report)
+                self._topic(agents, config, record_text, topic, pages, ledger_pages, extras, made, report)
                 accepted = True
             finally:
                 self._remember(specs_dir, record_text, made, entries, accepted)
@@ -447,7 +460,6 @@ class SpecGeneration(SpecFlow):
 
     async def _write(
         self,
-        tool: AiToolAdapter,
         agents: GenerationAgents,
         record_text: str,
         topic: InterviewTopic,
@@ -458,7 +470,6 @@ class SpecGeneration(SpecFlow):
         """Run the writer of a topic.
 
         Args:
-            tool (AiToolAdapter): The AI tool to run.
             agents (GenerationAgents): The calls of the agents.
             record_text (str): The path of the record.
             topic (InterviewTopic): The topic.
@@ -473,15 +484,12 @@ class SpecGeneration(SpecFlow):
             SESpecGenerationAgentFailed: When the agent fails.
         """
         brief = agents.writer_brief(record_text, topic, pages, findings)
-        integrated = await agents.write(
-            tool, f"spec-writer-{topic.id.lower()}-{attempt}", brief, self.folder, record_text
-        )
+        integrated = await agents.write(f"spec-writer-{topic.id.lower()}-{attempt}", brief, self.folder, record_text)
         self.logger.debug("The writer of the topic %s integrated %d files.", topic.id, len(integrated))
         return integrated
 
     async def _review(
         self,
-        tool: AiToolAdapter,
         agents: GenerationAgents,
         record_text: str,
         topic: InterviewTopic,
@@ -491,7 +499,6 @@ class SpecGeneration(SpecFlow):
         """Run the reviewer of each page, one after the other.
 
         Args:
-            tool (AiToolAdapter): The AI tool to run.
             agents (GenerationAgents): The calls of the agents.
             record_text (str): The path of the record.
             topic (InterviewTopic): The topic.
@@ -508,7 +515,7 @@ class SpecGeneration(SpecFlow):
         for page in pages:
             task = f"spec-reviewer-{page.spec_id.lower()}-{attempt}"
             review = agents.reviewer_brief(record_text, topic, page)
-            verdicts.append(await agents.review(tool, task, review, page.path))
+            verdicts.append(await agents.review(task, review, page.path))
         self.logger.debug("Ran %d reviewers for the topic %s.", len(verdicts), topic.id)
         return verdicts
 

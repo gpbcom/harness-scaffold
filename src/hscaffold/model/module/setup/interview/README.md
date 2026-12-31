@@ -132,6 +132,9 @@ asks it.
   [BR-F11-04](../../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)).
 - **A proposal stays a proposal.** Nothing in the panel models records a choice: a `PanelProposal` and a `PanelAsk` are
   only what an agent proposes or is asked, and the person's answer is kept by the answer models of the run.
+- **An author answers with questions.** A `PanelAnswer` holds the questions one author proposes, possibly none, and a
+  `PanelQuestion` holds one question with its reason and its options: it is the answer the agent of the panel gives, not a
+  choice the person has made.
 - **Every role and technique has its brief.** `PanelBriefs` refuses a brief that is missing or empty, and a key that is
   no role or technique, so each agent of the panel is given one brief.
 - **An objective has three bands and keeps one value.** `InterviewObjective` holds a `passable`, a `good` and an
@@ -405,6 +408,11 @@ The panel models describe what the agents of the panel propose and are asked. Th
 in three bands. Both are plain models of the `model` layer: they hold the rules, and the interview module decides what
 to ask.
 
+The typed answer of one author of the panel is a [`PanelAnswer`](panel/answer/answer.py): the list of the
+[`PanelQuestion`](panel/question/question.py)s it proposes, each with its question, its reason and its options. The one-shot
+agent call validates the answer as that model, field by field, and the first field it refuses is the one its own exception
+names (REQ-T06-20, [D59](../../../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)).
+
 ```mermaid
 classDiagram
     class InterviewModel {
@@ -429,6 +437,14 @@ classDiagram
         +roles
         +techniques
     }
+    class PanelAnswer {
+        +proposals
+    }
+    class PanelQuestion {
+        +question
+        +reason
+        +options
+    }
     class InterviewObjective {
         +name
         +passable
@@ -449,7 +465,10 @@ classDiagram
     InterviewModel <|-- PanelProposal
     InterviewModel <|-- PanelAsk
     InterviewModel <|-- PanelBriefs
+    InterviewModel <|-- PanelAnswer
+    InterviewModel <|-- PanelQuestion
     InterviewModel <|-- InterviewObjective
+    PanelAnswer --> PanelQuestion : proposals
     PanelProposal --> PanelRole : role
     PanelProposal --> FacilitationTechnique : technique
     PanelAsk --> PanelRole : role
@@ -519,12 +538,18 @@ interview/
 │   ├── ask/
 │   │   ├── ask.py        # PanelAsk: what one agent of the panel is asked
 │   │   └── exception/    # The SEInvalidPanelAskException family
+│   ├── answer/
+│   │   ├── answer.py     # PanelAnswer: the questions one author of the panel proposes
+│   │   └── exception/    # The SEInvalidPanelAnswerException family
 │   ├── brief/
 │   │   ├── brief.py      # PanelBriefs: the brief of each role and technique
 │   │   └── exception/    # The SEInvalidPanelBriefsException family
 │   └── proposal/
 │       ├── proposal.py   # PanelProposal: one proposal of one author, with its options
 │       └── exception/    # The SEInvalidPanelProposalException family
+│   ├── question/
+│   │   ├── question.py   # PanelQuestion: one question proposed, with its reason and its options
+│   │   └── exception/    # The SEInvalidPanelQuestionException family
 ├── project/
 │   └── fact/
 │       ├── facts.py      # ProjectFacts: what decides which topics are asked

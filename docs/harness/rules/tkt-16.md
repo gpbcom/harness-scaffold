@@ -165,6 +165,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   VS Code's Source Control shows the uncommitted work of every running ticket at once, in the one checkout.
 - At most 8 agents run per ticket (TKT-4); the person keeps the number of tickets open to what they can review
   ([⛓️ Parallel plan](../../specs/00-vision/roadmap/phases/parallel-plan.md)).
+- **Why a ticket waits is recorded** (TKT-30): when `check` or `next` holds a ticket whose plan is approved, each
+  reason is written once as a `Start held:` event of its `PROGRESS.md`, never again for the same reason (TKT-23),
+  and `--force` records none of the reasons it overrides.
 
 **Why:** most tickets do not need each other ([⛓️ Parallel plan](../../specs/00-vision/roadmap/phases/parallel-plan.md)):
 running them one at a time leaves the agents idle while the person reviews. Area locks keep two tickets from changing
@@ -282,3 +285,4 @@ progress line before it), `tests/core/git/command/test_command.py` (every Git ca
 match are Git's English ones on a machine whose locale translates them, and a file name with non-ASCII characters
 keeps its UTF-8 bytes) and `tests/module/ticket/run/test_stand_in_worker.py` (the stand-in worker counts each key's
 runs exactly when many processes run it at once).
+`tests/harness/tickets/refusal/test_start_refusals.py` checks the `Start held:` events.

@@ -15,6 +15,7 @@ from bootstrap_harness.reports.efficiency.parsing.document_reader import Documen
 from bootstrap_harness.reports.efficiency.parsing.event_reader import EventReader
 from bootstrap_harness.reports.efficiency.parsing.progress_text import ProgressText
 from bootstrap_harness.reports.efficiency.parsing.timings_reader import TimingsReader
+from bootstrap_harness.reports.efficiency.queue.phase_queues import PhaseQueues
 from bootstrap_harness.reports.efficiency.repository.github_reader import GithubReader
 from bootstrap_harness.reports.efficiency.repository.history_reader import HistoryReader
 from bootstrap_harness.reports.phases.phase_numbers import PhaseNumbers
@@ -34,6 +35,7 @@ class PhaseCollector:
         history (HistoryReader): Reads the history of ``develop``.
         github (GithubReader): Reads the pull requests.
         measures (PhaseMeasures): The sums and chains of the phase.
+        queues (PhaseQueues): What the tickets waited for (TKT-30).
         numbers (PhaseNumbers): The phases of the tickets.
         graph_file (TicketGraphFile): The ticket graph.
         done (DoneTickets): The definition of done, which also finds ``develop``.
@@ -62,6 +64,7 @@ class PhaseCollector:
         self.numbers = PhaseNumbers()
         self.graph_file = TicketGraphFile()
         self.done = DoneTickets()
+        self.queues = PhaseQueues()
 
     ############################
     # Publicly Exposed Methods #
@@ -115,9 +118,12 @@ class PhaseCollector:
             ticket_events = self.event_reader.event_facts(self.event_reader.events(progress_text))
             follow, harness_follow = self.event_reader.follow_ups(progress_text)
             retries = 0
+            built: Optional[datetime] = None
             for run in timing["run_list"]:  # type: ignore
                 workflows[str(run["workflow"])] = workflows.get(str(run["workflow"]), 0) + 1  # type: ignore
                 run_start = self.progress.moment(str(run["start"]))  # type: ignore
+                if run["workflow"] == "ticket-run" and run_start and (built is None or run_start < built):  # type: ignore
+                    built = run_start
                 if run_start and run["elapsed_s"] is not None:  # type: ignore
                     run_spans.append((run_start, run_start + timedelta(seconds=int(run["elapsed_s"]))))  # type: ignore
                     if run["workflow"] == "ticket-run":  # type: ignore
@@ -168,6 +174,10 @@ class PhaseCollector:
                     "estimate_agent_s": int(float(estimate) * 3600) if estimate is not None else None,
                     "timings": {key: value for key, value in timing.items() if key != "run_list"},
                     "events": ticket_events,
+                    "approval_to_build_min": self.progress.minutes_between(
+                        self.progress.moment(str(ticket_events["approved_at"])), built
+                    ),
+                    "queues": self.queues.ticket(root, ticket),
                     "retries": retries,
                     "follow_ups": follow,
                     "harness_follow_ups": harness_follow,
@@ -272,6 +282,7 @@ class PhaseCollector:
                 "busy_s": self.measures.busy_seconds(run_spans),
             },
             "critical_path": {"tickets": chain, "agent_s": chain_s},  # type: ignore
+            "queues": self.queues.phase(root, members, window_start, window_end),
             "kinds": kinds,  # type: ignore
             "workflow_phases_s": phases_time,  # type: ignore
             "workflows": workflows,  # type: ignore

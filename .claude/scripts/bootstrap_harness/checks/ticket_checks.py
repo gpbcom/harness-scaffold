@@ -2,6 +2,8 @@ from __future__ import annotations
 
 # Standard library imports
 import re
+import time
+from datetime import datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple, Union
@@ -36,6 +38,7 @@ class TicketChecks:
         passed (List[str]): The names of the checks that passed.
         entries (List[CheckEntry]): One entry per recorded check, in order.
         outputs (Dict[str, Tuple[str, str]]): Each check's command, as its evidence shows it, and its evidence path.
+        times (Dict[str, Tuple[float, float]]): When the command of each check not judged yet started and ended.
         logger (Logger): Logger instance.
     """
 
@@ -77,6 +80,7 @@ class TicketChecks:
         self.passed: List[str] = []
         self.entries: List[CheckEntry] = []
         self.outputs: Dict[str, Tuple[str, str]] = {}
+        self.times: Dict[str, Tuple[float, float]] = {}
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -119,6 +123,17 @@ class TicketChecks:
             self.failures.append({"check": name, "file": path, "detail": text[: self.DETAIL_MAX], "environment": False})
         self.logger.info("The check %s failed on %d files.", name, len(found))
         return False
+
+    def _moment(self, at: float) -> str:
+        """Return a moment in local time, with its offset, to the second.
+
+        Args:
+            at (float): The moment, in seconds since the epoch.
+
+        Returns:
+            str: The moment in ISO 8601.
+        """
+        return datetime.fromtimestamp(at).astimezone().isoformat(timespec="seconds")
 
     ############################
     # Publicly Exposed Methods #
@@ -165,7 +180,9 @@ class TicketChecks:
             The verdict is ``judge``'s, from the command's exit code and output.
         """
         folder = cwd if cwd else self.root
+        began = time.time()
         code, out = self.runner.run(command, folder, env)
+        self.times[name] = (began, time.time())
         self.logger.debug("Ran %s with exit code %d.", name, code)
         self.save(name, f"$ {' '.join(command)}", f"cwd {folder.relative_to(self.root) or '.'}", out)
         return self.judge(name, code, out, file, route)
@@ -196,6 +213,7 @@ class TicketChecks:
         start = len(self.failures)
         verdict = self._decide(name, code, out, file, route, blame_environment)
         command, output = self.outputs.get(name, ("", ""))
+        ran = self.times.pop(name, None)
         if code == 0:
             status = CheckStatus.PASSED
         elif code == CheckCommands.TIMED_OUT_CODE:
@@ -210,6 +228,9 @@ class TicketChecks:
                 status=status,
                 output=output or "",
                 failures=tuple(self.failures[start:]),
+                started=self._moment(ran[0]) if ran else "",
+                ended=self._moment(ran[1]) if ran else "",
+                duration_s=round(ran[1] - ran[0], 1) if ran else None,
             )
         )
         return verdict

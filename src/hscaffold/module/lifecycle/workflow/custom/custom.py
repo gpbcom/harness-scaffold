@@ -5,7 +5,7 @@ import os
 import uuid
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Optional, Tuple
+from typing import ClassVar, List, Optional, Tuple
 
 # Third-party imports
 import yaml
@@ -17,13 +17,15 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.engine.orchestrator.pack.check.check import WorkflowPackCheck
 from hscaffold.engine.orchestrator.pack.file.file import WorkflowPackFile
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
+from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.module.lifecycle.approval.approval import WriteApproval
 from hscaffold.module.lifecycle.workflow.diagram.diagram import WorkflowDiagram
 from hscaffold.module.lifecycle.workflow.exception import SEWorkflowPackExists
+from hscaffold.module.lifecycle.workflow.extension.extension import WorkflowExtension
 
 
 class CustomWorkflow:
-    """The team's own workflow packs: copy a shipped one, check one and explain one (UC-F3-08).
+    """The team's own workflow packs: extend or copy a shipped one, check one and explain one (UC-F3-08).
 
     Attributes:
         FOLDER_PARTS (ClassVar[Tuple[str, ...]]): The parts of the folder of the team's packs, below the project root.
@@ -34,6 +36,7 @@ class CustomWorkflow:
         console (TerminalConsole): The console everything is printed and asked through.
         approval (WriteApproval): The person's approval of the write.
         diagram (WorkflowDiagram): The drawer of the steps of a pack.
+        extensions (WorkflowExtension): The reader of the team's extensions.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -68,6 +71,7 @@ class CustomWorkflow:
         self.console = console if console else TerminalConsole()
         self.approval = WriteApproval(self.console, assume_yes)
         self.diagram = WorkflowDiagram()
+        self.extensions = WorkflowExtension(root, engine_version)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -128,6 +132,94 @@ class CustomWorkflow:
             temporary.unlink(missing_ok=True)
         self.logger.debug("Wrote %s.", path)
 
+    def _install(self, name: str, data: bytes) -> ExitCode:
+        """Write the file of a team pack once the person approves, never over a different one.
+
+        Args:
+            name (str): The name of the pack.
+            data (bytes): The content of its file.
+
+        Returns:
+            ExitCode: ``FAILURE`` with no terminal and no ``--yes``, otherwise ``SUCCESS``.
+
+        Raises:
+            SEWorkflowPackExists: If a different file of that name is already there.
+        """
+        path = self.extensions.path(name)
+        if path.exists():
+            if path.read_bytes() == data:
+                self.logger.info("The pack %s is already at %s.", name, path)
+                self.console.line(LineKind.INFORMATION, "Already up to date.")
+                return ExitCode.SUCCESS
+            self.logger.error("A different pack file is already at %s.", path)
+            raise SEWorkflowPackExists(
+                f"A different workflow pack is already at {path}.",
+                "Give another name, or remove the file first.",
+            )
+        answer = self.approval.confirm(self.QUESTION.format(name=name, path=path))
+        code = self.approval.settle(answer, self.COMMAND)
+        if code is not None:
+            self.logger.debug("The pack %s is not written.", name)
+            return code
+        self._write(path, data)
+        self.console.line(LineKind.DONE, f"Wrote the workflow pack {name} to {path}.")
+        self.logger.info("Wrote the workflow pack %s to %s.", name, path)
+        return ExitCode.SUCCESS
+
+    def _bottom(self, chain: List[str]) -> WorkflowPackFile:
+        """Give the reader of the full pack below a chain of extensions.
+
+        Args:
+            chain (List[str]): The chain of an extension, each ``<name>@<version>``, the deepest base first.
+
+        Returns:
+            WorkflowPackFile: The reader of the project's copy, else of the pinned pack, else of the shipped packs.
+
+        Raises:
+            SEPackSourceLockError: If the lock is unreadable or the store does not match it.
+
+        Notes:
+            - An extension that extends a pack of its own name leaves the team's file out of the base.
+        """
+        name, above = (link.partition("@")[0] for link in chain[:2])
+        if name != above and self.extensions.path(name).exists():
+            self.logger.debug("The base %s is the project's own.", name)
+            return WorkflowPackFile(folder=self.folder(), version=self.engine_version)
+        source = self.extensions.source
+        if any(pin.kind == PackKind.WORKFLOW and pin.name == name for pin in source.pinned()):
+            self.logger.debug("The base %s is the pinned one.", name)
+            return WorkflowPackFile(folder=source.store.folder(PackKind.WORKFLOW, name), version=self.engine_version)
+        self.logger.debug("The base %s is looked for among the shipped packs.", name)
+        return WorkflowPackFile(version=self.engine_version)
+
+    def _check_extension(self, name: str) -> None:
+        """Check the resolved pack of an extension and the neutrality of every pack of its chain.
+
+        Args:
+            name (str): The name of the extension.
+
+        Raises:
+            SEPackLayerBaseMissingError: If a base names no pack.
+            SEPackLayerBaseRangeError: If the version of a base is outside the range of ``extends``.
+            SEPackLayerLoopError: If the chain comes back to a pack.
+            SEPackLayerTooDeepError: If the chain holds too many extensions.
+            SEPackLayerChangeError: If a change does not apply or the pack is not valid.
+            SEPackLayerControlError: If a change removes a control of the person.
+            SEPackLayerUnreadableError: If a team file cannot be read.
+            SEPackSourceLockError: If the lock is unreadable or the store does not match it.
+            SEWorkflowPackUnreadable: If a pack or the words cannot be read.
+            SEWorkflowPackInvalid: If a full pack does not validate.
+            SEWorkflowPackEngineExcluded: If a pack of the chain does not run on this engine.
+            SEWorkflowPackCheckNotNeutral: If a pack of the chain names a provider, an AI coding tool or a model.
+        """
+        chain = self.extensions.resolve(name).chain
+        for link in reversed(chain[1:]):
+            extended = link.partition("@")[0]
+            check = WorkflowPackCheck(packs=self.packs(extended))
+            check.ensure_text(extended, check.text_of(extended))
+        WorkflowPackCheck(packs=self._bottom(chain)).check(chain[0].partition("@")[0])
+        self.logger.debug("Checked the %d packs of the chain of %s.", len(chain), name)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -156,12 +248,13 @@ class CustomWorkflow:
         self.logger.debug("The pack %s is looked for among the shipped packs.", name)
         return WorkflowPackFile(version=self.engine_version)
 
-    def new(self, source: str = "default", name: Optional[str] = None) -> ExitCode:
-        """Copy a shipped pack into the project, once the person approves.
+    def new(self, source: str = "default", name: Optional[str] = None, copy: bool = False) -> ExitCode:
+        """Write an extension of a shipped pack, or a copy of it, into the project, once the person approves.
 
         Args:
             source (str): The name of the shipped pack.
-            name (Optional[str]): The name of the copy, ``source`` by default.
+            name (Optional[str]): The name of the new pack, ``source`` by default.
+            copy (bool): Whether to write the whole pack, instead of an extension that changes nothing.
 
         Returns:
             ExitCode: ``FAILURE`` with no terminal and no ``--yes``, otherwise ``SUCCESS``.
@@ -172,30 +265,16 @@ class CustomWorkflow:
             SEWorkflowPackUnreadable: If the shipped packs cannot be read.
             SEWorkflowPackInvalid: If the shipped pack does not validate.
             SEWorkflowPackEngineExcluded: If the shipped pack does not run on this engine.
-            SEWorkflowPackInvalidName: If ``name`` is not a kebab-case name.
+            SEWorkflowPackInvalidName: If ``name`` of a copy is not a kebab-case name.
+            SEPackExtensionInvalidName: If ``name`` of an extension is not a kebab-case name.
         """
-        pack = self._copy(source, source if name is None else name)
-        path = WorkflowPackFile(folder=self.folder()).path(pack.name)
-        data = self._render(pack)
-        if path.exists():
-            if path.read_bytes() == data:
-                self.logger.info("The pack %s is already at %s.", pack.name, path)
-                self.console.line(LineKind.INFORMATION, "Already up to date.")
-                return ExitCode.SUCCESS
-            self.logger.error("A different pack file is already at %s.", path)
-            raise SEWorkflowPackExists(
-                f"A different workflow pack is already at {path}.",
-                "Give another name, or remove the file first.",
-            )
-        answer = self.approval.confirm(self.QUESTION.format(name=pack.name, path=path))
-        code = self.approval.settle(answer, self.COMMAND)
-        if code is not None:
-            self.logger.debug("The pack %s is not written.", pack.name)
-            return code
-        self._write(path, data)
-        self.console.line(LineKind.DONE, f"Wrote the workflow pack {pack.name} to {path}.")
-        self.logger.info("Wrote the workflow pack %s to %s.", pack.name, path)
-        return ExitCode.SUCCESS
+        target = source if name is None else name
+        if copy:
+            data = self._render(self._copy(source, target))
+        else:
+            data = self.extensions.render(self.extensions.blank(source, target))
+        self.logger.debug("Installing the pack %s from %s.", target, source)
+        return self._install(target, data)
 
     def check(self, name: str = "default") -> ExitCode:
         """Check that a pack is valid, keeps every control of the person and is provider-neutral.
@@ -213,14 +292,25 @@ class CustomWorkflow:
             SEWorkflowPackInvalid: If the pack does not validate or removes a control of the person.
             SEWorkflowPackEngineExcluded: If the pack does not run on this engine.
             SEWorkflowPackCheckNotNeutral: If the pack names a provider, an AI coding tool or a model.
+            SEPackLayerBaseMissingError: If a base names no pack.
+            SEPackLayerBaseRangeError: If the version of a base is outside the range of ``extends``.
+            SEPackLayerLoopError: If the chain comes back to a pack.
+            SEPackLayerTooDeepError: If the chain holds too many extensions.
+            SEPackLayerChangeError: If a change does not apply or the pack is not valid.
+            SEPackLayerControlError: If a change removes a control of the person.
+            SEPackLayerUnreadableError: If a team file cannot be read.
+            SEPackSourceLockError: If the lock is unreadable or the store does not match it.
         """
-        WorkflowPackCheck(packs=self.packs(name)).check(name)
+        if self.extensions.is_extension(name):
+            self._check_extension(name)
+        else:
+            WorkflowPackCheck(packs=self.packs(name)).check(name)
         self.console.line(LineKind.DONE, f"The workflow pack {name} is valid.")
         self.logger.info("The workflow pack %s is valid.", name)
         return ExitCode.SUCCESS
 
     def explain(self, name: str = "default") -> ExitCode:
-        """Print the diagram of the steps of a pack.
+        """Print what a pack extends, then the diagram of its steps.
 
         Args:
             name (str): The name of the pack.
@@ -234,12 +324,26 @@ class CustomWorkflow:
             SEWorkflowPackStepKindUnknown: If a step names a kind the engine does not know.
             SEWorkflowPackInvalid: If the pack does not validate or removes a control of the person.
             SEWorkflowPackEngineExcluded: If the pack does not run on this engine.
+            SEPackLayerBaseMissingError: If a base names no pack.
+            SEPackLayerBaseRangeError: If the version of a base is outside the range of ``extends``.
+            SEPackLayerLoopError: If the chain comes back to a pack.
+            SEPackLayerTooDeepError: If the chain holds too many extensions.
+            SEPackLayerChangeError: If a change does not apply or the pack is not valid.
+            SEPackLayerControlError: If a change removes a control of the person.
+            SEPackLayerUnreadableError: If a team file cannot be read.
+            SEPackSourceLockError: If the lock is unreadable or the store does not match it.
 
         Notes:
             - The lines are written unwrapped, so that the text stays valid Mermaid.
         """
-        pack = self.packs(name).read(name)
-        for line in self.diagram.draw(pack).splitlines():
+        if self.extensions.is_extension(name):
+            resolved = self.extensions.resolve(name)
+            self.console.write(f"Extends {', '.join(resolved.chain[:-1])}.")
+            drawn = self.diagram.draw(resolved.pack, resolved.origins)
+        else:
+            drawn = self.diagram.draw(self.packs(name).read(name))
+            self.console.write("Extends nothing.")
+        for line in drawn.splitlines():
             self.console.write(line)
         self.logger.info("Explained the workflow pack %s.", name)
         return ExitCode.SUCCESS

@@ -6,6 +6,7 @@ from typing import List
 
 import pytest
 import typer
+import yaml
 from typer.testing import CliRunner, Result
 
 from hscaffold.command.hscaffold import HscaffoldCommand
@@ -80,6 +81,28 @@ class TestWorkflowCommand:
         result = self.run(["new", "--from", "default", "--yes"])
         assert result.exit_code == 0, result.output
         assert (project / ".hscaffold" / "workflows" / "default.yaml").is_file()
+
+    def test_new_writes_an_extension_of_the_shipped_pack_that_holds_no_change(self, project: Path) -> None:
+        result = self.run(["new", "--from", "default", "--yes"])
+        assert result.exit_code == 0, result.output
+        written = (project / ".hscaffold" / "workflows" / "default.yaml").read_text(encoding="utf-8")
+        data = yaml.safe_load(written)
+        assert data.get("extends", "").startswith("default@")
+        assert not data.get("changes")
+        assert "steps" not in data
+
+    def test_new_with_copy_writes_the_whole_pack_and_exits_0(self, project: Path) -> None:
+        result = self.run(["new", "--from", "default", "--copy", "--yes"])
+        assert result.exit_code == 0, result.output
+        written = (project / ".hscaffold" / "workflows" / "default.yaml").read_text(encoding="utf-8")
+        data = yaml.safe_load(written)
+        assert data["steps"]
+        assert "extends" not in data
+
+    def test_the_help_of_new_lists_copy(self) -> None:
+        result = self.run(["new", "--help"])
+        assert result.exit_code == 0, result.output
+        assert "--copy" in result.output
 
     def test_new_without_yes_and_without_a_terminal_writes_nothing_and_exits_1(self, project: Path) -> None:
         before = snapshot(project)

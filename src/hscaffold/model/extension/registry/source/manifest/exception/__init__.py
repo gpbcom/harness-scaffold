@@ -3,6 +3,7 @@ from __future__ import annotations
 from hscaffold.model.extension.registry.source.manifest.exception.pack_manifest_exceptions import (
     SEInvalidPackManifestException,
     SEPackManifestInvalidEngine,
+    SEPackManifestInvalidExtends,
     SEPackManifestInvalidHomepage,
     SEPackManifestInvalidKind,
     SEPackManifestInvalidLicence,
@@ -12,6 +13,7 @@ from hscaffold.model.extension.registry.source.manifest.exception.pack_manifest_
 __all__ = [
     "SEInvalidPackManifestException",
     "SEPackManifestInvalidEngine",
+    "SEPackManifestInvalidExtends",
     "SEPackManifestInvalidHomepage",
     "SEPackManifestInvalidKind",
     "SEPackManifestInvalidLicence",

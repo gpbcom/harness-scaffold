@@ -14,6 +14,7 @@ from hscaffold.core.exception import SEException
 from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.extension.registry.source.exception import (
+    SEPackSourceBaseError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceLockError,
@@ -188,6 +189,44 @@ class PackSource:
         """
         return self.lock.read(self.root).find(kind, name)
 
+    def _base_of(self, kind: PackKind, manifest: PackManifest) -> Optional[str]:
+        """Give the base that the pin of an extension records, from the pin of its base in the lock.
+
+        Args:
+            kind (PackKind): The kind of the pack.
+            manifest (PackManifest): The manifest of the checkout.
+
+        Returns:
+            Optional[str]: ``<name>@<pinned version>``, or ``None`` when the pack extends nothing.
+
+        Raises:
+            SEPackSourceBaseError: When the base is not pinned, or is pinned outside the range of the manifest.
+
+        Notes:
+            - The base is a pack of the same kind.
+            - A leading ``v`` of the pinned tag is left out of the range check, and kept in the text.
+        """
+        base = manifest.base()
+        if base is None:
+            self.logger.debug("The pack %s extends nothing.", manifest.name)
+            return None
+        pinned = self._pinned_now(kind, base.name)
+        if pinned is None:
+            self.logger.error("The base %s of %s is not pinned.", base.name, manifest.name)
+            raise SEPackSourceBaseError(
+                f"The pack {manifest.name} extends the {kind.value} pack {base.name}, which is not pinned.",
+                f"Install {base.name} in a version of {base.range}, then try again.",
+            )
+        if not base.contains(pinned.version.removeprefix("v")):
+            self.logger.error("The pinned base %s of %s is outside the range.", base.name, manifest.name)
+            raise SEPackSourceBaseError(
+                f"The pack {manifest.name} needs {base.name} in {base.range}, "  # noqa: E501
+                f"but {pinned.version} is pinned.",
+                f"Install {base.name} in a version of {base.range}, then try again.",
+            )
+        self.logger.debug("The base of %s is %s at %s.", manifest.name, base.name, pinned.version)
+        return f"{base.name}{base.SEPARATOR}{pinned.version}"
+
     def _describe(
         self,
         kind: PackKind,
@@ -212,6 +251,9 @@ class PackSource:
         Returns:
             PackPreview: The preview.
 
+        Raises:
+            SEPackSourceBaseError: When the pack extends a base that is not pinned in its range.
+
         Notes:
             - A source that equals the one of the pin in force keeps the index of that pin.
         """
@@ -231,6 +273,7 @@ class PackSource:
             previous=current.version if current is not None and current.version != tag else None,
             licence=manifest.licence,
             index=index,
+            base=self._base_of(kind, manifest),
         )
         self.logger.info("Previewed %s %s at %s.", kind.value, pin.name, tag)
         return PackPreview(
@@ -292,6 +335,7 @@ class PackSource:
         Raises:
             SEPackSourceManifestError: When the manifest is of another kind, or names another pack than the one asked.
             SEPackSourceEngineRangeError: When the engine range excludes the engine.
+            SEPackSourceBaseError: When the pack extends a base that is not pinned in its range.
         """
         if version is None:
             tag, manifest = await self._newest_fit(source, folder)
@@ -448,6 +492,7 @@ class PackSource:
             PackPreview: The pin, the files, the temporary folder, the homepage and the licence change.
 
         Raises:
+            SEPackSourceBaseError: When the pack extends a base that is not pinned in its range.
             SEPackSourceCredentialError: When the source holds a credential.
             SEPackSourceEngineRangeError: When the engine range excludes the engine.
             SEPackSourceManifestError: When the manifest is of another kind, or names another pack than the one asked.

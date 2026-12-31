@@ -47,7 +47,7 @@ The `whoami` flow, [`whoami/`](whoami/), is the one flow with no scope. It tells
 the team, from the verified account of the Git host or from the id the person states, through
 [`identity/`](identity/). It writes nothing but `team.me` in the personal settings.
 
-The [`workflow/`](workflow/) package holds the flows of the workflow packs and of the model catalogues. `WorkflowUpdate` previews the newer versions of the pinned packs, installs them once the person approves, or rolls one back to its previous version. `CustomWorkflow` serves the team's own workflow pack, in `.hscaffold/workflows/`: `workflow new` copies a shipped pack there, `workflow check` validates it and `workflow explain` draws its steps. Its helpers are `PackDifference`, `PackSnapshot`, `WorkflowUpdatePreview` and `WorkflowDiagram`. The models of an update are in [`model/module/lifecycle/workflow/`](../../model/module/lifecycle/workflow/).
+The [`workflow/`](workflow/) package holds the flows of the workflow packs and of the model catalogues. `WorkflowUpdate` previews the newer versions of the pinned packs, installs them once the person approves, or rolls one back to its previous version. `CustomWorkflow` serves the team's own workflow pack, in `.hscaffold/workflows/`: `workflow new` writes an extension of a shipped pack there (a copy of the whole pack only with `--copy`), `workflow check` validates the resolved pack and `workflow explain` says what it extends and draws its steps. `WorkflowExtension` reads those team files, resolves each extension on its bases and merges it with a newer base. Its helpers are `PackDifference`, `PackSnapshot`, `WorkflowUpdatePreview`, `WorkflowExtension` and `WorkflowDiagram`. The agent packs of the team are read from `.hscaffold/agent-packs/` by the engine's agent layer, and the rule packs of `.hscaffold/rule-packs/` are not read yet. The models of an update are in [`model/module/lifecycle/workflow/`](../../model/module/lifecycle/workflow/).
 
 The commands are thin: a command class in `src/hscaffold/command/` calls one of the flows of this module, and the
 flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the lookup, the
@@ -129,7 +129,7 @@ lifecycle goes through it, so that nothing is written without the person's appro
 - **A pack update is previewed, and a refused pack never stops the others.** `plan()` offers the newest version the source lists for each pinned pack whose pin differs from it. A version whose signature does not fit, whose engine range is outside the installed engine, or which is not neutral, is listed as a refusal with its reason, as is an unsigned version of a signed pin. The preview shows the changes and the refusals together, and nothing is written for a refused pack.
 - **An update is one write, or none.** `apply` takes a snapshot of the lock and of each pack folder, installs every change, and puts the snapshot back when an install fails, before the error goes on. The checkouts of the plan are discarded in every case.
 - **A rollback names one pack.** `--rollback` takes back the previous version of the one pack named. A name pinned both as a workflow pack and as a catalogue is refused as ambiguous, and a pin with no previous version cannot be rolled back.
-- **The team's pack comes first.** `CustomWorkflow` reads the file of `.hscaffold/workflows/` before a shipped pack of the same name. `new` writes a copy of a shipped pack once the person approves, and never overwrites a different file. `check` refuses a pack that removes a control of the person ([BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)) or names a provider, an AI coding tool or a model ([BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
+- **The team's pack comes first.** `CustomWorkflow` reads the file of `.hscaffold/workflows/` before a shipped pack of the same name. `new` writes an extension of a shipped pack once the person approves, a file that changes nothing until the team adds to it, and `new --copy` writes the whole pack instead. Neither overwrites a different file. A team file without `extends` is a full copy and runs unchanged. `check` refuses a pack that removes a control of the person ([BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)) or names a provider, an AI coding tool or a model ([BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
 
 ## ⚙️ How it works
 
@@ -447,6 +447,11 @@ flowchart TD
     unsigned -- yes --> refuse
     unsigned -- no --> diff["PackDifference against the stored pack"]
     diff --> change["PackChange beside the pin"]
+    change --> merges["WorkflowExtension.merges: each team extension, three ways"]
+    merges --> overlaps{"An overlap, a setting both sides changed?"}
+    overlaps -- no --> preview
+    overlaps -- yes --> answer["One question per overlap: keep the extension's first"]
+    answer --> preview
     change --> preview["WorkflowUpdatePreview prints the block"]
     refuse --> preview
     preview --> idle{"Nothing to write, or dry run?"}
@@ -454,7 +459,9 @@ flowchart TD
     idle -- no --> ask{"WriteApproval: approved, or --yes?"}
     ask -- declined --> none
     ask -- no terminal --> unattended["Nothing written, exit 1"]
-    ask -- approved --> snapshot["PackSnapshot.take: the lock and each pack folder"]
+    ask -- approved --> settle{"WorkflowUpdate.settle: every overlap answered?"}
+    settle -- no answer --> pinned["Old base stays pinned, nothing written, exit 1"]
+    settle -- answered --> snapshot["PackSnapshot.take: the lock and each pack folder"]
     snapshot --> install["PackSource installs each change"]
     install -- fails --> restore["PackSnapshot.restore, then the error goes on"]
     install -- done --> written["The lock holds the new pins"]
@@ -473,9 +480,38 @@ flowchart TD
   when the pin came from one, `licence: <licence>` (or `licence: not stated`), `homepage: <homepage>` when there is one,
   and `licence changed: <previous> -> <new>` when the licence changed, before the write is approved.
 - **`CustomWorkflow` works on the project's own file first.** `packs(name)` reads `.hscaffold/workflows/` when it holds the
-  pack, and the shipped packs otherwise. `new` copies a shipped pack once the person approves, `check` validates one, and
+  pack, and the shipped packs otherwise. `new` writes an extension of a shipped pack once the person approves, `check` validates the resolved pack, and
   `explain` draws its steps with `WorkflowDiagram` as a Mermaid flowchart, one node per step, each linked to the next.
 - **Logs hold counts and names only.** No content of a pack is logged, and the source of a pack is never logged either.
+
+### The team's extensions
+
+A team extension is a file of `.hscaffold/workflows/` that holds `extends` and only the changes the team makes to its
+base. Its base is a shipped or pinned pack, and the engine applies the changes on top of the base's pinned version, so
+that the base can improve without the team copying it again ([REQ-T06-26](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md)).
+
+- **`workflow new` writes an extension.** `CustomWorkflow.new` writes the file `WorkflowExtension.blank` builds: an
+  extension of the shipped pack at the installed version, held to its major version, with no change yet. With
+  `--copy`, it writes the whole pack instead, as before REQ-T06-26. Nothing is written until the person approves, and
+  a different file of the same name is never overwritten ([UC-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), A4).
+- **`workflow check` validates the resolved pack.** For an extension, `WorkflowExtension.resolve` applies the chain
+  from the deepest base up, checks the engine range of each extension and the version of each base against its
+  `extends` range, and refuses a loop or a chain that is too deep. The result is checked as a pack: a change that
+  removes or weakens a control of the person is refused ([BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)),
+  and a pack that names a provider, a tool or a model is refused ([BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
+  A file without `extends` is checked as a full copy, as it always was.
+- **`workflow explain` says who set each step.** It prints `Extends <chain>`, the packs from the base up, then the
+  Mermaid diagram of the resolved steps, where `WorkflowDiagram.draw` takes the origin of each step from the chain, so
+  that the person sees which pack set it. A full copy says `Extends nothing.`
+- **`workflow update` merges each extension three ways.** `WorkflowExtension.merges` takes the pinned base as it was
+  (the ancestor in the store), the team's extension and the newer base offered by the update. Each setting the team
+  did not change follows the newer base, and each setting that both sides changed is an **overlap**. The update
+  shows the merges in its preview, and it asks about each overlap, one question each, with **keep the extension's**
+  as the first and default answer, then **take the base's**. An update with no overlap writes the merged extension
+  on the newer base without asking further.
+- **The old base stays pinned until the person answers.** When an overlap has no one to answer it (no terminal, or
+  `--yes` with no answer), `WorkflowUpdate.settle` returns nothing, the update stops with `FAILURE` and writes no pin,
+  no extension and no lock. The previous base stays in force. A rollback leaves the extensions as they are.
 
 ### The team-owned files
 
@@ -534,7 +570,8 @@ The classes of the package are listed in [the classes](#the-classes), and the mo
 | [`CaptureCheck`](doctor/capture/capture.py) | `checks()` | The Capture section of the doctor: the installed drivers and what the chosen one cannot capture |
 | [`DoctorSection`](doctor/section/section.py) | `checks()` (abstract) | One section of the doctor report, which builds its own lines |
 | [`WorkflowUpdate`](workflow/update/update.py) | `plan()`, `plan_rollback(name)`, `update(rollback)` (async), `apply(plan)`, `discard(plan)` | Plans the newer versions of the pinned workflow packs and catalogues, or the previous version of one, previews them, asks once, and installs them as one write. It never writes `harness.yaml` and never reinstalls the engine |
-| [`CustomWorkflow`](workflow/custom/custom.py) | `folder()`, `packs(name)`, `new(source, name)`, `check(name)`, `explain(name)` | The team's own workflow pack in `.hscaffold/workflows/`: copies a shipped pack once approved, checks one, and draws its steps |
+| [`CustomWorkflow`](workflow/custom/custom.py) | `folder()`, `packs(name)`, `new(source, name, copy)`, `check(name)`, `explain(name)` | The team's own workflow pack in `.hscaffold/workflows/`: writes an extension of a shipped pack once approved (a copy with `copy`), checks one, and says what it extends and draws its steps |
+| [`WorkflowExtension`](workflow/extension/extension.py) | `folder()`, `path(name)`, `is_extension(name)`, `read(name)`, `blank(source, name)`, `render(extension)`, `write(extension)`, `resolve(name)`, `extensions_of(base)`, `merges(change)` | The team's extensions: reads them, resolves each chain of bases, builds a new extension, and merges it three ways with a newer base, writing nothing but the file it is asked to write |
 | [`PackDifference`](workflow/difference/difference.py) | `of(kind, name, stored, checkout)` | What an update changes in a pack, one line for each difference, with no content logged |
 | [`PackSnapshot`](workflow/snapshot/snapshot.py) | `take(pins)`, `restore()`, `discard()` | Copies the lock and the folder of each pack of the update, puts them back when an install fails, and removes the copy |
 | [`WorkflowUpdatePreview`](workflow/preview/preview.py) | `display(plan)` | Prints the **Packs and catalogues** block: the updates offered with their versions and differences, the packs refused, and whether all is up to date |
@@ -631,6 +668,8 @@ lifecycle/
 │   │   └── custom.py        # CustomWorkflow: new, check and explain of the team's pack
 │   ├── diagram/
 │   │   └── diagram.py       # WorkflowDiagram: the steps of a pack as a Mermaid flowchart
+│   ├── extension/
+│   │   └── extension.py     # WorkflowExtension: reads, resolves and merges the team's extensions
 │   ├── difference/
 │   │   └── difference.py    # PackDifference: what an update changes in a pack
 │   ├── exception/

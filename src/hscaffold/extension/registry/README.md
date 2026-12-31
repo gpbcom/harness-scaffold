@@ -130,6 +130,16 @@ The steps of a data pack, held by [`PackSource`](source/source.py), in the order
 7. **Remove.** `PackSource.remove` writes the lock without the pin first, and deletes the store folder after.
 8. **Pinned.** `PackSource.pinned` lists the pins, and checks each one against the store: a missing folder, or one that does not hash to its pin, raises `SEPackSourceLockError`.
 
+### The base of an extension
+
+A fetched pack may extend another one. Its `hscaffold-pack.yaml` then declares `extends: <pack>@<range>` (Proposed in the specifications, see [REQ-T06-26](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md)), and the extension holds only its changes to that base. The base must be a pack of the same kind, and it must already be pinned in the lock:
+
+- **Not pinned:** `PackSource` refuses the extension with `SEPackSourceBaseError`, and names the base and its range, so that the person installs the base first.
+- **Pinned outside the range:** the same error is raised, and the extension is not installed.
+- **Pinned within the range:** the lock records the base beside the extension as `base: <name>@<version>`, for instance `default@1.4.0` ([E-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)). The base is merged with the extension when the base changes, and that merge is not in this folder yet.
+
+The pack store, `.hscaffold/packs/`, holds only the packs fetched and pinned in the lock, and nothing else: a pack that the lock does not list is not kept there. Packs a team writes itself live elsewhere, in the project's own `.hscaffold/` folders, and are not pinned.
+
 The errors of a data pack share one family, rooted at `SEPackSourceError`, which is an `SEError` ([`source/exception/pack_source_errors.py`](source/exception/pack_source_errors.py)). Every one of them exits with code 1, the default of `SEError`, and the command names the file or the source in its message, never a credential:
 
 | Error | Raised when |
@@ -299,6 +309,7 @@ uv run pytest tests/extension/registry -n 2
 
 - [t01-engine-core](../../../../docs/specs/03-technical/t01-engine-core/README.md): the technical capability this layer belongs to.
 - [REQ-T01-07, packs from a Git repository](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md) and [UC-F3-09, install a pack from a Git repository](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md).
+- [REQ-T06-26, layered packs that extend another, with a three-way merge](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md): the `extends` declaration and the base recorded in the lock.
 - [E-F3-04, pack pin and lock](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md) and [BR-F3-08, nothing is written without the person's approval](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md).
 - [BR-F5-13, a workflow pack names no provider, tool or model](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) and [REQ-T08-03, no credential in a configuration file or a log](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md).
 - [I-T01-03, registry of packs and adapters](../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) and [D47, v2 keeps today's behaviour and asks when in doubt](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).

@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 import pytest
+from pydantic import JsonValue
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
@@ -79,6 +80,27 @@ def a_refusal(
 def shown(changes: Optional[List[PackChange]] = None, refusals: Optional[List[PackRefusal]] = None) -> str:
     probe = TtyProbe(interactive=False)
     plan = WorkflowUpdatePlan(changes=changes or [], refusals=refusals or [])
+    WorkflowUpdatePreview(TerminalConsole(probe=probe)).display(plan)
+    return probe.output.getvalue()
+
+
+def a_merge(overlaps: int) -> Dict[str, JsonValue]:
+    """One merge of the team's extension, as the plan takes it."""
+    overlap: Dict[str, JsonValue] = {"base": 40, "extension": 70, "offered": 55}
+    found: List[JsonValue] = [{"key": key, "setting": "max-turns", **overlap} for key in ("plan", "waves")[:overlaps]]
+    extension: Dict[str, JsonValue] = {
+        "name": "mine",
+        "version": "1",
+        "engine": ">=0.1",
+        "extends": "default@>=1,<2",
+        "base": "1.0.0",
+    }
+    return {"extension": extension, "version": "1.1.0", "merge": {"items": [], "overlaps": found}}
+
+
+def shown_merges(folder: Path, overlaps: int) -> str:
+    probe = TtyProbe(interactive=False)
+    plan = WorkflowUpdatePlan.model_validate({"changes": [a_change(folder)], "merges": [a_merge(overlaps)]})
     WorkflowUpdatePreview(TerminalConsole(probe=probe)).display(plan)
     return probe.output.getvalue()
 
@@ -214,3 +236,17 @@ class TestWorkflowUpdatePreview:
         text = shown(changes=offers)
         assert under_the_change(text, "default") == [a_term(f"source: {SOURCE}"), a_term("licence: Apache-2.0")]
         assert under_the_change(text, "thorough") == [a_term(f"source: {SOURCE}"), a_term("licence: MIT")]
+
+    @pytest.mark.parametrize("overlaps", [0, 1, 2])
+    def test_a_merge_line_follows_the_packs_and_counts_its_overlaps(self, tmp_path: Path, overlaps: int) -> None:
+        text = shown_merges(tmp_path, overlaps)
+        line = f"mine extends default: merged with 1.1.0, {overlaps} overlaps."
+        assert text.index("pack workflow default 1.0.0 -> 1.1.0") < text.index(line)
+        assert text.count("? overlap") == overlaps
+
+    def test_each_overlap_has_its_line_with_keeping_the_extension_recommended(self, tmp_path: Path) -> None:
+        text = shown_merges(tmp_path, 2)
+        kept = "keep the extension's (recommended), take the base's"
+        first = f"? overlap   mine plan max-turns: {kept}"
+        second = f"? overlap   mine waves max-turns: {kept}"
+        assert text.index("merged with 1.1.0") < text.index(first) < text.index(second)

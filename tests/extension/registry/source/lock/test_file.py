@@ -28,6 +28,10 @@ def pin(kind: str, name: str, previous: str = "") -> PackPin:
     )
 
 
+def extension_pin(name: str, base: str) -> PackPin:
+    return PackPin.model_validate({**pin("rule", name).model_dump(mode="json"), "base": base})
+
+
 def lock_of(*pins: PackPin) -> PackLock:
     return PackLock(packs=list(pins))
 
@@ -77,6 +81,24 @@ class TestPackLockFile:
 
     def test_a_field_that_is_none_is_left_out(self) -> None:
         assert "previous" not in PackLockFile().render(lock_of(pin("workflow", "default")))
+
+    def test_a_pin_with_a_base_round_trips_through_write_and_read(self, tmp_path: Path) -> None:
+        lock = lock_of(extension_pin("team", "default@1.4.0"), pin("rule", "default"))
+        file = PackLockFile()
+        file.write(tmp_path, lock)
+        assert file.read(tmp_path) == lock
+        assert [found.base for found in file.read(tmp_path).packs] == [None, "default@1.4.0"]
+
+    def test_the_base_of_a_pin_is_written_among_the_sorted_keys(self) -> None:
+        text = PackLockFile().render(lock_of(extension_pin("team", "default@1.4.0")))
+        lines = [line.strip().lstrip("- ") for line in text.splitlines()]
+        keys = [line.split(":", 1)[0] for line in lines]
+        assert "base: default@1.4.0" in lines
+        assert keys[1:] == sorted(keys[1:])
+
+    def test_a_pin_without_a_base_has_no_base_key(self) -> None:
+        text = PackLockFile().render(lock_of(pin("rule", "team")))
+        assert "base:" not in text
 
     def test_rendering_twice_gives_the_same_text(self) -> None:
         lock = lock_of(pin("workflow", "default"), pin("agent", "lead"))

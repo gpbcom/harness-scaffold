@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from hscaffold.extension.registry.source.exception.pack_source_errors import (
+    SEPackSourceBaseError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
@@ -20,6 +21,7 @@ from hscaffold.extension.registry.source.exception.pack_source_errors import (
 )
 
 __all__ = [
+    "SEPackSourceBaseError",
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",

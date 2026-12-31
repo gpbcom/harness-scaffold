@@ -134,8 +134,9 @@ $ hscaffold workflow update --dry-run
 
 > **In a terminal:** the same output, with colour when the terminal supports it.
 
-Copy a shipped workflow pack with `new`. Without `--yes` nothing is written, because no terminal is there to confirm
-the change, and the command says how to write it:
+Write an extension of a shipped workflow pack with `new`, which holds only your changes and names the pack it extends.
+Pass `--copy` to write the whole copy of the pack instead. Without `--yes` nothing is written, because no terminal is
+there to confirm the change, and the command says how to write it:
 
 ```console
 $ hscaffold workflow new --name x
@@ -149,6 +150,7 @@ Draw the steps of the default workflow pack as a Mermaid diagram with `explain`:
 
 ```console
 $ hscaffold workflow explain
+Extends nothing.
 flowchart TD
     s1["plan (run-agent, planner, strong, high, 40 turns)"]
     s2["plan-approval (stop-for-person)"]
@@ -171,16 +173,18 @@ flowchart TD
     s9 --> s10
 ```
 
-> **In a terminal:** the same diagram, which a Mermaid renderer draws as ten steps in order.
+> **In a terminal:** the same diagram, which a Mermaid renderer draws as ten steps in order. The first line names the
+> pack that the one explained extends: `Extends nothing.` for the shipped default pack.
 
 The sub-commands of `hscaffold workflow` are:
 
 - `update` updates the pinned workflow packs and model catalogues, after a preview. Its options are `--dry-run`, which
   shows the preview and writes nothing, `--yes`, which writes without asking and is for a person only, and
   `--rollback PACK`, which returns one pack to its previous pin, after a preview.
-- `new` copies a shipped workflow pack into the project, so that you can make your own. Its options are `--from`, the
-  name of the shipped pack to copy (`default` when omitted), `--name`, the name of the copy (the name of the shipped pack
-  when omitted), and `--yes`, which writes without asking.
+- `new` writes an extension of a shipped workflow pack into the project, so that you can make your own. Its options are
+  `--from`, the name of the shipped pack to extend (`default` when omitted), `--name`, the name of the extension (the name
+  of the shipped pack when omitted), `--copy`, which writes the whole copy of the pack instead of an extension of it, and
+  `--yes`, which writes without asking.
 - `check [NAME]` checks that a workflow pack is valid. `NAME` is the name of the pack, `default` when omitted.
 - `explain [NAME]` draws the steps of a workflow pack as a Mermaid diagram. `NAME` is the name of the pack, `default`
   when omitted.

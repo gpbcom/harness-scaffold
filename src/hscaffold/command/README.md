@@ -870,9 +870,15 @@ exit code the module returns.
   [`module/lifecycle/workflow/update/`](../module/lifecycle/workflow/update/update.py), with `asyncio.run`. It updates
   the pinned workflow packs and model catalogues after a preview. `--dry-run` shows the preview and writes nothing.
   `--rollback PACK` returns one pack to its previous pin, after a preview.
-- `workflow new [--from default] [--name NAME] [--yes]` calls `CustomWorkflow.new` of
-  [`module/lifecycle/workflow/custom/`](../module/lifecycle/workflow/custom/custom.py). It copies a shipped pack, named
-  by `--from` (`default` when omitted), into the project, under `--name` (the shipped name when omitted).
+- `workflow new [--from default] [--name NAME] [--copy] [--yes]` calls `CustomWorkflow.new` of
+  [`module/lifecycle/workflow/custom/`](../module/lifecycle/workflow/custom/custom.py). It writes an extension of a
+  shipped pack, named by `--from` (`default` when omitted), into the project, under `--name` (the shipped name when
+  omitted). The extension is written at the installed version and holds no change yet: the person adds only their
+  changes to that base, and the engine applies them on top of it
+  ([REQ-T06-26](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md),
+  [UC-F3-08](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)).
+  `--copy` (Proposed) writes the whole copy of the pack instead, which does not receive the later improvements of its
+  base, as before.
 - `workflow check [NAME]` calls `CustomWorkflow.check` with the pack `NAME` (`default` when omitted), and checks that
   the pack is valid.
 - `workflow explain [NAME]` calls `CustomWorkflow.explain` with the pack `NAME` (`default` when omitted), and draws its
@@ -918,7 +924,7 @@ The exit codes of the four commands, from the flow they call:
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
 | `QaDoctorCommand` | [`qa/doctor.py`](qa/doctor.py) | `LifecycleCommand` | `callback()`, `doctor(ctx, allowlist)` |
 | `QaReplayCommand` | [`qa/replay.py`](qa/replay.py) | `LifecycleCommand` | `callback()`, `replay(ctx, fingerprint, item, target, build, local)` |
-| `WorkflowCommand` | [`workflow.py`](workflow.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `workflow`, `update(ctx, dry_run, yes, rollback)`, `new(ctx, source, name, yes)`, `check(ctx, name)`, `explain(ctx, name)` |
+| `WorkflowCommand` | [`workflow.py`](workflow.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `workflow`, `update(ctx, dry_run, yes, rollback)`, `new(ctx, source, name, copy, yes)`, `check(ctx, name)`, `explain(ctx, name)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.

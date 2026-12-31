@@ -10,6 +10,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.extension.registry.source.enums import PackKind
 from hscaffold.model.extension.registry.source.pin.exception import (
     SEInvalidPackPinException,
+    SEPackPinInvalidBase,
     SEPackPinInvalidEngine,
     SEPackPinInvalidHash,
     SEPackPinInvalidIndex,
@@ -132,6 +133,20 @@ class TestPackPin:
             ("previous", "latest", SEPackPinInvalidPrevious),
             ("previous", ">=1.0", SEPackPinInvalidPrevious),
             ("previous", 1, SEPackPinInvalidPrevious),
+            ("base", "", SEPackPinInvalidBase),
+            ("base", "default", SEPackPinInvalidBase),
+            ("base", "1.4.0", SEPackPinInvalidBase),
+            ("base", "@1.4.0", SEPackPinInvalidBase),
+            ("base", "default@", SEPackPinInvalidBase),
+            ("base", "default@>=1,<2", SEPackPinInvalidBase),
+            ("base", "default@^1.4", SEPackPinInvalidBase),
+            ("base", "default@1.*", SEPackPinInvalidBase),
+            ("base", "default@latest", SEPackPinInvalidBase),
+            ("base", "Default@1.4.0", SEPackPinInvalidBase),
+            ("base", "default @1.4.0", SEPackPinInvalidBase),
+            ("base", "default@1.4.0@2.0.0", SEPackPinInvalidBase),
+            ("base", 7, SEPackPinInvalidBase),
+            ("base", True, SEPackPinInvalidBase),
         ],
     )
     def test_rejects_bad_values(
@@ -356,5 +371,44 @@ class TestPackPin:
         self, exception: Type[SEInvalidPackPinException]
     ) -> None:
         error = exception("Invalid field: 'x'.", "Must be valid.")
+        assert isinstance(error, SEInvalidPackPinException)
+        assert error.exit_code == ExitCode.USAGE
+
+    def test_a_pin_without_a_base_holds_none(self, values: Values) -> None:
+        assert PackPin.model_validate(values).base is None
+
+    def test_none_for_the_base_stays_none(self, values: Values) -> None:
+        values["base"] = None
+        assert PackPin.model_validate(values).base is None
+
+    @pytest.mark.parametrize(
+        "base", ["default@1.4.0", "house-rules@v2.0", "default@3", "default@1.0.0-rc.1", "default@1.0.0+build5"]
+    )
+    def test_a_base_is_a_name_and_an_exact_version(self, values: Values, base: str) -> None:
+        values["base"] = base
+        assert PackPin.model_validate(values).base == base
+
+    def test_the_base_is_stripped(self, values: Values) -> None:
+        values["base"] = "  default@1.4.0 "
+        assert PackPin.model_validate(values).base == "default@1.4.0"
+
+    def test_the_base_pattern_is_a_name_and_an_exact_version(self) -> None:
+        assert PackPin.BASE_PATTERN == r"^[a-z0-9]+(-[a-z0-9]+)*@v?[0-9]+([.][0-9]+)*([-+][0-9A-Za-z.-]+)?$"
+
+    @pytest.mark.parametrize("given", [{}, {"base": None}])
+    def test_a_pin_without_a_base_dumps_no_base_key(self, values: Values, given: Values) -> None:
+        pin = PackPin.model_validate({**values, **given})
+        assert "base" not in pin.model_dump()
+        assert "base" not in pin.model_dump(mode="json")
+
+    def test_a_pin_with_a_base_round_trips(self, values: Values) -> None:
+        values["base"] = "default@1.4.0"
+        pin = PackPin.model_validate(values)
+        dumped = pin.model_dump(mode="json", exclude_none=True)
+        assert dumped["base"] == "default@1.4.0"
+        assert PackPin.model_validate(dumped) == pin
+
+    def test_the_base_exception_is_a_usage_error_of_the_model(self) -> None:
+        error = SEPackPinInvalidBase("Invalid base: 'x'.", "Must be valid.")
         assert isinstance(error, SEInvalidPackPinException)
         assert error.exit_code == ExitCode.USAGE

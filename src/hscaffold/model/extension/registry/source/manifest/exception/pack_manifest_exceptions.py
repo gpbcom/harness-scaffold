@@ -11,6 +11,10 @@ class SEPackManifestInvalidEngine(SEInvalidPackManifestException):
     """Exception raised when an invalid ``engine`` is provided."""
 
 
+class SEPackManifestInvalidExtends(SEInvalidPackManifestException):
+    """Exception raised when an invalid ``extends`` is provided."""
+
+
 class SEPackManifestInvalidHomepage(SEInvalidPackManifestException):
     """Exception raised when an invalid ``homepage`` is provided."""
 

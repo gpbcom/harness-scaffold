@@ -4,6 +4,7 @@ from hscaffold.model.module.lifecycle.workflow.plan.exception.workflow_update_pl
     SEInvalidWorkflowUpdatePlanException,
     SEWorkflowUpdatePlanDuplicateChange,
     SEWorkflowUpdatePlanInvalidChanges,
+    SEWorkflowUpdatePlanInvalidMerges,
     SEWorkflowUpdatePlanInvalidRefusals,
 )
 
@@ -11,5 +12,6 @@ __all__ = [
     "SEInvalidWorkflowUpdatePlanException",
     "SEWorkflowUpdatePlanDuplicateChange",
     "SEWorkflowUpdatePlanInvalidChanges",
+    "SEWorkflowUpdatePlanInvalidMerges",
     "SEWorkflowUpdatePlanInvalidRefusals",
 ]

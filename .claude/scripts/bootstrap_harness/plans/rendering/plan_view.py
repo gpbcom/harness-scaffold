@@ -253,6 +253,9 @@ class PlanView:
             "",
         ]
         lines += [f"- `{path}`" for path in self._items(task, "files")] or ["- none"]
+        changes = self._items(task, "changes") if "changes" in task else []
+        if changes:
+            lines += ["", f"**Changes for its callers:** {', '.join(f'`{name}`' for name in changes)}"]
         lines += [
             "",
             f"**Done when:** {self._prose(str(task['done_when']))}",

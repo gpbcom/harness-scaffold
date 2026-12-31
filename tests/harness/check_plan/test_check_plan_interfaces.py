@@ -96,3 +96,9 @@ class TestCheckPlanInterfaces:
 
     def test_an_interface_that_names_another_task_s_module_beside_its_own_text_passes(self, tmp_path: Path) -> None:
         assert self.check(tmp_path, self.tasks(coder=f"{INTERFACE} Uses the models created by K01.")) == []
+
+    def test_a_module_adopt_gave_the_task_needs_no_interface(self, tmp_path: Path) -> None:
+        tasks = self.tasks(coder="")
+        tasks[1]["adopted"] = [MODULE]
+        tasks[0] = self.pinned(a_task("K01", "test-writer", 1, files=[TEST]), INTERFACE)
+        assert self.check(tmp_path, tasks) == []

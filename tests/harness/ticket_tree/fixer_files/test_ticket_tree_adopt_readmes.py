@@ -8,6 +8,7 @@ so a graph is a derived file no task owns: asked for, it is listed under ``deriv
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Dict, List
 
@@ -51,6 +52,12 @@ def give(main: Path, task: str, name: str) -> None:
     (main / TICKET_FOLDER / "PLAN.md").write_text(plan_text(TICKET, tasks), encoding="utf-8")
 
 
+def areas(main: Path, area: str) -> None:
+    """Write a ticket graph that gives the ticket one area."""
+    graph = {"tickets": {TICKET: {"deps": [], "area": area}}}
+    write(main, {"docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json": json.dumps(graph)})
+
+
 class TestTicketTreeAdoptReadmes:
     def test_a_readme_is_given_alone_and_the_plan_passes_the_check_of_the_shared_files(self, tmp_path: Path) -> None:
         main = repo(tmp_path, README)
@@ -84,7 +91,20 @@ class TestTicketTreeAdoptReadmes:
 
     def test_a_problem_the_plan_did_not_have_before_is_reported_at_once(self, tmp_path: Path) -> None:
         main = repo(tmp_path, README, f"{NEW_PACKAGE}/README.md")
-        problems = adopt(main, f"{NEW_PACKAGE}/code.py")["problems"]
+        areas(main, "docs/")
+        result = adopt(main, f"{NEW_PACKAGE}/code.py")
+        problems = result["problems"]
         assert isinstance(problems, list)
         assert len(problems) == 1
         assert str(problems[0]).startswith(f"no task owns {NEW_PACKAGE}/README.md")
+        assert result["in_areas"] == []
+
+    def test_a_file_inside_the_areas_brings_its_readme_and_stops_nothing(self, tmp_path: Path) -> None:
+        main = repo(tmp_path, README, f"{NEW_PACKAGE}/README.md")
+        areas(main, "backend/")
+        result = adopt(main, f"{NEW_PACKAGE}/code.py")
+        assert result["problems"] == []
+        assert result["in_areas"] == [f"{NEW_PACKAGE}/code.py"]
+        assert files_of(result, "adopted") == [f"{NEW_PACKAGE}/code.py", f"{NEW_PACKAGE}/README.md"]
+        shared = PlanSharedFiles().check_shared_files(main, TaskScope().plan_tasks(main, TICKET))
+        assert not any(NEW_PACKAGE in problem for problem in shared)

@@ -19,6 +19,7 @@ class PlanInterfaces:
         TEST_FILE (re.Pattern[str]): A test file, which creates no module.
         DEFERRAL (re.Pattern[str]): An interface that points to another task's text instead of writing it, such as
             ``Same text as K03`` or ``Same text as K100``.
+        ADOPTED_KEY (str): The field of the files ``ticket_tree.py adopt`` gave a task during the run.
         logger (Logger): Logger instance.
 
     Notes:
@@ -29,9 +30,12 @@ class PlanInterfaces:
           (``plan.py task``): T1.33's and T1.46's planners wrote ``Same text as K03`` in 24 tasks, whose workers
           would never have seen the 13,800 characters of K03's interface. Naming another task's module beside the
           text stays allowed.
+        - **A file ``adopt`` gave a task needs no pinned interface** (TKT-19): the interface keeps tests and code
+          meeting before either is written, and an adopted file is given when both already run.
     """
 
     INTERFACE_KEY: ClassVar[str] = "interface"
+    ADOPTED_KEY: ClassVar[str] = "adopted"
     MODULE_SUFFIXES: ClassVar[Tuple[str, ...]] = (".py", ".ts", ".tsx", ".vue")
     TEST_FILE: ClassVar[re.Pattern[str]] = re.compile(r"(^|/)(tests?|e2e)/|(^|/)conftest\.py$|\.(spec|test)\.tsx?$")
     DEFERRAL: ClassVar[re.Pattern[str]] = re.compile(
@@ -61,7 +65,11 @@ class PlanInterfaces:
         """
         files = task.get("files")
         names = [f for f in files if isinstance(f, str)] if isinstance(files, list) else []
-        modules = [f for f in names if f.endswith(self.MODULE_SUFFIXES) and not self.TEST_FILE.search(f)]
+        given = task.get(self.ADOPTED_KEY)
+        adopted = given if isinstance(given, list) else []
+        modules = [
+            f for f in names if f.endswith(self.MODULE_SUFFIXES) and not self.TEST_FILE.search(f) and f not in adopted
+        ]
         self.logger.debug("Task %s creates %d modules.", task.get("id"), len(modules))
         return modules
 

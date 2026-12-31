@@ -545,17 +545,17 @@
    {
     "kind": "test",
     "path": "tests/harness/checks/selection/test_suite_selector.py",
-    "what": "a selected round runs the tests that mirror the changed folders, those of the modules that import a changed one and the convention tests, never an unrelated test; mypy checks the importers; a module imported by two packages is wide; each fallback root, a file that does not parse or no list of files runs the whole suite (L-210)"
+    "what": "a selected round runs the tests that mirror the changed folders, those of the modules that import a changed one and the convention tests, never an unrelated test; mypy checks the importers; a module imported by two packages is wide; each fallback root, a file that does not parse or no list of files runs the whole suite (L-214)"
    },
    {
     "kind": "test",
     "path": "tests/harness/checks/selection/test_checks_select.py",
-    "what": "checks.py --select runs only the tests its changes reach and every test failed since the full run, falls back to the whole suite without a full run or on a changed pyproject.toml, names its selection in verdict.json and its pages, and is never reused as a full verdict (L-210)"
+    "what": "checks.py --select runs only the tests its changes reach and every test failed since the full run, falls back to the whole suite without a full run or on a changed pyproject.toml, names its selection in verdict.json and its pages, and is never reused as a full verdict (L-214)"
    },
    {
     "kind": "test",
     "path": "tests/harness/workflows/selection/test_selected_rounds.py",
-    "what": "the first Verify round of a build run is full, the later rounds and the verify after a review fix are selected, and a selected round on a wide module, or of unknown selection, gets one more full run before the code review, whose failure holds the push (L-210)"
+    "what": "the first Verify round of a build run is full, the later rounds and the verify after a review fix are selected, and a selected round on a wide module, or of unknown selection, gets one more full run before the code review, whose failure holds the push (L-214)"
    }
   ],
   "TKT-7": [
@@ -932,7 +932,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/selection/test_selected_rounds.py",
-    "what": "the verify after a review fix runs checks.py --select, only what its changes reach (L-210)"
+    "what": "the verify after a review fix runs checks.py --select, only what its changes reach (L-214)"
    }
   ],
   "TKT-13": [

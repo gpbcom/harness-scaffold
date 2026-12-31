@@ -121,7 +121,7 @@ failure of the retry is a test timeout and the load of the machine is above 1 fo
 flagged `environment` and goes to the person, like a missing tool; on a quieter machine a timeout is the code's.
 
 **The whole suite runs at the first verify of every build run; the rounds after it run only what their changes reach**
-(L-210). The first Verify round of `/ticket-run` runs `checks.py --ticket <ID>`, the whole suite; Verify rounds 2 and 3
+(L-214). The first Verify round of `/ticket-run` runs `checks.py --ticket <ID>`, the whole suite; Verify rounds 2 and 3
 and the verify after a review fix run `checks.py --ticket <ID> --select`. A full run whose code checks all ran (none
 timed out, failed on the environment or stopped on `onto develop` or `heavy slot`) records, in
 `.git/erp/<ID>/full-run.json`, the tree it judged (the key's tree), its `origin/develop`, the code of the checks, the
@@ -202,7 +202,7 @@ That cap is at its ceiling, 6000 s of a 6600 s deadline inside the verifier's on
 round still ran the whole suite, 19 to 31 minutes, about four and a half times per ticket, while a fix round changes a
 few files: L-163 had said that the next growth needed the suite split, not a larger cap, and the lever stayed open in
 `docs/tickets/HARNESS-EFFICIENCY-P3.md` to `-P9.md` (LV-P3-01 to LV-P9-01). The rounds after the first now run only
-what their changes reach (L-210).
+what their changes reach (L-214).
 
 **Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the

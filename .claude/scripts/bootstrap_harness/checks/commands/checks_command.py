@@ -109,7 +109,7 @@ class ChecksCommand(HarnessCommand):
           its json blocks unchanged, then removes the tree (TKT-27). It exits 0 once drawn, 1 when it cannot be. A view
           drawn with ``plan.py render`` in the main checkout failed the next round again on T8.05, T9.05 and T5.09
           (2026-12-22), drawn by T5.31's uncommitted renderer.
-        - **``--select`` runs only what the changes since the last full run reach** (TKT-6, L-210): a full run that
+        - **``--select`` runs only what the changes since the last full run reach** (TKT-6, L-214): a full run that
           judged the code records its tree and the files its failures named (``FullBaseline``); a selected round lists
           the files changed since that tree, adds those failed since, and runs ruff on them, mypy on them and their
           importers, and pytest on the tests that mirror or import them, with the convention tests

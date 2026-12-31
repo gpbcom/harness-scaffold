@@ -1,4 +1,4 @@
-"""``checks.py --select`` runs only what the files changed since the last full run reach (TKT-6, L-210).
+"""``checks.py --select`` runs only what the files changed since the last full run reach (TKT-6, L-214).
 
 A full run records the tree it judged and the files its failures named; a selected round lists the files changed since
 that tree, adds those failed since, and runs pytest on the tests they reach. ``uv`` is a stand-in on the ``PATH`` that

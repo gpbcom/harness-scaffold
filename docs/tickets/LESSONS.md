@@ -209,7 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
-| [L-210](#l-210) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
+| [L-214](#l-214) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3202,7 +3202,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
-### <a id="l-210"></a>L-210: Every verify round ran the whole suite, its time cap at its ceiling
+### <a id="l-214"></a>L-214: Every verify round ran the whole suite, its time cap at its ceiling
 
 - **Status:** 🟢 Closed
 - **Seen:** 2026-12-31, every ticket of P9: Verify rounds 2 and 3 and the verify after review fixes each ran the whole

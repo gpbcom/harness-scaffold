@@ -151,7 +151,7 @@ const VERDICT = {
       },
     },
     not_applicable: { type: 'array', items: { type: 'string' } },
-    // TKT-6 (L-210): which selection checks.py ran, "full" or "selected" with its test paths, as its verdict names it.
+    // TKT-6 (L-214): which selection checks.py ran, "full" or "selected" with its test paths, as its verdict names it.
     selection: { type: 'string' },
   },
   required: ['passed', 'failures'],
@@ -378,7 +378,7 @@ function inHome(text) {
 // The verifier runs checks.py once, in the foreground: a wait loop on `pgrep` and a pattern matched its own shell and
 // waited 55 x 10 s at every check round of T0.14, and on 2026-12-01 a verifier relaunched `nohup checks.py` after its
 // run was killed, on top of the first one's processes (TKT-27). A run that times out is an environment failure.
-// TKT-6 (L-210): the first verify of a build run runs the whole suite; the later rounds run checks.py --select, which
+// TKT-6 (L-214): the first verify of a build run runs the whole suite; the later rounds run checks.py --select, which
 // runs only what the files changed or failed since that full run reach (the engine suite took 19 to 31 minutes at each
 // of about four and a half rounds per ticket).
 function verifyPrompt(mode) {
@@ -459,7 +459,7 @@ async function verdictFromFile(phaseName) {
   const selection = pages[0].selection && typeof pages[0].selection === 'object' ? pages[0].selection : null
   return { passed, failures, not_applicable: notApplicable, selection }
 }
-// TKT-6 (L-210): a selected round judged only what its changes reach. When one touched a module imported by more than
+// TKT-6 (L-214): a selected round judged only what its changes reach. When one touched a module imported by more than
 // one package (wide), or when what it ran is not known, the last full run no longer stands for the ticket: one more
 // full run is made before the person's code review. A full round resets it; a fallback round of --select is full.
 let wideSinceFull = false
@@ -2165,7 +2165,7 @@ if (verdict && verdict.passed && !pushOnly && !planChanges.length) {
   }
 }
 if (followUps.length) log(`${followUps.length} follow-up(s) recorded, not blocking (TKT-12)`)
-// TKT-6 (L-210): before PUSH_AWAITING is written, the last full run and the selected rounds after it stand for the
+// TKT-6 (L-214): before PUSH_AWAITING is written, the last full run and the selected rounds after it stand for the
 // ticket only when no selected round touched a module imported by more than one package; otherwise one more full run.
 if (!pushOnly && verdict && verdict.passed && review && blocking.length === 0 && !planChanges.length && (wideSinceFull || !fullRuns)) {
   log('Verify: a selected round touched a module imported by more than one package: one more full run before the code review (TKT-6)')

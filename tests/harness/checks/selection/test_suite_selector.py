@@ -1,4 +1,4 @@
-"""A selected round runs the tests its changes reach, and the whole suite when a root changed (TKT-6, L-210).
+"""A selected round runs the tests its changes reach, and the whole suite when a root changed (TKT-6, L-214).
 
 The tree below is a small copy of the repository's layout: ``tests/`` mirrors ``src/hscaffold/`` folder by folder, a
 module of another package imports the changed one, and an unrelated test never runs.

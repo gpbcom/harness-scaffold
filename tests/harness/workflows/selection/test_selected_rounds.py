@@ -1,4 +1,4 @@
-"""The first verify of a build run runs the whole suite, the later rounds only what their changes reach (TKT-6, L-210).
+"""The first verify of a build run runs the whole suite, the later rounds only what their changes reach (TKT-6, L-214).
 
 Every verify round ran ``checks.py`` on the whole suite, 19 to 31 minutes, about four and a half times per ticket,
 while a fix round changes a few files. Rounds 2 and 3 of Verify and the verify after a review fix run

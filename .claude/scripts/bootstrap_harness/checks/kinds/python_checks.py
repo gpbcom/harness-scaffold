@@ -40,7 +40,7 @@ class PythonChecks(CodeCheck):
         - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's
           styles under ``GITHUB_ACTIONS``, so a test of piped output passed here and failed in CI, and the ticket's pull
           request went red after its checks passed (T0.09, L-67).
-        - **A selected round narrows the commands, never the jobs** (TKT-6, L-210): the files changed or failed since
+        - **A selected round narrows the commands, never the jobs** (TKT-6, L-214): the files changed or failed since
           the last full run decide which jobs apply, as the ticket's files do in a full run; ruff judges those files,
           mypy the selection's engine files and their importers, and pytest the selection's test paths, the convention
           tests always among them.

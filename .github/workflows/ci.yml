@@ -142,7 +142,7 @@ jobs:
       - name: Browser
         run: uv run playwright install --with-deps chromium
       - name: Tests
-        run: uv run pytest -n 2 ${{ matrix.shard.paths }}
+        run: uv run pytest -n 2 ${{ matrix.shard.paths }} --durations=0 --durations-min=0.01
 
   harness:
     name: Bootstrap harness · ubuntu-latest · Python 3.13

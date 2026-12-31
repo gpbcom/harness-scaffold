@@ -209,7 +209,7 @@ happened, so that each problem is closed once and never met twice
 | [L-207](#l-207) | 2026-12-30 | The suite outgrew a third of the checks' 4800 s time cap | 🟢 Closed |
 | [L-208](#l-208) | 2026-12-30 | The suite outgrew a third of the checks' 5400 s time cap | 🟢 Closed |
 | [L-209](#l-209) | 2026-12-31 | A verifier past an hour in its one call of checks.py was written stopped | 🟢 Closed |
-| [L-210](#l-210) | 2026-12-31 | Pull requests waited 29 minutes for one serial test job | 🟢 Closed |
+| [L-211](#l-211) | 2026-12-31 | Pull requests waited 29 minutes for one serial test job | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3202,7 +3202,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
-### <a id="l-210"></a>L-210: Pull requests waited 29 minutes for one serial test job
+### <a id="l-211"></a>L-211: Pull requests waited 29 minutes for one serial test job
 
 - **Status:** 🟢 Closed
 - **Seen:** The 40 ticket pull requests automerged since 2026-12-28, 2026-12-31

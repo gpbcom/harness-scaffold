@@ -611,6 +611,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/plan/test_plan_outline.py",
+    "what": "every task of the plan outline prints its keys in one order, wave before depends_on and files, whatever their order in the plan (L-215)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/workflows/gate_output/test_grouped_outline.py",
     "what": "ticket-run.js expands the grouped files of the outline into each task's flat list"
    },
@@ -708,6 +713,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/gate_output/test_garbled_outline_parts.py",
     "what": "a part of the plan outline its runner relayed so that it no longer reads as a JSON list is asked again, never a stop at once"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/gate_output/test_outline_task_fields.py",
+    "what": "a part of the plan outline whose tasks lost a field the run reads (id, title, agent, an integer wave, depends_on, files) is asked again, the retry told which task and field, and a joined outline still without them stops the run at its gate, never a run that skips every wave (L-215)"
    }
   ],
   "TKT-8": [

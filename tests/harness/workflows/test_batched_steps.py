@@ -19,6 +19,7 @@ FUNCTIONS = (
     "silenceOf",
     "runSteps",
     "garbledOf",
+    "taskFlawOf",
     "jsonOf",
 )
 

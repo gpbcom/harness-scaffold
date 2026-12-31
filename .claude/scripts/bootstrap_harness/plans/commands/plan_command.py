@@ -28,6 +28,7 @@ class PlanCommand(HarnessCommand):
         COMMANDS (Tuple[str, ...]): The sub-commands.
         TICKET_PATTERN (re.Pattern[str]): A ticket ID, such as ``T1.07``.
         OUTLINE_LEFT_OUT (Tuple[str, ...]): The fields ``outline`` leaves out: the long texts the run gate never reads.
+        OUTLINE_KEY_ORDER (Tuple[str, ...]): The fields every task of ``outline`` opens with, in this order.
         PART_PATTERN (re.Pattern[str]): A part of the outline, such as ``2/3``.
         PART_SIZE_CHARS_MAX (int): The most characters a part of the outline holds, but a task larger alone.
         root (Path): The root of the repository whose plans are read.
@@ -56,6 +57,10 @@ class PlanCommand(HarnessCommand):
           **A field of unbounded length left in it overflows the runner**: a pinned ``interface`` made T1.19's outline
           33 KB, 27.7 KB of it interfaces, and the gate ended without a result. The gate reads only ``id``,
           ``title``, ``agent``, ``files`` and ``wave``.
+        - **Every task of the outline prints its keys in one order (TKT-7, L-215)**: ``OUTLINE_KEY_ORDER`` first,
+          ``wave`` before the long ``depends_on`` and ``files``, then any other key in plan order. In T9.28 the
+          haiku runner of part 1/2 dropped the ``wave`` of K14 at two runs in a row, the one task whose keys came in
+          another order, ``wave`` after ``depends_on``; once the plan's keys were in one order, the waves ran.
         - **The outline stays under the runner's 30,000-character limit (TKT-7)**: each task's ``files`` are grouped by
           folder (``{"src/a/": ["x.py", "y.py"]}``) and the JSON is compact. ``ticket-run.js`` expands them again.
         - **``--part I/N`` prints only the I-th part of the outline, in plan order (TKT-7).** A haiku runner does not
@@ -76,6 +81,7 @@ class PlanCommand(HarnessCommand):
     COMMANDS: ClassVar[Tuple[str, ...]] = ("render", "check", "outline", "task", "write")
     TICKET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"T\d{1,2}\.\d{2}")
     OUTLINE_LEFT_OUT: ClassVar[Tuple[str, ...]] = ("brief", "done_when", "interface")
+    OUTLINE_KEY_ORDER: ClassVar[Tuple[str, ...]] = ("id", "title", "agent", "wave", "depends_on", "files")
     PART_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"([1-9]\d*)/([1-9]\d*)")
     PART_SIZE_CHARS_MAX: ClassVar[int] = 8_000
 
@@ -166,9 +172,13 @@ class PlanCommand(HarnessCommand):
             graph (List[JsonTypes.Object]): The tasks.
 
         Returns:
-            List[JsonTypes.Object]: The entries of the outline, in plan order.
+            List[JsonTypes.Object]: The entries of the outline, in plan order, each with its keys in one order.
         """
-        outline = [{key: value for key, value in task.items() if key not in self.OUTLINE_LEFT_OUT} for task in graph]
+        outline: List[JsonTypes.Object] = []
+        for task in graph:
+            kept = {key: value for key, value in task.items() if key not in self.OUTLINE_LEFT_OUT}
+            first = {key: kept[key] for key in self.OUTLINE_KEY_ORDER if key in kept}
+            outline.append({**first, **{key: value for key, value in kept.items() if key not in first}})
         for entry in outline:
             files = entry.get("files")
             if isinstance(files, list):

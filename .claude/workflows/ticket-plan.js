@@ -91,15 +91,37 @@ function unreportedOf(parsed, steps) {
     .map(s => s.name)
     .filter(n => parsed[n].ran === false || parsed[n].exit_code === null)
 }
-// TKT-7, L-177: the steps that print a JSON list (``json: 'list'``), exited 0, and whose output the runner relayed so
-// that it no longer reads as one. T7.05's push run stopped twice at its gate while plan.py outline printed clean
-// lists: the haiku runner of part 11/11 dropped the leading [ of its one-task list, then the runner of part 6/11 added
-// a " after the closing ]. Such an answer is refused like a silence, so the part's runner is asked again.
+// TKT-7, L-177: why the steps that print a JSON list (``json: 'list'``), exited 0, had their output relayed so that it
+// no longer reads as one, each as "<step> so that ...". T7.05's push run stopped twice at its gate while plan.py outline
+// printed clean lists: the haiku runner of part 11/11 dropped the leading [ of its one-task list, then the runner of
+// part 6/11 added a " after the closing ]. Such an answer is refused like a silence, so the part's runner is asked again.
+// L-215: a step that prints a list of plan tasks (``json: 'tasks'``) is refused too when a task of it lost a field the
+// run reads (``taskFlawOf``): in T9.28 the runner of outline part 1/2 dropped the "wave" of K14, and the run skipped
+// every wave.
 function garbledOf(parsed, steps) {
   return steps
-    .filter(s => s.json === 'list' && parsed[s.name] && parsed[s.name].exit_code === 0)
-    .filter(s => !Array.isArray(jsonOf(parsed[s.name].output)))
-    .map(s => s.name)
+    .filter(s => (s.json === 'list' || s.json === 'tasks') && parsed[s.name] && parsed[s.name].exit_code === 0)
+    .map(s => {
+      const read = jsonOf(parsed[s.name].output)
+      if (!Array.isArray(read)) return `${s.name} so that it does not read as a JSON list`
+      const flaw = s.json === 'tasks' ? read.map(taskFlawOf).find(Boolean) : ''
+      return flaw ? `${s.name} so that ${flaw}` : ''
+    })
+    .filter(Boolean)
+}
+// TKT-7, L-215: what a task of a plan outline lacks of the fields the run reads, or '' when it has them all: a string
+// id, title and agent, an integer wave of at least 1, a depends_on list, and files as a list or grouped by folder in
+// an object. In T9.28's run the runner of outline part 1/2 relayed a valid JSON list without the "wave" of K14: the
+// number of waves became NaN, no wave ran, and the run went to its review with no task integrated.
+function taskFlawOf(task) {
+  if (!task || typeof task !== 'object' || Array.isArray(task)) return `a task is ${JSON.stringify(task)}, not an object`
+  if (typeof task.id !== 'string' || !task.id) return 'a task has no string id'
+  const name = `task ${task.id}`
+  for (const field of ['title', 'agent']) if (typeof task[field] !== 'string') return `${name} has no string ${field}`
+  if (!Number.isInteger(task.wave) || task.wave < 1) return `${name} has no integer wave of at least 1`
+  if (!Array.isArray(task.depends_on)) return `${name} has no depends_on list`
+  if (!task.files || typeof task.files !== 'object') return `${name} has no files, as a list or an object`
+  return ''
 }
 // The JSON a ticket_tree.py or plan.py command printed: the whole output, else its last line that parses.
 function jsonOf(lines) {
@@ -166,7 +188,7 @@ async function runSteps(dir, steps, opts) {
     const garbled = garbledOf(parsed, steps)
     const silence =
       silenceOf(ran, lines, unreportedOf(parsed, steps)) ||
-      (garbled.length ? `relayed the output of ${garbled.join(', ')} so that it does not read as a JSON list` : '')
+      (garbled.length ? `relayed the output of ${garbled.join(', ')}` : '')
     if (!silence) {
       delete RUNNER_SILENCES[label]
       return parsed

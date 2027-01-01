@@ -15,7 +15,7 @@ class TestReadmeHeader:
         "[📖 User manual](docs/manual/index.md) · [🎬 Watch the demo](docs/demo/index.md)"
         " · [📊 Benchmark](docs/benchmark/index.md)"
     )
-    DEMO_PAGE: ClassVar[str] = "https://gpbcom.github.io/harness-scaffold/demo/"
+    DEMO_PAGE: ClassVar[str] = "docs/demo/index.md"
     GIF: ClassVar[str] = "assets/demo/hscaffold-demo.gif"
     MARK: ClassVar[str] = "coming with the 1.0.0 release"
     ALT_WORDS_MIN: ClassVar[int] = 6
@@ -80,7 +80,7 @@ class TestReadmeHeader:
         assert self.LINKS in centred
         assert centred.index(gif) > centred.index(self.LINKS)
 
-    def test_the_gif_links_the_page_of_the_video_on_the_site(self) -> None:
+    def test_the_gif_links_the_demo_page_of_the_repository_until_the_release(self) -> None:
         assert self._attribute(self._gif_link(), "a", "href") == self.DEMO_PAGE
 
     def test_the_gif_has_a_text_alternative_of_at_least_six_words(self) -> None:

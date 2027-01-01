@@ -58,3 +58,48 @@ class TestGuardFollowsCd:
     def test_a_cd_after_the_write_does_not_change_where_the_write_ran(self, tmp_path: Path) -> None:
         main, harness = tickets_and_harness(tmp_path)
         assert guard(f"git commit -m x && cd {harness}", main)["permissionDecision"] == "deny"
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "(cd {harness} && git commit -m x)",
+            "( cd {harness}; git add -A && git commit -m x )",
+            "(cd {harness} && git push -u origin feature/harness-guard) 2>&1 | tail -5",
+            'echo start && (cd "{harness}" && git commit -m "fix (x)")',
+            "cd {main} && (cd {harness} && git commit -m x)",
+            "(cd /tmp && (cd {harness} && git commit -m x))",
+            "(cd {harness} && (git status) && git commit -m x)",
+        ],
+    )
+    def test_a_write_after_a_cd_in_its_own_subshell_is_judged_there(self, tmp_path: Path, command: str) -> None:
+        main, harness = tickets_and_harness(tmp_path)
+        assert guard(command.format(harness=harness, main=main), main) == {}
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "(cd {harness}) && git commit -m x",
+            "(cd {harness}); git commit -m x",
+            "(cd {harness} && git status) && git commit -m x",
+            "((cd {harness}) && git commit -m x)",
+            "(cd {harness} && (cd {main} && git commit -m x))",
+            "echo $(cd {harness}) && git commit -m x",
+            '(cd {harness}; echo "(" ); git commit -m x; echo ")"',
+            "(cd {harness}; echo \\( ); git commit -m x; echo \\)",
+            "(W={harness}); git -C $W commit -m x",
+        ],
+    )
+    def test_a_cd_in_a_subshell_never_reaches_a_write_after_it(self, tmp_path: Path, command: str) -> None:
+        main, harness = tickets_and_harness(tmp_path)
+        assert guard(command.format(harness=harness, main=main), main)["permissionDecision"] == "deny"
+
+    @pytest.mark.parametrize(
+        "command", ["(cd {main} && git commit -m x)", "(cd /tmp && (cd {main} && git commit -m x))"]
+    )
+    def test_a_subshell_cd_into_the_tickets_checkout_is_refused(self, tmp_path: Path, command: str) -> None:
+        main, harness = tickets_and_harness(tmp_path)
+        assert guard(command.format(main=main), harness)["permissionDecision"] == "deny"
+
+    def test_a_subshell_cd_into_the_tickets_checkout_does_not_reach_a_later_write(self, tmp_path: Path) -> None:
+        main, harness = tickets_and_harness(tmp_path)
+        assert guard(f"(cd {main}) && git commit -m x", harness) == {}

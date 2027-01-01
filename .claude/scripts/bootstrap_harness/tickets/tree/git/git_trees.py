@@ -61,7 +61,7 @@ class GitTrees:
         self.logger.debug("The tree of %s is %s.", top, tree)
         return tree
 
-    def write_patch(self, top: Path, base: str, tree: str, path: Path) -> None:
+    def write_patch(self, top: Path, base: str, tree: str, path: Path, left_out: Optional[List[str]] = None) -> None:
         """Write the binary patch from one tree to another.
 
         Args:
@@ -69,10 +69,20 @@ class GitTrees:
             base (str): The tree or commit the patch starts from.
             tree (str): The tree it ends at.
             path (Path): The patch file.
+            left_out (Optional[List[str]]): The files the patch leaves as they are in ``base``. Defaults to none.
+
+        Notes:
+            A patch that leaves files out names each moved file by both its paths (``--no-renames``), so that leaving
+            out one side never leaves half a move.
         """
         path.parent.mkdir(parents=True, exist_ok=True)
-        self.git.command(top, "diff", "--binary", "--full-index", "--no-color", base, tree, f"--output={path}")
-        self.logger.debug("Wrote the patch %s.", path)
+        limits: List[str] = []
+        if left_out:
+            limits = ["--no-renames", base, tree, "--", ".", *[f":(exclude,literal){name}" for name in left_out]]
+        else:
+            limits = [base, tree]
+        self.git.command(top, "diff", "--binary", "--full-index", "--no-color", f"--output={path}", *limits)
+        self.logger.debug("Wrote the patch %s, %d files left out.", path, len(left_out or []))
 
     def changed_names(self, top: Path, base: str, tree: str) -> List[str]:
         """Return the paths that differ between two trees, both paths of a file moved.

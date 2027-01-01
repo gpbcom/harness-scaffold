@@ -221,6 +221,7 @@ happened, so that each problem is closed once and never met twice
 | [L-219](#l-219) | 2027-01-01 | Two runs at their gate on one area both refused themselves | 🟢 Closed |
 | [L-220](#l-220) | 2027-01-01 | A bare cat waited on the Bash tool's standard input until its timeout | 🟢 Closed |
 | [L-221](#l-221) | 2027-01-01 | A guard test was re-run in the shared checkout, where another ticket's tests first failed it | 🟢 Closed |
+| [L-222](#l-222) | 2027-01-01 | A worker started from another running ticket's unfinished files of the shared checkout | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3426,3 +3427,21 @@ happened, so that each problem is closed once and never met twice
   that blocker the same way instead of stopping for a plan change.
 - **Test:** `tests/harness/checks/guards/test_checks_guards.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-222"></a>L-222: A worker started from another running ticket's unfinished files of the shared checkout
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.68, implementer K19 of run wf_4864db68-595, wave 6 (2027-01-01)
+- **What happened:** K19's worker worktree held every uncommitted file of the main checkout, T9.71's half-converted
+  models included. tests/layout/documentation/manual/run/test_run.py failed there on T9.71's
+  src/hscaffold/engine/orchestrator/pack/check/check.py (catalog.tiers.values() on the new ProviderTiers model), K19
+  named that file in blocked_by, and the run stopped in wave 6. On a clean export of HEAD the test passes.
+- **Cause:** ticket_tree.py start (WorkerTree.start_worker) copied the whole uncommitted work of the ticket's home into
+  each worker, with no regard for which open ticket owns each file, so a worker of one ticket tested another ticket's
+  unfinished work that CI never sees with its own (TKT-16).
+- **Fix:** start_worker leaves out of the worker's patch every changed file that another open ticket owns and its own
+  ticket does not (git diff with :(exclude,literal) pathspecs and --no-renames), keeps the person's files and its own,
+  and returns the names in left_out. A ticket alone in its home, or a legacy state that owns '.', still copies all the
+  work.
+- **Test:** `tests/harness/ticket_tree/own_work/test_ticket_tree_worker_own_work.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

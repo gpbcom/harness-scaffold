@@ -24,6 +24,8 @@ class TestReleaseWorkflowSummary:
         "pypi",
         "homebrew",
         "winget-scoop",
+        "demo",
+        "benchmark",
         "site",
         "checksums",
         "verify",
@@ -35,6 +37,7 @@ class TestReleaseWorkflowSummary:
         "publish-scoop",
         "publish-site",
         "test-site",
+        "links",
     ]
 
     @pytest.fixture

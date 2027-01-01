@@ -1,7 +1,9 @@
 # The documentation site (T9.10, REQ-T11-02, D18): the one definition of how the site is built and checked. MkDocs
 # builds it in strict mode, then packaging/site/link.py checks the links of the built site. It runs on every pull request
 # that changes the site, and release.yml calls it with the version the site is published for and, to publish it,
-# prepares the GitHub Pages artifact. The built site is always kept as an artifact. It uses no secret (NFR-SEC-02).
+# prepares the GitHub Pages artifact. A call can also put the rendered screencast, the artifact "screencast" of the same
+# run, and its captions in the site before it is built (REQ-T11-09, D64). The built site is always kept as an artifact.
+# It uses no secret (NFR-SEC-02).
 name: Documentation site
 
 on:
@@ -16,6 +18,11 @@ on:
         default: ""
       pages:
         description: Whether to prepare the GitHub Pages artifact of the built site.
+        type: boolean
+        required: false
+        default: false
+      video:
+        description: Whether to put the rendered screencast and its captions in the site before it is built.
         type: boolean
         required: false
         default: false
@@ -36,6 +43,17 @@ jobs:
         with:
           python-version: "3.11"
           enable-cache: true
+      - name: Screencast
+        if: inputs.video
+        uses: actions/download-artifact@v4
+        with:
+          name: screencast
+          path: build/demo
+      - name: Video
+        if: inputs.video
+        run: |
+          cp build/demo/hscaffold-demo.mp4 docs/demo/hscaffold-demo.mp4
+          cp packaging/demo/hscaffold-demo.vtt docs/demo/hscaffold-demo.vtt
       - name: Build
         env:
           HSCAFFOLD_SITE_COPYRIGHT: "Harness-Scaffold ${{ inputs.version || 'development version' }}"

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.cache-file`, `board.ids-file`.
+
 ## 🗣️ Statement
 
 Moving a card never changes a tracked file: the tracked board file records only what exists on the tool, and each card's column and the closed items live in a local cache outside the working tree.

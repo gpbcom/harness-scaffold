@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-08 Only the comments of the team's people are acted on
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -12,7 +12,7 @@ The babysitting of the pull requests acts only on the comments of the active peo
 
 A comment on a pull request is outside input: anyone who can comment on the repository can write one, and a comment that an agent acts on is a way to make it change code. The owner decided, on 2026-12-29, that only the team's people are acted on ([D60](../../../06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). A person is known by the account the host gives for the comment, matched to `git-account` of an active person ([E-F9-01](../../f09-team-collaboration/data/e-f9-01-person.md), [REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)), never by a name written in the comment.
 
-**Few and simple (Proposed).** On one pull request, in one round:
+**Few and simple.** On one pull request, in one round:
 
 - **Few:** at most `board.watch.max-comments` allowed comments not handled yet, 5 by default. Above it, none is fixed, and the pull request is reported whole.
 - **Simple:** a comment for which the classifier, a read-only agent, answers `simple`, **and** every one of these deterministic bounds holds:
@@ -53,7 +53,7 @@ None. A person may still act on any comment themselves, in their own session: th
 
 ## 🎛️ Configurable
 
-Only within limits (Proposed): `board.watch.review-bots` lists the bot logins whose comments count, empty by default; `board.watch.max-comments`, `max-files` and `max-lines` may be lowered, and raised to at most 10, 5 and 50. A project cannot allow authors outside `team.people` and the listed bots, and cannot remove a bound of the list above.
+Only within limits: `board.watch.review-bots` lists the bot logins whose comments count, empty by default; `board.watch.max-comments`, `max-files` and `max-lines` may be lowered, and raised to at most 10, 5 and 50. A project cannot allow authors outside `team.people` and the listed bots, and cannot remove a bound of the list above.
 
 ## ❓ Open questions
 

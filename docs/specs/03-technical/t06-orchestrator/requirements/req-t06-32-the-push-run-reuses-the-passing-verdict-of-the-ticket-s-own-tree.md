@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet
+
 ## 🗣️ Statement
 
 After the person's push approval, the done check must reuse the last passing verdict while the ticket's own files and

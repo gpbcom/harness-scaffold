@@ -2,7 +2,7 @@
 
 # 🧩 F5 Tickets
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P5 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -41,9 +41,9 @@ The roadmap's tickets are opened, planned as task graphs, approved by a person, 
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
+| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
 | 🔀 |  | [Flows](flows/README.md) | ✅ |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
 | 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 

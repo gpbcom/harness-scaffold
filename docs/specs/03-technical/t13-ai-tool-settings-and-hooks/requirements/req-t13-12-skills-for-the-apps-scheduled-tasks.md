@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-12 Skills for the apps' scheduled tasks
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -23,8 +23,8 @@ So the engine ships the skill and its prompt, and the person schedules it once, 
 2. Given `board-babysit`, when it is read, then its body runs `hscaffold board babysit` with the scheduled mark set (Proposed: `HSCAFFOLD_SCHEDULED=1`, [REQ-T08-08](../../t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)), shows its table as it is, and says that a gate waits for the person's typed answer; it holds no instruction to approve, merge or push.
 3. Given `board-schedule` run in the Claude desktop app or the ChatGPT desktop app, when it starts, then it shows the task: its name (`hscaffold-babysit`, Proposed), its prompt (one line that calls `board-babysit`), its folder (the project's), its schedule (hourly on weekdays, Proposed), and the steps of that app's own form, from the adapter's desktop profile ([REQ-T05-13](../../t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
 4. Given the person confirms in the chat that the app should create it, when the app's chat can create scheduled tasks, then the skill asks the app's chat to create exactly that task, local to the project's folder, and shows what the app answered; without the person's yes, nothing is created.
-5. Given the task's folder, when the steps are shown, then they say to run it in the project's folder, not in an app worktree, since the engine makes its own worktrees ([BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)) (Proposed), and list the permission prompts the first run asks, recommending "always allow" only for the read-only commands (`hscaffold board watch`, `hscaffold doctor`), never for `hscaffold *` as a whole.
-6. Given a cloud scheduled task of either vendor, when `board-schedule` is asked for one, then it refuses and says why: a cloud run starts from a fresh clone, without the person's credentials or the engine installed ([desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks.md)); the lack is reported (Proposed).
+5. Given the task's folder, when the steps are shown, then they say to run it in the project's folder, not in an app worktree, since the engine makes its own worktrees ([BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)), and list the permission prompts the first run asks, recommending "always allow" only for the read-only commands (`hscaffold board watch`, `hscaffold doctor`), never for `hscaffold *` as a whole.
+6. Given a cloud scheduled task of either vendor, when `board-schedule` is asked for one, then it refuses and says why: a cloud run starts from a fresh clone, without the person's credentials or the engine installed ([desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks.md)); the lack is reported.
 7. Given a tool without a desktop scheduler, when its folder is set up, then `board-schedule` is not rendered for it, and its adapter lists the lack `scheduled-run` with what replaces it: the person calls `board-babysit` by hand ([REQ-T05-07](../../t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 8. Given the engine, when any command runs, then no file under `~/.claude/scheduled-tasks/` or a Codex scheduler's folder is written, and no scheduler API is called.
 

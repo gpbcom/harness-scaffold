@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `orchestrator.heavy-slots`, `tests/benchmarks/`.
+
 ## <a id="statement"></a>🗣️ Statement
 
 1. **NFR-PERF-01.** Start-up must be quick: `hscaffold --version` and the welcome screen with its machine check print in under 1 second from a cold start, and the registry of the first-party packs and adapters lists in under 1 second.

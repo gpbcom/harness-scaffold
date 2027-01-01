@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.max-new-items`, `qa.sink`.
+
 ## 🗣️ Statement
 
 Bugs, usability issues and ambiguities are filed only through the project-management adapter, or the file sink when there is none, once per fingerprint, with secrets redacted and at most a configured number of new items per run.

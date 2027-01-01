@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold override`, `project.overrides-dir`.
+
 ## 📑 Summary
 
 A [U01 Team lead](../../../01-users/personas/u01-team-lead.md) or a [U02 Developer](../../../01-users/personas/u02-developer.md) changes a generated file through an override in the overrides folder, so that every later generation and upgrade keeps the change.

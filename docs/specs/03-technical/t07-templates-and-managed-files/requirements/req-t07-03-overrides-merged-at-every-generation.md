@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `project.overrides-dir`.
+
 ## 🗣️ Statement
 
 A team's changes must live in an overrides folder that is merged into the render at every generation, and no generation, upgrade or uninstall may change a file of the overrides folder.

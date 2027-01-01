@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold unmanage`.
+
 ## 📑 Summary
 
 A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) or a [U01 Team lead](../../../01-users/personas/u01-team-lead.md) runs the drift check, in CI or by hand, to fail on a managed file edited by hand, so that a change goes through an override and the next upgrade does not lose it.

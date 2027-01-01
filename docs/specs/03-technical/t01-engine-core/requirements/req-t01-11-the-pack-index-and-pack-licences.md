@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-11 The pack index and pack licences
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ The rule pack command and `pack add` accept "a registry name", but no page says 
 ## ☑️ Acceptance criteria
 
 1. Given the key `packs.index` (Proposed), a list of Git URLs each with a pinned tag, when a pack is named without a URL, then the name is resolved in those indexes in order, and the first one that holds it wins; the index file and its tag are recorded in the lock beside the pin ([E-F3-04](../../../02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)).
-2. Given no `packs.index`, when a pack is named without a URL, then the command refuses, names the key and the URL form, and writes nothing. The engine ships no default index until its maintainers publish one (Proposed).
+2. Given no `packs.index`, when a pack is named without a URL, then the command refuses, names the key and the URL form, and writes nothing. The engine ships no default index until its maintainers publish one.
 3. Given an index, when it is read, then each entry holds the pack's `name` (kebab-case, unique in the index), its `kind`, its `source` (a Git URL), its `owner`, and optionally `licence`, `homepage` and `withdrawn` with a reason; an index whose tag does not verify against the person's Git trust is refused as an unsigned pack is ([REQ-T01-07](req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)).
 4. Given an index, when a name is published, then that is a pull request to the index's repository, reviewed by its maintainers: a name is reserved by the first merged entry, and the engine itself never writes to an index.
 5. Given an entry marked `withdrawn`, when `pack add` resolves it, then it is refused with the reason; when `hscaffold doctor` runs on a project that pinned it, then it warns with the reason and changes nothing.

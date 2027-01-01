@@ -2,11 +2,11 @@
 
 # 📌 REQ-T05-14 A conversation per ticket in the desktop apps
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-Where an AI coding tool documents how a tool creates, names, opens and archives a conversation that its desktop app lists, its adapter must give each open ticket its own conversation, named after the ticket, archived and never deleted once the ticket is done; where it does not, the adapter must list the lack `conversation`, and the engine must keep every ticket reachable by its ID from any conversation instead (Proposed).
+Where an AI coding tool documents how a tool creates, names, opens and archives a conversation that its desktop app lists, its adapter must give each open ticket its own conversation, named after the ticket, archived and never deleted once the ticket is done; where it does not, the adapter must list the lack `conversation`, and the engine must keep every ticket reachable by its ID from any conversation instead.
 
 ## 💭 Why
 

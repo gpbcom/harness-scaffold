@@ -29,7 +29,7 @@ flowchart TD
     H -->|"no"| X4["Error: fix what doctor lists"]
     X4 --> F
     H -->|"yes"| I["Ready"]
-    I --> J["board --team, then ticket claim"]
+    I --> J["board --team, then claim take"]
     D -->|"CI or a container"| K["Alternative: environment variables"]
     K --> F
 ```
@@ -53,7 +53,7 @@ sequenceDiagram
     GH-->>HS: ben-r, person ben
     HS-->>New: Ready
     New->>HS: board --team
-    New->>HS: ticket claim T6.12
+    New->>HS: claim take T6.12
 ```
 
 ## 👣 Steps

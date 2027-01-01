@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `gui.privacy`, `hscaffold spec gui capture`.
+
 ## 📑 Summary
 
 A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) or a [U08](../../../01-users/personas/u08-product-designer.md) has the tool take a screenshot of every screen and state found in an existing application, at each device size and theme, with test accounts and test data only, so that the application's screens are pictured before they are specified.

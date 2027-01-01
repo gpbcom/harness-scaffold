@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket show`.
+
 ## 📑 Summary
 
 A person reads the plan and approves it by changing its status line. Nothing is built before this, and a plan changed afterwards needs a new approval.

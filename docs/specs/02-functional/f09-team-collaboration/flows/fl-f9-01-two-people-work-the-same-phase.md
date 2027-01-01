@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `team.claim-idle-days`.
+
 ## 📑 Summary
 
 Two people work on the same phase from their own machines: they claim different tickets, the start rule keeps them off each other's files, one waits for the other's prerequisite, and each plan and push is approved by the person named for it.
@@ -48,11 +50,11 @@ sequenceDiagram
     participant HS as hscaffold
     participant PM as Project-management adapter
     participant GH as Git host adapter
-    Ana->>HS: ticket claim T6.09
+    Ana->>HS: claim take T6.09
     HS-->>Ana: T6.09 will be assigned to you, confirm?
     Ana->>HS: confirm
     HS->>PM: assignee ana
-    Ben->>HS: ticket claim T6.10
+    Ben->>HS: claim take T6.10
     HS-->>Ben: T6.10 will be assigned to you, confirm?
     Ben->>HS: confirm
     HS->>PM: assignee ben

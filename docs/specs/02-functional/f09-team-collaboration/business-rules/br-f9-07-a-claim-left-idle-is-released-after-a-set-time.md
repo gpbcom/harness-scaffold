@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `team.claim-idle-days`.
+
 ## 🗣️ Statement
 
 A claim on a ticket that shows no activity for a set time is released, so that another person can take the ticket.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `git.branch-prefixes`, `git.ci`, `git.keep-branches`, `git.pull-request.labels`, `orchestrator.heavy-slots`, `orchestrator.tiers`, `project.documentation`, `project.layout`, `project.licence`, `qa.personas-dir`, `qa.scenarios-dir`, `qa.sink`, `qa.surfaces`, `qa.target.build`, `qa.target.url`, `release.cadence`, `release.first-version`, `release.groups`, `release.notes-dir`, `release.versioning`, `rules.efficiency.dir`, `specs.checks`, `specs.folder`, `specs.interview.record`, `specs.interview.topics`, `specs.templates`, `tickets.cost-limits.per-run`, `tickets.customer-issues`, `tickets.fix-rounds-max`, `tickets.folder`, `tickets.push-approval`.
+
 ## 📑 Summary
 
 The question catalogue is every topic the requirements interview asks about, in two parts: the functional part

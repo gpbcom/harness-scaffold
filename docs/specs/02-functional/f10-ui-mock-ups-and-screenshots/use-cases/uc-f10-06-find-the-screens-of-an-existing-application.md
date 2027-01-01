@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold spec gui discover`.
+
 ## 📑 Summary
 
 A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) has the tool find the screens of an existing application: from the routes the language packs scan and by driving the running application to each screen and state, and gets the list of its screens with their routes and states.

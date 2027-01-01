@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-15 Writing Claude Code runs go through the tool's sandbox
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

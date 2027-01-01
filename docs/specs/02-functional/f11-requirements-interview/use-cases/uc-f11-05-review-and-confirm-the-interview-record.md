@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 The person reviews the whole interview record, confirms or changes each proposal, settles each open topic or leaves it open on purpose, and confirms the record. Only a confirmed record is given to the generation of the specifications ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).

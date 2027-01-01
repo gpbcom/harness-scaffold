@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.approval-label`, `board.issue-forms`, `board.issue-labels`.
+
 ## 📑 Summary
 
 A customer reports a bug or asks for a feature through an issue form of the Git host. The form is generated as a managed file and warns against secrets. An issue created by an agent carries an approval label and waits in the first column until a maintainer removes the label.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `orchestrator.heavy-slots`.
+
 ## 🗣️ Statement
 
 The machine is never saturated: the engine limits the agents at once, the CPU and the memory in use, and the heavy runs, and starts no new agent over a limit.

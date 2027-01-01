@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket next`.
+
 ## 📑 Summary
 
 Several people run tickets at the same time, each from their own clone, and the start rule reads everyone's open tickets and pull requests so that no two overlap.

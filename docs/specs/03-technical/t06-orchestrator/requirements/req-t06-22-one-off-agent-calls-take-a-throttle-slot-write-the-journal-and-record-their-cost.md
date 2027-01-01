@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-22 One-off agent calls take a throttle slot, write the journal and record their cost
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -26,7 +26,7 @@ and the one-off calls are missing from it.
 1. Given `orchestrator.credit` in `harness.yaml` (the key of REQ-T06-09, read into the `orchestrator` section, Proposed),
    when a call is ready, then it waits in the credit check for a share of the provider of the tool its kind is routed
    to ([REQ-T06-16](req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)), and gives the share back when its
-   agent ends, whatever the outcome. The share is one request and no tokens (Proposed), as no estimate of an agent's
+   agent ends, whatever the outcome. The share is one request and no tokens, as no estimate of an agent's
    tokens exists before it runs.
 2. Given no `orchestrator.credit`, when a call is ready, then it takes no budget and waits only while a rate-limit hold
    is on its provider, as REQ-T06-09 says.
@@ -50,10 +50,10 @@ and the one-off calls are missing from it.
    ([REQ-T06-18](req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)), else `not known`, and never
    an estimate.
 8. Given calls whose lines name a ticket of a phase, when the efficiency facts of that phase are collected, then their
-   timings, tokens and costs count with the ticket's, under their kind, each call once (Proposed).
+   timings, tokens and costs count with the ticket's, under their kind, each call once.
 9. Given a line, when it is written, then it holds no brief, prompt, answer or credential
    ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
-10. Given a command stopped during a call, when it runs again, then the call is made again (Proposed): its line is a
+10. Given a command stopped during a call, when it runs again, then the call is made again: its line is a
     record, not a point to resume from, and the run journal of a ticket stays the one of
     [REQ-T06-05](req-t06-05-journal-and-resume.md).
 

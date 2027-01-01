@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 After a change in the project (a new capability, another Git host, a graphical interface added), the person reopens one topic of the confirmed record, changes the answer, and sees which other topics and files the change touches.

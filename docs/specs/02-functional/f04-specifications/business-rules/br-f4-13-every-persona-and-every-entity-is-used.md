@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`.
+
 ## 🗣️ Statement
 
 Every persona page and every entity page is cited by at least one use case or business rule. A persona or an entity that no use case and no business rule cites is asked about: cite it where it is used, remove its page, or keep it as it is. While no option is picked, the finding refuses the change: `hscaffold spec check` fails ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).

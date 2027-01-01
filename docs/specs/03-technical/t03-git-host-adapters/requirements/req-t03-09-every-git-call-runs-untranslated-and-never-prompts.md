@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-09 Every Git call runs untranslated and never prompts
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-11 Make a release when its step is reached
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -83,7 +83,7 @@ Once per defined release: as often as the roadmap's steps end, a few times per y
 
 1. At step 3, `hscaffold release` with no version takes the first reached release, and says which.
 2. At step 3, two releases are reached: the first is proposed; the second waits until the first is released or removed
-   from the page (Proposed).
+   from the page.
 3. At step 4, the project declares no artefact, or the definition says `none`: steps 7, 8 and 11's publication are
    skipped, and the note says no artefact was built.
 4. At step 6, `git.host: plain`: the suites run locally, the artefacts are built into `release.artefacts-dir`

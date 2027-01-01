@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket track`.
+
 ## 🗣️ Statement
 
 A ticket ends in one commit that holds only its own files and its documents, and one pull request. A file outside the ticket's list is never committed.

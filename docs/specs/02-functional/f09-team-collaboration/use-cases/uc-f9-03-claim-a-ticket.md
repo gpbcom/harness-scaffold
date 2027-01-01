@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `team.claim-idle-days`.
+
 ## 📑 Summary
 
 A person claims a ticket, so that the claim is written on its board item and everyone sees who works on it.
@@ -18,7 +20,7 @@ The ticket's item names the person, and no one else can claim or run it ([BR-F9-
 
 ## ⚡ Trigger
 
-`hscaffold ticket claim <ID>`. `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+`hscaffold claim take <ID>`. `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
 ## ⏰ Frequency
 
@@ -38,7 +40,7 @@ Once per ticket, a few times a day per person on an active project.
 
 ## 👣 Main flow
 
-1. The person types `hscaffold ticket claim T6.09`.
+1. The person types `hscaffold claim take T6.09`.
 2. `hscaffold` finds the person from the verified account of the credential and `team.me`, never from `git config`, and shows who the ticket will be assigned to. The person confirms.
 3. The engine reads the item through the project-management adapter, never from the cache alone.
 4. It finds no assignee.
@@ -49,7 +51,7 @@ Once per ticket, a few times a day per person on an active project.
 
 ## 🛤️ Alternative flows
 
-- **1a. A group.** `hscaffold ticket claim T6.09 T6.10` or an epic claims each ticket that is free, and reports the ones it left ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
+- **1a. A group.** `hscaffold claim take T6.09 T6.10` or an epic claims each ticket that is free, and reports the ones it left ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
 - **4a. The person already holds it.** Nothing is written and the command exits zero.
 - **4b. The claimant is released by time.** The old claim is released first ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)), then the new one is written.
 
@@ -73,7 +75,7 @@ Once per ticket, a few times a day per person on an active project.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket claim <ID>|<refs>`, `hscaffold ticket release <ID>`.
+- `hscaffold claim take <ID>|<refs>`, `hscaffold claim release <ID>`.
 - `harness.yaml`: `project-management.tool`, `team.claim-idle-days` (Proposed), `team.people`.
 
 ## 📁 Files written
@@ -96,7 +98,7 @@ An agent never claims a ticket for a person. A claim is written under the person
 
 ```mermaid
 flowchart TD
-    A["ticket claim ID"] --> B{"Person in the team?"}
+    A["claim take ID"] --> B{"Person in the team?"}
     B -->|"no"| X1["Error: not in the team"]
     B -->|"yes"| C{"Ticket done?"}
     C -->|"yes"| X2["Error: nothing to claim"]
@@ -126,7 +128,7 @@ sequenceDiagram
     participant HS as hscaffold
     participant EN as Engine
     participant PM as Project-management adapter
-    Ana->>HS: ticket claim T6.09
+    Ana->>HS: claim take T6.09
     HS->>EN: claim T6.09 as ana, verified account
     EN-->>Ana: T6.09 will be assigned to you, confirm?
     Ana->>EN: confirm

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `release.first-version`, `release.groups`, `release.notes-dir`.
+
 ## 🗣️ Statement
 
 A release reaches the main branch by itself: the person starts it once, every suite runs, the changelog, the release notes and the test reports are written, and the host merges it, tags it, publishes it and brings it back, with no commit and no merge by hand. No release reaches the main branch without its test reports.

@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet
+
 ## 🗣️ Statement
 
 The engine must be able to generate a pipeline whose test job is split into parallel shards, with a check that the

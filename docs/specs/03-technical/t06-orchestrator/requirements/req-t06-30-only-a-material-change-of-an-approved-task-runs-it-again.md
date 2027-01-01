@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-30 Only a material change of an approved task runs it again
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -29,7 +29,7 @@ into the engine.
    ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md), [E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)).
 2. Given an approved change that alters the material fields of an integrated task, when the run starts again, then that
    task runs again, from the tree where the other tasks stand; a task that depends on it and did not change is left to
-   the done check, which runs on the result (Proposed).
+   the done check, which runs on the result.
 3. Given an approved change that alters only the wording of a task (its title, or the prose of its brief), when the run
    starts again, then no integrated task runs again, and a push approval already given stays.
 4. Given an integrated task with no recorded digest (a task re-planned, or integrated by an earlier version of the

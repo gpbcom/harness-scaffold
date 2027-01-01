@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet: `hscaffold override`.
+
 ## 📑 Summary
 
 A [U02](../../../01-users/personas/u02-developer.md) turns a personal variant that worked on their own tickets into a pull request against the project, and a [U01](../../../01-users/personas/u01-team-lead.md) or a [U04](../../../01-users/personas/u04-platform-engineer.md) turns a project override into a pull request against the company configuration, or into a proposal for Harness-Scaffold, each with the efficiency figures of the tickets it ran on.

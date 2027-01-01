@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket check`, `orchestrator.heavy-slots`.
+
 ## 📑 Summary
 
 The engine runs the checks of the project's language packs on the ticket's own changes merged onto the development branch, keeps their outputs as evidence, and sends each failure back to the task that owns the file.

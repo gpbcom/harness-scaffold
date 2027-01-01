@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`.
+
 ## 🗣️ Statement
 
 A project's data model pages are checked against each other. Each language pack checks the code's models and migrations against them. A plan that changes storage without changing the data model page is asked about ([BR-F5-14](../../f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)). The data model tests run when only an entity page changes. Each of these only asks and never refuses ([BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).

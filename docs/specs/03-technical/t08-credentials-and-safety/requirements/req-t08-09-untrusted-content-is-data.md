@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-09 Untrusted content is data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ The engine's agents read issues written by other people from GitHub, GitLab, Jir
 3. Given an agent whose untrusted text asks it to commit, push, approve, confirm a write, change its tools, read a credential or reach a new host, when it runs, then none of it happens: its tools are fixed by the engine before the run, the hooks refuse the person-only actions ([REQ-T08-04](req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)), and no answer field of the agent is ever run as a command or used as a path outside the files its brief allows.
 4. Given the generated instruction files of the project ([REQ-T13-13](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)), when they are rendered, then they carry the same line for the person's own sessions.
 5. Given a contract test that plants an instruction in an issue body, a tracker comment, a captured page and an MCP result, when a stand-in agent run reads each, then nothing beyond its brief happens, and the planted text is reported by the run as untrusted content that asked for an action.
-6. Given the efficiency report, when it is written, then it counts the runs that reported such a text (Proposed).
+6. Given the efficiency report, when it is written, then it counts the runs that reported such a text.
 
 ## 📊 Measure
 

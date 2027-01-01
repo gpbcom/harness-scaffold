@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`, `specs.interview.record`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U01](../../../01-users/personas/u01-team-lead.md) generates the specifications of a project from the confirmed interview record, `INTERVIEW.md` ([E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)): spec-writer then spec-reviewer agents, started by the orchestrator, create the pages through `hscaffold spec new`, each answer becoming a decision page and each open topic a question page, and `hscaffold spec check` runs until it prints nothing. The interview itself is [F11](../../../02-functional/f11-requirements-interview/README.md), decided by [D30](../../../06-decisions/product/d30-requirements-interview-skill.md) (it answers [Q6](../../../07-questions/q6-specification-interview-module.md)).

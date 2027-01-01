@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-10 Every class that does network input and output, or starts a thread or a process, is a runnable, in `src/` and `packaging/`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -58,7 +58,7 @@ with `asyncio.to_thread`. The HTTP client waits between two retries with `time.s
    or in those callers; and `PlainRepository` and `OwnRepositoryGuard` await each Git call as a `GitCommand` of
    `core/git/`, with no event loop of their own.
 8. Given that no version of the engine was ever published, when it is first published, then it supports only version 2
-   of those two interfaces (Proposed): the rule of [I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
+   of those two interfaces: the rule of [I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
    that the engine also supports the version before the current one applies from that release on.
 9. Given telemetry, when a command ends, then the delivery of its events does not hold it: one runnable (Proposed:
    `TelemetryWorker`), built by its factory, owns the one daemon thread that runs `TelemetryDelivery`, and it is the only

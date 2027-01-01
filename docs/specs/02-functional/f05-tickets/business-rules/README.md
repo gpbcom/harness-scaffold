@@ -2,7 +2,7 @@
 
 # 📏 Business rules
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -24,9 +24,9 @@ One page per item.
 | 📏 | BR-F5-12 | [No workflow pack removes the person's controls](br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) | ✅ |
 | 📏 | BR-F5-13 | [A workflow pack names no provider, tool or model](br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) | ✅ |
 | 📏 | BR-F5-14 | [The plan check asks about what a plan seems to miss](br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) | ✅ |
-| 📏 | BR-F5-15 | [A blocker claim is proved before a file changes hands](br-f5-15-a-blocker-claim-is-proved-before-a-file-changes-hands.md) | 🔄 |
-| 📏 | BR-F5-16 | [A ticket starts only in a checkout that holds its merged prerequisites](br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md) | 🔄 |
-| 📏 | BR-F5-17 | [A group starts the largest set of tickets that can run together](br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md) | 🔄 |
+| 📏 | BR-F5-15 | [A blocker claim is proved before a file changes hands](br-f5-15-a-blocker-claim-is-proved-before-a-file-changes-hands.md) | ✅ |
+| 📏 | BR-F5-16 | [A ticket starts only in a checkout that holds its merged prerequisites](br-f5-16-a-ticket-starts-only-in-a-checkout-that-holds-its-merged-prerequisites.md) | ✅ |
+| 📏 | BR-F5-17 | [A group starts the largest set of tickets that can run together](br-f5-17-a-group-starts-the-largest-set-of-tickets-that-can-run-together.md) | ✅ |
 
 ---
 

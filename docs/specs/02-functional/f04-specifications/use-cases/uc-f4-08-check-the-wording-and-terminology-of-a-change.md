@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.glossary`, `specs.wording`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI changes the specifications, and `hscaffold spec check` also reads the wording and the terminology of what changed: requirement words, vague words, terms missing from the glossary, two words for one term, drift across the whole corpus and quality words with no measure. Every finding is a clarification question to the person. None refuses the change, rewrites a page or changes the exit code ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).

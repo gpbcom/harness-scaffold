@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-13 A company level, by source
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

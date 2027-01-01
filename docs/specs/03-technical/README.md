@@ -26,7 +26,7 @@ interfaces (I). Each capability lists its item pages with their IDs.
 | 🪝 |  | [T13 AI tool settings and hooks](t13-ai-tool-settings-and-hooks/README.md) | 🔄 | 🟡 partly (E9.5, E9.6, E9.7, E9.11) |
 | 🗂️ |  | [Repository layout](repository-layout.md) | ✅ | |
 
-Built: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics named (🟡 partly), or nothing of it built yet (⬜ not yet).
+Built: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics or the missing commands named (🟡 partly), or nothing of it built yet (⬜ not yet).
 
 ---
 

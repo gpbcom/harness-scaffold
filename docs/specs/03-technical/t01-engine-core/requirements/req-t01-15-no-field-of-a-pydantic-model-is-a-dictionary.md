@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet
+
 ## 🗣️ Statement
 
 No field of a Pydantic model of `src/hscaffold/` or `packaging/` may be a dictionary: a map keyed by an enum must be a

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-10 Team-owned files are never rewritten and never drift
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

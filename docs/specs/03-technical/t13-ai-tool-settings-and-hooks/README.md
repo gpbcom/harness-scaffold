@@ -2,7 +2,7 @@
 
 # ⚙️ T13 AI tool settings and hooks
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P1 and P3 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -22,7 +22,7 @@ What the harness writes into each AI coding tool's own settings, and the hooks t
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 |  | [Requirements](requirements/README.md) | 🔄 |
+| 📌 |  | [Requirements](requirements/README.md) | ✅ |
 | 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---

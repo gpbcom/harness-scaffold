@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-27 Each step records what shaped its agent
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

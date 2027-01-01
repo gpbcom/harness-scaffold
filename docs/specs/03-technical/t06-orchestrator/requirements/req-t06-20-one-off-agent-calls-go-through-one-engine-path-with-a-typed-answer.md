@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-20 One-off agent calls go through one engine path with a typed answer
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -33,10 +33,10 @@ Pydantic model, never a dictionary. Every agent is started through the adapter o
    and the request carries its `agent_kind`, as [I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)
    lists it. The caller passes no tier, no tool and no adapter of its own, but a test's stand-in through the routing.
 3. Given a run that ends `done` with a structured result, when the call reads it, then the result is validated as the
-   answer model and returned typed. A refusal of the model raises (Proposed) `SEAgentAnswerInvalid`, naming the kind,
+   answer model and returned typed. A refusal of the model raises `SEAgentAnswerInvalid`, naming the kind,
    the task and the first field refused, never the answer's text.
 4. Given a run that ends `blocked` or `failed`, or `done` with no structured result, when the call reads it, then it
-   raises (Proposed) `SEAgentNotDone` with the status. Both new errors join the family `SEAgentRunError` beside
+   raises `SEAgentNotDone` with the status. Both new errors join the family `SEAgentRunError` beside
    `SEAgentUnavailable`, `SEAgentTimeout` and `SEAgentOutputUnreadable`, so the call raises one family only.
 5. Given a failure the kind's policy retries, when the call fails, then it runs a new `AgentRun` from `AgentRunFactory`
    for each attempt, through the asynchronous decorator of

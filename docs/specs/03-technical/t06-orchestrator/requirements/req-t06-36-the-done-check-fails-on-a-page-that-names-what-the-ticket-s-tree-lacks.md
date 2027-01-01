@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet
+
 ## 🗣️ Statement
 
 The done check must check, on the ticket's clean tree, that every file, folder, command and configuration key a

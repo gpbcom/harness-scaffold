@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `release.first-version`, `release.groups`, `release.notes-dir`.
+
 ## 📑 Summary
 
 A person starts a release on the development branch. The host's release workflow runs every suite, writes the changelog, the release notes and the test reports on a release branch, and automerge merges it into the main branch, tags it, publishes it and brings it back to the development branch, with no commit or merge by hand.

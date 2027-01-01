@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -16,7 +16,7 @@ One page per item.
 | 📌 | REQ-T02-04 | [Several packs in one repository](req-t02-04-several-packs-in-one-repository.md) | ✅ |
 | 📌 | REQ-T02-05 | [Variants of a pack for other tools](req-t02-05-variants-of-a-pack-for-other-tools.md) | ✅ |
 | 📌 | REQ-T02-06 | [A generic language pack](req-t02-06-a-generic-language-pack.md) | ✅ |
-| 📌 | REQ-T02-07 | [A language pack builds a release's artefacts](req-t02-07-a-language-pack-builds-a-release-s-artefacts.md) | 🔄 |
+| 📌 | REQ-T02-07 | [A language pack builds a release's artefacts](req-t02-07-a-language-pack-builds-a-release-s-artefacts.md) | ✅ |
 
 ---
 

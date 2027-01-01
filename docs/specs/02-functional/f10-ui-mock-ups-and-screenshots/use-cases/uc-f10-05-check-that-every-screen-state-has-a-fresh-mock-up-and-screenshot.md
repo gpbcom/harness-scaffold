@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`.
+
 ## 📑 Summary
 
 A [U08](../../../01-users/personas/u08-product-designer.md), a [U05](../../../01-users/personas/u05-product-owner.md) or the CI checks that every state of every screen has its mock-up and every mock-up its screenshots, and that each is fresh against the specifications it comes from, and gets a report that names each gap.

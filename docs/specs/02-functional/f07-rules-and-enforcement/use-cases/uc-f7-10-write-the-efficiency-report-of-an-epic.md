@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold rule efficiency`, `rules.efficiency.dir`.
+
 ## 📑 Summary
 
 When an epic is done, the harness collects the facts of its tickets and an analyst agent writes the efficiency report of that epic, with its ranked levers. The levers feed the next epic. The report of a phase stays as it is.

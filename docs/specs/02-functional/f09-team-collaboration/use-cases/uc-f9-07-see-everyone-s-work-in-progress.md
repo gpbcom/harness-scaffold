@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.cache-file`.
+
 ## 📑 Summary
 
 Anyone on the team sees who works on what: each person, their claimed tickets, their pull requests and what waits for an approval.

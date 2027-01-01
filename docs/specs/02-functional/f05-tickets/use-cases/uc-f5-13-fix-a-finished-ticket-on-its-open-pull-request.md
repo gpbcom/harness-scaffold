@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-13 Fix a finished ticket on its open pull request
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

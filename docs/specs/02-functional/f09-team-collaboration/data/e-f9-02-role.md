@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold team`.
+
 ## 🧭 Purpose
 
 A role names what a group of people may do: which approvals they may give and whether they may take a ticket over. The engine needs it to answer "may this person approve this" without naming a person in each rule ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).

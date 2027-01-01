@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`, `specs.templates`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U01](../../../01-users/personas/u01-team-lead.md) creates the specifications folder of a project from the templates adapted to a developer tool, so that every later page has its shape, its ID rules and its navigation from the first one.

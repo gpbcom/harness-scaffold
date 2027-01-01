@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 🧭 Purpose
 
 The interview record: the one file in which the interview's answers, decisions, proposals and open topics are kept, and the only input from which the specifications are generated ([BR-F11-06](../../../02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md), [D30](../../../06-decisions/product/d30-requirements-interview-skill.md)). It generalises the founding interview of Harness-Scaffold, `docs/INTERVIEW.md`, which has a section per subject, a decision table in each, and a "Next step" and a "Done on" line.

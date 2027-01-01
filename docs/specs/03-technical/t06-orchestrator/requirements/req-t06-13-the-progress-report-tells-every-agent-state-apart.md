@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `orchestrator.silent-after-s`.
+
 ## 🗣️ Statement
 
 The progress report must tell apart every state of an agent and of a run: live, working, stopped, deadlocked, silent, capped and failed, each from its own evidence, and one agent's failure must mark that agent and never the run.

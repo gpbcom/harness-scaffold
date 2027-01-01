@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`, `specs.templates`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U08](../../../01-users/personas/u08-product-designer.md) writes the specification of a screen, or of a list view, from the GUI template: its purpose, personas, fields, actions and every state it can be in, one page per screen, so that each state can get a mock-up.

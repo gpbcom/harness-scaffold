@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.quote-max-words`.
+
 ## 🗣️ Statement
 
 Every bug cites the specification item it contradicts and quotes the line, in at most 25 words, and every scenario's expected result cites its specification.

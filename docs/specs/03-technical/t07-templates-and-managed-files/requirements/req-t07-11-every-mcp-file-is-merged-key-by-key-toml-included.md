@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-11 Every MCP file is merged key by key, TOML included
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ Claude Code's `.mcp.json`, Gemini CLI's `.gemini/settings.json` and OpenCode's `
 
 1. Given each adapter, when its key-managed paths are listed, then they hold every file of the MCP row of [REQ-T13-09](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) and every settings file the tool shares with the team: `.mcp.json` and `.claude/settings.json`; `.codex/config.toml`; `.gemini/settings.json`; `.agents/mcp_config.json`; `.cursor/mcp.json` and `.grok/config.toml`; `opencode.json`. A tool whose file the documentation does not let the engine merge is a reported lack ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 2. Given a project whose `.codex/config.toml` holds a team's `[mcp_servers.<name>]` table and a team key, when `hscaffold upgrade` runs twice, then both stay with their values, the harness's keys are written once, and the second run changes nothing.
-3. Given a TOML file merged key by key, when it is written, then the team's keys keep their order and their comments (Proposed), and the file is still valid TOML read back by the tool's own parser in the contract test.
+3. Given a TOML file merged key by key, when it is written, then the team's keys keep their order and their comments, and the file is still valid TOML read back by the tool's own parser in the contract test.
 4. Given the manifest, when it is read, then it lists each key-managed file with the harness's keys and their hash, not the whole file ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)), and the drift check fails only when a harness key was changed, naming the key.
 5. Given a team key that sets a harness key to another value (`sandbox_mode`, `approval_policy`, a hook, a deny entry), when the merge runs, then the harness's value is written, the drift check names the key, and the team's value is kept only through an override, as for Claude Code's settings today.
 6. Given an override of a TOML target that begins with the `extend` header of [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md), when it is applied, then it is merged key by key, tables merged and arrays appended, as for JSON and YAML.

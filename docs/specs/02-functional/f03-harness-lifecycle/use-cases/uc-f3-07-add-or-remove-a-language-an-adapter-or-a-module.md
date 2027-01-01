@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold add`, `hscaffold remove`.
+
 ## 📑 Summary
 
 A [U01 Team lead](../../../01-users/personas/u01-team-lead.md) changes the harness after setup: adds or removes a language, an AI coding tool adapter or a module, by editing `harness.yaml` or through commands, and `hscaffold upgrade` brings the files into line.

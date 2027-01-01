@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-21 One agent kind per role, with its tier, tools and routing
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -51,7 +51,7 @@ SDK likewise defines each agent with its own instructions, model and tools
    or `agent.default`. The tiers and the read-only kinds of today's request builder are read from it. A test fails a
    kind with no entry and an entry that names no kind.
 4. Given today's kinds, when their entries are read, then each keeps its tier and its tools, but `ticket-writer` and
-   `efficiency-analyst`, which become read-only (Proposed): `TicketAgent` already runs the ticket writer with read-only
+   `efficiency-analyst`, which become read-only: `TicketAgent` already runs the ticket writer with read-only
    tools, the engine itself writes the efficiency report from the analyst's answer, and no step of a shipped workflow
    pack runs either as an editing worker.
 5. Given `orchestrator.routing`, when it names a new kind, then `harness.yaml` accepts it, the kind runs through the
@@ -67,7 +67,7 @@ SDK likewise defines each agent with its own instructions, model and tools
 8. Given a one-off call, when its journal line is written and the efficiency facts are read, then the call is booked
    under its own kind ([REQ-T06-22](req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md)).
 9. Given the agent definitions the engine renders for an AI coding tool, when a project is generated, then none is added
-   for the new kinds (Proposed): the engine starts them headless with their brief, and what every session loads does
+   for the new kinds: the engine starts them headless with their brief, and what every session loads does
    not grow ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
 
 ## 📊 Measure

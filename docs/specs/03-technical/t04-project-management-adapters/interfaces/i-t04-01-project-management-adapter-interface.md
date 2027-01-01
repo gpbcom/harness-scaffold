@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.approval-label`.
+
 ## 🧭 Purpose
 
 What a project-management tool gives the engine: a board with columns, and items for phases, epics and tickets that are created, linked, moved, assigned, closed and read. The board, the ticket commands, the QA fleet's reports and the claims of several people call it ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md), [F5](../../../02-functional/f05-tickets/README.md), [F8](../../../02-functional/f08-qa-persona-fleet/README.md), [F9](../../../02-functional/f09-team-collaboration/README.md)). One adapter implements it per tool: GitHub Projects, Jira and GitLab issues and boards ([D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)), then Linear, Trello, Notion and Shortcut ([REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md), [REQ-T04-09](../../../03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [REQ-T04-10](../../../03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md), [REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)), and a "no tool" adapter leaves the roadmap in files ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)). Every move is made by the engine from the ticket's state; an agent never calls a move.

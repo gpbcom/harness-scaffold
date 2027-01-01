@@ -29,18 +29,18 @@ One page per item.
 | 📌 | REQ-T06-17 | [Review lenses run in parallel](req-t06-17-review-lenses-run-in-parallel.md) | ✅ |
 | 📌 | REQ-T06-18 | [Each step records its provider, model, reasoning level and turns](req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md) | ✅ |
 | 📌 | REQ-T06-19 | [The engine does everything the bootstrap does before replacing it](req-t06-19-the-engine-does-everything-the-bootstrap-does-before-replacing-it.md) | ✅ |
-| 📌 | REQ-T06-20 | [One-off agent calls go through one engine path with a typed answer](req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md) | 🔄 |
-| 📌 | REQ-T06-21 | [One agent kind per role, with its tier, tools and routing](req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md) | 🔄 |
-| 📌 | REQ-T06-22 | [One-off agent calls take a throttle slot, write the journal and record their cost](req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) | 🔄 |
-| 📌 | REQ-T06-23 | [A read-only agent runs in a throwaway worktree](req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md) | 🔄 |
-| 📌 | REQ-T06-24 | [The read-only `hscaffold` MCP server](req-t06-24-the-read-only-hscaffold-mcp-server.md) | 🔄 |
-| 📌 | REQ-T06-25 | [The notification sink](req-t06-25-the-notification-sink.md) | 🔄 |
-| 📌 | REQ-T06-26 | [Layered packs that extend another, with a three-way merge](req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md) | 🔄 |
-| 📌 | REQ-T06-27 | [Each step records what shaped its agent](req-t06-27-each-step-records-what-shaped-its-agent.md) | 🔄 |
-| 📌 | REQ-T06-28 | [Running agents and starts per minute are capped across every session of the machine](req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md) | 🔄 |
-| 📌 | REQ-T06-29 | [The watch follows a run until it really ends](req-t06-29-the-watch-follows-a-run-until-it-really-ends.md) | 🔄 |
-| 📌 | REQ-T06-30 | [Only a material change of an approved task runs it again](req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) | 🔄 |
-| 📌 | REQ-T06-31 | [Heavy checks never wait on themselves and keep their temporary files with their run](req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md) | 🔄 |
+| 📌 | REQ-T06-20 | [One-off agent calls go through one engine path with a typed answer](req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md) | ✅ |
+| 📌 | REQ-T06-21 | [One agent kind per role, with its tier, tools and routing](req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md) | ✅ |
+| 📌 | REQ-T06-22 | [One-off agent calls take a throttle slot, write the journal and record their cost](req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) | ✅ |
+| 📌 | REQ-T06-23 | [A read-only agent runs in a throwaway worktree](req-t06-23-a-read-only-agent-runs-in-a-throwaway-worktree.md) | ✅ |
+| 📌 | REQ-T06-24 | [The read-only `hscaffold` MCP server](req-t06-24-the-read-only-hscaffold-mcp-server.md) | ✅ |
+| 📌 | REQ-T06-25 | [The notification sink](req-t06-25-the-notification-sink.md) | ✅ |
+| 📌 | REQ-T06-26 | [Layered packs that extend another, with a three-way merge](req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md) | ✅ |
+| 📌 | REQ-T06-27 | [Each step records what shaped its agent](req-t06-27-each-step-records-what-shaped-its-agent.md) | ✅ |
+| 📌 | REQ-T06-28 | [Running agents and starts per minute are capped across every session of the machine](req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md) | ✅ |
+| 📌 | REQ-T06-29 | [The watch follows a run until it really ends](req-t06-29-the-watch-follows-a-run-until-it-really-ends.md) | ✅ |
+| 📌 | REQ-T06-30 | [Only a material change of an approved task runs it again](req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) | ✅ |
+| 📌 | REQ-T06-31 | [Heavy checks never wait on themselves and keep their temporary files with their run](req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md) | ✅ |
 | 📌 | REQ-T06-32 | [The push run reuses the passing verdict of the ticket's own tree](req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md) | 🔄 |
 | 📌 | REQ-T06-33 | [The queues of a run are measured](req-t06-33-the-queues-of-a-run-are-measured.md) | 🔄 |
 | 📌 | REQ-T06-34 | [Between full runs only what a fix changed is verified](req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md) | 🔄 |

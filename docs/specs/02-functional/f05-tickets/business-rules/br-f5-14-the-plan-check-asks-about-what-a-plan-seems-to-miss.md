@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.plan-questions`.
+
 ## 🗣️ Statement
 
 When a plan seems to miss something, the plan check asks the person a clarification question and never refuses the plan. It asks when a requirement of the ticket is covered by no task, when a plan changes storage without changing the data model page, and when a plan changes an image or a chart without changing the one Compose file. The questions are shown with the plan, for the person's approval, and the exit code of the check is the one it gives today.

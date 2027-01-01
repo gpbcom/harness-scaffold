@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-23 A read-only agent runs in a throwaway worktree
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -28,16 +28,16 @@ write away from the project, and the check becomes a diff of that worktree.
 2. Given a caller that names a folder of the project for the agent (the QA folder, the specification folder), when the
    call runs, then the agent works in the same folder of the worktree.
 3. Given the run ends, when the call checks the worktree, then any file added, changed or removed since the worktree
-   was made refuses the answer with (Proposed) `SEAgentWriteRefused`, naming the first path and the number of paths;
+   was made refuses the answer with `SEAgentWriteRefused`, naming the first path and the number of paths;
    nothing is copied back to the project, the answer is not returned, and the call is not retried.
 4. Given a call that ends, done, failed, refused or cancelled, when it ends, then its worktree is removed, and a
    worktree left by a killed command is removed by the next call, so that `git worktree list` shows none of them
    afterwards.
 5. Given a kind whose tools are `none`, when the call runs, then the agent works in an empty throwaway folder beside the
-   main checkout instead of a worktree (Proposed), as it reads nothing of the project; a file found in it after the run
+   main checkout instead of a worktree, as it reads nothing of the project; a file found in it after the run
    refuses the answer in the same way, and the folder is removed in the same way.
 6. Given a folder that is not inside a Git checkout, when a read-only call runs there, then the call keeps today's check
-   (Proposed): a record of every file's digest before and after the run refuses any change, and a `WARNING` says that
+  : a record of every file's digest before and after the run refuses any change, and a `WARNING` says that
    the run is not isolated.
 7. Given a kind whose tools are `editing` (`spec-writer`, `integrator`), when the call runs, then it works in the folder
    its caller gives, as today: the specification writer in its own worktree, whose hand-off the engine integrates, and

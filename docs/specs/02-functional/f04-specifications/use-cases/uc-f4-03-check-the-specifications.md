@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.folder`, `specs.templates`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI checks the whole specifications folder: every page keeps its template's sections in order and none blank, every ID is unique and every ID cited resolves, every link opens, every page is in its folder's Contents, and every use case and flow has its flowcharts.

@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-15 A blocker claim is proved before a file changes hands
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -31,7 +31,7 @@ into the engine.
 | A worker claims a test of wave 1 blocks it, and that test fails on the ticket's tree | Proved: the test goes to its test-writer, then the worker is retried |
 | The named test passes on the ticket's tree and fails with the blocked task's change applied | Proved: the change is what the test refuses, and the file goes to its owner |
 | The named test passes on the ticket's tree and with the blocked task's change | Not proved: the claim goes back to the worker, with the output |
-| A claim that names a whole suite, or no check | The engine runs the one test target the claim's file maps to, once, never the whole suite (Proposed) |
+| A claim that names a whole suite, or no check | The engine runs the one test target the claim's file maps to, once, never the whole suite |
 | The same claim made again in the same round | The result already recorded is used, and nothing runs again |
 | A file no task owns, its claim proved | Given to the blocked task, recorded as the ticket's own file |
 | A file no task owns, which the development branch has changed since the ticket started | Not given: the run stops and asks for the ticket to be rebuilt on the development branch, with no plan change |

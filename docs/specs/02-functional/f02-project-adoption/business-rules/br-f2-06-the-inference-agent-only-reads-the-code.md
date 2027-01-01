@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `rules.adoption.inference`.
+
 ## 🗣️ Statement
 
 The agent that infers conventions only reads the code: it has no tool that writes, and the folder is checked unchanged after its run.

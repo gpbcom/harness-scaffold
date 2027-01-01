@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold qa judge`, `hscaffold qa run`, `qa.quarantine-after`, `qa.retries`, `qa.step-budget-ratio`.
+
 ## 📑 Summary
 
 The engine turns the results of a run into verdicts with scripts and fixed rules. A separate triage step classifies each failure, and an agent's finding becomes a bug only once a script reproduces it.

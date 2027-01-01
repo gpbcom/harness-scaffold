@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.folder`.
+
 ## 📑 Summary
 
 A developer opens a ticket of the roadmap: the engine writes `docs/tickets/<ID>/TICKET.md` from its template, from the roadmap and the specifications only, each item linked by its ID, and checks it.

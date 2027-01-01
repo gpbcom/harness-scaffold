@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket show`.
+
 ## 👤 Personas
 
 - [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)

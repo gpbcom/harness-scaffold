@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-31 Heavy checks never wait on themselves and keep their temporary files with their run
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

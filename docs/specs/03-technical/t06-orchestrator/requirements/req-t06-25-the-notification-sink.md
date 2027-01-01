@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-25 The notification sink
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A scheduled babysitting round runs while nobody watches ([UC-F6-08](../../../02-
 
 ## ☑️ Acceptance criteria
 
-1. Given `orchestrator.notify.sinks` holds a `command` sink (Proposed: `{kind: command, command: [notify-send, "{summary}"], events: [...]}`), when a moment of its events happens, then the program runs once with the notification as one JSON argument, the engine waits at most 10 seconds for it (Proposed), and its exit code is logged.
+1. Given `orchestrator.notify.sinks` holds a `command` sink (Proposed: `{kind: command, command: [notify-send, "{summary}"], events: [...]}`), when a moment of its events happens, then the program runs once with the notification as one JSON argument, the engine waits at most 10 seconds for it, and its exit code is logged.
 2. Given a `webhook` sink (Proposed: `{kind: webhook, url-key: <keyring entry>, events: [...]}`), when a moment happens, then the notification is posted as JSON to the address the keyring holds; the address, which may carry a secret, is never in `harness.yaml`, a log or an error ([REQ-T08-03](../../t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 3. Given a notification, when it is built, then it holds an id, the event, the project, the ticket and the pull request when there is one, an address, a summary written by the engine and a time; it holds no comment text, no title body, no code and no secret ([REQ-T08-08](../../t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)).
 4. Given the same moment met again (a round that still waits at the same gate), when a run sees it, then no second notification is sent: each id is sent once, recorded beside the journal (Proposed: `.git/hscaffold/notify/sent.json`).

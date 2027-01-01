@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `rules.adoption.inference.ai-tool`, `rules.adoption.inference.enabled`.
+
 ## 📑 Summary
 
 A read-only agent reads the project's code and proposes the conventions it follows without a written rule, each marked "(Proposed)" with the files that show it.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `rules.adoption.inference.enabled`.
+
 ## 🗣️ Statement
 
 A convention inferred by an agent stays "(Proposed)" until a person confirms it, and an unconfirmed rule is never installed.

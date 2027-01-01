@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-14 A personal level for the method, on one's own tickets
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

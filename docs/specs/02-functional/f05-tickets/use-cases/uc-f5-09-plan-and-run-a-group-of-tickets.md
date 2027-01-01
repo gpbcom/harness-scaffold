@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket next`.
+
 ## 📑 Summary
 
 A group of tickets (one ticket, an epic, a phase, or several) is planned at once, approved once, and run as fast as the start rule allows.

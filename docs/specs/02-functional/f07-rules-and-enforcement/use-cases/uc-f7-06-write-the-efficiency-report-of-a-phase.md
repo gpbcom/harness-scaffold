@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold rule efficiency`, `rules.efficiency.dir`.
+
 ## 📑 Summary
 
 When a phase is done, the harness collects the facts of its runs and an analyst agent writes the efficiency report of that phase: where time and tokens went, the rework, the harness gaps met, the person's load, and a ranked list of levers to improve the harness. Every figure comes from the collected facts.

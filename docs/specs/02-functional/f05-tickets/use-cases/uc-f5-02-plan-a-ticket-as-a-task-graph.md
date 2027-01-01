@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.folder`.
+
 ## 📑 Summary
 
 A developer has the planner agent turn an opened ticket into a task graph, written as `PLAN.md` with its waves, then the run stops until a person approves.

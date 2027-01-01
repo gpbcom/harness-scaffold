@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.fix-rounds-max`.
+
 ## 📑 Summary
 
 The reviewer agent reads the whole diff against the ticket, the specifications and the rules, and returns approve or changes. Blocking findings are fixed, follow-ups are listed, and later rounds only confirm the fixes.

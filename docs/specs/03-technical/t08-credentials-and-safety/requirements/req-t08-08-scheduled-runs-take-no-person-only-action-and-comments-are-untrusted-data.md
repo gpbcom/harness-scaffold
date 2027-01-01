@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-08 Scheduled runs take no person-only action, and comments are untrusted data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

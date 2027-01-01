@@ -2,7 +2,7 @@
 
 # ⚙️ T10 Distribution
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P9 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -22,7 +22,7 @@ Phase: P9 of the [roadmap](../../00-vision/roadmap/README.md).
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 |  | [Requirements](requirements/README.md) | 🔄 |
+| 📌 |  | [Requirements](requirements/README.md) | ✅ |
 
 ---
 

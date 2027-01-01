@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -18,7 +18,7 @@ One page per item.
 | 📌 | REQ-T10-06 | [Checksums and signatures](req-t10-06-checksums-and-signatures.md) | ✅ |
 | 📌 | REQ-T10-07 | [One release pipeline for every channel](req-t10-07-one-release-pipeline-for-every-channel.md) | ✅ |
 | 📌 | REQ-T10-08 | [A plugin in the AI coding tools' marketplaces](req-t10-08-a-plugin-in-the-ai-coding-tools-marketplaces.md) | ✅ |
-| 📌 | REQ-T10-09 | [One plugin bundle for Claude Desktop and ChatGPT Desktop](req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md) | 🔄 |
+| 📌 | REQ-T10-09 | [One plugin bundle for Claude Desktop and ChatGPT Desktop](req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md) | ✅ |
 
 ---
 

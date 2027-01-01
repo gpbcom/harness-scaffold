@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 The person stops an interview, in the middle of a topic or between two, and later resumes it from the record. The record is the only state: nothing is lost, and nothing is asked twice.

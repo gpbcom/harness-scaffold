@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `orchestrator.heavy-slots`.
+
 ## 🗣️ Statement
 
 The orchestrator must keep the number of agents at once, the CPU and the memory of the machine under their limits, and must not start a new agent while a limit is reached.

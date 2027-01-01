@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.templates`.
+
 ## 🧭 Purpose
 
 The interface says how templates and overrides are laid out and how the engine turns them into the files of a scope: render, merge the overrides, compare with the manifest, write. It is implemented once, in `src/hscaffold/engine/managed/`; the packs and the adapters supply templates and file lists to it ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)). The names are Proposed, except what T7 and [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md) state: templates, a manifest with hashes, an overrides folder, a drift check.

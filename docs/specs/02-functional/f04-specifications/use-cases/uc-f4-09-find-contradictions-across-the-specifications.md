@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold spec contradictions`, `specs.checks`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI looks for pages that cite the same IDs and state different values, limits or rules. The candidates are found from the ID graph, confirmed by an agent when an AI coding tool is set up, and shown to the person as clarification questions. The search never refuses a change and never edits a page ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-11 A setup skill installs and sets up the engine from the app
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -22,7 +22,7 @@ The plugin bundle must carry a setup skill, `hscaffold-setup` (Proposed name), t
 6. Given the answers, when the setup is about to write, then it shows the preview the command shows in a terminal ([UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)), asks the person's approval in the chat, and only then runs `hscaffold init --config <answers>` or `hscaffold adopt`; the approval is the person's own, through a skill they called ([D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)).
 7. Given a credential the setup needs (a token of the Git host or the project-management tool), when it is missing, then the skill never asks for it in the chat: it names the keyring entry and the command that stores it, typed by the person in a terminal ([REQ-T08-01](../../t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)), or uses the sign-in of the host's own tool where its adapter reads one.
 8. Given a project already set up, when the setup skill runs, then it runs `hscaffold doctor`, offers `hscaffold upgrade` if the engine is newer than the project, and changes nothing without the person's approval ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
-9. Given a teammate who clones a project already set up, when a command skill of the project runs and `hscaffold` is not on the path, then the skill says so, names the setup skill of the plugin and the other channels, and runs nothing (Proposed).
+9. Given a teammate who clones a project already set up, when a command skill of the project runs and `hscaffold` is not on the path, then the skill says so, names the setup skill of the plugin and the other channels, and runs nothing.
 10. Given the setup in the chat, when it ends, then the project is the same as the one the same answers give through `hscaffold init` or `hscaffold adopt` in a terminal, byte for byte; the terminal commands stay for CI, scripts and closed networks.
 
 ## 📊 Measure

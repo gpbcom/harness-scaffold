@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.quarantine-after`, `qa.retries`.
+
 ## 🗣️ Statement
 
 Pass and fail come from deterministic scripts: an agent never decides a verdict, and an agent's finding becomes a bug only once a script reproduces it.

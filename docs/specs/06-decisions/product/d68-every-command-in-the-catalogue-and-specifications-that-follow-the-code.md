@@ -4,6 +4,8 @@
 
 **Status:** ✅ decided by the owner on 2027-01-01
 
+**Built:** ⬜ not yet: `specs.sync`.
+
 ## 🗺️ Context
 
 Two gaps were found on the development branch on 2027-01-01, one between the commands and their skills, the other

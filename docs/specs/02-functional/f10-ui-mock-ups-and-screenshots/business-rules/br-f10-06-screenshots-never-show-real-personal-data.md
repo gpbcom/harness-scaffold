@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `gui.privacy`.
+
 ## 🗣️ Statement
 
 A mock-up, a screenshot or a drawn page never shows real personal data: mock-ups use fictional data only, and captures of a running application use test accounts and test data only, refusing to start with an account marked as real.

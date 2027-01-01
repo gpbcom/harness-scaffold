@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-24 The read-only `hscaffold` MCP server
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.folder`.
+
 ## 🧭 Purpose
 
 A ticket is a roadmap item `T<phase>.<nn>` with one folder of documents. The entity records what the folder holds and where the ticket stands, so that the engine, the person and the board agree.

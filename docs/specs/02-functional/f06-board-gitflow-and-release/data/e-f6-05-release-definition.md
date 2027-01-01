@@ -2,7 +2,7 @@
 
 # 🗃️ E-F6-05 Release definition
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -19,7 +19,7 @@ the definitions to tell the person when a release is reached, and the release fl
 | --- | --- | --- | --- | --- |
 | `version` | string | yes | `x.y.z` of [Semantic Versioning](https://semver.org/), unique in the page; its key, never changed once the tag exists | `1.0.0` |
 | `name` | string | yes | Short, the title of the release notes | `First public release` |
-| `reached-when` | step | yes | One kind of step and its references: a phase (`P2`), an epic (`E3.1`), or a list of tickets (`T2.04, T2.05`), each an ID of the roadmap. A milestone of the project-management tool is a phase ([UC-F6-01](../use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)), so it is written as its phase (Proposed) | `P9` |
+| `reached-when` | step | yes | One kind of step and its references: a phase (`P2`), an epic (`E3.1`), or a list of tickets (`T2.04, T2.05`), each an ID of the roadmap. A milestone of the project-management tool is a phase ([UC-F6-01](../use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)), so it is written as its phase | `P9` |
 | `artefacts` | list | no | Names of `release.artefacts` in `harness.yaml`, `all` (the default when empty) or `none` for the notes and the tag only ([BR-F6-11](../business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)) | `pypi-package, binaries` |
 | `state` | see Lifecycle | derived | Never written in the page: computed from the roadmap, the development branch and the tags | `reached` |
 

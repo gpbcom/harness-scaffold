@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.egress-allowlist`, `qa.runner.image`.
+
 ## 🗣️ Statement
 
 The fleet runs isolated: in an ephemeral non-root runner with only the specification export, an egress allowlist, a canary file and deny rules, and a run is identified by the hash of its inputs.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`, `specs.lock-timeout-s`, `specs.templates`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U02](../../../01-users/personas/u02-developer.md) adds one specification page to the folder: the tool copies the template of its kind, gives the page the next free ID, writes its breadcrumb and footer, and adds its row to the Contents of its folder.

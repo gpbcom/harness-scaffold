@@ -44,14 +44,14 @@ page is written; a page still to write would be ⬜.
 |---|---|---|---|---|---|
 | 🧰 | F1 | [Project setup](02-functional/f01-project-setup/README.md) | P2 | ✅ | ✅ built |
 | 🔍 | F2 | [Project adoption](02-functional/f02-project-adoption/README.md) | P7 | 🔄 | 🟡 partly (E9.6) |
-| ♻️ | F3 | [Harness lifecycle](02-functional/f03-harness-lifecycle/README.md) | P1 | 🔄 | 🟡 partly (E9.6) |
-| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | 🔄 | 🟡 partly (E9.11) |
-| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10, E9.11) |
+| ♻️ | F3 | [Harness lifecycle](02-functional/f03-harness-lifecycle/README.md) | P1 | 🔄 | 🟡 partly (E9.6; no `add`, `remove`, `override` or `unmanage` command) |
+| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | 🔄 | 🟡 partly (E9.11; no `spec contradictions` command) |
+| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10, E9.11; no `ticket check`, `show`, `next`, `track` or `efficiency` command) |
 | 🗂️ | F6 | [Board, GitFlow and release](02-functional/f06-board-gitflow-and-release/README.md) | P6 | 🔄 | 🟡 partly (E9.3, E9.5, E9.7, E9.8) |
-| 📏 | F7 | [Rules and enforcement](02-functional/f07-rules-and-enforcement/README.md) | P3 | ✅ | 🟡 partly (E9.7) |
-| 🕵️ | F8 | [QA persona fleet](02-functional/f08-qa-persona-fleet/README.md) | P8 | ✅ | ✅ built |
-| 👥 | F9 | [Team collaboration](02-functional/f09-team-collaboration/README.md) | P6 | ✅ | ✅ built |
-| 🖼️ | F10 | [UI mock-ups and screenshots](02-functional/f10-ui-mock-ups-and-screenshots/README.md) | P3, P7 | ✅ | ✅ built |
+| 📏 | F7 | [Rules and enforcement](02-functional/f07-rules-and-enforcement/README.md) | P3 | ✅ | 🟡 partly (E9.7; no `rule efficiency` command) |
+| 🕵️ | F8 | [QA persona fleet](02-functional/f08-qa-persona-fleet/README.md) | P8 | ✅ | 🟡 partly (no `qa scenarios`, `run`, `judge` or `report` command) |
+| 👥 | F9 | [Team collaboration](02-functional/f09-team-collaboration/README.md) | P6 | ✅ | 🟡 partly (no `team` or `config` command) |
+| 🖼️ | F10 | [UI mock-ups and screenshots](02-functional/f10-ui-mock-ups-and-screenshots/README.md) | P3, P7 | ✅ | 🟡 partly (no `spec gui capture`, `discover` or `draw` command) |
 | 🎤 | F11 | [Requirements interview](02-functional/f11-requirements-interview/README.md) | P2, P5 | ✅ | ✅ built |
 
 ### Technical capabilities
@@ -98,7 +98,7 @@ page is written; a page still to write would be ⬜.
 | ⬜ | To specify |
 | ❓ | Open question |
 | 🚫 | Out of scope, or withdrawn |
-| ✅ built · 🟡 partly · ⬜ not yet | Built column: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics named (🟡 partly), or nothing of it built yet (⬜ not yet) |
+| ✅ built · 🟡 partly · ⬜ not yet | Built column: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics or the missing commands named (🟡 partly), or nothing of it built yet (⬜ not yet) |
 | 🎯 👤 🧩 ⚙️ 📏 📜 | Vision, users, functional, technical, non-functional, decisions |
 | 📝 🔀 📏 🗃️ 🖥️ 📌 🔌 | Use case, flow, business rule, entity, terminal screen, requirement, interface |
 

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold rule efficiency`.
+
 ## 🧭 Purpose
 
 The efficiency report of one finished phase: where the harness spent time and tokens, the rework, the harness gaps met, the person's load and a ranked list of levers. The team needs it to improve the harness with evidence, and to measure the next phase against it.

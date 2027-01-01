@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-10 Define the releases in the roadmap
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -96,8 +96,8 @@ phase.
 ## 🎛️ Commands and configuration
 
 - `hscaffold spec check`, `hscaffold release --list [--json]` (Proposed), `hscaffold spec new releases` (Proposed).
-- `release.definitions-file`: `docs/specs/00-vision/roadmap/releases.md` by default (Proposed).
-- `release.artefacts`: the artefacts of the project (Proposed).
+- `release.definitions-file`: `docs/specs/00-vision/roadmap/releases.md` by default.
+- `release.artefacts`: the artefacts of the project.
 
 ## 📁 Files written
 
@@ -181,7 +181,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The page is read like the phase pages, at each question, so a change is seen at once.
-- The check reads only the releases page, the roadmap pages and the ticket graph, so it adds no call to the git host (Proposed).
+- The check reads only the releases page, the roadmap pages and the ticket graph, so it adds no call to the git host.
 - No credential is in the page or in `harness.yaml`: an artefact names its secret by `credential-key` only
   ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 

@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-08 Adoption marks the team's own files team-owned
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -17,8 +17,8 @@ One page per item.
 | 📌 | REQ-T08-05 | [Least-privilege tokens documented per adapter](req-t08-05-least-privilege-tokens-documented-per-adapter.md) | ✅ |
 | 📌 | REQ-T08-06 | [Skills and hooks scanned before they are written](req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) | ✅ |
 | 📌 | REQ-T08-07 | [An agent never confirms a write for the person](req-t08-07-an-agent-never-confirms-a-write-for-the-person.md) | ✅ |
-| 📌 | REQ-T08-08 | [Scheduled runs take no person-only action, and comments are untrusted data](req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md) | 🔄 |
-| 📌 | REQ-T08-09 | [Untrusted content is data](req-t08-09-untrusted-content-is-data.md) | 🔄 |
+| 📌 | REQ-T08-08 | [Scheduled runs take no person-only action, and comments are untrusted data](req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md) | ✅ |
+| 📌 | REQ-T08-09 | [Untrusted content is data](req-t08-09-untrusted-content-is-data.md) | ✅ |
 
 ---
 

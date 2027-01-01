@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-09 Every fix goes through the ticket flow, its tests and the QA fleet
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -12,7 +12,7 @@ Every change the babysitting makes to a pull request goes through the flow of th
 
 The owner asked that each modification "respect the dev workflow and re-run the tests (QA fleet is needed) each time" ([D60](../../../06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). The ticket flow is that workflow, and no pack, setting or skill removes the person's controls in it ([BR-F5-12](../../f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)). A fix pushed to an open pull request is merged by the host as soon as CI passes ([BR-F5-07](../../f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)), so the person's look must come before the push.
 
-What the round does, in order (Proposed):
+What the round does, in order:
 
 1. A fix plan in the ticket's plan, one task per comment, tests first where behaviour changes ([BR-F5-02](../../f05-tickets/business-rules/br-f5-02-tests-come-first.md)), approved by the person ([BR-F5-01](../../f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md), [UC-F5-03](../../f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)).
 2. The run in worktrees, handed off uncommitted ([BR-F5-04](../../f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)), under the start rule ([BR-F5-08](../../f05-tickets/business-rules/br-f5-08-the-start-rule.md)) and the shared credit check ([REQ-T06-09](../../../03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)).

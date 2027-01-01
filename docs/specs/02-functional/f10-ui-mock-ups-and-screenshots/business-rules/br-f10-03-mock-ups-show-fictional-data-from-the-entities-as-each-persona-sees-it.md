@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `gui.fictional-data`.
+
 ## 🗣️ Statement
 
 A mock-up shows fictional data drawn from the entities the screen shows, as the persona who looks at it sees it: their role decides what is shown and what may be changed, their language decides the text, and the device decides the layout.

@@ -2,9 +2,9 @@
 
 # 🧩 F2 Project adoption
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-Phase: P7 of the [roadmap](../../00-vision/roadmap/README.md).
+Phase: P7, and P9 for E9.12, of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## 📑 Summary
 
@@ -17,6 +17,8 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 - **Inference:** conventions the code follows without a written rule, proposed by a read-only agent as "(Proposed)".
 - **Review:** the maintainer confirms, edits or rejects each proposed rule.
 - **Import (V2):** a project specified with BMAD or OpenSpec imported into the specifications, every source ID kept as an alias.
+- **Conversion:** the specifications a project already has rewritten in the engine's format, every ID and sentence kept ([UC-F2-09](use-cases/uc-f2-09-convert-existing-specifications-to-the-engine-s-format.md)).
+- **Open tickets:** those of the harness the engine was made from carried over at the step they reached ([UC-F2-10](use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md), [BR-F2-09](business-rules/br-f2-09-moving-onto-the-engine-never-restarts-a-ticket.md)).
 - **Installation:** the harness installed beside what exists, every replaced file backed up first.
 
 ## 👤 Personas
@@ -38,15 +40,15 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 
 ## 📜 Decisions
 
-[D11](../../06-decisions/product/d11-adopt-extracts-from-four-sources.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)
+[D11](../../06-decisions/product/d11-adopt-extracts-from-four-sources.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md), [D69](../../06-decisions/product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md)
 
 ## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
+| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
 | 🔀 |  | [Flows](flows/README.md) | ✅ |
-| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
+| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
 | 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 

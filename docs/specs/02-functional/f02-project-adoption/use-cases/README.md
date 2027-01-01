@@ -2,7 +2,7 @@
 
 # 📝 Use cases
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 One page per item.
 
@@ -18,6 +18,8 @@ One page per item.
 | 📝 | UC-F2-06 | [Review and confirm the proposed rules](uc-f2-06-review-and-confirm-the-proposed-rules.md) | ✅ |
 | 📝 | UC-F2-07 | [Install the harness on the adopted project](uc-f2-07-install-the-harness-on-the-adopted-project.md) | ✅ |
 | 📝 | UC-F2-08 | [Import a BMAD or OpenSpec project](uc-f2-08-import-a-bmad-or-openspec-project.md) | ✅ |
+| 📝 | UC-F2-09 | [Convert existing specifications to the engine's format](uc-f2-09-convert-existing-specifications-to-the-engine-s-format.md) | 🔄 |
+| 📝 | UC-F2-10 | [Carry the open tickets of another harness over](uc-f2-10-carry-the-open-tickets-of-another-harness-over.md) | 🔄 |
 
 ---
 

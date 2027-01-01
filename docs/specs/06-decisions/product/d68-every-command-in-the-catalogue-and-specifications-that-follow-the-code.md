@@ -106,4 +106,4 @@ most conservative option where the specifications say nothing.
 
 ---
 
-⬅️ [D62 Optional releases defined in the roadmap](d62-optional-releases-defined-in-the-roadmap.md) · ⬆️ [Up](README.md)
+⬅️ [D62 Optional releases defined in the roadmap](d62-optional-releases-defined-in-the-roadmap.md) · ⬆️ [Up](README.md) · ➡️ [D69 A seamless move of SimpleERP onto the engine](d69-a-seamless-move-of-simpleerp-onto-the-engine.md)

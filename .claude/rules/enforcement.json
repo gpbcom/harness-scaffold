@@ -1194,6 +1194,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/own_work/test_ticket_tree_worker_own_work.py",
+    "what": "a worker starts from its own ticket's work and the person's files, never from another open ticket's unfinished files of the same checkout (L-222)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py",
     "what": "a pyproject.toml or a package.json holds its lock file in the file lock, named in the plan or not (LV-P0-02)"
    },

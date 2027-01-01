@@ -23,6 +23,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   takes that side's version, one both changed the same way is kept once, rows both added are all kept, and a row or
   any other line both changed differently is left to a person. When another merge leaves the pull request
   in conflict, `finish` run again rebuilds its commit on `develop` and pushes it.
+- **A worker starts from its own ticket's work, never from another ticket's unfinished work** (L-222). `ticket_tree.py start` copies into a worker worktree the ticket's own files and the person's, and leaves every file
+  another open ticket of the same home owns, and this ticket does not, as the home's commit has it (`left_out`), so
+  the worker's tests meet what CI will meet for its own ticket.
 - **A ticket in its own home never waits for the other homes.** `ticket_tree.py finish`, `refresh` and `fixup` hold
   the lock of the home they run in (`HomeLock`): `<git common dir>/erp/finish.lock` in the main checkout, which every
   ticket there shares with `feature/tickets`, so the runs there go one at a time, as `prepare` and the sync expect;

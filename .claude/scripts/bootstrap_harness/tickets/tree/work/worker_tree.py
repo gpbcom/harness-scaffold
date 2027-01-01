@@ -5,7 +5,7 @@ import json
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -34,6 +34,9 @@ class WorkerTree:
         - ``start`` copies the home's uncommitted work into a fresh worker worktree, and records the tree it starts
           from (``erp-base-tree``, also read by ``.claude/hooks/check_touched.py``). A worker created from another
           commit (``develop`` moved since the ticket started) is first moved to the home's commit.
+        - **A worker never sees another running ticket's unfinished work** (TKT-16, L-222): a file another open
+          ticket of the same home owns, and this ticket does not, stays as the home's commit has it, so the worker's
+          tests meet what CI will meet for its own ticket. The ticket's own files and the person's are copied.
         - ``handoff`` saves the worker's own changes, from that tree to its current files, as a patch in
           ``<git common dir>/erp/<ID>/pending/``. Run again after any later change, it replaces the patch.
     """
@@ -68,6 +71,34 @@ class WorkerTree:
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _others_files(self, home: Path, ticket: str, names: List[str]) -> List[str]:
+        """Return the changed files of the home that another open ticket owns and this ticket does not.
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            names (List[str]): The files the home's uncommitted work changes.
+
+        Returns:
+            List[str]: The files a worker of ``ticket`` leaves as the home's commit has them, sorted.
+        """
+        owners = self.states.owners_of_files(home, ticket)
+        own = self.states.ticket_paths(self.states.load_state(home, ticket), ticket)
+        if not owners or "." in own:
+            self.logger.debug("No other open ticket's file to leave out for %s.", ticket)
+            return []
+        mine = {path: ticket for path in own}
+        found = sorted(
+            name for name in names if self.states.owner_of(name, owners) and not self.states.owner_of(name, mine)
+        )
+        if found:
+            self.logger.info("A worker of %s leaves out %d files of other open tickets.", ticket, len(found))
+        return found
+
+    ############################
     # Publicly Exposed Methods #
     ############################
 
@@ -80,7 +111,7 @@ class WorkerTree:
 
         Returns:
             JsonTypes.Object: Whether it started, the tree it starts from, the home, the state of the LFS filter, the
-            number of files copied, and the commit it moved from, if it moved.
+            number of files copied, the other open tickets' files left out, and the commit it moved from, if it moved.
 
         Raises:
             SETicketTreeError: When it runs outside a worker worktree, when the worktree already has changes, or when
@@ -111,19 +142,21 @@ class WorkerTree:
             moved_from = self.git.head(top)
             self.git.command(top, "reset", "--hard", "--quiet", self.git.head(home))
         home_tree = self.trees.snapshot(home)
+        left_out = self._others_files(home, ticket, self.trees.changed_names(home, self.git.head(home), home_tree))
         with tempfile.TemporaryDirectory() as temporary:
             patch = Path(temporary) / "start.patch"
-            self.trees.write_patch(home, self.git.head(home), home_tree, patch)
+            self.trees.write_patch(home, self.git.head(home), home_tree, patch, left_out)
             if patch.stat().st_size:
                 self.git.command(top, "apply", "--binary", "--whitespace=nowarn", str(patch))
         base_tree = self.trees.snapshot(top)
-        if base_tree != home_tree:
+        if sorted(self.trees.changed_names(top, base_tree, home_tree)) != left_out:
             self.logger.error("Refused start: the copy of the work of %s differs from it.", ticket)
             raise SETicketTreeError("The copy of the ticket's work differs from it: check .gitignore and file modes.")
         marker.write_text(base_tree + "\n", encoding="utf-8")
         (folder / self.TICKET_FILE).write_text(ticket + "\n", encoding="utf-8")
         result: JsonTypes.Object = {"started": True, "base_tree": base_tree, "home": str(home), "lfs": lfs}
         result["files"] = len(self.trees.changed_names(top, "HEAD", base_tree))
+        result["left_out"] = left_out
         if moved_from:
             result["moved_from"] = moved_from
         self.logger.info("Started the worker %s for %s.", top, ticket)

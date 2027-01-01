@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 import re
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
@@ -10,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 from bootstrap_harness.checks.models.suite_selection import SuiteSelection
 from bootstrap_harness.checks.selection.import_graph import ImportGraph
 from bootstrap_harness.checks.selection.suite_mode import SuiteMode
+from bootstrap_harness.models.json_types import JsonTypes
 
 
 class SuiteSelector:
@@ -29,6 +31,10 @@ class SuiteSelector:
         HARNESS_TESTS (Tuple[str, ...]): The tests of the harness and of CI's scripts.
         HARNESS_PACKAGES (Tuple[str, ...]): The packages of the harness and of CI's scripts, whose files are named
             by their importers, never by their path.
+        HARNESS_WATCHED (Tuple[str, ...]): The files whose change turns CI's harness job on, a folder ending in
+            ``/``, as the scope step of ``.github/workflows/ci.yml`` lists them; ``ENFORCEMENT``'s paths are watched
+            too. Keep it in step with that step.
+        ENFORCEMENT (str): The enforcers of the rules (TKT-22), each of whose ``path`` CI's harness job watches.
         TEST_FILE (re.Pattern[str]): A pytest test module.
         DEEPER (Dict[str, int]): The folders whose packages sit deeper than ``<layer>/<feature>`` (``AGENT.md``,
             "Entity folders"), with their depth.
@@ -41,9 +47,13 @@ class SuiteSelector:
           through the package ``__init__.py`` files and test helpers that pass it on (a package's ``__init__.py``
           adds its importers, not its own mirror, which is its whole feature). ``ALWAYS`` runs too: the convention
           tests, and the layout tests, which run the commands of the manual as child processes no import shows.
-        - **The selection of the harness job** is every test of ``HARNESS_TESTS`` that imports the changed file,
-          directly or not, or that names it or a command file that imports it; a harness file no test reaches selects
-          the whole harness job.
+        - **The selection of the harness job** is, for each changed file CI's harness job watches (``watched``),
+          every test of ``HARNESS_TESTS`` that imports it, directly or not, or that names it or a command file that
+          imports it; such a file no test reaches selects the whole harness job.
+        - **A root file CI's harness job watches is judged as harness code is** (L-216): ``AGENT.md``, ``CLAUDE.md``,
+          ``README.md``, ``.gitignore``, ``.githooks/``, ``.vscode/``, ``docs/harness/``, ``tests/convention/`` and
+          every enforcer of ``ENFORCEMENT``. Judged only as the engine's, a ticket that grew ``AGENT.md`` selected no
+          test of the harness job, its checks passed, and CI's harness job failed on the byte budget of TKT-22.
         - mypy checks the changed engine files and the files that import them, so that a signature changed under a
           caller fails on the caller.
         - **A fallback root, a file that does not parse, or no list of changed files runs the whole suite**, and the
@@ -71,6 +81,23 @@ class SuiteSelector:
         ".claude/scripts/bootstrap_harness/",
         ".github/scripts/bootstrap_ci/",
     )
+    HARNESS_WATCHED: ClassVar[Tuple[str, ...]] = (
+        ".claude/",
+        ".github/",
+        ".githooks/",
+        ".vscode/",
+        ".gitignore",
+        "tests/harness/",
+        "tests/ci/",
+        "tests/convention/",
+        "docs/harness/",
+        "AGENT.md",
+        "CLAUDE.md",
+        "README.md",
+        "pyproject.toml",
+        "uv.lock",
+    )
+    ENFORCEMENT: ClassVar[str] = ".claude/rules/enforcement.json"
     TEST_FILE: ClassVar[re.Pattern[str]] = re.compile(r"(^|/)test_[^/]*\.py$")
     DEEPER: ClassVar[Dict[str, int]] = {"model": 3, "extension/pack": 3, "extension/adapter": 4}
 
@@ -117,6 +144,50 @@ class SuiteSelector:
         return name.startswith(self.HARNESS_SOURCES) or any(
             name.startswith(f"{folder}/") for folder in self.HARNESS_TESTS
         )
+
+    def _paths_in(self, value: JsonTypes.Value) -> Set[str]:
+        """Return every ``path`` of a JSON value, at any depth, as CI's ``jq '.. | objects | .path?'`` does.
+
+        Args:
+            value (JsonTypes.Value): A value read from ``ENFORCEMENT``.
+
+        Returns:
+            Set[str]: The strings held under a ``path`` key.
+        """
+        found: Set[str] = set()
+        todo: List[JsonTypes.Value] = [value]
+        while todo:
+            item = todo.pop()
+            if isinstance(item, dict):
+                path = item.get("path")
+                if isinstance(path, str):
+                    found.add(path)
+                todo.extend(item.values())
+            elif isinstance(item, list):
+                todo.extend(item)
+        self.logger.debug("Found %d paths in the enforcers.", len(found))
+        return found
+
+    def _enforcers(self, root: Path) -> Set[str]:
+        """Return the paths of ``ENFORCEMENT``, each of which CI's harness job watches.
+
+        Args:
+            root (Path): The tree.
+
+        Returns:
+            Set[str]: The paths, none when the file is missing or does not parse.
+        """
+        path = root / self.ENFORCEMENT
+        if not path.is_file():
+            self.logger.debug("No %s in the tree: no enforcer is watched.", self.ENFORCEMENT)
+            return set()
+        try:
+            paths = self._paths_in(json.loads(path.read_text(encoding="utf-8")))
+        except ValueError as error:
+            self.logger.warning("%s does not parse (%s): no enforcer is watched.", self.ENFORCEMENT, error)
+            return set()
+        self.logger.debug("%s names %d enforcers.", self.ENFORCEMENT, len(paths))
+        return paths
 
     def _passing_on(self, name: str) -> bool:
         """Tell whether an importer passes an import on to its own importers: a package's or a test helper.
@@ -264,7 +335,7 @@ class SuiteSelector:
         """
         tests = self._harness_test_files(root)
         targets: Set[str] = set()
-        for name in [name for name in files if self._harness(name)]:
+        for name in self.watched(root, files):
             if any(name.startswith(f"{folder}/") for folder in self.HARNESS_TESTS):
                 target = self._test_target(name, root) if name.endswith(".py") else str(PurePosixPath(name).parent)
                 targets.update([target] if target else [])
@@ -358,6 +429,27 @@ class SuiteSelector:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def watched(self, root: Path, files: List[str]) -> List[str]:
+        """Return the files whose change turns CI's harness job on.
+
+        Args:
+            root (Path): The tree, whose ``ENFORCEMENT`` names more watched files.
+            files (List[str]): The changed files.
+
+        Returns:
+            List[str]: The files under or equal to an entry of ``HARNESS_WATCHED``, or named by ``ENFORCEMENT``, in
+            their order.
+        """
+        enforcers = self._enforcers(root)
+        found = [
+            name
+            for name in files
+            if name in enforcers
+            or any(name.startswith(entry) if entry.endswith("/") else name == entry for entry in self.HARNESS_WATCHED)
+        ]
+        self.logger.debug("CI's harness job watches %d of %d changed files.", len(found), len(files))
+        return found
 
     def full(self, reason: str) -> SuiteSelection:
         """Return the selection of a run of the whole suite.

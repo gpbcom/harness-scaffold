@@ -574,6 +574,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/checks/selection/test_suite_selector.py",
+    "what": "every file CI's harness job watches (the scope step of ci.yml, HARNESS_WATCHED, and every path of enforcement.json), such as AGENT.md, selects the harness tests that name it, or the whole harness job when none does, and the list is ci.yml's (L-216)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_harness_python.py",
+    "what": "a change of a file CI's harness job watches, Python or not (AGENT.md, CLAUDE.md, .gitignore, .githooks/, enforcement.json), runs the harness job and the convention tests in checks.py (L-216)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/workflows/selection/test_selected_rounds.py",
     "what": "the first Verify round of a build run is full, the later rounds and the verify after a review fix are selected, and a selected round on a wide module, or of unknown selection, gets one more full run before the code review, whose failure holds the push (L-214)"
    },

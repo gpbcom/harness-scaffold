@@ -260,7 +260,11 @@ changed file goes to the folder of the tests rather than to each test file pytes
 `tests/harness/checks/selection/test_suite_selector.py` fails when a selection misses the mirrored tests, the tests of
 an importer or the convention tests, runs an unrelated test, leaves an importer out of mypy, does not mark a module
 imported by two packages `wide`, or when a fallback root, a file that does not parse or no list of files does not run
-the whole suite; `tests/harness/checks/selection/test_checks_select.py` when `checks.py --select` runs more than the
+the whole suite, or when a file CI's harness job watches (the scope step of `ci.yml`: `AGENT.md`, `CLAUDE.md`,
+`README.md`, `.gitignore`, `.githooks/`, `.vscode/`, `docs/harness/`, `tests/convention/`, every enforcer of
+`enforcement.json`) does not select the harness tests that name it, or the whole harness job when none does, or
+`HARNESS_WATCHED` is not that step's list, and `tests/harness/checks/runs/test_checks_harness_python.py` when such a
+file, Python or not, does not run the harness job (L-216); `tests/harness/checks/selection/test_checks_select.py` when `checks.py --select` runs more than the
 tests its changes reach, forgets a test that failed in the full run, does not fall back without a full run or on a
 changed `pyproject.toml`, or when a selected verdict is not named in `verdict.json` and its pages or is reused as a
 full one; `tests/harness/workflows/selection/test_selected_rounds.py` when the first Verify round is not full, a later

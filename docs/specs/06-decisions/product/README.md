@@ -43,6 +43,7 @@ One file per decision.
 | 📜 | D60 | [Claude Desktop and ChatGPT Desktop](d60-claude-desktop-and-chatgpt-desktop.md) | ✅ |
 | 📜 | D61 | [Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md) | ✅ |
 | 📜 | D62 | [Optional releases defined in the roadmap](d62-optional-releases-defined-in-the-roadmap.md) | ✅ |
+| 📜 | D68 | [Every command in the catalogue, and specifications that follow the code](d68-every-command-in-the-catalogue-and-specifications-that-follow-the-code.md) | ✅ |
 
 ---
 

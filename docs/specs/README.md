@@ -45,8 +45,8 @@ page is written; a page still to write would be ⬜.
 | 🧰 | F1 | [Project setup](02-functional/f01-project-setup/README.md) | P2 | ✅ | ✅ built |
 | 🔍 | F2 | [Project adoption](02-functional/f02-project-adoption/README.md) | P7 | 🔄 | 🟡 partly (E9.6) |
 | ♻️ | F3 | [Harness lifecycle](02-functional/f03-harness-lifecycle/README.md) | P1 | 🔄 | 🟡 partly (E9.6) |
-| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | ✅ | ✅ built |
-| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10) |
+| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | 🔄 | 🟡 partly (E9.11) |
+| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10, E9.11) |
 | 🗂️ | F6 | [Board, GitFlow and release](02-functional/f06-board-gitflow-and-release/README.md) | P6 | 🔄 | 🟡 partly (E9.3, E9.5, E9.7, E9.8) |
 | 📏 | F7 | [Rules and enforcement](02-functional/f07-rules-and-enforcement/README.md) | P3 | ✅ | 🟡 partly (E9.7) |
 | 🕵️ | F8 | [QA persona fleet](02-functional/f08-qa-persona-fleet/README.md) | P8 | ✅ | ✅ built |
@@ -63,14 +63,14 @@ page is written; a page still to write would be ⬜.
 | 🌿 | T3 | [Git host adapters](03-technical/t03-git-host-adapters/README.md) | P4 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.8, E9.10) |
 | 🗂️ | T4 | [Project-management adapters](03-technical/t04-project-management-adapters/README.md) | P4 | 🔄 | 🟡 partly (E9.4, E9.7) |
 | 🤖 | T5 | [AI coding tool adapters](03-technical/t05-ai-coding-tool-adapters/README.md) | P1 | 🔄 | 🟡 partly (E9.4, E9.5, E9.6) |
-| 🕸️ | T6 | [Orchestrator](03-technical/t06-orchestrator/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.6, E9.7, E9.10) |
+| 🕸️ | T6 | [Orchestrator](03-technical/t06-orchestrator/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.6, E9.7, E9.10, E9.11) |
 | 📄 | T7 | [Templates and managed files](03-technical/t07-templates-and-managed-files/README.md) | P1 | 🔄 | 🟡 partly (E9.6, E9.7) |
 | 🔐 | T8 | [Credentials and safety](03-technical/t08-credentials-and-safety/README.md) | P4 | 🔄 | 🟡 partly (E9.5, E9.6) |
 | 🖥️ | T9 | [Terminal experience](03-technical/t09-terminal-experience/README.md) | P0 | ✅ | ✅ built |
 | 📦 | T10 | [Distribution](03-technical/t10-distribution/README.md) | P9 | 🔄 | 🟡 partly (E9.3, E9.5) |
 | 📖 | T11 | [Documentation](03-technical/t11-documentation/README.md) | P9 | 🔄 | 🟡 partly (E9.3, E9.6, E9.9) |
 | 📸 | T12 | [Rendering and capture](03-technical/t12-rendering-and-capture/README.md) | P3, P7 | 🔄 | 🟡 partly (E9.6) |
-| 🪝 | T13 | [AI tool settings and hooks](03-technical/t13-ai-tool-settings-and-hooks/README.md) | P1, P3 | 🔄 | 🟡 partly (E9.5, E9.6, E9.7) |
+| 🪝 | T13 | [AI tool settings and hooks](03-technical/t13-ai-tool-settings-and-hooks/README.md) | P1, P3 | 🔄 | 🟡 partly (E9.5, E9.6, E9.7, E9.11) |
 
 ## 📖 How to read
 

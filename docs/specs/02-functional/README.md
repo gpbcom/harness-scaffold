@@ -14,8 +14,8 @@ data (E) and terminal screens (S). Each capability lists its item pages with the
 | 🧰 |  | [F1 Project setup](f01-project-setup/README.md) | ✅ | ✅ built |
 | 🔍 |  | [F2 Project adoption](f02-project-adoption/README.md) | 🔄 | 🟡 partly (E9.6) |
 | ♻️ |  | [F3 Harness lifecycle](f03-harness-lifecycle/README.md) | 🔄 | 🟡 partly (E9.6) |
-| 📚 |  | [F4 Specifications](f04-specifications/README.md) | ✅ | ✅ built |
-| 🎫 |  | [F5 Tickets](f05-tickets/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.7) |
+| 📚 |  | [F4 Specifications](f04-specifications/README.md) | 🔄 | 🟡 partly (E9.11) |
+| 🎫 |  | [F5 Tickets](f05-tickets/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10, E9.11) |
 | 🗂️ |  | [F6 Board, GitFlow and release](f06-board-gitflow-and-release/README.md) | 🔄 | 🟡 partly (E9.3, E9.5, E9.7, E9.8) |
 | 📏 |  | [F7 Rules and enforcement](f07-rules-and-enforcement/README.md) | ✅ | 🟡 partly (E9.7) |
 | 🕵️ |  | [F8 QA persona fleet](f08-qa-persona-fleet/README.md) | ✅ | ✅ built |

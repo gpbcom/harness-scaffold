@@ -25,6 +25,7 @@ One page per item.
 | 📌 | REQ-T13-13 | [The generated files follow the vendors' published practice](req-t13-13-the-generated-files-follow-the-vendors-published-practice.md) | 🔄 |
 | 📌 | REQ-T13-14 | [MCP servers are checked before they are written](req-t13-14-mcp-servers-are-checked-before-they-are-written.md) | 🔄 |
 | 📌 | REQ-T13-15 | [Writing Claude Code runs go through the tool's sandbox](req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md) | 🔄 |
+| 📌 | REQ-T13-16 | [Every registered command is in the catalogue or on the list of plumbing commands](req-t13-16-every-registered-command-is-in-the-catalogue-or-on-the-list-of-plumbing-commands.md) | 🔄 |
 
 ---
 

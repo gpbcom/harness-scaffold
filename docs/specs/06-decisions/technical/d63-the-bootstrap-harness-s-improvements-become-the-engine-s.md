@@ -106,7 +106,7 @@ of the table and the rows built are proposed by Claude from the rules, the lesso
 - A project set up by the engine gets the throttle caps, the watch, the material-change rerun, the blocker proof, the
   fix-up, the lessons page and the parallel plan without any setting: each keeps today's behaviour where the project
   has nothing for it to act on ([D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-- [REQ-T03-09](../../03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)
+- [📌 REQ-T03-09](../../03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)
   records what the engine's `GitCommand` already does, so that no later change drops it.
 - It rules out carrying into the engine a feature of SimpleERP's own specifications, or a fix of this repository's own
   workflows, under the name of a harness improvement.

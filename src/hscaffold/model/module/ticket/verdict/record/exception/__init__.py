@@ -7,6 +7,9 @@ from hscaffold.model.module.ticket.verdict.record.exception.verdict_record_excep
     SEVerdictRecordInvalidCode,
     SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
+    SEVerdictRecordInvalidReuse,
+    SEVerdictRecordInvalidRun,
+    SEVerdictRecordInvalidSuite,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
 )
@@ -18,6 +21,9 @@ __all__ = [
     "SEVerdictRecordInvalidCode",
     "SEVerdictRecordInvalidFiles",
     "SEVerdictRecordInvalidPassed",
+    "SEVerdictRecordInvalidReuse",
+    "SEVerdictRecordInvalidRun",
+    "SEVerdictRecordInvalidSuite",
     "SEVerdictRecordInvalidTicket",
     "SEVerdictRecordPassedMismatch",
 ]

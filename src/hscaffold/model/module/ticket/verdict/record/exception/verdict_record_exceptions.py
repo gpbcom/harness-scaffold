@@ -27,6 +27,18 @@ class SEVerdictRecordInvalidPassed(SEInvalidVerdictRecordException):
     """Exception raised when an invalid ``passed`` is provided."""
 
 
+class SEVerdictRecordInvalidReuse(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``reuse`` is provided."""
+
+
+class SEVerdictRecordInvalidRun(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``run`` is provided."""
+
+
+class SEVerdictRecordInvalidSuite(SEInvalidVerdictRecordException):
+    """Exception raised when an invalid ``suite`` is provided."""
+
+
 class SEVerdictRecordInvalidTicket(SEInvalidVerdictRecordException):
     """Exception raised when an invalid ``ticket`` is provided."""
 

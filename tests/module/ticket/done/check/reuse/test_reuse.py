@@ -36,6 +36,10 @@ NONE_RAN = dict.fromkeys(PACK_CHECKS, False)
 ALL_RAN = dict.fromkeys(PACK_CHECKS, True)
 
 
+def start_commit(root: Path) -> str:
+    return git(root, "merge-base", "HEAD", "origin/develop").strip()
+
+
 class TestDoneCheckReuse:
     def test_a_second_check_on_unchanged_code_reuses_the_verdict(self, tmp_path: Path) -> None:
         root = a_clean_project(tmp_path)
@@ -75,17 +79,23 @@ class TestDoneCheckReuse:
         assert second.passed
         assert second.checks == first.checks
         assert (second.code, second.files, second.base_commit) == (first.code, first.files, first.base_commit)
+        assert second.suite == first.suite
+        assert second.run != first.run
+        assert second.reuse is not None
+        assert (second.reuse.run, second.reuse.merge_commit) == (first.run, start_commit(root))
 
     def test_a_reused_verdict_has_its_own_event_in_the_progress(self, tmp_path: Path) -> None:
         root = a_clean_project(tmp_path)
         run_check(a_done_check(root))
+        first = verdict_file(root).read()
 
         run_check(a_done_check(root))
 
         events = TicketProgressFile(TicketFlow(root).folder(TICKET_ID)).events()
         assert events == [
             DoneCheck.EVENT.format(passed=5, failed=0, skipped=0),
-            DoneCheck.REUSED_EVENT.format(passed=5, failed=0, skipped=0),
+            DoneCheck.REUSED_EVENT.format(passed=5, failed=0, skipped=0)
+            + DoneCheck.REUSE_SOURCE.format(run=first.run, commit=start_commit(root)),
         ]
 
     def test_the_output_says_that_the_verdict_was_reused(self, tmp_path: Path) -> None:
@@ -213,7 +223,12 @@ class TestDoneCheckReuse:
         assert record.code is not None
         assert re.fullmatch(r"[0-9a-f]{64}", record.code)
         assert record.files == ["src/feature.py", "tests/test_feature.py"]
-        assert record.base_commit == git(root, "merge-base", "HEAD", "origin/develop").strip()
+        assert record.base_commit == start_commit(root)
+        assert record.suite is not None
+        assert re.fullmatch(r"[0-9a-f]{64}", record.suite)
+        assert record.run is not None
+        assert re.fullmatch(r"\d{8}T\d{12}Z", record.run)
+        assert record.reuse is None
 
     @pytest.mark.parametrize("content", [b"not json", b"{}", b"\xff\xfe"])
     def test_an_unreadable_verdict_file_is_not_reused_and_every_check_runs(

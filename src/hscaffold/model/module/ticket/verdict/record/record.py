@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator, model_validator
@@ -16,9 +16,13 @@ from hscaffold.model.module.ticket.verdict.record.exception import (
     SEVerdictRecordInvalidCode,
     SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
+    SEVerdictRecordInvalidReuse,
+    SEVerdictRecordInvalidRun,
+    SEVerdictRecordInvalidSuite,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
 )
+from hscaffold.model.module.ticket.verdict.reuse.reuse import VerdictReuse
 
 
 class VerdictRecord(BaseModel):
@@ -38,6 +42,9 @@ class VerdictRecord(BaseModel):
         files (List[str]): The relative POSIX paths the fingerprint covers, in the order given, a path ending in ``/``
             being a folder.
         base_commit (Optional[str]): The commit the checked tree started at, written under ``base-commit``.
+        suite (Optional[str]): The SHA-256 fingerprint of the checks' own code, ``None`` when none was taken.
+        run (Optional[str]): The ID of the done-check run that wrote the record.
+        reuse (Optional[VerdictReuse]): Where the verdict was reused from, ``None`` when the checks ran.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
@@ -60,6 +67,9 @@ class VerdictRecord(BaseModel):
     code: Optional[str] = Field(default=None, description="The SHA-256 fingerprint of the code files judged.")
     files: List[str] = Field(default=[], description="The relative POSIX paths the fingerprint covers.")
     base_commit: Optional[str] = Field(default=None, description="The commit the checked tree started at.")
+    suite: Optional[str] = Field(default=None, description="The SHA-256 fingerprint of the checks' own code.")
+    run: Optional[str] = Field(default=None, description="The ID of the done-check run that wrote the record.")
+    reuse: Optional[VerdictReuse] = Field(default=None, description="Where the verdict was reused from.")
 
     @field_validator("ticket", mode="before")
     def validate_ticket(cls, value: JsonValue) -> str:
@@ -209,6 +219,80 @@ class VerdictRecord(BaseModel):
                 "Must be 40 or 64 lowercase hexadecimal characters.",
             )
         return value.strip()
+
+    @field_validator("suite", mode="before")
+    def validate_suite(cls, value: Optional[JsonValue]) -> Optional[str]:
+        """Check that ``suite`` is a SHA-256 fingerprint and strip it.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            Optional[str]: The stripped fingerprint, or ``None``.
+
+        Raises:
+            SEVerdictRecordInvalidSuite: If the value is no fingerprint.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(cls.CODE_PATTERN, value.strip()):
+            raise SEVerdictRecordInvalidSuite(
+                f"Invalid suite: {value!r}.", "Must be 64 lowercase hexadecimal characters."
+            )
+        return value.strip()
+
+    @field_validator("run", mode="before")
+    def validate_run(cls, value: Optional[JsonValue]) -> Optional[str]:
+        """Check that ``run`` is a run ID and strip it.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            Optional[str]: The stripped run ID, or ``None``.
+
+        Raises:
+            SEVerdictRecordInvalidRun: If the value is no run ID.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not re.fullmatch(VerdictReuse.RUN_PATTERN, value.strip()):
+            raise SEVerdictRecordInvalidRun(f"Invalid run: {value!r}.", f"Must match {VerdictReuse.RUN_PATTERN}.")
+        return value.strip()
+
+    @field_validator("reuse", mode="before")
+    def validate_reuse(cls, value: Optional[Union[JsonValue, VerdictReuse]]) -> Optional[VerdictReuse]:
+        """Check that ``reuse`` says where a verdict was reused from.
+
+        Args:
+            value (Optional[Union[JsonValue, VerdictReuse]]): The raw input, a ``VerdictReuse`` or a dictionary that
+                is one.
+
+        Returns:
+            Optional[VerdictReuse]: The reuse, or ``None``.
+
+        Raises:
+            SEVerdictRecordInvalidReuse: If the value is no reuse.
+        """
+        if value is None or isinstance(value, VerdictReuse):
+            return value
+        if not isinstance(value, dict):
+            raise SEVerdictRecordInvalidReuse(
+                f"Invalid reuse: {value!r}.",
+                "Must be a dictionary of the reuse's keys.",
+            )
+        try:
+            return VerdictReuse.model_validate(value)
+        except ValidationError as error:
+            raise SEVerdictRecordInvalidReuse(
+                f"Invalid reuse: {value!r}.",
+                "Must hold the keys run and merge-commit only.",
+            ) from error
+        except SEInvalidModelException as error:
+            raise SEVerdictRecordInvalidReuse(
+                f"Invalid reuse: {value!r}. {error.cause}",
+                "Fix that field of the reuse.",
+            ) from error
 
     @model_validator(mode="after")
     def validate_passed_and_checks(self) -> VerdictRecord:  # noqa: N804

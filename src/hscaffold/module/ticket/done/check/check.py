@@ -1,21 +1,26 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Sequence
+from typing import ClassVar, Dict, List, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.failure.failure import DoneFailure
 from hscaffold.model.module.ticket.done.pack.pack import DonePack
 from hscaffold.model.module.ticket.done.report.report import DoneReport
 from hscaffold.model.module.ticket.done.verdict.verdict import DoneVerdict
+from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
 from hscaffold.model.module.ticket.verdict.record.record import VerdictRecord
+from hscaffold.model.module.ticket.verdict.reuse.reuse import VerdictReuse
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.ticket.done.check.convention.convention import ConventionSelection
 from hscaffold.module.ticket.done.check.evidence.evidence import EvidenceFile
 from hscaffold.module.ticket.done.check.gate.factory.factory import DoneGateFactory
 from hscaffold.module.ticket.done.check.link.link import DocumentLinkCheck
@@ -26,8 +31,10 @@ from hscaffold.module.ticket.exception import SETicketPlanMissing
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.push.pipeline.pipeline import MergePipeline
 from hscaffold.module.ticket.verdict.exception import SEVerdictFileUnreadable
 from hscaffold.module.ticket.verdict.fingerprint.fingerprint import CodeFingerprint
+from hscaffold.module.ticket.verdict.fingerprint.suite.suite import SuiteFingerprint
 from hscaffold.module.ticket.verdict.record.record import VerdictRecordBuilder
 from hscaffold.module.ticket.verdict.verdict import VerdictFile
 
@@ -41,14 +48,23 @@ class DoneCheck(TicketFlow):
         EVENT (ClassVar[str]): The event written to ``PROGRESS.md``.
         REUSED_EVENT (ClassVar[str]): The event written to ``PROGRESS.md`` when the verdict was reused.
         SLOT_FOLDER (ClassVar[str]): The folder of the heavy-work slots, below the common Git directory.
+        REUSE_SOURCE (ClassVar[str]): What follows ``REUSED_EVENT``: the run reused and the commit merged onto.
+        RUN_FORMAT (ClassVar[str]): The format of the ID of a run, its UTC time.
         packs (Optional[PackSet]): The pack set, or ``None`` for the default one.
+        pipeline (MergePipeline): Tells whether the project's CI runs the whole suite on the merge.
+        reused_run (Optional[str]): The run whose verdict the last check reused, ``None`` when its checks ran.
         logger (Logger): The logger of the flow.
 
     Notes:
         - The order is: the ID, the configuration, the own files, the tree, the merge verdict, the checks of each
           pack, the documents, the verdict file, the event, then the report.
-        - The verdict of the last passing run is reused while the code files and the commit the tree starts at are
-          unchanged (BR-F5-07). Then no check runs, and only the documents are checked again.
+        - The verdict of the last passing run is reused while the code files, the checks' own code and the commit the
+          tree starts at are unchanged (BR-F5-07). Then no check runs, and only the documents are checked again.
+        - The push run also reuses it when the base branch moved, provided the project's CI runs the whole suite on
+          the merge (REQ-T06-32). It then checks the merge, the conventions and the documents again.
+        - The whole suite runs again when the checks' own code or an own file changed, when there is no readable
+          passing verdict, or when the base moved and the CI cannot be shown to run the whole suite.
+        - A tree with conflicts never reuses a verdict.
         - The code files are the own files outside the ticket's folder.
         - **A failing check raises nothing**: it is a verdict of the report.
         - **The tree is removed whatever happens**, and the main checkout is never moved.
@@ -61,12 +77,15 @@ class DoneCheck(TicketFlow):
         "Done check: verdict reused, {passed} passed, {failed} failed, {skipped} not applicable"
     )
     SLOT_FOLDER: ClassVar[str] = "hscaffold/slot"
+    REUSE_SOURCE: ClassVar[str] = " (from run {run}, merge checked onto {commit})"
+    RUN_FORMAT: ClassVar[str] = "%Y%m%dT%H%M%S%fZ"
 
     def __init__(
         self,
         root: Path,
         console: Optional[TerminalConsole] = None,
         packs: Optional[PackSet] = None,
+        pipeline: Optional[MergePipeline] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -75,10 +94,13 @@ class DoneCheck(TicketFlow):
             root (Path): The project root, the top of the main checkout.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             packs (Optional[PackSet]): The pack set, a new one when ``None``.
+            pipeline (Optional[MergePipeline]): The check of the project's CI, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.packs = packs
+        self.pipeline = pipeline if pipeline else MergePipeline()
+        self.reused_run: Optional[str] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -172,17 +194,18 @@ class DoneCheck(TicketFlow):
         """
         return len([verdict for verdict in verdicts if verdict.status == status])
 
-    def _reusable(self, file: VerdictFile, code: str, files: Sequence[str], commit: str) -> Optional[VerdictRecord]:
-        """Give the record of the last run when its verdict can be reused.
+    def _reusable(self, file: VerdictFile, code: str, files: Sequence[str], suite: str) -> Optional[VerdictRecord]:
+        """Give the record of the last run when it passed on the same code with the same checks.
 
         Args:
             file (VerdictFile): The verdict file of the ticket.
             code (str): The fingerprint of the code files as they are now.
             files (Sequence[str]): The code files.
-            commit (str): The commit the built tree starts at.
+            suite (str): The fingerprint of the checks' own code as it is now.
 
         Returns:
-            Optional[VerdictRecord]: The record when it passed on the same code, files and commit, else ``None``.
+            Optional[VerdictRecord]: The record when it passed on the same code, files and checks and names its run,
+                else ``None``. The commit it started at is not compared here.
         """
         if not file.exists():
             self.logger.debug("No reuse: there is no previous verdict.")
@@ -192,34 +215,117 @@ class DoneCheck(TicketFlow):
         except SEVerdictFileUnreadable as error:
             self.logger.warning("No reuse: the previous verdict cannot be read (%s).", type(error).__name__)
             return None
-        if not record.passed or (record.code, record.files, record.base_commit) != (code, list(files), commit):
-            self.logger.debug("No reuse: the last run failed, or the code or its starting commit changed.")
+        if not record.passed or (record.code, record.files) != (code, list(files)):
+            self.logger.debug("No reuse: the last run failed, or the code changed.")
             return None
-        self.logger.debug("The last run passed on the same code, so its verdict can be reused.")
+        if record.suite != suite or record.run is None:
+            self.logger.debug("No reuse: the checks changed, or the last run does not say which run it is.")
+            return None
+        self.logger.debug("The last run passed on the same code with the same checks.")
         return record
 
-    def _rewritten(self, previous: VerdictRecord, documents: Optional[DoneVerdict], passed: bool) -> VerdictRecord:
-        """Give the record of a reused run: the previous one with the documents check replaced.
+    def _base_allows(
+        self, record: VerdictRecord, tree: DoneTree, push: bool, config: HarnessConfig, selected: List[DonePack]
+    ) -> bool:
+        """Tell whether the commit the tree starts at lets a record be reused.
+
+        Args:
+            record (VerdictRecord): The record of the last passing run.
+            tree (DoneTree): The built tree.
+            push (bool): Whether this is the push run.
+            config (HarnessConfig): The configuration.
+            selected (List[DonePack]): The steps of each pack on the merged tree.
+
+        Returns:
+            bool: True when the commit is the record's one, or when this is the push run and the CI runs the whole
+                suite on the merge.
+        """
+        if record.base_commit == tree.start_commit:
+            self.logger.debug("The tree starts at the same commit, so the verdict can be reused.")
+            return True
+        covered = push and self.pipeline.covers(config, tree.path, selected)
+        self.logger.debug("The base moved, and the verdict can be reused: %s.", covered)
+        return covered
+
+    def _replaced(self, previous: VerdictRecord, ran: List[DoneVerdict]) -> List[DoneVerdict]:
+        """Give the verdicts of a reused run: the previous ones, replaced by the fresh ones of the same name.
 
         Args:
             previous (VerdictRecord): The record reused.
-            documents (Optional[DoneVerdict]): The verdict of the documents, ``None`` when there is no document.
-            passed (bool): Whether the report passed.
+            ran (List[DoneVerdict]): The fresh verdicts, the documents included.
 
         Returns:
-            VerdictRecord: The record, every other check, the code, the files and the commit unchanged.
+            List[DoneVerdict]: The previous verdicts in their order, then the fresh ones with a new name. The
+                previous documents verdict is dropped, the fresh one being the only one.
         """
-        checks = [check for check in previous.checks if check.name != DocumentLinkCheck.NAME]
-        if documents is not None:
-            checks.append(VerdictRecordBuilder().check(documents, [], None))
-        self.logger.debug("Kept the reused verdict with %d checks.", len(checks))
+        fresh = {verdict.name: verdict for verdict in ran}
+        builder = VerdictRecordBuilder()
+        kept = [builder.verdict(check) for check in previous.checks if check.name != DocumentLinkCheck.NAME]
+        names = {verdict.name for verdict in kept}
+        added = [verdict for verdict in ran if verdict.name not in names]
+        self.logger.debug("Kept %d verdicts and added %d.", len(kept), len(added))
+        return [fresh.get(verdict.name, verdict) for verdict in kept] + added
+
+    def _arguments(self, selected: List[DonePack]) -> Dict[str, Sequence[str]]:
+        """Give the argument list of each step, by name.
+
+        Args:
+            selected (List[DonePack]): The steps of each pack.
+
+        Returns:
+            Dict[str, Sequence[str]]: The argument lists.
+        """
+        return {step.name: step.command.arguments for item in selected for step in item.steps}
+
+    def _outputs(self, evidence: EvidenceFile, verdicts: Sequence[DoneVerdict]) -> Dict[str, str]:
+        """Give the path of the output of each verdict that has one, by name.
+
+        Args:
+            evidence (EvidenceFile): The writer of the evidence files.
+            verdicts (Sequence[DoneVerdict]): The verdicts.
+
+        Returns:
+            Dict[str, str]: The relative POSIX paths.
+        """
+        return {
+            verdict.name: evidence.path(verdict.evidence).relative_to(self.root).as_posix()
+            for verdict in verdicts
+            if verdict.evidence
+        }
+
+    def _rewritten(
+        self,
+        previous: VerdictRecord,
+        report: DoneReport,
+        fresh: Dict[str, VerdictCheck],
+        commit: str,
+    ) -> VerdictRecord:
+        """Give the record of a reused run: the previous one with the fresh checks in place of theirs.
+
+        Args:
+            previous (VerdictRecord): The record reused.
+            report (DoneReport): The report of this run.
+            fresh (Dict[str, VerdictCheck]): The checks made by this run, by name.
+            commit (str): The commit the merge was checked onto.
+
+        Returns:
+            VerdictRecord: The record, the code, the files, the commit and the suite unchanged, naming the run that
+                ran the checks.
+        """
+        kept = {check.name: check for check in previous.checks}
+        checks = [fresh[verdict.name] if verdict.name in fresh else kept[verdict.name] for verdict in report.verdicts]
+        source = previous.reuse.run if previous.reuse else previous.run
+        self.logger.debug("Kept the reused verdict with %d checks, %d of them fresh.", len(checks), len(fresh))
         return VerdictRecord(
             ticket=previous.ticket,
-            passed=passed,
+            passed=report.passed,
             checks=checks,
             code=previous.code,
             files=previous.files,
             base_commit=previous.base_commit,
+            suite=previous.suite,
+            run=datetime.now(UTC).strftime(self.RUN_FORMAT),
+            reuse=VerdictReuse.model_validate({"run": source, "merge_commit": commit}),
         )
 
     async def _common(self) -> Path:
@@ -321,7 +427,8 @@ class DoneCheck(TicketFlow):
         """
         self.console.header("ticket", f"done check of {report.ticket}")
         if report.reused:
-            self.console.text("The code is unchanged: the verdict of the last passing run was reused.")
+            source = f" (run {self.reused_run})" if self.reused_run else ""
+            self.console.text(f"The code is unchanged: the verdict of the last passing run{source} was reused.")
         for verdict in report.verdicts:
             text = f"{verdict.name}: {verdict.status.value}"
             match verdict.status:
@@ -340,12 +447,13 @@ class DoneCheck(TicketFlow):
         self.console.text(f"Evidence: {self.relative(folder)}")
         self.logger.debug("Showed %d verdicts.", len(report.verdicts))
 
-    async def check(self, ticket_id: str, own_files: Optional[Sequence[str]] = None) -> DoneReport:
-        """Run the whole done check of a ticket.
+    async def check(self, ticket_id: str, own_files: Optional[Sequence[str]] = None, push: bool = False) -> DoneReport:
+        """Run the done check of a ticket, reusing the last passing verdict when it still holds.
 
         Args:
             ticket_id (str): The ID of the ticket.
             own_files (Optional[Sequence[str]]): The own files, those of the plan when ``None``.
+            push (bool): Whether this is the push run, after the person's push approval.
 
         Returns:
             DoneReport: One verdict per check, the merge first, also written to ``verdict.json``.
@@ -374,45 +482,57 @@ class DoneCheck(TicketFlow):
         try:
             await tree.build(files)
             common = await self._common()
+            suite = SuiteFingerprint(tree.path, self.packs).digest(config)
             if not tree.conflicts:
                 code = CodeFingerprint(self.root).digest(judged)
-                previous = self._reusable(VerdictFile(common, identifier, self.root), code, judged, tree.start_commit)
-            if previous is None:
-                verdicts = [self._merge(tree, evidence)]
-                if not tree.conflicts:
-                    selected = DoneSelection(self.packs).select(config, tree.changed, tree.path)
-                    verdicts.extend(await self._verdicts(tree, common / self.SLOT_FOLDER, evidence, selected))
-            else:
-                verdicts = [
-                    VerdictRecordBuilder().verdict(check)
-                    for check in previous.checks
-                    if check.name != DocumentLinkCheck.NAME
-                ]
+                selected = DoneSelection(self.packs).select(config, tree.changed, tree.path)
+                previous = self._reusable(VerdictFile(common, identifier, self.root), code, judged, suite)
+                if previous is not None and not self._base_allows(previous, tree, push, config, selected):
+                    previous = None
+            if previous is not None:
+                selected = ConventionSelection().select(selected, tree.path) if push else []
+                selected = [item for item in selected if item.steps]
+            verdicts: List[DoneVerdict] = []
+            if previous is None or push:
+                verdicts.append(self._merge(tree, evidence))
+                verdicts.extend(await self._verdicts(tree, common / self.SLOT_FOLDER, evidence, selected))
         finally:
             await tree.remove()
         documents = DocumentLinkCheck(self.root).verdict(folder)
         if documents is not None:
             verdicts.append(documents)
+        commands = self._arguments(selected)
+        outputs = self._outputs(evidence, verdicts)
         reused = previous is not None
-        report = DoneReport(ticket=identifier, base=tree.base, changed=tree.changed, verdicts=verdicts, reused=reused)
+        report = DoneReport(
+            ticket=identifier,
+            base=tree.base,
+            changed=tree.changed,
+            verdicts=verdicts if previous is None else self._replaced(previous, verdicts),
+            reused=reused,
+        )
+        builder = VerdictRecordBuilder()
         if previous is None:
-            commands = {step.name: step.command.arguments for item in selected for step in item.steps}
-            outputs = {
-                verdict.name: evidence.path(verdict.evidence).relative_to(self.root).as_posix()
-                for verdict in report.verdicts
-                if verdict.evidence
-            }
-            record = VerdictRecordBuilder().build(report, commands, outputs, code, judged, tree.start_commit)
+            run = datetime.now(UTC).strftime(self.RUN_FORMAT)
+            record = builder.build(report, commands, outputs, code, judged, tree.start_commit, suite=suite, run=run)
             event = self.EVENT
         else:
-            self.logger.info("Reused the verdict of the last passing run of %s.", identifier)
-            record = self._rewritten(previous, documents, report.passed)
+            fresh = {
+                verdict.name: builder.check(verdict, commands.get(verdict.name, []), outputs.get(verdict.name))
+                for verdict in verdicts
+            }
+            record = self._rewritten(previous, report, fresh, tree.start_commit)
             event = self.REUSED_EVENT
+        self.reused_run = record.reuse.run if record.reuse else None
+        source = ""
+        if record.reuse:
+            source = self.REUSE_SOURCE.format(run=record.reuse.run, commit=record.reuse.merge_commit)
+            self.logger.info("Reused the verdict of run %s of %s.", record.reuse.run, identifier)
         VerdictFile(common, identifier).write(record)
         passed = self._count(report.verdicts, DoneStatus.PASSED)
         failed = self._count(report.verdicts, DoneStatus.FAILED)
         skipped = self._count(report.verdicts, DoneStatus.NOT_APPLICABLE)
-        TicketProgressFile(folder).add_event(event.format(passed=passed, failed=failed, skipped=skipped))
+        TicketProgressFile(folder).add_event(event.format(passed=passed, failed=failed, skipped=skipped) + source)
         self.show(report)
         self.logger.info("Checked %s: %d passed, %d failed, %d not applicable.", identifier, passed, failed, skipped)
         return report

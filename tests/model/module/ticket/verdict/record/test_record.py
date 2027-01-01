@@ -17,10 +17,14 @@ from hscaffold.model.module.ticket.verdict.record.exception import (
     SEVerdictRecordInvalidCode,
     SEVerdictRecordInvalidFiles,
     SEVerdictRecordInvalidPassed,
+    SEVerdictRecordInvalidReuse,
+    SEVerdictRecordInvalidRun,
+    SEVerdictRecordInvalidSuite,
     SEVerdictRecordInvalidTicket,
     SEVerdictRecordPassedMismatch,
 )
 from hscaffold.model.module.ticket.verdict.record.record import VerdictRecord
+from hscaffold.model.module.ticket.verdict.reuse.reuse import VerdictReuse
 
 
 def check_data(name: str = "lint", status: str = "passed") -> Dict[str, JsonValue]:
@@ -34,6 +38,9 @@ def valid_data() -> Dict[str, JsonValue]:
 CODE = "0123456789abcdef" * 4
 SHA1_COMMIT = "0123456789" * 4
 SHA256_COMMIT = "fedcba9876543210" * 4
+SUITE = "fedcba9876543210" * 4
+RUN = "20270101T120000123456Z"
+REUSED_RUN = "20261231T235959000001Z"
 
 
 class TestVerdictRecord:
@@ -47,6 +54,9 @@ class TestVerdictRecord:
         assert record.code is None
         assert record.files == []
         assert record.base_commit is None
+        assert record.suite is None
+        assert record.run is None
+        assert record.reuse is None
         assert VerdictRecord.CODE_PATTERN == r"^[0-9a-f]{64}$"
         assert VerdictRecord.COMMIT_PATTERN == r"^[0-9a-f]{40}([0-9a-f]{24})?$"
 
@@ -61,6 +71,9 @@ class TestVerdictRecord:
                 "code": f" {CODE} ",
                 "files": [" src/b.py ", "docs/", "a..b/c.py"],
                 "base-commit": f" {SHA1_COMMIT} ",
+                "suite": f" {SUITE} ",
+                "run": f" {RUN} ",
+                "reuse": {"run": f" {REUSED_RUN} ", "merge-commit": f" {SHA256_COMMIT} "},
             }
         )
 
@@ -70,6 +83,9 @@ class TestVerdictRecord:
         assert record.code == CODE
         assert record.files == ["src/b.py", "docs/", "a..b/c.py"]
         assert record.base_commit == SHA1_COMMIT
+        assert record.suite == SUITE
+        assert record.run == RUN
+        assert record.reuse == VerdictReuse(run=REUSED_RUN, merge_commit=SHA256_COMMIT)
 
     def test_none_becomes_the_default(self) -> None:
         data = valid_data()
@@ -78,11 +94,24 @@ class TestVerdictRecord:
         with pytest.raises(SEVerdictRecordInvalidChecks):
             VerdictRecord.model_validate(data)
 
-        record = VerdictRecord.model_validate({**valid_data(), "code": None, "files": None, "base-commit": None})
+        record = VerdictRecord.model_validate(
+            {
+                **valid_data(),
+                "code": None,
+                "files": None,
+                "base-commit": None,
+                "suite": None,
+                "run": None,
+                "reuse": None,
+            }
+        )
 
         assert record.code is None
         assert record.files == []
         assert record.base_commit is None
+        assert record.suite is None
+        assert record.run is None
+        assert record.reuse is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -129,6 +158,30 @@ class TestVerdictRecord:
             ("base_commit", SHA256_COMMIT.upper(), SEVerdictRecordInvalidBaseCommit),
             ("base_commit", "g" * 40, SEVerdictRecordInvalidBaseCommit),
             ("base_commit", 5, SEVerdictRecordInvalidBaseCommit),
+            ("suite", "", SEVerdictRecordInvalidSuite),
+            ("suite", SUITE[:-1], SEVerdictRecordInvalidSuite),
+            ("suite", f"{SUITE}0", SEVerdictRecordInvalidSuite),
+            ("suite", SUITE.upper(), SEVerdictRecordInvalidSuite),
+            ("suite", "g" * 64, SEVerdictRecordInvalidSuite),
+            ("suite", 5, SEVerdictRecordInvalidSuite),
+            ("suite", True, SEVerdictRecordInvalidSuite),
+            ("run", "", SEVerdictRecordInvalidRun),
+            ("run", "20270101T120000Z", SEVerdictRecordInvalidRun),
+            ("run", "20270101T120000123456", SEVerdictRecordInvalidRun),
+            ("run", "2027-01-01T12:00:00Z", SEVerdictRecordInvalidRun),
+            ("run", 5, SEVerdictRecordInvalidRun),
+            ("run", True, SEVerdictRecordInvalidRun),
+            ("reuse", "", SEVerdictRecordInvalidReuse),
+            ("reuse", RUN, SEVerdictRecordInvalidReuse),
+            ("reuse", 5, SEVerdictRecordInvalidReuse),
+            ("reuse", True, SEVerdictRecordInvalidReuse),
+            ("reuse", [], SEVerdictRecordInvalidReuse),
+            ("reuse", {}, SEVerdictRecordInvalidReuse),
+            ("reuse", {"run": RUN}, SEVerdictRecordInvalidReuse),
+            ("reuse", {"merge-commit": SHA1_COMMIT}, SEVerdictRecordInvalidReuse),
+            ("reuse", {"run": "yesterday", "merge-commit": SHA1_COMMIT}, SEVerdictRecordInvalidReuse),
+            ("reuse", {"run": RUN, "merge-commit": "abc"}, SEVerdictRecordInvalidReuse),
+            ("reuse", {"run": RUN, "merge-commit": SHA1_COMMIT, "colour": "red"}, SEVerdictRecordInvalidReuse),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -157,6 +210,9 @@ class TestVerdictRecord:
                 "code": CODE,
                 "files": ["src/b.py", "docs/", "src/a.py"],
                 "base-commit": SHA256_COMMIT,
+                "suite": SUITE,
+                "run": RUN,
+                "reuse": {"run": REUSED_RUN, "merge-commit": SHA1_COMMIT},
             }
         )
 
@@ -167,6 +223,9 @@ class TestVerdictRecord:
         assert dumped["files"] == ["src/b.py", "docs/", "src/a.py"]
         assert dumped["base-commit"] == SHA256_COMMIT
         assert "base_commit" not in dumped
+        assert dumped["suite"] == SUITE
+        assert dumped["run"] == RUN
+        assert dumped["reuse"] == {"run": REUSED_RUN, "merge-commit": SHA1_COMMIT}
         assert VerdictRecord.model_validate(dumped) == record
         assert VerdictRecord.model_validate_json(record.model_dump_json()) == record
 
@@ -213,6 +272,9 @@ class TestVerdictRecord:
             SEVerdictRecordInvalidCode,
             SEVerdictRecordInvalidFiles,
             SEVerdictRecordInvalidPassed,
+            SEVerdictRecordInvalidReuse,
+            SEVerdictRecordInvalidRun,
+            SEVerdictRecordInvalidSuite,
             SEVerdictRecordInvalidTicket,
             SEVerdictRecordPassedMismatch,
         ],
@@ -220,6 +282,13 @@ class TestVerdictRecord:
     def test_every_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidVerdictRecordException)
         assert issubclass(SEInvalidVerdictRecordException, SEInvalidModelException)
+
+    def test_a_verdict_reuse_is_kept_as_it_is(self) -> None:
+        reuse = VerdictReuse.model_validate({"run": REUSED_RUN, "merge-commit": SHA1_COMMIT})
+
+        record = VerdictRecord.model_validate({**valid_data(), "reuse": reuse})
+
+        assert record.reuse == reuse
 
     def test_the_model_is_frozen(self) -> None:
         record = VerdictRecord.model_validate(valid_data())

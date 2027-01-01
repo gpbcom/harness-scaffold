@@ -1,4 +1,4 @@
-"""A selected round runs the tests its changes reach, and the whole suite when a root changed (TKT-6, L-214).
+"""A selected round runs the tests its changes reach, and the whole suite when a root changed (TKT-6, L-214, L-216).
 
 The tree below is a small copy of the repository's layout: ``tests/`` mirrors ``src/hscaffold/`` folder by folder, a
 module of another package imports the changed one, and an unrelated test never runs.
@@ -6,6 +6,7 @@ module of another package imports the changed one, and an unrelated test never r
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Dict
 
@@ -40,6 +41,8 @@ TREE: Dict[str, str] = {
     "tests/harness/foo/test_user.py": "from bootstrap_harness.foo.user import BAR\n",
     "tests/harness/hooks/test_guard.py": 'SCRIPT = ".claude/hooks/guard_bar.py"\n',
     "tests/harness/other/test_other.py": "",
+    "tests/harness/rules/helpers.py": 'LOADED = ("CLAUDE.md", "AGENT.md")\n',
+    "tests/harness/rules/test_rules_index.py": "from tests.harness.rules.helpers import LOADED\n",
     "tests/ci/test_ci.py": "",
 }
 
@@ -135,3 +138,46 @@ class TestSuiteSelector:
         selection = SuiteSelector().select(root, [THING], "r")
         assert "tests/module/gamma" in selection.engine_tests
         assert THING not in selection.mypy_files
+
+    def test_a_changed_agent_md_selects_the_harness_tests_that_read_it(self, tmp_path: Path) -> None:
+        # PR #700 grew AGENT.md: the selection held no harness test, and CI's harness job failed on the byte budget.
+        selection = SuiteSelector().select(a_tree(tmp_path), ["AGENT.md"], "r")
+        assert selection.mode == SuiteMode.SELECTED
+        assert selection.harness_tests == ("tests/harness/rules",)
+        assert selection.engine_tests == ("tests/convention", "tests/layout")
+
+    @pytest.mark.parametrize(
+        "watched", [".vscode/settings.json", ".gitignore", "docs/harness/rules/tkt-6.md", "tests/convention/x.py"]
+    )
+    def test_a_file_ci_s_harness_job_watches_that_no_test_names_selects_the_whole_harness_job(
+        self, tmp_path: Path, watched: str
+    ) -> None:
+        selection = SuiteSelector().select(a_tree(tmp_path), [watched], "r")
+        assert selection.harness_tests == ("tests/ci", "tests/harness")
+        assert watched in selection.reason
+
+    def test_an_enforcer_of_the_rules_is_watched_by_the_harness_job(self, tmp_path: Path) -> None:
+        root = a_tree(tmp_path)
+        enforcer = "tests/module/delta/test_other.py"
+        (root / ".claude/rules").mkdir(parents=True)
+        (root / SuiteSelector.ENFORCEMENT).write_text(
+            json.dumps({"rules": {"TKT-6": [{"kind": "test", "path": enforcer, "what": "w"}]}}), encoding="utf-8"
+        )
+        selection = SuiteSelector().select(root, [enforcer], "r")
+        assert selection.harness_tests == ("tests/ci", "tests/harness")
+        assert enforcer in selection.engine_tests
+
+    def test_a_file_ci_s_harness_job_does_not_watch_selects_no_harness_test(self, tmp_path: Path) -> None:
+        root = a_tree(tmp_path)
+        assert SuiteSelector().watched(root, ["docs/specs/ids.md", "README.md", "src/README.md"]) == ["README.md"]
+        assert SuiteSelector().select(root, ["docs/specs/ids.md"], "r").harness_tests == ()
+
+    def test_the_watched_files_are_those_of_ci_s_scope_step(self) -> None:
+        workflow = Path(__file__).resolve().parents[4] / ".github/workflows/ci.yml"
+        patterns = [
+            pattern.strip().replace("/*", "/")
+            for line in workflow.read_text(encoding="utf-8").splitlines()
+            if line.strip().endswith(") harness=true ;;")
+            for pattern in line.strip().split(")")[0].split("|")
+        ]
+        assert sorted(patterns) == sorted(SuiteSelector.HARNESS_WATCHED)

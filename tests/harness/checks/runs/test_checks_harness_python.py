@@ -71,6 +71,20 @@ class TestChecksHarnessPython:
         assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
 
     def test_a_change_with_no_python_file_runs_nothing(self, tmp_path: Path) -> None:
-        commands, skipped = python_run(tmp_path, [".claude/rules/enforcement.json"])
+        commands, skipped = python_run(tmp_path, ["docs/specs/ids.json"])
         assert commands == []
         assert skipped == ["python: no Python project file changed"]
+
+    @pytest.mark.parametrize(
+        "changed",
+        ["AGENT.md", "CLAUDE.md", ".gitignore", ".githooks/pre-commit", ".claude/rules/enforcement.json"],
+    )
+    def test_a_file_ci_s_harness_job_watches_runs_that_job_python_or_not(self, tmp_path: Path, changed: str) -> None:
+        # PR #700 grew AGENT.md: no harness test ran here, and CI's harness job failed on the byte budget (L-216).
+        commands, skipped = python_run(tmp_path, [changed])
+        options = ["-q", "-n", "2", *PythonPackages.ASSERTIONS_IN_FULL]
+        pytests = [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
+        assert ["uv", "run", "pytest", "tests/harness", *options, "tests/ci"] in pytests
+        assert ["uv", "run", "pytest", "tests/convention", *options] in pytests
+        assert not any("mypy" in command for command in commands)
+        assert "python: no Python project file changed" not in skipped

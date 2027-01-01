@@ -215,6 +215,7 @@ happened, so that each problem is closed once and never met twice
 | [L-213](#l-213) | 2026-12-31 | Runs stop on files a plan gave no task, and on briefs that wait for merged tickets | 🟢 Closed |
 | [L-214](#l-214) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
 | [L-215](#l-215) | 2026-12-31 | An outline part whose task lost its wave skipped every wave | 🟢 Closed |
+| [L-216](#l-216) | 2027-01-01 | A root file CI's harness job watches selected no harness test in the verifier | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3306,3 +3307,23 @@ happened, so that each problem is closed once and never met twice
   order, id, title, agent, wave, depends_on, files, then the others.
 - **Test:** `tests/harness/workflows/gate_output/test_outline_task_fields.py`, `tests/harness/plan/test_plan_outline.py`
 - **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
+
+### <a id="l-216"></a>L-216: A root file CI's harness job watches selected no harness test in the verifier
+
+- **Status:** 🟢 Closed
+- **Seen:** PR #700
+- **What happened:** A ticket changed AGENT.md and tests/convention/. The verifier's checks.py selected no test of the
+  harness job, so its gate passed; CI's scope step turned its harness job on for AGENT.md, and
+  tests/harness/rules/test_rules_index.py failed there on the byte budget of TKT-22.
+- **Cause:** SuiteSelector judged as harness only .claude/, .github/, tests/harness/ and tests/ci/, and PythonChecks ran
+  the harness job only for a changed Python file under them, while ci.yml's scope step also watches .githooks/,
+  .vscode/, .gitignore, tests/convention/, docs/harness/, AGENT.md, CLAUDE.md, README.md, pyproject.toml, uv.lock and
+  every path of enforcement.json.
+- **Fix:** SuiteSelector.HARNESS_WATCHED mirrors the harness trigger of ci.yml's scope step, with every path of
+  enforcement.json; SuiteSelector.watched lists the changed files it covers, each of which selects the harness tests
+  that name it or the whole harness job when none does, and PythonChecks runs the harness job, with the convention
+  tests, for any such file, Python or not. A test reads ci.yml and fails when the list drifts from it. The worker hook
+  (check_selectors.py, TKT-13) stays narrow: it runs no harness test for harness code either.
+- **Test:** `tests/harness/checks/selection/test_suite_selector.py`,
+  `tests/harness/checks/runs/test_checks_harness_python.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
 from bootstrap_harness.checks.kinds.python_packages import PythonPackages
 from bootstrap_harness.checks.models.suite_selection import SuiteSelection
+from bootstrap_harness.checks.selection.suite_selector import SuiteSelector
 from bootstrap_harness.checks.ticket_checks import TicketChecks
 
 
@@ -25,6 +26,7 @@ class PythonChecks(CodeCheck):
         ENGINE_IGNORES (Tuple[str, ...]): What CI's engine job leaves out of pytest: the harness's own tests.
         CI_ENVIRONMENT (Dict[str, str]): The variables GitHub Actions sets on every job, given to each pytest.
         packages (PythonPackages): The Python packages, their test folders and the pytest command.
+        selector (SuiteSelector): Tells which changed files CI's harness job watches.
         logger (Logger): Logger instance.
 
     Notes:
@@ -36,6 +38,11 @@ class PythonChecks(CodeCheck):
         - A change under ``.claude/``, ``.github/``, ``tests/harness`` or ``tests/ci`` gets what CI's harness job runs:
           ruff and ``pytest tests/harness tests/ci``, with ``tests/convention``, which judges that code too. The
           harness job runs no mypy.
+        - **Every other file CI's harness job watches gets that job too, Python or not** (L-216): ``AGENT.md``,
+          ``CLAUDE.md``, ``README.md``, ``.gitignore``, ``.githooks/``, ``.vscode/``, ``docs/harness/``,
+          ``tests/convention/`` and the enforcers of ``enforcement.json``, as ``SuiteSelector.watched`` lists them.
+          Left out, a ticket that grew ``AGENT.md`` ran no harness test, and CI's harness job failed on the byte
+          budget of TKT-22.
         - A change to ``pyproject.toml`` or ``uv.lock`` reaches every job, so it gets both.
         - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's
           styles under ``GITHUB_ACTIONS``, so a test of piped output passed here and failed in CI, and the ticket's pull
@@ -58,14 +65,21 @@ class PythonChecks(CodeCheck):
     ENGINE_IGNORES: ClassVar[Tuple[str, ...]] = ("--ignore=tests/harness", "--ignore=tests/ci")
     CI_ENVIRONMENT: ClassVar[Dict[str, str]] = {"CI": "true", "GITHUB_ACTIONS": "true"}
 
-    def __init__(self, packages: Optional[PythonPackages] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        packages: Optional[PythonPackages] = None,
+        selector: Optional[SuiteSelector] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the Python checks.
 
         Args:
             packages (Optional[PythonPackages]): The Python packages. Defaults to new ones.
+            selector (Optional[SuiteSelector]): Tells which files CI's harness job watches. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.packages = packages if packages else PythonPackages()
+        self.selector = selector if selector else SuiteSelector()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -128,17 +142,18 @@ class PythonChecks(CodeCheck):
         jobs = python if selection is not None else files
         pages = [f for f in judged if f.endswith(self.MARKDOWN_SUFFIX) and (root / f).exists()]
         workspace = any(f in self.WORKSPACE_FILES for f in judged)
+        watched = self.selector.watched(root, judged)
         if files or pages:
             formatted = [*files, *pages]
             checks.check(
                 "ruff format", ["uv", "run", "ruff", "format", "--check", "--force-exclude", *formatted], formatted[0]
             )
-        if not jobs and not workspace:
+        if not jobs and not workspace and not watched:
             checks.skip("python", "no Python project file changed")
             return
         if files:
             checks.check("ruff check", ["uv", "run", "ruff", "check", *files], files[0])
-        harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in jobs)
+        harness = workspace or bool(watched) or any(f.startswith(self.HARNESS_PREFIXES) for f in jobs)
         engine = workspace or any(
             f.startswith(self.ENGINE_PREFIXES) and not f.startswith(self.HARNESS_PREFIXES) for f in jobs
         )

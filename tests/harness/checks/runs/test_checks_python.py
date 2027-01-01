@@ -82,7 +82,7 @@ class TestChecksPython:
         assert any(entry.startswith("mypy: not run") for entry in checks.not_applicable)
 
     def test_a_change_with_no_python_file_nor_page_runs_nothing(self, tmp_path: Path) -> None:
-        commands, skipped = python_run(tmp_path, [".claude/rules/enforcement.json"])
+        commands, skipped = python_run(tmp_path, ["docs/specs/ids.json"])
         assert commands == []
         assert skipped == ["python: no Python project file changed"]
 
@@ -90,9 +90,8 @@ class TestChecksPython:
     def test_a_changed_markdown_page_gets_ruff_format_as_ci_formats_its_python_blocks(
         self, tmp_path: Path, page: str
     ) -> None:
-        commands, skipped = python_run(tmp_path, [page])
+        commands, _ = python_run(tmp_path, [page])
         assert commands == [["uv", "run", "ruff", "format", "--check", "--force-exclude", page]]
-        assert skipped == ["python: no Python project file changed"]
 
     def test_the_python_files_and_the_pages_are_formatted_in_one_check(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [SOURCE, PAGE])

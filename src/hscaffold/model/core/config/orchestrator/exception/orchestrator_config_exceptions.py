@@ -40,6 +40,10 @@ class SEOrchestratorConfigInvalidRouting(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.routing`` of harness.yaml is invalid."""
 
 
+class SEOrchestratorConfigInvalidSandbox(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.sandbox`` of harness.yaml is invalid."""
+
+
 class SEOrchestratorConfigInvalidStallAfter(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.stall-after-s`` of harness.yaml is invalid."""
 

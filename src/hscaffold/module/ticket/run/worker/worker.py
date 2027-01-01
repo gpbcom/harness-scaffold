@@ -35,6 +35,8 @@ from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
+from hscaffold.module.ticket.run.sandbox.exception import SESandboxError
+from hscaffold.module.ticket.run.sandbox.sandbox import SandboxPolicyReader
 from hscaffold.module.ticket.timing.step.step import TicketSteps
 from hscaffold.module.ticket.timing.timing import TicketTimings
 
@@ -55,6 +57,7 @@ class TaskWorker(AsyncRunnable):
         adapter (AiToolAdapter): The adapter of the tool that runs the agent.
         load (TicketTestLoad): What checks that the tests of a test-writer load.
         instruction (str): The instruction added to the prompt.
+        sandbox (SandboxPolicyReader): What puts the sandbox policy on the request of the agent.
         worktree (Optional[Worktree]): The worktree, ``None`` until ``initialize()`` creates it.
         handoff (Optional[Handoff]): The saved hand-off, of status done or blocked, ``None`` otherwise.
         call (Optional[AgentCall]): The agent call of the task, ``None`` until the agent has run.
@@ -87,6 +90,7 @@ class TaskWorker(AsyncRunnable):
         adapter: AiToolAdapter,
         load: TicketTestLoad,
         instruction: str = "",
+        sandbox: Optional[SandboxPolicyReader] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the worker, not started yet.
@@ -98,6 +102,7 @@ class TaskWorker(AsyncRunnable):
             adapter (AiToolAdapter): The adapter of the tool that runs the agent.
             load (TicketTestLoad): What checks that the tests of a test-writer load.
             instruction (str): The instruction added to the prompt.
+            sandbox (Optional[SandboxPolicyReader]): The reader of the sandbox policy, one of ``root`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -107,6 +112,7 @@ class TaskWorker(AsyncRunnable):
         self.adapter = adapter
         self.load = load
         self.instruction = instruction
+        self.sandbox = sandbox if sandbox else SandboxPolicyReader(root)
         self.worktree: Optional[Worktree] = None
         self.handoff: Optional[Handoff] = None
         self.call: Optional[AgentCall] = None
@@ -179,12 +185,14 @@ class TaskWorker(AsyncRunnable):
 
         Raises:
             SEAgentRunError: If the agent cannot run or answer.
+            SESandboxError: If the sandbox policy cannot be read.
         """
         prompt = WorkerPrompt().worker(self.ticket_id, self.task, self.instruction)
         builder = AgentRunRequestBuilder()
         kind = AgentKind(self.task.agent)
         limit = builder.turn_limit(self.adapter, builder.tier_for(kind))
         request = builder.build(self.task.id, kind, prompt, str(worktree.path), self.TIMEOUT_S, max_turns=limit)
+        request = self.sandbox.apply(request)
         self.request = request
         self.logger.debug("Running the agent of task %s on tier %s.", self.task.id, request.tier.value)
         run = AgentRetryFactory(self.adapter, request, worktree).create()
@@ -225,7 +233,7 @@ class TaskWorker(AsyncRunnable):
         failure = ""
         try:
             outcome = await self._agent(worktree)
-        except SEAgentRunError as error:
+        except (SEAgentRunError, SESandboxError) as error:
             self.logger.warning("The agent of task %s did not run: %s.", self.task.id, type(error).__name__)
             failure = str(error)
         ended = datetime.now(UTC)

@@ -114,7 +114,8 @@ its own section. The sections, and the code that reads each one:
 | `spec-screen-templates` | The two templates of the screen pages, `gui-screen` and `gui-list`, installed only in a project that declares a graphical interface ([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)) | [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) |
 | `mergeable-files` | The files that two tickets may both change in one project, each `{pattern, kind}`, with `kind` `list` (the lines of both sides are kept) or `generated` (the development branch's version, written again by its command). A `README.md` and the code graphs are mergeable in every project ([D52](../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)) | `MergeableFileSet` of the start rule, in [`module/ticket/start/rule/`](../module/ticket/start/rule/) |
 | `spec-mockup.privacy` | The privacy rules of the mock-ups and screenshots: the reserved domains (`reserved-domains`) and top-level domains (`reserved-tlds`) that an e-mail address may use, and the fictional phone prefixes (`fictional-phone-prefixes`), so that no sample data is real ([BR-F10-06](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | [`module/spec/mockup/privacy/privacy.py`](../module/spec/mockup/privacy/privacy.py) |
-| `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview`, its `hook-set` and its `mergeable-files` (the manifest and its lock file for Python and TypeScript, as [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) declares) | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`extension/pack/pack.py`](../extension/pack/pack.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
+| `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview`, its `hook-set` and its `mergeable-files`, its `package-indexes` (REQ-T13-15, [the sandbox section](#the-sandbox-section-and-the-package-indexes)) (the manifest and its lock file for Python and TypeScript, as [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) declares) | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`extension/pack/pack.py`](../extension/pack/pack.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
+| `sandbox` | The network hosts of each Git host (`sandbox.git-hosts`, such as `github` or `plain`), which a writing agent run may reach when it runs under the sandbox ([REQ-T13-15](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)) | [`module/ticket/run/sandbox/sandbox.py`](../module/ticket/run/sandbox/sandbox.py) |
 | `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates`, such as `adapter.ai.opencode.templates`, rendered from the `templates/adapter/ai/opencode/` folder | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `team-file-kinds` | The managed file kind of a team-owned file, by the first folder below its tool folder: `default` (`skeleton`), then `folders`, which maps `agents`, `commands`, `hooks`, `rules` and `skills` to their kinds (`agent`, `command`, `hook`, `rule` and `skill`). The kind is the one the manifest records for the file ([BR-F2-08](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md)) | [`module/lifecycle/own/entry/entry.py`](../module/lifecycle/own/entry/entry.py) |
 | `adoption` | The settings of adoption, with one key, `rename-suffix` (`-team`): the suffix that renames a team file whose name clashes with a harness file, when the person chooses to rename it ([BR-F2-07](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md)) | [`module/lifecycle/own/clash/clash.py`](../module/lifecycle/own/clash/clash.py) |
@@ -263,6 +264,21 @@ proposes ([UC-F5-12](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-
 The person confirms the proposal: an agent never changes the pack of a ticket, and a project that pins nothing keeps
 `default` ([D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). The
 `workflow-proposal` section has no `default` entry, so `default` applies to every size it does not name.
+
+### The sandbox section and the package indexes
+
+The `sandbox` section of [`app.yaml`](app.yaml) lists, for each Git host, the network hosts that a writing agent run may
+reach, under `sandbox.git-hosts`: `github` reaches `api.github.com` and `github.com`, `gitlab` reaches `gitlab.com`,
+`bitbucket` reaches `api.bitbucket.org` and `bitbucket.org`, and `plain` reaches none. The section is read by the sandbox
+of the ticket module, [`ticket/run/sandbox/sandbox.py`](../module/ticket/run/sandbox/sandbox.py). Whether a writing run
+must use it is set by `orchestrator.sandbox` of `harness.yaml`, which is left out by default
+([REQ-T13-15](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)).
+
+Each entry of the `pack` section, one per language pack, holds a `package-indexes` key: the hosts of the package index of
+that language, such as `files.pythonhosted.org` and `pypi.org` for Python, or `registry.npmjs.org` for TypeScript. They
+are read by `LanguagePack.package_indexes` ([`pack.py`](../extension/pack/pack.py)), lower-cased, sorted and each once, and
+are the hosts a writing run may reach to install its dependencies, beside the Git hosts of `sandbox.git-hosts`. An entry
+that is not a name is left out, with a warning.
 
 ### The document icons
 

@@ -34,9 +34,13 @@ Each operation of `OPERATIONS` is one abstract method, and every pack implements
 | `scan` | Lists the code items of one source file. |
 
 The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`,
-`code_models`, `mergeable_files`, `release_version`, `release_artefacts`, `configured`, `lacks` and `propose_commands`.
+`code_models`, `mergeable_files`, `package_indexes`, `release_version`, `release_artefacts`, `configured`, `lacks` and
+`propose_commands`.
 `code_models` lists the data models and migrations of one source file, to check against the data model pages; it returns
-an empty list unless a pack overrides it. `release_version` lists the commands that write a release's version into the
+an empty list unless a pack overrides it. `package_indexes` lists the package indexes the pack's tools download from, read from the
+`package-indexes` key of the pack's entry of `app.yaml`, which a writing agent run may reach
+([REQ-T13-15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md));
+it returns an empty list when the entry lists none. `release_version` lists the commands that write a release's version into the
 manifests of the given folders, and `release_artefacts` lists the package artefacts a release builds and may publish;
 both return an empty list unless a pack overrides them, and a pack that builds no release keeps the base behaviour
 (REQ-T02-06, REQ-T02-07, BR-F6-11). `configured` refuses an entry of `languages` that sets `commands` or `release` for a
@@ -55,6 +59,7 @@ class LanguagePack(ABC):
     def tree_languages(self) -> List[TreeLanguage]: ...
     def code_models(self, path: str, source: str) -> List[CodeModel]: ...
     def mergeable_files(self) -> List[MergeableFile]: ...
+    def package_indexes(self) -> List[str]: ...
     def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]: ...
     def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]: ...
     def configured(self, config: HarnessConfig) -> LanguagePack: ...

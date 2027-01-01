@@ -10,6 +10,7 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.extension.adapter.ai.claude.sandbox.sandbox import ClaudeCodeSandbox
 from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
@@ -123,7 +124,23 @@ def stand_in_executable(tool_case: Dict[str, str], tmp_path: Path, stand_in_envi
 
 
 @pytest.fixture
-def headless_adapter(adapter_type: Type[AiToolAdapter], stand_in_executable: str) -> AiToolAdapter:
+def claude_sandbox(tmp_path: Path) -> ClaudeCodeSandbox:
+    """An available sandbox, so that the expected arguments do not depend on what the machine has installed."""
+    folder = tmp_path / "programs"
+    folder.mkdir()
+    for name in ("bwrap", "socat"):
+        for program in (folder / name, folder / f"{name}.cmd"):
+            program.write_text("#!/bin/sh\n", encoding="utf-8")
+            program.chmod(0o755)
+    return ClaudeCodeSandbox(platform="linux", search_path=str(folder))
+
+
+@pytest.fixture
+def headless_adapter(
+    adapter_type: Type[AiToolAdapter], stand_in_executable: str, claude_sandbox: ClaudeCodeSandbox
+) -> AiToolAdapter:
+    if adapter_type is ClaudeCodeAdapter:
+        return ClaudeCodeAdapter(executable=stand_in_executable, sandbox=claude_sandbox)
     return adapter_type(executable=stand_in_executable)
 
 

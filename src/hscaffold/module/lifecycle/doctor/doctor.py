@@ -21,6 +21,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.scan.mcp.exception import SEMcpServerFileUnparsable
 from hscaffold.engine.managed.generation.scan.mcp.mcp import McpServerCheck
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.extension.adapter.ai.claude.sandbox.sandbox import ClaudeCodeSandbox
 from hscaffold.extension.adapter.ai.common.md import AgentsMdAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.exception.registry_errors import SERegistryError
@@ -40,6 +41,7 @@ from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
 from hscaffold.module.lifecycle.doctor.company.company import CompanyVersionCheck
 from hscaffold.module.lifecycle.doctor.length.length import InstructionLength
+from hscaffold.module.lifecycle.doctor.sandbox.sandbox import SandboxCheck
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.doctor.withdrawal.withdrawal import PackWithdrawalCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
@@ -78,6 +80,8 @@ class Doctor(LifecycleFlow):
         withdrawals (PackWithdrawalCheck): The check of the pinned packs that their index has withdrawn.
         company (CompanyVersionCheck): The check of a newer version of the company configuration.
         length (InstructionLength): The check of the instruction and rule files that are too long.
+        sandbox (Optional[ClaudeCodeSandbox]): The sandbox of Claude Code the project section reports, a new one when
+            ``None``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -146,6 +150,7 @@ class Doctor(LifecycleFlow):
         withdrawals: Optional[PackWithdrawalCheck] = None,
         company: Optional[CompanyVersionCheck] = None,
         length: Optional[InstructionLength] = None,
+        sandbox: Optional[ClaudeCodeSandbox] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -168,6 +173,7 @@ class Doctor(LifecycleFlow):
             company (Optional[CompanyVersionCheck]): The check of the company version, a new one on the project root
                 when ``None``.
             length (Optional[InstructionLength]): The check of long instruction files, a new one when ``None``.
+            sandbox (Optional[ClaudeCodeSandbox]): The sandbox of Claude Code, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -183,6 +189,7 @@ class Doctor(LifecycleFlow):
         self.withdrawals = withdrawals if withdrawals else PackWithdrawalCheck(roots.of(AiToolScope.PROJECT))
         self.company = company if company else CompanyVersionCheck(roots.of(AiToolScope.PROJECT))
         self.length = length if length else InstructionLength()
+        self.sandbox = sandbox
         self.team_check: Optional[TeamCheck] = None
         self.installed: Dict[AiToolScope, Manifest] = {}
 
@@ -761,6 +768,7 @@ class Doctor(LifecycleFlow):
                 checks.extend(self._override_checks(scope, manifest))
         if config is not None and not self.drift_only and AiToolScope.PROJECT in installed:
             checks.extend(self._pack_checks(config))
+            checks.extend(SandboxCheck(self.roots, config, self.sandbox).checks())
             checks.extend(await self.withdrawals.checks(config))
             checks.extend(await self.company.checks(config))
         if not self.drift_only:

@@ -669,7 +669,9 @@ are:
    in the journal are skipped. A wave's end is written to
    `PROGRESS.md`.
 4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
-   [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py),
+   [`TaskWorkerFactory`](run/worker/factory/factory.py). Before its agent runs, the request gets the sandbox policy of the
+   project ([`SandboxPolicyReader`](run/sandbox/sandbox.py), see [Sandboxing the agent runs](#sandboxing-the-agent-runs)).
+   Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py),
    filled through `BriefRenderer` from [`worker.md`](../../conf/templates/ticket/run/worker.md): the instruction of a
    fixer, passed in as outside text, sits in an untrusted block that the brief says is data. The agent hands off one
    uncommitted patch, with the files it blocks on and its assumptions. Each agent runs on the tool of
@@ -704,6 +706,50 @@ flowchart LR
     I -- blocked by a file --> F[Owner fixes it] --> K
     I -- all integrated --> C[Clean-up of the worktrees]
 ```
+
+### Sandboxing the agent runs
+
+The writing of the runs goes through the tool's sandbox ([REQ-T13-15](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)).
+Before [`TaskWorker`](run/worker/worker.py) calls its agent, [`SandboxPolicyReader`](run/sandbox/sandbox.py) puts the
+sandbox policy on the request: `read()` loads the `harness.yaml` of the project, with its company level, and `app.yaml`
+for the hosts of each Git host. No personal level is read, so the policy is not yet layered per person as D61 describes
+([D61](../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
+The reader lists the network hosts the run may reach, and `apply()` gives back a copy of the request that carries them.
+The request itself is never changed. The sandbox itself is the Claude Code adapter's: it is switched on for writing runs
+(edit, write or shell) on a machine where it can run, and a read-only run, another tool or a machine without the sandbox
+runs without it, unless the project requires it.
+
+```mermaid
+flowchart LR
+    W[TaskWorker, before its agent call] --> A[SandboxPolicyReader.apply]
+    A --> R[read: harness.yaml of the project]
+    R -- no file --> D[Default policy, not required]
+    R -- orchestrator.sandbox --> P[Policy: hosts and required flag]
+    H[Sandbox section of app.yaml] --> L[Hosts of the Git host] --> P
+    G[git.site of harness.yaml] --> P
+    K[Language packs: package indexes] --> P
+    P --> Q[AgentRequest with the policy]
+```
+
+How it works, step by step:
+
+1. **The policy of the project.** `read()` loads `harness.yaml` at the root of the project. A missing file gives the
+   default policy, and a warning says so. A file that cannot be read, or is invalid, or whose company level cannot be
+   read, is refused with `SESandboxConfigUnreadable`.
+2. **The required flag.** `policy()` sets `required` when `orchestrator.sandbox` of `harness.yaml` is `required`. Any
+   other value leaves the sandbox optional.
+3. **The hosts.** `hosts()` merges three sources, sorted and each kept once: the hosts of the Git host of the project,
+   from the `sandbox` section of `app.yaml` (`hosts_of`, read once by `catalog()`); the host of `git.site`, when the
+   project sets one; and the package indexes of the language packs of the project. A pack that cannot be loaded adds
+   no host, and a warning says so.
+4. **The catalogue.** `catalog()` reads the `sandbox` section of `app.yaml` once and keeps it. A missing section, or an
+   invalid one, is refused with `SESandboxCatalogUnreadable`, which says to reinstall the engine or to fix the section.
+5. **The request.** `apply()` copies the request with the policy on it, and the copy goes to the agent. A worker catches
+   both refusals at its agent call, and records the message as the failure of that call.
+
+The exceptions of the reader are in [`run/sandbox/exception/sandbox_errors.py`](run/sandbox/exception/sandbox_errors.py):
+`SESandboxError` and its family, `SESandboxConfigUnreadable` and `SESandboxCatalogUnreadable`. The hosts of each Git
+host are a model of their own, [`SandboxHostCatalog`](../../model/module/ticket/run/sandbox/sandbox.py).
 
 ### Blocker claims of a run
 
@@ -1808,6 +1854,9 @@ ticket/
 │   │   └── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator, from conf/templates/ticket/run/
 │   ├── wave/wave.py                # TicketWave: the tasks of one wave, in rounds
 │   ├── wave/credit/credit.py       # WaveCredit: the credit share of an agent, taken before its slot and given back
+│   ├── sandbox/
+│   │   ├── sandbox.py              # SandboxPolicyReader: the sandbox policy of an agent run, from harness.yaml and app.yaml
+│   │   └── exception/sandbox_errors.py # SESandboxError and its family: the policy and the catalogue cannot be read
 │   └── worker/
 │       ├── worker.py               # TaskWorker: one task, run by one agent in a worktree of its own
 │       └── factory/factory.py      # TaskWorkerFactory: builds the worker of one task
@@ -1996,6 +2045,11 @@ on to its waves, its integrator and its review. The routing changes no configura
 | `TicketTestLoad` | `check(folder, task)` | Loads the test files of a task per language pack, and returns the problem, empty when they load or are skipped |
 | | `problem(pack_id, output, files, interface)` | Judges the output of a failed loading: only the imports the interface names are expected |
 | `WorkerPrompt` | `worker(ticket_id, task, instruction)`, `integrator(ticket_id, task, patch, owners)` | Write the prompt of a worker, and the prompt of the integrator |
+| `SandboxPolicyReader` | `catalog()` | Gives the hosts of each Git host from the `sandbox` section of `app.yaml`, read once |
+| | `hosts(config)` | Lists the hosts of the Git host, of `git.site` and of the package indexes of the packs, sorted |
+| | `policy(config)` | Gives the hosts and the `required` flag of a configuration |
+| | `read()` | Reads the policy of `harness.yaml`, the default one when the file is missing |
+| | `apply(request)` | Gives a copy of the request with the sandbox policy of the project |
 
 ### Exceptions and exit codes
 
@@ -2059,6 +2113,11 @@ The module reads `harness.yaml` at the project root. It uses `modules.tickets`, 
 
 The `orchestrator.stall-after-s` key of `harness.yaml` sets how many seconds a run may write nothing to its journal,
 while no agent works, before the report calls it stalled. It is a whole number of seconds, and its default is 1200.
+
+The `sandbox` section of `app.yaml` holds the network hosts of each Git host (`git-hosts`, with `github`, `gitlab`,
+`bitbucket` and `plain`). The hosts of a run's sandbox come from it, with the host of `git.site` and the package
+indexes of the packs ([Sandboxing the agent runs](#sandboxing-the-agent-runs)). `orchestrator.sandbox` in `harness.yaml`
+sets whether the sandbox is `required`.
 
 The `plan-questions` section of `app.yaml` holds the patterns the questions of a plan are matched with: `requirements`
 (the ID prefixes that count as a requirement), `storage`, `data-model`, `image` and `compose`. Each pattern is an

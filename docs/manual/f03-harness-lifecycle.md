@@ -82,6 +82,43 @@ The options of `hscaffold doctor` are:
 - `--drift-only` reports only the managed files that were edited by hand, so that a person can check them quickly.
 - `--help` shows the help of the command and exits.
 
+## Turn on Claude Code's sandbox in your own sessions
+
+Claude Code can run its shell commands in a sandbox, which limits what they write and which hosts they reach. The
+engine turns the sandbox on for its own writing agent runs only, and each of those runs gets the sandbox settings for
+that run alone. The project's settings file never turns it on, so your own interactive sessions stay as you configured
+them: the engine never writes your personal settings into the project, as
+[REQ-T13-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)
+requires.
+
+`hscaffold doctor` says whether the sandbox is on in your own Claude Code sessions, in its sandbox check. When it is
+off, the check names this section.
+
+To turn the sandbox on for yourself, set the `sandbox.enabled` key to `true` in your user settings,
+`~/.claude/settings.json`, or in your local settings, `.claude/settings.local.json`, for one project only:
+
+```json
+{
+  "sandbox": {
+    "enabled": true
+  }
+}
+```
+
+The vendor's page on the sandbox describes every option: <https://code.claude.com/docs/en/sandboxing>.
+
+The sandbox needs a system component on each platform:
+
+- **Linux:** install bubblewrap and socat with your distribution's package manager, for example `bubblewrap` and
+  `socat` on Debian and Ubuntu.
+- **macOS:** the sandbox uses the system's own facilities, so there is nothing to install.
+- **Windows:** the sandbox does not run natively. Use WSL2, and install the Linux packages above inside it.
+
+When the sandbox cannot run on the machine, the engine reports it and the writing runs go on under the allowed tools,
+the deny list and the hooks. The `orchestrator.sandbox` key of `harness.yaml` changes that: with
+`orchestrator.sandbox: required`, the engine refuses every writing run on a machine where the sandbox cannot start,
+instead of running it without the sandbox. The default leaves the choice to the run, as described above.
+
 ## Keep your own files team-owned
 
 A file that the team writes in the folder of an AI tool can be marked team-owned. The engine never rewrites it, removes

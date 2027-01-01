@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold ticket efficiency`, `tickets.cost-limits.per-run`.
+
 ## 📑 Summary
 
 While a run goes, the engine prints a report every two minutes with one line per agent and the CPU and RAM of the machine, and records timings and tokens so that the efficiency report of a phase can be written.

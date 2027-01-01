@@ -34,7 +34,7 @@ Two people on one ticket would build the same plan twice and meet in a merge con
 
 ## 🚧 Exceptions
 
-A claim left idle is released after a set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A person with the lead role may take a ticket over from a claimant who is away, with `hscaffold ticket claim <ID> --take-over`, which records the previous claimant.
+A claim left idle is released after a set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)). A person with the lead role may take a ticket over from a claimant who is away, with `hscaffold claim take <ID> --take-over`, which records the previous claimant.
 
 ## 🎛️ Configurable
 

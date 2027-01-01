@@ -2,7 +2,7 @@
 
 # 📏 Business rules
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -16,8 +16,8 @@ One page per item.
 | 📏 | BR-F2-04 | [A rule with no enforcer is listed as unenforced](br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) | ✅ |
 | 📏 | BR-F2-05 | [The same rule from several sources is one rule with all its sources](br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) | ✅ |
 | 📏 | BR-F2-06 | [The inference agent only reads the code](br-f2-06-the-inference-agent-only-reads-the-code.md) | ✅ |
-| 📏 | BR-F2-07 | [A name clash at adoption asks the person](br-f2-07-a-name-clash-at-adoption-asks-the-person.md) | 🔄 |
-| 📏 | BR-F2-08 | [Adoption marks the team's own files team-owned](br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) | 🔄 |
+| 📏 | BR-F2-07 | [A name clash at adoption asks the person](br-f2-07-a-name-clash-at-adoption-asks-the-person.md) | ✅ |
+| 📏 | BR-F2-08 | [Adoption marks the team's own files team-owned](br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) | ✅ |
 
 ---
 

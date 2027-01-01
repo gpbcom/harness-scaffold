@@ -4,9 +4,11 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`.
+
 ## 📑 Summary
 
-A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) or a [U01](../../../01-users/personas/u01-team-lead.md) moves a project that is specified with BMAD or OpenSpec onto Harness-Scaffold: `hscaffold import` reads BMAD's brief, PRD, architecture and ticket tree, or OpenSpec's specifications and changes, and proposes them as pages of the specifications, every source ID kept as an alias. Nothing is overwritten without a backup and a confirmation.
+A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) or a [U01](../../../01-users/personas/u01-team-lead.md) moves a project that is specified with BMAD or OpenSpec onto Harness-Scaffold: `hscaffold adopt --from` reads BMAD's brief, PRD, architecture and ticket tree, or OpenSpec's specifications and changes, and proposes them as pages of the specifications, every source ID kept as an alias. Nothing is overwritten without a backup and a confirmation.
 
 ## 👤 Personas
 
@@ -18,7 +20,7 @@ The project's existing planning documents are pages of the specifications, each 
 
 ## ⚡ Trigger
 
-The command `hscaffold import --from bmad|openspec <folder>`, run after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11).
+The command `hscaffold adopt --from bmad|openspec`, run in the project's folder, after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11).
 
 ## ⏰ Frequency
 
@@ -37,7 +39,7 @@ Once per project moved, and again when the source changed and the team wants the
 
 ## 👣 Main flow
 
-1. The person runs `hscaffold import --from bmad ./planning` (or `--from openspec ./openspec`).
+1. The person runs `hscaffold adopt --from bmad` (or `--from openspec`) in the project's folder.
 2. `hscaffold` detects the source layout and lists what it found: for BMAD the brief, the PRD, the architecture and the ticket tree (epics and stories), for OpenSpec the specifications and the changes.
 3. The engine maps each item to a page kind: the brief to a vision page, the PRD's requirements to use cases and business rules, the architecture to technical pages and decisions, each story to a roadmap ticket row, each OpenSpec requirement to a business rule, each OpenSpec change to a change proposal ([E-F4-05](../../f04-specifications/data/e-f4-05-change-proposal.md), [UC-F4-11](../../f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
 4. An agent, when one is set up, proposes the wording of each page from its source, never from anything else ([BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). What the source does not state is "(Proposed)" or becomes an open question.
@@ -72,7 +74,7 @@ Once per project moved, and again when the source changed and the team wants the
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold import --from bmad|openspec <folder> [--dry-run] [--yes]`.
+- `hscaffold adopt --from bmad|openspec [--dry-run] [--yes]`.
 - `harness.yaml`: `specs.folder`, `ai-tools` ([E-F1-01](../../f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)). No new key is required.
 
 ## 📁 Files written
@@ -95,7 +97,7 @@ An agent may read the source and propose the text of each page. It never invents
 
 ```mermaid
 flowchart TD
-    A["Run hscaffold import"] --> B{"Source folder known?"}
+    A["Run hscaffold adopt with --from"] --> B{"Source folder known?"}
     B -->|no| E1["Error: layouts named, exit 2"]
     B -->|yes| C["List the items found"]
     C --> D["Map each item to a page kind"]
@@ -126,7 +128,7 @@ sequenceDiagram
     participant E as Engine adoption module
     participant S as Source folder
     participant F as Specifications folder
-    P->>H: hscaffold import --from bmad ./planning
+    P->>H: hscaffold adopt --from bmad
     H->>E: detect and read the source
     E->>S: read brief, PRD, architecture, tickets
     S-->>E: items with their IDs
@@ -143,7 +145,7 @@ sequenceDiagram
 
 ## ☑️ Acceptance criteria
 
-1. Given a BMAD folder with a PRD of 12 requirements, when `hscaffold import --from bmad` is confirmed, then 12 pages exist, each with its next free ID and "(Proposed)", and the import map lists each source ID with its page.
+1. Given a BMAD folder with a PRD of 12 requirements, when `hscaffold adopt --from bmad` is confirmed, then 12 pages exist, each with its next free ID and "(Proposed)", and the import map lists each source ID with its page.
 2. Given a source ID in the import map, when `hscaffold spec impact` is given it, then it resolves to the page that took it.
 3. Given `--dry-run`, when the import runs, then no file changes and the exit code is `0`.
 4. Given a page that already exists, when the import would replace it, then a backup is saved first and the page is replaced only after the person confirmed that file.

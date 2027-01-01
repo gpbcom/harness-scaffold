@@ -2,7 +2,7 @@
 
 # 🔀 FL-F6-03 From a reached step to a published release
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

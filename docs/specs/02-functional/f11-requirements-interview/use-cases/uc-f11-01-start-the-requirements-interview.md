@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 A person starts the requirements interview from their AI coding tool (`/interview` in Claude Code) or with `hscaffold interview`, on an empty project or an existing one. The tool finds or creates the interview record, `INTERVIEW.md`, renders the `interview` skill for the chosen tool if it is missing, and opens the first question ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)).

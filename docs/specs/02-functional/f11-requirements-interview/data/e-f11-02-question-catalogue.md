@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.topics`, `src/hscaffold/module/interview/catalogue/`.
+
 ## 🧭 Purpose
 
 The question catalogue holds every topic the requirements interview asks about, functional (`FT-nn`) and technical
@@ -61,12 +63,13 @@ coverage test fails first ([BR-F11-02](../../../02-functional/f11-requirements-i
 
 ## 📍 Where it is stored
 
-- **The catalogue:** data files of the engine's interview module, `src/hscaffold/module/interview/catalogue/`, one
-  YAML file for the functional part and one for the technical part. It is the same for both scopes
+- **The catalogue:** the `interview-catalog` section of `src/hscaffold/conf/app.yaml`, read by the engine's interview
+  module (`src/hscaffold/module/setup/interview/catalog/`), one part for the functional topics and one for the
+  technical ones. It is the same for both scopes
   ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)): it ships with the tool, never in the project
   or the user's configuration.
-- **A pack's fragment:** `interview.yaml` in the pack's folder, `src/hscaffold/extension/pack/<pack>/` for a first-party pack, or
-  in a third-party pack's own package.
+- **A pack's fragment:** `pack.<pack>.interview` of `app.yaml` for a first-party pack, or `interview.yaml` in a
+  third-party pack's own package.
 - **In the project:** nothing but the record, which names the catalogue version, and `specs.interview.topics` in
   `harness.yaml`, the topics or parts a run asks, by default every topic whose condition holds.
 

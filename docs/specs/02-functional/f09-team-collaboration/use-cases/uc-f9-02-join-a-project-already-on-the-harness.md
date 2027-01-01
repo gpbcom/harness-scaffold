@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold team`.
+
 ## 📑 Summary
 
 A newcomer joins a project already on the harness: they install `hscaffold`, clone, store their own credentials and check with `hscaffold doctor` that they are ready.
@@ -67,7 +69,7 @@ Once per person per machine.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold credentials set <adapter>`, `hscaffold doctor`, `hscaffold team whoami`.
+- `hscaffold credentials set <adapter>`, `hscaffold doctor`, `hscaffold whoami`.
 - `harness.yaml`: `team.people` (read). Personal settings: `team.me`.
 
 ## 📁 Files written

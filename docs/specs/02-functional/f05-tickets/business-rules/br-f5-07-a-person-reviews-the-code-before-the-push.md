@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.push-approval`.
+
 ## 🗣️ Statement
 
 The run that completes a ticket commits and pushes nothing. A person reviews the code and writes `**Push:** 🟢 Approved`, and only the next run commits.

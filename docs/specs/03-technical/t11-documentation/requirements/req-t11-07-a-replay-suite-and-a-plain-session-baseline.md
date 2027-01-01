@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-07 A replay suite and a plain-session baseline
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

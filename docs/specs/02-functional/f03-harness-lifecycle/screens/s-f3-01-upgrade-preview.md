@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold add`, `hscaffold remove`.
+
 ## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), [U02 Developer](../../../01-users/personas/u02-developer.md).

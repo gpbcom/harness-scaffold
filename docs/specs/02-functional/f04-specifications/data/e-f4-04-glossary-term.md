@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.glossary`.
+
 ## 🧭 Purpose
 
 A glossary term is one word the specifications use for one thing, with its definition and the other words that mean it. The glossary and drift checks read it to ask about a missing term or a second word ([BR-F4-10](../business-rules/br-f4-10-one-term-one-word.md)).

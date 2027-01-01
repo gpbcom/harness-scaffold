@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.glossary`.
+
 ## 🗣️ Statement
 
 Every term the specifications use is in the glossary, with one word for it. A term the glossary does not hold, or a second word for a term it holds, is asked about: add it, use the glossary's word, or record the new word as an alias.

@@ -2,7 +2,7 @@
 
 # 🧩 F6 Board, GitFlow and release
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P6 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -40,10 +40,10 @@ The roadmap lives on the team's project-management tool as one item per phase, e
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
-| 🔀 |  | [Flows](flows/README.md) | 🔄 |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
-| 🗃️ |  | [Data](data/README.md) | 🔄 |
+| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
+| 🔀 |  | [Flows](flows/README.md) | ✅ |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
+| 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 
 ---

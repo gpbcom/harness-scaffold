@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -17,7 +17,7 @@ One page per item.
 | 📌 | REQ-T12-05 | [Light and dark themes](req-t12-05-light-and-dark-themes.md) | ✅ |
 | 📌 | REQ-T12-06 | [Stable screenshots](req-t12-06-stable-screenshots.md) | ✅ |
 | 📌 | REQ-T12-07 | [A running application driven to each screen and state](req-t12-07-a-running-application-driven-to-each-screen-and-state.md) | ✅ |
-| 📌 | REQ-T12-08 | [Capture is pluggable](req-t12-08-capture-is-pluggable.md) | 🔄 |
+| 📌 | REQ-T12-08 | [Capture is pluggable](req-t12-08-capture-is-pluggable.md) | ✅ |
 
 ---
 

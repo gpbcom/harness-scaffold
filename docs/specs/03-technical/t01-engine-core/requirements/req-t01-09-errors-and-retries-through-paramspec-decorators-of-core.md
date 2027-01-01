@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-09 Errors and retries through ParamSpec decorators of `core`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

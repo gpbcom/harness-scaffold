@@ -43,34 +43,34 @@ page is written; a page still to write would be ⬜.
 | | ID | Capability | Phase | Status | Built |
 |---|---|---|---|---|---|
 | 🧰 | F1 | [Project setup](02-functional/f01-project-setup/README.md) | P2 | ✅ | ✅ built |
-| 🔍 | F2 | [Project adoption](02-functional/f02-project-adoption/README.md) | P7 | 🔄 | 🟡 partly (E9.6) |
-| ♻️ | F3 | [Harness lifecycle](02-functional/f03-harness-lifecycle/README.md) | P1 | 🔄 | 🟡 partly (E9.6) |
-| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | ✅ | ✅ built |
-| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.10) |
-| 🗂️ | F6 | [Board, GitFlow and release](02-functional/f06-board-gitflow-and-release/README.md) | P6 | 🔄 | 🟡 partly (E9.3, E9.5, E9.7, E9.8) |
-| 📏 | F7 | [Rules and enforcement](02-functional/f07-rules-and-enforcement/README.md) | P3 | ✅ | 🟡 partly (E9.7) |
-| 🕵️ | F8 | [QA persona fleet](02-functional/f08-qa-persona-fleet/README.md) | P8 | ✅ | ✅ built |
-| 👥 | F9 | [Team collaboration](02-functional/f09-team-collaboration/README.md) | P6 | ✅ | ✅ built |
-| 🖼️ | F10 | [UI mock-ups and screenshots](02-functional/f10-ui-mock-ups-and-screenshots/README.md) | P3, P7 | ✅ | ✅ built |
+| 🔍 | F2 | [Project adoption](02-functional/f02-project-adoption/README.md) | P7 | ✅ | ✅ built |
+| ♻️ | F3 | [Harness lifecycle](02-functional/f03-harness-lifecycle/README.md) | P1 | 🔄 | 🟡 partly (no `add`, `remove`, `override` or `unmanage` command) |
+| 📚 | F4 | [Specifications](02-functional/f04-specifications/README.md) | P3 | ✅ | 🟡 partly (no `spec contradictions` command) |
+| 🎫 | F5 | [Tickets](02-functional/f05-tickets/README.md) | P5 | ✅ | 🟡 partly (no `ticket check`, `show`, `next`, `track` or `efficiency` command) |
+| 🗂️ | F6 | [Board, GitFlow and release](02-functional/f06-board-gitflow-and-release/README.md) | P6 | ✅ | 🟡 partly (E9.3) |
+| 📏 | F7 | [Rules and enforcement](02-functional/f07-rules-and-enforcement/README.md) | P3 | ✅ | 🟡 partly (no `rule efficiency` command) |
+| 🕵️ | F8 | [QA persona fleet](02-functional/f08-qa-persona-fleet/README.md) | P8 | ✅ | 🟡 partly (no `qa scenarios`, `run`, `judge` or `report` command) |
+| 👥 | F9 | [Team collaboration](02-functional/f09-team-collaboration/README.md) | P6 | ✅ | 🟡 partly (no `team` or `config` command) |
+| 🖼️ | F10 | [UI mock-ups and screenshots](02-functional/f10-ui-mock-ups-and-screenshots/README.md) | P3, P7 | ✅ | 🟡 partly (no `spec gui capture`, `discover` or `draw` command) |
 | 🎤 | F11 | [Requirements interview](02-functional/f11-requirements-interview/README.md) | P2, P5 | ✅ | ✅ built |
 
 ### Technical capabilities
 
 | | ID | Capability | Phase | Status | Built |
 |---|---|---|---|---|---|
-| ⚙️ | T1 | [Engine core](03-technical/t01-engine-core/README.md) | P0 | 🔄 | 🟡 partly (E9.4, E9.6) |
-| 🧩 | T2 | [Language packs](03-technical/t02-language-packs/README.md) | P2 | 🔄 | 🟡 partly (E9.8) |
-| 🌿 | T3 | [Git host adapters](03-technical/t03-git-host-adapters/README.md) | P4 | 🔄 | 🟡 partly (E9.4, E9.5, E9.7, E9.8, E9.10) |
-| 🗂️ | T4 | [Project-management adapters](03-technical/t04-project-management-adapters/README.md) | P4 | 🔄 | 🟡 partly (E9.4, E9.7) |
-| 🤖 | T5 | [AI coding tool adapters](03-technical/t05-ai-coding-tool-adapters/README.md) | P1 | 🔄 | 🟡 partly (E9.4, E9.5, E9.6) |
-| 🕸️ | T6 | [Orchestrator](03-technical/t06-orchestrator/README.md) | P5 | 🔄 | 🟡 partly (E9.4, E9.5, E9.6, E9.7, E9.10) |
-| 📄 | T7 | [Templates and managed files](03-technical/t07-templates-and-managed-files/README.md) | P1 | 🔄 | 🟡 partly (E9.6, E9.7) |
-| 🔐 | T8 | [Credentials and safety](03-technical/t08-credentials-and-safety/README.md) | P4 | 🔄 | 🟡 partly (E9.5, E9.6) |
+| ⚙️ | T1 | [Engine core](03-technical/t01-engine-core/README.md) | P0 | 🔄 | 🟡 partly (E9.4) |
+| 🧩 | T2 | [Language packs](03-technical/t02-language-packs/README.md) | P2 | ✅ | ✅ built |
+| 🌿 | T3 | [Git host adapters](03-technical/t03-git-host-adapters/README.md) | P4 | 🔄 | 🟡 partly (E9.10) |
+| 🗂️ | T4 | [Project-management adapters](03-technical/t04-project-management-adapters/README.md) | P4 | 🔄 | ✅ built |
+| 🤖 | T5 | [AI coding tool adapters](03-technical/t05-ai-coding-tool-adapters/README.md) | P1 | ✅ | ✅ built |
+| 🕸️ | T6 | [Orchestrator](03-technical/t06-orchestrator/README.md) | P5 | 🔄 | 🟡 partly (E9.10) |
+| 📄 | T7 | [Templates and managed files](03-technical/t07-templates-and-managed-files/README.md) | P1 | ✅ | ✅ built |
+| 🔐 | T8 | [Credentials and safety](03-technical/t08-credentials-and-safety/README.md) | P4 | ✅ | ✅ built |
 | 🖥️ | T9 | [Terminal experience](03-technical/t09-terminal-experience/README.md) | P0 | ✅ | ✅ built |
-| 📦 | T10 | [Distribution](03-technical/t10-distribution/README.md) | P9 | 🔄 | 🟡 partly (E9.3, E9.5) |
-| 📖 | T11 | [Documentation](03-technical/t11-documentation/README.md) | P9 | 🔄 | 🟡 partly (E9.3, E9.6, E9.9) |
-| 📸 | T12 | [Rendering and capture](03-technical/t12-rendering-and-capture/README.md) | P3, P7 | 🔄 | 🟡 partly (E9.6) |
-| 🪝 | T13 | [AI tool settings and hooks](03-technical/t13-ai-tool-settings-and-hooks/README.md) | P1, P3 | 🔄 | 🟡 partly (E9.5, E9.6, E9.7) |
+| 📦 | T10 | [Distribution](03-technical/t10-distribution/README.md) | P9 | ✅ | 🟡 partly (E9.3) |
+| 📖 | T11 | [Documentation](03-technical/t11-documentation/README.md) | P9 | 🔄 | 🟡 partly (E9.3, E9.9) |
+| 📸 | T12 | [Rendering and capture](03-technical/t12-rendering-and-capture/README.md) | P3, P7 | ✅ | ✅ built |
+| 🪝 | T13 | [AI tool settings and hooks](03-technical/t13-ai-tool-settings-and-hooks/README.md) | P1, P3 | ✅ | ✅ built |
 
 ## 📖 How to read
 
@@ -98,7 +98,7 @@ page is written; a page still to write would be ⬜.
 | ⬜ | To specify |
 | ❓ | Open question |
 | 🚫 | Out of scope, or withdrawn |
-| ✅ built · 🟡 partly · ⬜ not yet | Built column: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics named (🟡 partly), or nothing of it built yet (⬜ not yet) |
+| ✅ built · 🟡 partly · ⬜ not yet | Built column: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics or the missing commands named (🟡 partly), or nothing of it built yet (⬜ not yet) |
 | 🎯 👤 🧩 ⚙️ 📏 📜 | Vision, users, functional, technical, non-functional, decisions |
 | 📝 🔀 📏 🗃️ 🖥️ 📌 🔌 | Use case, flow, business rule, entity, terminal screen, requirement, interface |
 

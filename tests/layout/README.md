@@ -68,6 +68,10 @@ request on every system CI runs.
 - **The root README keeps one shape**, checked by the layout tests. The folder READMEs follow the readme skill, and
   `readmes.py check` of the harness lists each gap in them, printing nothing when they are clean.
 - **The documentation site builds with `--strict`**, and leaves the specifications and the tickets out.
+- **The specifications name only what exists.** Every page of `docs/specs/` is read: a path under `src/hscaffold/`,
+  `tests/` or `packaging/`, a `hscaffold` command and a configuration key must exist in the code, unless the page marks
+  it as not built (`**Built:**`), it is in an example, or it is in a roadmap row of a ticket that is not done. A mark
+  that names something the code has is reported too.
 - **The manual shows what the program does.** Each command of a `console` block runs on a sample project, and its output
   is the one the page shows, after the volatile parts are masked. Every command and option of `hscaffold --help` appears
   in the manual.
@@ -105,6 +109,8 @@ flowchart LR
     manual --> help[CommandTree: commands and options of hscaffold --help]
     help --> coverage[TestManualHelpCoverage: each one is in the manual]
     manual --> chapters[TestManualChapters, TestInstallPage, TestManualCredentials, TestManualNavigation]
+    files --> spec[documentation/spec: pages of docs/specs]
+    spec --> drift[SpecDrift: paths, commands and configuration keys against the code]
     files --> benchmark[documentation/benchmark: docs/benchmark and the head-to-head result]
     benchmark --> bcheck[BenchmarkCheck: the rules of REQ-T11-10 in order]
     bcheck --> rules[rule/: evidence, measure, only, fit, link, prose and order]
@@ -131,6 +137,7 @@ flowchart LR
 | [`documentation/technical/test_link.py`](documentation/technical/test_link.py) | `TestTechnicalLinks` | every page of `docs/technical/` | See below |
 | [`documentation/technical/page/test_page.py`](documentation/technical/page/test_page.py) | `TestTechnicalPage` | the reader of one page | The reader of [`page.py`](documentation/technical/page/page.py) returns the title, the headings outside fences, a section, the blocks of a language, a table, the links and the names in backticks, and it reports a broken relative link or repository URL |
 | [`documentation/technical/signature/test_signature.py`](documentation/technical/signature/test_signature.py) | `TestInterfaceSignature` | the signature comparison | See below |
+| [`documentation/spec/test_drift.py`](documentation/spec/test_drift.py) | `TestSpecDrift` | every page of `docs/specs/`, and sample pages | No page names a path, a command or a configuration key the code lacks without marking it, and no mark is stale (classes `SpecDrift`, `SpecPage`, `EngineCommands`, `ConfigKeys`) |
 | [`documentation/benchmark/check.py`](documentation/benchmark/check.py) | `BenchmarkCheck` | `TestBenchmarkCheck` | Lists every problem of the published benchmark, in the order of the prose below: the data, its charts and its page, the claims, the links and the prose |
 | [`documentation/benchmark/test_benchmark.py`](documentation/benchmark/test_benchmark.py) | `TestBenchmarkCheck` | the check, on the clean benchmark and on each broken fixture | The clean benchmark has no problem, and each broken fixture fails its rule once and names its file |
 | [`documentation/benchmark/test_render.py`](documentation/benchmark/test_render.py) | `TestBenchmarkRender` | the rendering, on the clean benchmark | Rendering the same data twice gives the same bytes, and the page is rewritten only when `HSCAFFOLD_BENCHMARK_RENDER=1` is set |

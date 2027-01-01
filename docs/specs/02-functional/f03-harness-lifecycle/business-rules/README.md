@@ -2,7 +2,7 @@
 
 # 📏 Business rules
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -20,7 +20,7 @@ One page per item.
 | 📏 | BR-F3-08 | [Nothing is written without the person's approval](br-f3-08-nothing-is-written-without-the-person-s-approval.md) | ✅ |
 | 📏 | BR-F3-09 | [The engine never manages its own repository unless told to](br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) | ✅ |
 | 📏 | BR-F3-10 | [An overridden managed file is merged three ways](br-f3-10-an-overridden-managed-file-is-merged-three-ways.md) | ✅ |
-| 📏 | BR-F3-11 | [No level weakens a control, and a locked key stays locked](br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md) | 🔄 |
+| 📏 | BR-F3-11 | [No level weakens a control, and a locked key stays locked](br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md) | ✅ |
 
 ---
 

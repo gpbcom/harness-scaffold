@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-09 Fix a pull request's simple comments
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -46,7 +46,7 @@ At most one round at a time per pull request; a new round only after the previou
 7. The QA fleet runs against the build of the fixed branch, in the test environment the project's own command starts from a commit (Proposed: `qa.build-environment`, which prints the environment's address and build identifier): the regression scripts of the delivered releases and the scenarios of the items the ticket delivers ([UC-F8-03](../../f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)). Its status passes as [BR-F6-09](../business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md) says.
 8. The explainer updates the ticket's `EXPLAIN.md` and `IMPLEMENTATION.md` with the round, and the engine writes `**Push:** 🟡 Awaiting code review` and notifies the person ([REQ-T06-25](../../../03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)).
 9. The person reviews the round's diff in the chat and approves the push ([UC-F5-07](../../f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)). Nothing is pushed before it: the person's code review stays, decided by the owner on 2026-12-29.
-10. The engine commits the fix as one fix-up commit of the ticket's own files, `<ID>: <subject>`, never squashed into the ticket's first commit, and pushes it to the same pull request without rewriting its history, as [UC-F5-13](../../f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) does; the push is refused if the remote branch moved since it was read (Proposed).
+10. The engine commits the fix as one fix-up commit of the ticket's own files, `<ID>: <subject>`, never squashed into the ticket's first commit, and pushes it to the same pull request without rewriting its history, as [UC-F5-13](../../f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) does; the push is refused if the remote branch moved since it was read.
 11. The engine answers each comment of the round on the host (`reply_to_comment`): which commit holds the fix, in one line, and that the tests and the QA fleet passed, with its marker. It never resolves a thread: that stays the reviewer's.
 12. It writes each comment's outcome to the watch ([E-F6-04](../data/e-f6-04-pull-request-watch.md)) and the timings of the round to `PROGRESS.md` ([REQ-T06-07](../../../03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
 
@@ -182,7 +182,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None. The owner decided on 2026-12-29 to keep the person's code review before the push, so the option of a push without it was not taken ([D60](../../../06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). A fix is one fix-up commit of the ticket's own files, as [UC-F5-13](../../f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) makes it (Proposed).
+None. The owner decided on 2026-12-29 to keep the person's code review before the push, so the option of a push without it was not taken ([D60](../../../06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). A fix is one fix-up commit of the ticket's own files, as [UC-F5-13](../../f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) makes it.
 
 ---
 

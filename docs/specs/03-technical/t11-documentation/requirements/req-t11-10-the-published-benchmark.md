@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-10 The published benchmark
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -39,7 +39,7 @@ it cannot be published as it is: the page re-scores the engine on what its relea
 
 **Promotional layout**
 
-3. Given the page, when it is read, then its sections are, in this order (Proposed): a header with the pitch, the date
+3. Given the page, when it is read, then its sections are, in this order: a header with the pitch, the date
    read, the version scored and three to five key figures; what Harness-Scaffold does best; the measured head-to-head;
    who is best for what; the matrix by group; tool by tool; where others are a better fit; the method; the sources; and
    a call to install.
@@ -62,7 +62,7 @@ it cannot be published as it is: the page re-scores the engine on what its relea
 
 9. Given a cell of a contender, when it is read, then it names at least one public source (an address) and the date it
    was read, and the contender's version; a vendor's claim is marked "(vendor)", and a fact read only through a search
-   summary is not used (Proposed).
+   summary is not used.
 10. Given a cell of Harness-Scaffold, when it is scored, then it rests only on what the version the page documents
     holds, with its evidence linked as in criterion 4; a capability that version does not hold is not scored, and may
     appear under "Coming next" with its roadmap ticket and no score.
@@ -104,7 +104,7 @@ it cannot be published as it is: the page re-scores the engine on what its relea
     or no date, a source's date is after the page's date, the rendered tables or charts differ from the data, a measured
     row differs from the head-to-head's result, or one of criteria 13, 14, 16 and 17 fails.
 21. Given a release, when the release pipeline of [REQ-T10-07](../../t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)
-    runs, then it stops before publishing if the page's date is more than 90 days before the release (Proposed), if the
+    runs, then it stops before publishing if the page's date is more than 90 days before the release, if the
     version it scores is not the version released, or if a source does not answer after three tries, and names each.
 22. Given the head-to-head run again for a release ([D65](../../../06-decisions/distribution/d65-the-first-published-release-is-1-0-0-with-every-p9-epic.md)),
     when its result changes, then the measured rows, the key figures and the charts follow it with no hand edit.
@@ -114,7 +114,7 @@ it cannot be published as it is: the page re-scores the engine on what its relea
 Contender cells without a source or a date: 0. Engine cells without evidence in the released version: 0. Numbers not
 drawn from the data or the head-to-head: 0. Claims the claim check finds: 0. Rows where a contender scores higher and
 that "where others are a better fit" does not cover: 0. Links to untracked or ignored files: 0. Age of the sources at
-release: 90 days at most (Proposed).
+release: 90 days at most.
 
 ## 🚦 Priority
 

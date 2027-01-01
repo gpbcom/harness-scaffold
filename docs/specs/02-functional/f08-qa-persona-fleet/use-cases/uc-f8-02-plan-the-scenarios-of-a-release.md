@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold qa run`, `hscaffold qa scenarios`, `qa.compile-failure-max-pct`, `qa.manifests-dir`, `qa.scenarios-dir`.
+
 ## 📑 Summary
 
 For one release, the QA lead has the engine compile the scenarios that test exactly what the release declares delivered, each citing the specification it checks. What the release does not declare is "not yet delivered" and is never a bug.

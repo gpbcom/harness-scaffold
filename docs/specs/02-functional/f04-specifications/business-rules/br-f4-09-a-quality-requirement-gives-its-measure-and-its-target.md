@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.wording`.
+
 ## 🗣️ Statement
 
 A non-functional requirement states what is measured and the value to reach. A quality word with no measure and no target ("fast", "secure", "reliable") is asked about. For an objective, the three bands of [BR-F11-08](../../f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md) (Passable, Good, Excellent) are asked, and a single value given is kept.

@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-07 A name clash at adoption asks the person
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

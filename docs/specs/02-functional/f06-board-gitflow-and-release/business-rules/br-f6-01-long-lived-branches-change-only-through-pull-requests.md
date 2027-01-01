@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `git.branch-prefixes`.
+
 ## 🗣️ Statement
 
 The main branch and the development branch change only through pull requests, merged by the host's automerge once CI passes, and never by an agent or by a direct push.

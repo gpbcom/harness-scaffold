@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-12 The lessons page is written only by its command, each lesson closed with its proof
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

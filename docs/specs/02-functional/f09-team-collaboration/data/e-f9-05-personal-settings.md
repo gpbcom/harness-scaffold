@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `gui.theme`, `hscaffold config`.
+
 ## 🧭 Purpose
 
 Personal settings are what one person sets for themselves on their machine: who they are in the team, their colours and their machine's limits. The engine needs them so that no personal choice goes into the shared configuration ([BR-F9-06](../../../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md)). Credentials are apart, in the keyring.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold qa run`, `qa.cost-hard-limit`, `qa.egress-allowlist`, `qa.max-agents`, `qa.runner.image`, `qa.surfaces`, `qa.target.build`, `qa.target.url`.
+
 ## 📑 Summary
 
 The QA lead runs the fleet against a running copy of the product, in an isolated runner. The agents play the personas black-box through the product's interface, and scripts run the scenarios.

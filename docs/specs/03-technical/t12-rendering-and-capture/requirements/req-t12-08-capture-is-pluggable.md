@@ -2,7 +2,7 @@
 
 # 📌 REQ-T12-08 Capture is pluggable
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ The engine must find every capture implementation, its own included, through the
 
 1. Given the registry, when its kinds are listed, then `capture` is one of them, with its entry-point group (Proposed: `hscaffold.captures`, the name the registry's rule gives every kind), and the first-party Playwright driver is declared in the engine's `pyproject.toml` under that group exactly as a third party would declare one ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 2. Given `gui.capture.driver` unset, when a screenshot is taken, then the `playwright` driver is used, and every screenshot test that passed before passes unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-3. Given `gui.capture.driver: <name>` and a package that registers that name, when the screenshots (`hscaffold gui screenshots`), the mock-up render (`hscaffold gui mockups`) and the adoption's screen drive run, then all three use that driver and no other, and no engine file names a driver class.
+3. Given `gui.capture.driver: <name>` and a package that registers that name, when the screenshots (`hscaffold spec gui screenshots`), the mock-up render (`hscaffold spec gui mockups`) and the adoption's screen drive run, then all three use that driver and no other, and no engine file names a driver class.
 4. Given the mock-up renderer, when it renders a mock-up, then it does so through the capture interface ([REQ-T12-01](req-t12-01-mock-ups-rendered-by-a-headless-browser.md)), and no Playwright class remains outside the driver's own folder.
 5. Given a driver, when the contract suite of I-T12-01 runs on it, then it passes the nine tests, and `hscaffold doctor` lists each installed driver with its interface version and whether it passed; a driver whose `capabilities()` do not fit the project's interfaces is reported with the interface it cannot capture.
 6. Given a name that no installed package registers, when a capture is asked for, then the command names the key, the installed drivers and the package to install, and writes nothing.

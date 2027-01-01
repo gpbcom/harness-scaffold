@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -20,11 +20,11 @@ One page per item.
 | 📌 | REQ-T13-08 | [The whole AI tool folder is set up by the engine](req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md) | ✅ |
 | 📌 | REQ-T13-09 | [Every chosen AI coding tool is configured fully](req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) | ✅ |
 | 📌 | REQ-T13-10 | [Every harness command is a skill of each AI coding tool](req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) | ✅ |
-| 📌 | REQ-T13-11 | [A setup skill installs and sets up the engine from the app](req-t13-11-a-setup-skill-installs-and-sets-up-the-engine-from-the-app.md) | 🔄 |
-| 📌 | REQ-T13-12 | [Skills for the apps' scheduled tasks](req-t13-12-skills-for-the-apps-scheduled-tasks.md) | 🔄 |
-| 📌 | REQ-T13-13 | [The generated files follow the vendors' published practice](req-t13-13-the-generated-files-follow-the-vendors-published-practice.md) | 🔄 |
-| 📌 | REQ-T13-14 | [MCP servers are checked before they are written](req-t13-14-mcp-servers-are-checked-before-they-are-written.md) | 🔄 |
-| 📌 | REQ-T13-15 | [Writing Claude Code runs go through the tool's sandbox](req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md) | 🔄 |
+| 📌 | REQ-T13-11 | [A setup skill installs and sets up the engine from the app](req-t13-11-a-setup-skill-installs-and-sets-up-the-engine-from-the-app.md) | ✅ |
+| 📌 | REQ-T13-12 | [Skills for the apps' scheduled tasks](req-t13-12-skills-for-the-apps-scheduled-tasks.md) | ✅ |
+| 📌 | REQ-T13-13 | [The generated files follow the vendors' published practice](req-t13-13-the-generated-files-follow-the-vendors-published-practice.md) | ✅ |
+| 📌 | REQ-T13-14 | [MCP servers are checked before they are written](req-t13-14-mcp-servers-are-checked-before-they-are-written.md) | ✅ |
+| 📌 | REQ-T13-15 | [Writing Claude Code runs go through the tool's sandbox](req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md) | ✅ |
 
 ---
 

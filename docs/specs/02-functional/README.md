@@ -12,18 +12,18 @@ data (E) and terminal screens (S). Each capability lists its item pages with the
 | | ID | Page | Status | Built |
 |---|---|---|---|---|
 | 🧰 |  | [F1 Project setup](f01-project-setup/README.md) | ✅ | ✅ built |
-| 🔍 |  | [F2 Project adoption](f02-project-adoption/README.md) | 🔄 | 🟡 partly (E9.6) |
-| ♻️ |  | [F3 Harness lifecycle](f03-harness-lifecycle/README.md) | 🔄 | 🟡 partly (E9.6) |
-| 📚 |  | [F4 Specifications](f04-specifications/README.md) | ✅ | ✅ built |
-| 🎫 |  | [F5 Tickets](f05-tickets/README.md) | 🔄 | 🟡 partly (E9.4, E9.5, E9.7) |
-| 🗂️ |  | [F6 Board, GitFlow and release](f06-board-gitflow-and-release/README.md) | 🔄 | 🟡 partly (E9.3, E9.5, E9.7, E9.8) |
-| 📏 |  | [F7 Rules and enforcement](f07-rules-and-enforcement/README.md) | ✅ | 🟡 partly (E9.7) |
-| 🕵️ |  | [F8 QA persona fleet](f08-qa-persona-fleet/README.md) | ✅ | ✅ built |
-| 👥 |  | [F9 Team collaboration](f09-team-collaboration/README.md) | ✅ | ✅ built |
-| 🖼️ |  | [F10 UI mock-ups and screenshots](f10-ui-mock-ups-and-screenshots/README.md) | ✅ | ✅ built |
+| 🔍 |  | [F2 Project adoption](f02-project-adoption/README.md) | ✅ | ✅ built |
+| ♻️ |  | [F3 Harness lifecycle](f03-harness-lifecycle/README.md) | 🔄 | 🟡 partly (no `add`, `remove`, `override` or `unmanage` command) |
+| 📚 |  | [F4 Specifications](f04-specifications/README.md) | ✅ | 🟡 partly (no `spec contradictions` command) |
+| 🎫 |  | [F5 Tickets](f05-tickets/README.md) | ✅ | 🟡 partly (no `ticket check`, `show`, `next`, `track` or `efficiency` command) |
+| 🗂️ |  | [F6 Board, GitFlow and release](f06-board-gitflow-and-release/README.md) | ✅ | 🟡 partly (E9.3) |
+| 📏 |  | [F7 Rules and enforcement](f07-rules-and-enforcement/README.md) | ✅ | 🟡 partly (no `rule efficiency` command) |
+| 🕵️ |  | [F8 QA persona fleet](f08-qa-persona-fleet/README.md) | ✅ | 🟡 partly (no `qa scenarios`, `run`, `judge` or `report` command) |
+| 👥 |  | [F9 Team collaboration](f09-team-collaboration/README.md) | ✅ | 🟡 partly (no `team` or `config` command) |
+| 🖼️ |  | [F10 UI mock-ups and screenshots](f10-ui-mock-ups-and-screenshots/README.md) | ✅ | 🟡 partly (no `spec gui capture`, `discover` or `draw` command) |
 | 🎤 |  | [F11 Requirements interview](f11-requirements-interview/README.md) | ✅ | ✅ built |
 
-Built: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics named (🟡 partly), or nothing of it built yet (⬜ not yet).
+Built: every requirement, use case and rule of the capability delivered by done tickets (✅ built), some built and the others in the open epics or the missing commands named (🟡 partly), or nothing of it built yet (⬜ not yet).
 
 ---
 

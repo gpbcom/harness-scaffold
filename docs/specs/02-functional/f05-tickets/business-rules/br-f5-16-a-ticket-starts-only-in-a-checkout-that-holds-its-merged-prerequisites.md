@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-16 A ticket starts only in a checkout that holds its merged prerequisites
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

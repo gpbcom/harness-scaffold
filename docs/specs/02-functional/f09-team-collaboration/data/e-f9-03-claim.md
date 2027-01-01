@@ -30,9 +30,9 @@ A claim is the mark that one person works on one ticket. The engine needs it so 
 | State | Meaning | Moved by |
 |---|---|---|
 | Free | No claim on the item | |
-| Claimed | The item names the person | `hscaffold ticket claim <ID>` ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)) |
-| Handed over | The item names another person | `hscaffold ticket handover` ([UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)) |
-| Released | Ended by time, by the person or by the ticket becoming Done | [BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md), `hscaffold ticket release` |
+| Claimed | The item names the person | `hscaffold claim take <ID>` ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)) |
+| Handed over | The item names another person | `hscaffold claim handover` ([UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)) |
+| Released | Ended by time, by the person or by the ticket becoming Done | [BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md), `hscaffold claim release` |
 
 ## 📍 Where it is stored
 

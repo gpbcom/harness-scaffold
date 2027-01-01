@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold team`.
+
 ## 📑 Summary
 
 The team lead names the people of the project, matches each to their Git host account and gives them roles, so that approvals and claims know who may do what.

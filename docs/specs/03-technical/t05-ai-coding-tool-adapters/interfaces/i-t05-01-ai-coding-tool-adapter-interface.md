@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `ai-tools[].tiers`.
+
 ## 🧭 Purpose
 
 The interface lets the engine do four things with an AI coding tool without knowing which one it is: say where each kind of file goes in each scope, say which files the tool's harness holds and from which templates, read the instruction files the tool already has (for adoption), and build the command line of a headless agent run. Every first-party adapter (Claude Code, Codex, Gemini CLI, Cursor) and every third-party one implements it ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).

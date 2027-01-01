@@ -18,7 +18,7 @@ One page per item.
 | 📌 | REQ-T03-06 | [The CI pipeline of each host](req-t03-06-the-ci-pipeline-of-each-host.md) | ✅ |
 | 📌 | REQ-T03-07 | [The person behind each account](req-t03-07-the-person-behind-each-account.md) | ✅ |
 | 📌 | REQ-T03-08 | [Pipelines of projects with images, an API or front ends](req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md) | ✅ |
-| 📌 | REQ-T03-09 | [Every Git call runs untranslated and never prompts](req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md) | 🔄 |
+| 📌 | REQ-T03-09 | [Every Git call runs untranslated and never prompts](req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md) | ✅ |
 | 📌 | REQ-T03-10 | [The test job of a generated pipeline split into shards](req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md) | 🔄 |
 
 ---

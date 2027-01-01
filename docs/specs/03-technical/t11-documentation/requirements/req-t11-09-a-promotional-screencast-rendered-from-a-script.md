@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet
+
 ## 🗣️ Statement
 
 Harness-Scaffold must have a professional promotional screencast, rendered from a script by a ticket or CI and never

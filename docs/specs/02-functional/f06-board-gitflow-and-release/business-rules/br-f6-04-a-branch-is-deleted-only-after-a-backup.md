@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.backup-dir`, `git.keep-branches`.
+
 ## 🗣️ Statement
 
 A branch is deleted only after a backup bundle of it is written, and only when its verdict allows it. The main branch and the development branch are never rebased, reset, force-pushed or deleted.

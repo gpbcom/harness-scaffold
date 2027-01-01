@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.ledger-dir`, `qa.target.url`.
+
 ## 📑 Summary
 
 Anyone on the team replays a reported bug from its fingerprint or its filed item: the stored script runs again against a restored environment and prints its result.

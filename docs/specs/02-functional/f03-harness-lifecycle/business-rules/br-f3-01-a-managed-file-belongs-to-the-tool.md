@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold unmanage`.
+
 ## 🗣️ Statement
 
 A file listed in a scope's manifest belongs to the tool: `upgrade` rewrites it, and no file outside the manifest is ever rewritten or removed by the tool.

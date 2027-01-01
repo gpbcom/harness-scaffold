@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-14 MCP servers are checked before they are written
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

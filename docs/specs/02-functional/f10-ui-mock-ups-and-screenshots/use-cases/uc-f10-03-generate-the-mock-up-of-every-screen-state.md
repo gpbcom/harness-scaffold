@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `gui.fictional-data`, `gui.privacy`.
+
 ## 📑 Summary
 
 A [U08](../../../01-users/personas/u08-product-designer.md) or a [U05](../../../01-users/personas/u05-product-owner.md) has the tool generate one HTML mock-up for every state of every screen, from the screen, entity and persona specifications, filled with fictional data and styled with the project's design tokens, then opens them in a browser to review them.

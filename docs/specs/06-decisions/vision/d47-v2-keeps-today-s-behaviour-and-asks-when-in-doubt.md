@@ -4,6 +4,8 @@
 
 **Status:** ✅ decided by the owner on 2026-12-11
 
+**Built:** ⬜ not yet: `specs.wording`.
+
 ## 🗺️ Context
 
 [D46](d46-scope-of-v2-and-the-head-to-head.md) adds 21 things to Harness-Scaffold, and many are checks: wording rules, a glossary, drift, contradictions, measurable quality words, plan questions, a scan of skills. A check that refuses or rewrites can change what a project does today, and a team that adopted the tool for its present behaviour would find it different after an upgrade. The owner set the rule on 2026-12-11: the checks of V2 "MUST add safety during any specification modification BUT MUST NOT MODIFY the overall behavior. The only modification is asking for clarification when there is something fishy."

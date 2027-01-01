@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `git.branch-prefixes`.
+
 ## 📑 Summary
 
 A person hands a ticket they claimed over to another person, or the lead takes it over, so that work can move when someone is away or the owner changes.
@@ -18,7 +20,7 @@ The item names the new person, the ticket's files and branch are theirs to conti
 
 ## ⚡ Trigger
 
-`hscaffold ticket handover <ID> --to <person>`, or `hscaffold ticket claim <ID> --take-over` by a person whose role has `take-over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
+`hscaffold claim handover <ID> --to <person>`, or `hscaffold claim take <ID> --take-over` by a person whose role has `take-over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
 
 ## ⏰ Frequency
 
@@ -38,17 +40,17 @@ A few times per project phase.
 
 ## 👣 Main flow
 
-1. Ana types `hscaffold ticket handover T6.09 --to ben`.
+1. Ana types `hscaffold claim handover T6.09 --to ben`.
 2. `hscaffold` checks Ana holds the claim, and Ben is active in `team.people`.
 3. The engine checks that the ticket's branch is pushed and has nothing uncommitted in Ana's clone.
 4. It writes the new assignee and a comment through the adapter.
 5. It records the hand-over in `PROGRESS.md`, with both names and the time.
-6. It prints what Ben runs to continue: `hscaffold ticket resume T6.09` ([UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
+6. It prints what Ben runs to continue: `hscaffold ticket run T6.09` ([UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
 
 ## 🛤️ Alternative flows
 
-- **1a. Take-over by the lead.** The lead types `hscaffold ticket claim T6.09 --take-over`. The previous claimant is recorded, and told by a comment on the item. Step 3 only warns that the previous claimant's uncommitted work stays on their machine.
-- **1b. Release with no receiver.** `hscaffold ticket release T6.09` removes the claim, so anyone may claim it.
+- **1a. Take-over by the lead.** The lead types `hscaffold claim take T6.09 --take-over`. The previous claimant is recorded, and told by a comment on the item. Step 3 only warns that the previous claimant's uncommitted work stays on their machine.
+- **1b. Release with no receiver.** `hscaffold claim release T6.09` removes the claim, so anyone may claim it.
 - **4a. The receiver is the caller.** A hand-over to oneself is a no-op, and the command exits zero.
 
 ## 🚨 Error flows
@@ -69,7 +71,7 @@ A few times per project phase.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket handover <ID> --to <person>`, `hscaffold ticket release <ID>`, `hscaffold ticket claim <ID> --take-over`.
+- `hscaffold claim handover <ID> --to <person>`, `hscaffold claim release <ID>`, `hscaffold claim take <ID> --take-over`.
 - `harness.yaml`: `team.people`, `team.roles` (the `take-over` flag).
 
 ## 📁 Files written
@@ -92,7 +94,7 @@ None. An agent never hands a ticket over.
 
 ```mermaid
 flowchart TD
-    A["ticket handover ID to person"] --> B{"Caller holds the claim?"}
+    A["claim handover ID to person"] --> B{"Caller holds the claim?"}
     B -->|"no"| X1["Error: not the claimant"]
     B -->|"yes"| C{"Receiver active?"}
     C -->|"no"| X2["Error: unknown receiver"]
@@ -118,14 +120,14 @@ sequenceDiagram
     participant EN as Engine
     participant GH as Git host adapter
     participant PM as Project-management adapter
-    Ana->>HS: ticket handover T6.09 --to ben
+    Ana->>HS: claim handover T6.09 --to ben
     HS->>EN: handover
     EN->>GH: is the branch pushed
     GH-->>EN: yes
     EN->>PM: set assignee ben and comment
     PM-->>EN: done
     EN-->>HS: handed over
-    HS-->>Ana: T6.09 now ben, he runs ticket resume
+    HS-->>Ana: T6.09 now ben, he runs ticket run
 ```
 
 ## ☑️ Acceptance criteria

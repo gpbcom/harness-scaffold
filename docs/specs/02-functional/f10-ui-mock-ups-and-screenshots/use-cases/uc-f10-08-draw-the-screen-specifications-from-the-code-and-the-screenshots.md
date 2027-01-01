@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold spec gui draw`, `specs.folder`.
+
 ## 📑 Summary
 
 A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) has an agent draw one screen specification page per screen found, from the code and the screenshots, with each state listed and every statement marked "(Proposed)" and citing the file or the screenshot that shows it, then reviews and confirms them.

@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-08 Babysit the open pull requests on a schedule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -86,7 +86,7 @@ At most once an hour by default (Proposed, the shortest interval the apps' forms
 
 ## 📁 Files written
 
-`.git/hscaffold/watch/<number>.json` per pull request (Proposed). No tracked file. A fix round writes what [UC-F6-09](uc-f6-09-fix-a-pull-request-s-simple-comments.md) says.
+`.git/hscaffold/watch/<number>.json` per pull request. No tracked file. A fix round writes what [UC-F6-09](uc-f6-09-fix-a-pull-request-s-simple-comments.md) says.
 
 ## 🪛 Adapters involved
 
@@ -168,7 +168,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- A round over 20 open pull requests with no comment to classify ends in under 30 seconds on a stand-in host (Proposed).
+- A round over 20 open pull requests with no comment to classify ends in under 30 seconds on a stand-in host.
 - Every call to the host is paced under its rate limit, as the board's moves are ([BR-F6-07](../business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)).
 - No comment text, token or title body is written to a log or a watch file.
 - The table follows the colours and icons of the terminal ([D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md)) and is readable without colour.

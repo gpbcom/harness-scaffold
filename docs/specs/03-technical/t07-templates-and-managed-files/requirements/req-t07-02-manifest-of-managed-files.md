@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold unmanage`.
+
 ## 🗣️ Statement
 
 The tool must write, for each scope, a manifest that lists every file it generated there with its path, its template, its scope and its hash, and must write it so that a second generation of the same input changes nothing.

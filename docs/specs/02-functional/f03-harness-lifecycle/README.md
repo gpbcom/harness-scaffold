@@ -45,7 +45,7 @@ After setup, the harness lives with the project: `hscaffold upgrade` rewrites th
 |---|---|---|---|
 | 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
 | 🔀 |  | [Flows](flows/README.md) | ✅ |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
 | 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-09 One plugin bundle for Claude Desktop and ChatGPT Desktop
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ So one catalogue serves both, and the hooks stay in the project's own files, whi
 ## ☑️ Acceptance criteria
 
 1. Given a release, when `packaging/marketplaces/` builds the bundle, then it holds `.claude-plugin/marketplace.json` listing one plugin, `hscaffold`, and that plugin's folder holds `.claude-plugin/plugin.json`, a root `plugin.json` on the `agent-plugins.org` schema, `skills/hscaffold-setup/` and `skills/hscaffold-install/`, `.mcp.json` and `mcp.json`.
-2. Given the bundle, when it is checked, then `claude plugin validate` passes on the plugin where it is on the path, the documented-format check of `packaging/marketplaces/check.py` passes for both manifests, and Codex's own check runs too if one is documented by then (Proposed).
+2. Given the bundle, when it is checked, then `claude plugin validate` passes on the plugin where it is on the path, the documented-format check of `packaging/marketplaces/check.py` passes for both manifests, and Codex's own check runs too if one is documented by then.
 3. Given the plugin, when it is read, then it holds no hooks, no top-level `bin/` folder and no command skills of the project: the command skills are written into the project by the engine, so each command has one name in the chat ([REQ-T13-10](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md), Proposed).
 4. Given the root `plugin.json`, when the ChatGPT desktop app installs the plugin, then its `extensions.com.openai.onboardingSkill` names `skills/hscaffold-setup/SKILL.md` ([REQ-T13-11](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-11-a-setup-skill-installs-and-sets-up-the-engine-from-the-app.md)).
 5. Given `.mcp.json` and `mcp.json`, when they are read, then each declares one server, `hscaffold`, started as `hscaffold mcp serve` ([REQ-T06-24](../../t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md)), with no credential and no environment value.

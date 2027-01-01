@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `release.notes-dir`.
+
 ## 🧭 Purpose
 
 An approval is the record that one person gave one approval, of a plan, of a push or of a release, at one time. The engine needs it to prove that the approval was given by someone named for it ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)), and to show the author in the ticket's documents ([BR-F9-03](../../../02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md)).

@@ -4,6 +4,8 @@
 
 **Status:** ✅ decided by the owner on 2026-12-22
 
+**Built:** ⬜ not yet: `specs.checks`.
+
 ## 🗺️ Context
 
 The owner asked, on 2026-12-22, for two checks of the specifications: every persona and every entity is used by a use case or a business rule ([BR-F4-13](../../02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)), and two pages never describe one persona or one entity ([BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)). Under [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), a new check only asks and never changes an exit code, so a finding nobody answers would pass. Asked whether these two checks should refuse the change or only ask, the owner answered: "Do both, if the answer is not clear, refuse the change."

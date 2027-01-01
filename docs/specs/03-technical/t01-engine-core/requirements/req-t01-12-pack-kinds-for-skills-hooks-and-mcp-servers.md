@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-12 Pack kinds for skills, hooks and MCP servers
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

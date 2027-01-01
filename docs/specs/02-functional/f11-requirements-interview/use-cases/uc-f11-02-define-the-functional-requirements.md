@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 The person answers the functional topics of the [question catalogue](../question-catalogue.md) one question at a time: vision, users, capabilities, use cases, rules, data and screens. Each answer is written to `INTERVIEW.md` as it is given.

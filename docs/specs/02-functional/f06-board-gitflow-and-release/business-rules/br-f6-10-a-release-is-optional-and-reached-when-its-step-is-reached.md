@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-10 A release is optional, and reached when its step is reached
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -29,7 +29,7 @@ work, since a release branch is cut from the development branch and holds nothin
 | `1.1.0` reached when `E10.1`, one of its tickets still open | Pending, with the tickets left |
 | `1.2.0` reached when `T10.03, T10.05`, the first merged and the second finished with its pull request open | Pending: a finished ticket is not merged |
 | A ticket of the step closed without anything merged | Does not hold the step |
-| Two releases reached at once, `1.1.0` and `1.2.0` | `1.1.0` is proposed first; `hscaffold release 1.2.0` is refused until `1.1.0` is released or removed from the page (Proposed) |
+| Two releases reached at once, `1.1.0` and `1.2.0` | `1.1.0` is proposed first; `hscaffold release 1.2.0` is refused until `1.1.0` is released or removed from the page |
 | `hscaffold release` with no version, a release reached | The first reached release is the one proposed, its version and artefacts shown before the confirmation |
 | `hscaffold release 1.0.1`, a version no row defines | Allowed, as today, and the confirmation says it is not in the roadmap |
 | An agent asked to release a reached version | It may explain it and run the command, which asks the person to confirm, as today |

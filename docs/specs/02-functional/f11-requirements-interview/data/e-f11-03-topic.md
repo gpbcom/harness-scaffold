@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 🧭 Purpose
 
 A topic: one subject of the interview, functional or technical, with its questions and its state in the record. The topics are defined by the [question catalogue](../question-catalogue.md) and their state is kept in the interview record ([E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)).

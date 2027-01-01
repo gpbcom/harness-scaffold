@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.topics`.
+
 ## 🗣️ Statement
 
 Every technical topic SimpleERP covers maps to at least one topic of the technical part of the question catalogue, and

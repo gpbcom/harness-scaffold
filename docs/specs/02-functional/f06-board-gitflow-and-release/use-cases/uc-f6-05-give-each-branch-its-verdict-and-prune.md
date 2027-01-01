@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `board.backup-dir`, `git.branch-prefixes`.
+
 ## 📑 Summary
 
 Every branch, local and on the host, gets one verdict against the development branch. Only a live branch is rebased onto it, and `prune` deletes the others after writing a backup bundle that restores them.

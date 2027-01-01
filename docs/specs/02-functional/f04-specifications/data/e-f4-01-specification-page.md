@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`.
+
 ## 🧭 Purpose
 
 A specification page is the unit of the specifications: one item of a project (a use case, a rule, an entity...) in one Markdown file, with its ID, its status, its breadcrumb, its sections and its footer. The tool needs it to create, check and link pages.

@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -19,9 +19,9 @@ One page per item.
 | 📌 | REQ-T07-07 | [Three-way merge of an overridden managed file](req-t07-07-three-way-merge-of-an-overridden-managed-file.md) | ✅ |
 | 📌 | REQ-T07-08 | [Changes a project needs come as one previewed change set](req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) | ✅ |
 | 📌 | REQ-T07-09 | [Every generated document takes its icons from one list](req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) | ✅ |
-| 📌 | REQ-T07-10 | [Team-owned files are never rewritten and never drift](req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md) | 🔄 |
-| 📌 | REQ-T07-11 | [Every MCP file is merged key by key, TOML included](req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) | 🔄 |
-| 📌 | REQ-T07-12 | [The lessons page is written only by its command, each lesson closed with its proof](req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md) | 🔄 |
+| 📌 | REQ-T07-10 | [Team-owned files are never rewritten and never drift](req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md) | ✅ |
+| 📌 | REQ-T07-11 | [Every MCP file is merged key by key, TOML included](req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) | ✅ |
+| 📌 | REQ-T07-12 | [The lessons page is written only by its command, each lesson closed with its proof](req-t07-12-the-lessons-page-is-written-only-by-its-command-each-lesson-closed-with-its-proof.md) | ✅ |
 
 ---
 

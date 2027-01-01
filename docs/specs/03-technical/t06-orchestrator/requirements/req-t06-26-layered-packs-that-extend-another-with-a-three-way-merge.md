@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-26 Layered packs that extend another, with a three-way merge
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,7 +21,7 @@ A workflow pack, an agent pack or a rule pack must be able to declare `extends: 
 5. Given an extension, when it is pinned, then the lock records the base and its version beside the extension ([E-F3-04](../../../02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)); given a newer base within the range, when `workflow update`, `pack update` or `rule pack update` shows its preview, then the base the extension was made against, the extension and the new base are merged three ways: changes that do not overlap both survive, an overlap is asked about with "keep the extension's" first, and until the person confirms the old base stays pinned.
 6. Given `hscaffold workflow new --from default`, when it runs, then it writes an extension of `default` at the installed version that holds no change yet; `--copy` (Proposed) writes the whole copy, as before.
 7. Given a pack copied before this requirement, when it is read, then it runs unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)), and `hscaffold workflow explain` says it extends nothing.
-8. Given an extension of an extension, when it is resolved, then the chain is applied from the deepest base up, a chain longer than three (Proposed) or with a loop is refused, and `workflow explain` names, for each step, the pack that set it.
+8. Given an extension of an extension, when it is resolved, then the chain is applied from the deepest base up, a chain longer than three or with a loop is refused, and `workflow explain` names, for each step, the pack that set it.
 
 ## 📊 Measure
 

@@ -2,7 +2,7 @@
 
 # 📝 Use cases
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -22,7 +22,7 @@ One page per item.
 | 📝 | UC-F5-10 | [Follow the progress of the runs](uc-f5-10-follow-the-progress-of-the-runs.md) | ✅ |
 | 📝 | UC-F5-11 | [Resume a stopped run](uc-f5-11-resume-a-stopped-run.md) | ✅ |
 | 📝 | UC-F5-12 | [Choose the workflow pack of a ticket](uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) | ✅ |
-| 📝 | UC-F5-13 | [Fix a finished ticket on its open pull request](uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) | 🔄 |
+| 📝 | UC-F5-13 | [Fix a finished ticket on its open pull request](uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) | ✅ |
 
 ---
 

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.templates`.
+
 ## 🗣️ Statement
 
 A project may override the templates: a template placed in the project's overrides folder replaces the shipped template of the same kind, and the page creation and the checks use the project's template.

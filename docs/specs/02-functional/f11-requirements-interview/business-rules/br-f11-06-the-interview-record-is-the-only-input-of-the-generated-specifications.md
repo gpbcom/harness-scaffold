@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 🗣️ Statement
 
 `INTERVIEW.md` is the only input from which the specifications are generated. The generation reads the confirmed record and the templates, and nothing from the conversation, the agent's memory or any other file.

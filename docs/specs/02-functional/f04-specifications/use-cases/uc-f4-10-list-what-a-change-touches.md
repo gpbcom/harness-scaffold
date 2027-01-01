@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or an agent asks what cites one ID: `hscaffold spec impact <ID>` lists every page, ticket, task, test and file that cites it, from the ID graph. It only reads.

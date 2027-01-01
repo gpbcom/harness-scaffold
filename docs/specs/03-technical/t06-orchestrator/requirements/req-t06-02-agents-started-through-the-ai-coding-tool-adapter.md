@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `orchestrator.agent-timeout-s`.
+
 ## 🗣️ Statement
 
 The orchestrator must start every agent through the adapter of the project's AI coding tool, in its headless mode, with the agent kind's tier, the tool limits of its task and the output it must return, and must read the answer back.

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-13 The generated files follow the vendors' published practice
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -22,9 +22,9 @@ The engine's runtime follows the vendors' guidance more closely than what it wri
 
 1. Given each generated guard hook that runs before a tool (`guard-git`, `guard-confirm`, `guard-ownership`, and every guard a pack or the catalogue adds), when it is written, then it is written to refuse when it fails or times out in the tool's own form (`"onFailure": "block"` for Claude Code, `failClosed` for Grok Build); a tool with no such form is a reported lack whose guarantee the Git hooks keep ([REQ-T13-09](req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md), [REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 2. Given the hook contract suite (`tests/contract/hook/`), when it runs a guard whose command is missing, crashes or times out, then the action is refused on every tool that has a fail-closed form, and the test fails when a template loses the setting.
-3. Given each generated instruction file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and the rule files every session loads), when it is rendered, then it names the project's format, check and test commands from its language packs, the command that runs the done check, and what done means, in at most ten lines (Proposed); a project with a language whose pack declares no command says so in the file.
+3. Given each generated instruction file (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, and the rule files every session loads), when it is rendered, then it names the project's format, check and test commands from its language packs, the command that runs the done check, and what done means, in at most ten lines; a project with a language whose pack declares no command says so in the file.
 4. Given each adapter's rule layout, when it is rendered, then it has the byte cap its tool documents (32,768 bytes for everything Codex loads, Proposed until checked when the ticket starts); given the chosen tools, when `hscaffold rule check` runs, then the session budget in force is the smallest of the project's `rules.budget` and every chosen tool's cap, and a project over a cap is refused with the file, its size and the cap, never cut silently. A project with none of those tools keeps the budget of today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-5. Given Claude Code chosen, when `hscaffold doctor` runs, then a generated instruction file over 200 lines is reported as a warning with its count (Proposed).
+5. Given Claude Code chosen, when `hscaffold doctor` runs, then a generated instruction file over 200 lines is reported as a warning with its count.
 6. Given each generated skill, when it is rendered, then its description states what it does and then "Use when ..." with its key use first, within the length the tool shows (1,536 characters for Claude Code); a test fails on a description without a "Use when" sentence.
 7. Given the catalogue of harness commands ([REQ-T13-10](req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)), when it is read, then each command says whether it has side effects outside the working copy (Proposed list: the release, publishing a branch, approving, the board's writes, pruning branches); each such skill is rendered so that only the person can start it, `disable-model-invocation: true` for Claude Code and `allow_implicit_invocation: false` for Codex, and a tool with no such setting is a reported lack.
 8. Given Claude Code chosen, when its skills are rendered, then `ticket-plan` and `ticket-run` are among them, as on the other tools ([REQ-T13-10](req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).

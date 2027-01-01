@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `project.config-version`, `specs.wording`.
+
 ## 🧭 Purpose
 
 The schema of `harness.yaml`: the one file that holds every answer of the wizard and the settings of every module ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)). The engine's `config` package implements it and every command reads it. A pack, an adapter or a module adds a section only through a model the engine registers, so that the file stays validated as a whole.

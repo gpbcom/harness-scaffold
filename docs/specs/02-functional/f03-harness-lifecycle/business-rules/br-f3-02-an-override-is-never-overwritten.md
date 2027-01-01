@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `project.overrides-dir`.
+
 ## 🗣️ Statement
 
 An override is never overwritten, removed or rewritten by a generation, an upgrade or an uninstall, unless the person asks for it by name.

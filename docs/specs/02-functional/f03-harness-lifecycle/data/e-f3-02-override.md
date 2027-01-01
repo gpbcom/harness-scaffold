@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold override`, `project.overrides-dir`.
+
 ## 🧭 Purpose
 
 An override is a team's change to one managed file, kept in the overrides folder and merged into the render at every generation, so that an upgrade never loses it ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).

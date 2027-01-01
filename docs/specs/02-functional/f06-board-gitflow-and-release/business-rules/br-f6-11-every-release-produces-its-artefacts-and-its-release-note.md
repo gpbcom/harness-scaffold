@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-11 Every release produces its artefacts and its release note
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -49,7 +49,7 @@ re-run that publishes again would fail or, worse, publish other bytes under the 
 
 A person may publish an artefact by hand after a failure, with their own credential; the engine then counts it as
 published when its checksum matches. A host with no release assets lists the artefacts in the note with where they are
-published, and attaches nothing (Proposed).
+published, and attaches nothing.
 
 ## 🎛️ Configurable
 

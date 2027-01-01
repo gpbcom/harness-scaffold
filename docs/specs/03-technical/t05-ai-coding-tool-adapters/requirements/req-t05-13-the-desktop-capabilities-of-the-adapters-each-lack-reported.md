@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-13 The desktop capabilities of the adapters, each lack reported
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

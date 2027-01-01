@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold rule efficiency`.
+
 ## 🗣️ Statement
 
 The orchestrator must record, for each run, the start and end of every task, the tokens each task used per model, each API call counted once, and the cost when the tool reports one, and must write `not known` where the tool gives no figure.

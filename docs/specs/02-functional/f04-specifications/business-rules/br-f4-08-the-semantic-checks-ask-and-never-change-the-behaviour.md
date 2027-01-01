@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.glossary`, `specs.wording`.
+
 ## 🗣️ Statement
 
 The wording, glossary, drift, contradiction and measurability checks add safety to every change of the specifications and never change the behaviour of `hscaffold spec check`: they never refuse a change, never rewrite a page and never change its exit code. Their only effect is a clarification question to the person, with the options and the recommended one first. With no terminal, the question is a warning in the report. The person's answer is applied only with their approval.

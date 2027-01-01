@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-15 The neutral agent pack is rendered into every adapter
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ D43 decided an agent pack "rendered by each adapter into its tool's own files", 
 4. Given the planner and the reviewer, when their files are rendered for a tool that has a tool list per agent, then the list holds only reading and searching tools, the same rule as the engine's own runs.
 5. Given an override of the neutral source (Proposed: `.hscaffold/overrides/agent/<kind>.md` and `.hscaffold/overrides/skill/<name>/SKILL.md`), when the files are rendered, then it applies to the files of every chosen tool, and an override of one tool's file, as today, still applies after it to that tool only ([I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
 6. Given a project with overrides of per-tool agent files made before this requirement, when it upgrades, then those overrides apply unchanged, at the same paths, and the preview shows every rendered file that changes ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-7. Given the kinds of the agent pack, when it is checked, then it holds the kinds that a shipped workflow pack runs or that a plan may give a task (Proposed), and a kind no pack and no plan can call is not rendered.
+7. Given the kinds of the agent pack, when it is checked, then it holds the kinds that a shipped workflow pack runs or that a plan may give a task, and a kind no pack and no plan can call is not rendered.
 8. Given an agent pack from a Git repository ([REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)) pinned by the project, when the files are rendered, then it replaces `default` for the kinds it holds, or extends it ([REQ-T06-26](../../../03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md)).
 9. Given the contract suite of [REQ-T05-09](req-t05-09-packs-and-agent-instructions-are-provider-neutral.md), when it runs, then it renders the neutral packs, not per-tool templates, for every registered adapter, and checks criteria 3 and 4 on each.
 

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold team`, `team.claim-idle-days`.
+
 ## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
@@ -35,7 +37,7 @@ chi  Chi Okafor   release-manager
   push   T6.09  by ana      who may approve: lead, reviewer (ana, chi)
 
 Unclaimed, may start
-  T6.14  T6.15      Claim with: hscaffold ticket claim T6.14
+  T6.14  T6.15      Claim with: hscaffold claim take T6.14
 ```
 
 ## 🏷️ Prompts and fields
@@ -58,7 +60,7 @@ The screen takes no key: it prints and ends. It never claims, moves or approves 
 ## ♻️ States
 
 - **Loading.** With `--sync`: `Syncing the board and the pull requests...`.
-- **Empty.** `No claims yet. Claim a ticket with: hscaffold ticket claim <ID>`.
+- **Empty.** `No claims yet. Claim a ticket with: hscaffold claim take <ID>`.
 - **No team.** `No people are named in harness.yaml. Add them with: hscaffold team add`.
 - **Partial.** The host is unreachable: `Warning: GitHub could not be read. Showing the cache, 2 days old.` Pull request cells show `?`.
 - **Unknown assignee.** `unknown (octo-cat)  T6.16` with a note that the account is in no person.

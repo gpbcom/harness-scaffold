@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.folder`.
+
 ## 🧭 Purpose
 
 A screen state is one situation of one screen: the empty list, the loading list, the error. It is the unit that gets a mock-up and screenshots, so listing every state in the screen page is how the project says what it must draw ([BR-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md)).

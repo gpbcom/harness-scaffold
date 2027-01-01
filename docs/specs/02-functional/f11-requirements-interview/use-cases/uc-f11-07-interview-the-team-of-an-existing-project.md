@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.interview.record`.
+
 ## 📑 Summary
 
 On an existing project, the interview starts from what the adoption scan found: each technical answer the scan can give is proposed and marked "(Proposed)", and the team confirms, changes or rejects it. The functional part is proposed from the project's own documents where they exist.

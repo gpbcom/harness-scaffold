@@ -4,6 +4,8 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
+**Built:** ⬜ not yet: `board.calibration-min-tickets`.
+
 ## 🗣️ Statement
 
 The engine must build, from the roadmap's phase pages and its ticket graph alone, the parallel plan of the roadmap

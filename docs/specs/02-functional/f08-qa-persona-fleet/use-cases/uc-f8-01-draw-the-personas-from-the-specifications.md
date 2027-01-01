@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `qa.personas-dir`, `qa.surfaces`, `specs.root`.
+
 ## 📑 Summary
 
 The QA lead has the fleet draw one persona for each kind of user the product's specifications describe, each as a validated record that cites the specification items it uses. The personas are the product's own, never the tool's.

@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `team.claim-idle-days`.
+
 ## 👤 Personas
 
 [U02 Developer](../../../01-users/personas/u02-developer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md).
@@ -14,7 +16,7 @@ Tell the person that the ticket is already claimed, by whom and since when, and 
 
 ## 📍 Entry points
 
-`hscaffold ticket claim <ID>`, `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` when another person holds the ticket ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)).
+`hscaffold claim take <ID>`, `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` when another person holds the ticket ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)).
 
 ## 🖼️ Mock-up
 
@@ -29,8 +31,8 @@ T6.09 is claimed by ana (Ana Martin), since 2 days ago.
 
 💡 You can
   1  take another ticket      Ready now: T6.14, T6.15
-  2  ask Ana to hand it over  she runs: hscaffold ticket handover T6.09 --to ben
-  3  take it over (lead only) hscaffold ticket claim T6.09 --take-over
+  2  ask Ana to hand it over  she runs: hscaffold claim handover T6.09 --to ben
+  3  take it over (lead only) hscaffold claim take T6.09 --take-over
 
 🔒 Refused: exit code non-zero, claim conflict. Nothing was changed.
 ```

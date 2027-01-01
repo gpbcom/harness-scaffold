@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `git.branch-prefixes`, `git.pull-request.labels`, `hscaffold team`.
+
 ## 📑 Summary
 
 A person changes the shared configuration, such as the people, the roles or a rule, on a branch and publishes it as a pull request that a named reviewer merges.

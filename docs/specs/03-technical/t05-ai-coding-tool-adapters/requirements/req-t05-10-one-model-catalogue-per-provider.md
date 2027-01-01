@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `ai-tools[].tiers`.
+
 ## 🗣️ Statement
 
 The engine must hold one model catalogue for each provider, that turns a tier into the provider's model, a reasoning level into the provider's own setting, and holds the turn limit, the context and the price per token, updated apart from the engine and overridable per project.
@@ -37,7 +39,7 @@ Must.
 
 ## 🧪 Tests
 
-`tests/contract/ai/` and the tests of `src/hscaffold/catalogue/` read each catalogue, build each command, and compare a project that sets nothing with today's models. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.16).
+`tests/contract/ai/` and the tests of `src/hscaffold/extension/catalog/` read each catalogue, build each command, and compare a project that sets nothing with today's models. Run on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.16).
 
 ## ❓ Open questions
 

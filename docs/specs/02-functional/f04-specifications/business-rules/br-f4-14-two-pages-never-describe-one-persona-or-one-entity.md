@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.duplicates`.
+
 ## 🗣️ Statement
 
 Each persona and each entity has one page. Two persona pages, or two entity pages, that look like two names for the same thing are asked about: merge them into one page, keep both and say on each how they differ, or record one name as an alias of the other in the glossary. While no option is picked, the finding refuses the change: `hscaffold spec check` fails ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).

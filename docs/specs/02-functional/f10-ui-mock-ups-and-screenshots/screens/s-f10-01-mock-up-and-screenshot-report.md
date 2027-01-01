@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold spec gui capture`, `hscaffold spec gui draw`.
+
 ## 👤 Personas
 
 [U08](../../../01-users/personas/u08-product-designer.md), [U05](../../../01-users/personas/u05-product-owner.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U02](../../../01-users/personas/u02-developer.md).

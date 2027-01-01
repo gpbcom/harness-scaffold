@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold qa report`, `qa.labels`, `qa.max-new-items`, `qa.sink`.
+
 ## 📑 Summary
 
 The engine writes the run report and files each bug, usability issue and ambiguity through the project-management adapter, deduplicated by fingerprint, each citing its specification and carrying the command that replays it.

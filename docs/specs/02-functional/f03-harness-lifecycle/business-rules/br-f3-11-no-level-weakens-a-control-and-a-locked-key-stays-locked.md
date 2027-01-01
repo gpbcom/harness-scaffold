@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-11 No level weakens a control, and a locked key stays locked
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

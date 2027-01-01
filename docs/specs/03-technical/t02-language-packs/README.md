@@ -2,7 +2,7 @@
 
 # ⚙️ T2 Language packs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P2 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -22,7 +22,7 @@ Everything the harness knows of one language lives in its pack (D3): the skeleto
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 |  | [Requirements](requirements/README.md) | 🔄 |
+| 📌 |  | [Requirements](requirements/README.md) | ✅ |
 | 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---

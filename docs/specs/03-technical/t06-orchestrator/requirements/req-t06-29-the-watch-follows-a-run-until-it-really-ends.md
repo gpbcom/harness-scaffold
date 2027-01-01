@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-29 The watch follows a run until it really ends
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

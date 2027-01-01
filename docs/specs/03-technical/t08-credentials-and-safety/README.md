@@ -2,7 +2,7 @@
 
 # ⚙️ T8 Credentials and safety
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P4 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -22,7 +22,7 @@ The tokens of Jira, GitLab, Bitbucket and the GitHub API live in the operating s
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 |  | [Requirements](requirements/README.md) | 🔄 |
+| 📌 |  | [Requirements](requirements/README.md) | ✅ |
 
 ---
 

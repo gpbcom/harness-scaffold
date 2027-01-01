@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `git.pull-request.labels`.
+
 ## 📑 Summary
 
 After the push is approved, the run makes one commit with only the ticket's own files and opens its pull request through the Git host adapter, labelled for automerge where the host has it.

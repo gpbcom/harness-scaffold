@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -22,9 +22,9 @@ One page per item.
 | 📌 | REQ-T05-10 | [One model catalogue per provider](req-t05-10-one-model-catalogue-per-provider.md) | ✅ |
 | 📌 | REQ-T05-11 | [A common layer for any AI coding tool](req-t05-11-a-common-layer-for-any-ai-coding-tool.md) | ✅ |
 | 📌 | REQ-T05-12 | [An adapter for an open, multi-provider coding agent](req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md) | ✅ |
-| 📌 | REQ-T05-13 | [The desktop capabilities of the adapters, each lack reported](req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md) | 🔄 |
-| 📌 | REQ-T05-14 | [A conversation per ticket in the desktop apps](req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) | 🔄 |
-| 📌 | REQ-T05-15 | [The neutral agent pack is rendered into every adapter](req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md) | 🔄 |
+| 📌 | REQ-T05-13 | [The desktop capabilities of the adapters, each lack reported](req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md) | ✅ |
+| 📌 | REQ-T05-14 | [A conversation per ticket in the desktop apps](req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) | ✅ |
+| 📌 | REQ-T05-15 | [The neutral agent pack is rendered into every adapter](req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md) | ✅ |
 
 ---
 

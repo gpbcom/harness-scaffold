@@ -2,7 +2,7 @@
 
 # 🧩 F2 Project adoption
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P7 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -46,7 +46,7 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 |---|---|---|---|
 | 📝 |  | [Use cases](use-cases/README.md) | ✅ |
 | 🔀 |  | [Flows](flows/README.md) | ✅ |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
 | 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 

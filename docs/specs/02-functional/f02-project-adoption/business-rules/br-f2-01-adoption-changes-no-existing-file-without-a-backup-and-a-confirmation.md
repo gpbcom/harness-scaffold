@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `rules.adoption`.
+
 ## 🗣️ Statement
 
 Adoption changes no existing file of the project without first copying it to a backup, and without the maintainer's confirmation.

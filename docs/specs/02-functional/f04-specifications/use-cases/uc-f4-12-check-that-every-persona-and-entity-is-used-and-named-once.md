@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `specs.checks`, `specs.duplicates`.
+
 ## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI checks the persona and entity pages of the specifications: a persona or an entity that no use case and no business rule cites ([BR-F4-13](../business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)), and two persona pages or two entity pages that look like two names for one thing ([BR-F4-14](../business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)). The detection is deterministic, an agent may confirm a pair, and each finding is first a clarification question. A finding whose answer picks no option refuses the change, an exception to [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).

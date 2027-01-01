@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `hscaffold qa report`, `hscaffold qa run`, `qa.max-new-items`.
+
 ## 👤 Personas
 
 - [👤 U06 QA lead](../../../01-users/personas/u06-qa-lead.md)

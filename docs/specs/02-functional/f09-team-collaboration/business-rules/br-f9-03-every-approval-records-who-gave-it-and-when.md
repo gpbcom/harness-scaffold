@@ -4,6 +4,8 @@
 
 **Status:** ✅ specified
 
+**Built:** ⬜ not yet: `tickets.folder`.
+
 ## 🗣️ Statement
 
 Every approval is recorded with the person who gave it and the time, in the ticket's own files, and the record is never rewritten.

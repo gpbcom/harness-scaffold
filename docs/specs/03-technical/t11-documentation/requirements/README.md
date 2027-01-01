@@ -16,10 +16,10 @@ One page per item.
 | 📌 | REQ-T11-04 | [Technical documentation](req-t11-04-technical-documentation.md) | ✅ |
 | 📌 | REQ-T11-05 | [Guides to write a language pack or an adapter](req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md) | ✅ |
 | 📌 | REQ-T11-06 | [The head-to-head against BMAD and OpenSpec](req-t11-06-the-head-to-head-against-bmad-and-openspec.md) | ✅ |
-| 📌 | REQ-T11-07 | [A replay suite and a plain-session baseline](req-t11-07-a-replay-suite-and-a-plain-session-baseline.md) | 🔄 |
+| 📌 | REQ-T11-07 | [A replay suite and a plain-session baseline](req-t11-07-a-replay-suite-and-a-plain-session-baseline.md) | ✅ |
 | 📌 | REQ-T11-08 | [The README links the user manual](req-t11-08-the-readme-links-the-user-manual.md) | 🔄 |
 | 📌 | REQ-T11-09 | [A promotional screencast rendered from a script](req-t11-09-a-promotional-screencast-rendered-from-a-script.md) | 🔄 |
-| 📌 | REQ-T11-10 | [The published benchmark](req-t11-10-the-published-benchmark.md) | 🔄 |
+| 📌 | REQ-T11-10 | [The published benchmark](req-t11-10-the-published-benchmark.md) | ✅ |
 
 ---
 

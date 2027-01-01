@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-28 Running agents and starts per minute are capped across every session of the machine
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

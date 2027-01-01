@@ -43,7 +43,8 @@ class TestTicketClaims:
         adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks)
         integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
         check = ScriptedClaimCheck()
-        claims = TicketClaims(root, TICKET, tasks, integration, TicketTestLoad(a_config()), check=check)
+        load = TicketTestLoad(a_config())
+        claims = TicketClaims(root, TICKET, tasks, integration, load, check=check, areas=["src/"])
         return root, claims, check, integration, recorder, progress
 
     def _pending_patch(self, root: Path, task_id: str, name: str, text: str) -> None:

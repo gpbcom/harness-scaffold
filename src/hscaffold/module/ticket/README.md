@@ -404,11 +404,14 @@ work they guard starts. Its steps are:
    never sees a page that fails.
 2. **A plan already there.** An approved `PLAN.md` is refused. An awaiting one is only shown.
 3. **The facts.** [`PlannerFacts`](plan/fact/fact.py) writes `tests-evidences/planner-facts.md` in the ticket's folder,
-   the file the planner reads, with four sections. **Open tickets**: every other ticket folder with a readable
+   the file the planner reads, with five sections. **Open tickets**: every other ticket folder with a readable
    `PLAN.md` whose push line is not approved, with the files its tasks own. **Shared files**: the files that two of
    those tickets hold. **Folders**: each path between backticks in the row's `where`, with its count of files when it is
    a folder that exists, or `new` when it ends with `/` and does not exist. **Prerequisites**: each prerequisite of the
    row, with the interfaces its plan pins, each in a tilde-fenced block, or `plan not known` when it has no readable plan.
+   **Importers**: for each public name that the ticket's areas define, the files that import it, each listed
+   between backticks, or `no importer`; a language pack that cannot list importers is named in the section. Its rule tells the
+   planner to list each changed name in the `changes` of its task, so that every importer gets an owner.
    An empty section says `None.`.
 4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](../../conf/templates/ticket/planner.md) and asks the agent of the
    kind `PLANNER`. An answer is validated as a `PlanAnswer`, then arranged. A refused answer is sent back once, with its
@@ -420,6 +423,11 @@ work they guard starts. Its steps are:
    task that shares a file with an earlier task of its wave depend on that task. It records one sentence per move.
    A tests task that pins no interface for the modules it writes, or that a code task depending on it writes, is refused
    with `SEGraphInterfaceMissing`.
+   The importer check ([`PlanImporters`](plan/importer/importer.py)) reads the `changes` of each task, the public names
+   that it renames, moves, removes or gives another signature. A file inside the ticket's areas that imports such a name
+   and that no task owns refuses the plan with `SEPlanImporterUnownedError`, which names the name and the file. The same
+   file outside the areas is only a warning, and so is a name that no language pack lists
+   ([REQ-T06-35](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)).
    Only the agents of its `AGENT_ROLES` are allowed: `doc-writer`, `frontend-implementer`, `implementer` and
    `test-writer`.
 6. **The file.** [`TicketPlanFile`](plan/document/document.py) writes `PLAN.md`, with the status line `**Plan:** 🟡 Awaiting approval`,
@@ -429,6 +437,11 @@ work they guard starts. Its steps are:
 8. **The view.** `TicketPlanFile.render` renders the waves, a Mermaid graph and one section per task, and
    `TicketPlanFile.show` prints the view through the console. `PlannerFacts.holders`
    names the other open tickets that hold the same files, and `PlannerFacts.held` gives them as `TicketHolding` models.
+   The view is followed by its warnings, one line each, which never refuse the plan and never change the exit code:
+   - an importer of a changed name outside the ticket's areas, which the plan keeps;
+   - a changed name that no language pack lists, and a pack that cannot list importers at all;
+   - a brief that waits for a ticket already done, as [`PlanWaitCheck`](plan/wait/wait.py) finds it, with the done tickets
+     read from the development branch ([REQ-T06-35](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md) criterion 8).
 9. **The questions.** After the view, [`PlanQuestionReview`](plan/question/review/review.py) finds what the plan seems to
    miss, through [`PlanQuestionDetection`](plan/question/detection/detection.py). Three kinds of question are raised:
    - **A requirement.** Each `BR`, `NFR`, `REQ` or `UC` ID that the page of the ticket states, outside its
@@ -786,6 +799,11 @@ How the two users act on each decision:
   `TicketClaims` and the `ClaimJudge` of the orchestrator. A claim that stops the round raises
   `SETicketReviewFixFailed`, with the reasons of the stop. Each owner then runs once on its entries, and forwarded changes
   go to their owners in the same way.
+- **The areas rule.** The judge is given the areas of the ticket, read once from its roadmap row (`StartArea.held`). A
+  blocking file inside those areas that no task owns is given to the blocked task once its claim is proved, the task is
+  retried, the person is not asked, and `PROGRESS.md` records the file. Only a blocking file outside the areas stops the
+  run, and names it for the person ([REQ-T06-35](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)
+  criteria 5 and 6). A ticket with no area read gives no unowned file, and a warning says so.
 
 ### Checking a ticket (the done check)
 
@@ -1766,6 +1784,8 @@ ticket/
 │   ├── arrangement/arrangement.py  # PlanArrangement: waves and the shared-file dependencies
 │   ├── document/document.py        # TicketPlanFile: reads, writes, renders and prints PLAN.md
 │   ├── fact/fact.py                # PlannerFacts: the planner's facts file, and the tickets that hold the same files
+│   ├── importer/importer.py        # PlanImporters: the importers of the names a plan changes, and the plan check (REQ-T06-35)
+│   ├── wait/wait.py                # PlanWaitCheck: warns about a brief that waits for a ticket already done
 │   └── question/                   # The questions a plan raises (BR-F5-14)
 │       ├── detection/detection.py  # PlanQuestionDetection: finds the questions, from the patterns of app.yaml
 │       ├── review/review.py        # PlanQuestionReview: shows the questions, asks them and applies what is confirmed

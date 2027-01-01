@@ -904,6 +904,20 @@ flowchart LR
 A check that cannot run is no proof: an unowned file then stops the run, and an owned file goes to its owner as above.
 The output of a check is kept, and is never logged, as it may quote the code of the tests.
 
+**The areas of the ticket** ([REQ-T06-35](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)).
+[`TicketArea`](fix/area/area.py) holds the areas of the ticket: a folder written with a trailing `/`, or one
+path. They are those the `Where` column of the ticket's roadmap row gives (read by
+[`StartArea`](../../module/ticket/start/rule/area/area.py)), unless the claims were given areas. `ClaimJudge` reads them only for a proved claim on a file that no task owns, other than a test-writer's claim on a
+source file. Such a file **inside** the areas is given to the blocked task, with no stop for the person. Such a file
+**outside** the areas stops the run with the decision `STOP_OUTSIDE`
+([`ClaimDecision`](../../model/engine/orchestrator/fix/judgement/enums.py)), and the reason says that the plan must give
+the file to a task. An unowned file whose claim is not proved still stops the run, whatever the areas. A run without
+areas keeps the rules as they are. A `*` or an empty area holds nothing, so that no entry opens the whole repository.
+
+The plan check that refuses a plan whose importers inside the areas have no owner is
+[`PlanImporters.check`](../../module/ticket/plan/importer/importer.py), called by `TicketPlanning` when it arranges the
+answer of the planner (REQ-T06-35): a file inside the areas that imports a changed public name must have an owner task.
+
 ### The file ownership
 
 [`FileOwnership`](worktree/ownership/ownership.py) is the one reading of the `files` entries of a plan. The ownership

@@ -54,7 +54,7 @@ class TestTicketWaveClaim:
         load = TicketTestLoad(a_config())
         integration = TicketIntegration(root, TICKET, tasks, recorder, progress, adapter)
         check = ScriptedClaimCheck()
-        claims = TicketClaims(root, TICKET, tasks, integration, load, check=check)
+        claims = TicketClaims(root, TICKET, tasks, integration, load, check=check, areas=["src/"])
         wave = TicketWave(root, TICKET, tasks, adapter, recorder, integration, progress, load, a_limit(), claims=claims)
         return wave, adapter, recorder, progress, check, integration
 

@@ -23,11 +23,12 @@ Rules:
 - Pin the same interface text in the task that writes the tests and in the task that writes the code.
 - Write each brief so that it links the specification pages it applies and stands alone.
 - List in `covers` the IDs of the requirements of the ticket page that the task meets, so that each one is covered by a task.
+- Every importer that the facts file lists for a changed name gets an owner task.
 - Use only these agents: {{agents}}.
 - For what the specifications do not answer, take the most conservative option and give it as an assumption.
 - Answer with the one JSON object below and nothing else.
 
 The object has two keys:
 
-- `tasks`: a list of tasks, each an object with the keys `id`, `title`, `agent`, `depends-on` (a list of task ids), `files` (a list of paths), `brief`, `done-when`, `covers` (a list) and `interface` (a string, empty when there is none).
+- `tasks`: a list of tasks, each an object with the keys `id`, `title`, `agent`, `depends-on` (a list of task ids), `files` (a list of paths), `brief`, `done-when`, `covers` (a list), `interface` (a string, empty when there is none) and `changes` (a list of the public names, as `package.module.Name` or `package.module.Class.method`, that the task renames, moves, removes or gives another signature, empty otherwise).
 - `assumptions`: a list of the assumptions you made, empty when there is none.

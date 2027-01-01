@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import ClassVar, List, Mapping, Optional, Sequence
 
 # First-party imports
+from hscaffold.engine.orchestrator.fix.area.area import TicketArea
 from hscaffold.engine.orchestrator.fix.claim.claim import ClaimReader
 from hscaffold.engine.orchestrator.fix.drift.drift import DevelopmentDrift
 from hscaffold.engine.orchestrator.fix.proof.proof import ClaimProver
@@ -27,11 +28,13 @@ class ClaimJudge:
         PLAN_REASON (ClassVar[str]): Why the run stops for a change of the plan.
         UNOWNED_REASON (ClassVar[str]): Why the run stops on a file nobody owns.
         RETURN_REASON (ClassVar[str]): Why a claim goes back to its worker.
+        OUTSIDE_REASON (ClassVar[str]): Why the run stops on a file outside the ticket's areas.
         tasks (List[PlanTask]): The tasks of the plan, in plan order.
         ownership (FileOwnership): The one reading of the files of the tasks.
         reader (ClaimReader): The reader of the claims of the plan.
         prover (ClaimProver): The prover of the claims.
         drift (DevelopmentDrift): What the development branch changed.
+        area (Optional[TicketArea]): The areas of the ticket, ``None`` when no areas limit the files.
         logger (Logger): The logger of the class.
     """
 
@@ -49,6 +52,10 @@ class ClaimJudge:
         "The check {target} passes on the ticket's tree and with your change, so the claim on {path} is not proved. "
         "Its output: {output}"
     )
+    OUTSIDE_REASON: ClassVar[str] = (
+        "{path} is outside the ticket's areas and no task owns it. Give it to a task in the plan and have the plan "
+        "approved."
+    )
 
     def __init__(
         self,
@@ -56,6 +63,7 @@ class ClaimJudge:
         ownership: Mapping[str, Sequence[str]],
         prover: ClaimProver,
         drift: DevelopmentDrift,
+        areas: Optional[Sequence[str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the judge of the claims of a plan.
@@ -65,6 +73,7 @@ class ClaimJudge:
             ownership (Mapping[str, Sequence[str]]): The files of each task id.
             prover (ClaimProver): The prover of the claims.
             drift (DevelopmentDrift): What the development branch changed.
+            areas (Optional[Sequence[str]]): The areas of the ticket, ``None`` when no areas limit the files.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
@@ -73,6 +82,7 @@ class ClaimJudge:
         self.reader = ClaimReader(self.tasks, ownership)
         self.prover = prover
         self.drift = drift
+        self.area: Optional[TicketArea] = None if areas is None else TicketArea(areas)
 
     ############################
     # Internal Helpers Methods #
@@ -114,7 +124,7 @@ class ClaimJudge:
             proof (ClaimProof): What the check showed.
 
         Returns:
-            ClaimJudgement: The judgement, by the rules 4 to 8 of BR-F5-15.
+            ClaimJudgement: The judgement, by the rules 4 to 8 of BR-F5-15 and the ticket's areas (REQ-T06-35).
         """
         claim = proof.claim
         if proof.outcome == ClaimOutcome.NOT_PROVED:
@@ -127,7 +137,11 @@ class ClaimJudge:
             reason = self.UNOWNED_REASON.format(path=claim.file)
             return self._judgement(proof, ClaimDecision.STOP_UNOWNED, reason=reason)
         if not (self._is_test_writer(claim.task) and self.is_source(claim.file)):
-            return self._judgement(proof, ClaimDecision.GIVE, owner=claim.task)
+            if self.in_areas(claim.file):
+                return self._judgement(proof, ClaimDecision.GIVE, owner=claim.task)
+            self.logger.warning("No task owns %s and it is outside the ticket's areas, so the run stops.", claim.file)
+            reason = self.OUTSIDE_REASON.format(path=claim.file)
+            return self._judgement(proof, ClaimDecision.STOP_OUTSIDE, reason=reason)
         coder = self.coding_task(claim.task)
         if coder is None:
             self.logger.warning("No coding task can take %s from task %s.", claim.file, claim.task)
@@ -149,6 +163,17 @@ class ClaimJudge:
             Optional[str]: The task id, ``None`` when no task owns the file.
         """
         return self.ownership.owner(path)
+
+    def in_areas(self, path: str) -> bool:
+        """Tell whether a file may be given to a task by the ticket's areas.
+
+        Args:
+            path (str): The relative POSIX path.
+
+        Returns:
+            bool: True when the judge has no areas, or when one of them holds the path.
+        """
+        return self.area is None or self.area.holds(path)
 
     def is_source(self, path: str) -> bool:
         """Tell whether a file lies outside the top folders of the tests.

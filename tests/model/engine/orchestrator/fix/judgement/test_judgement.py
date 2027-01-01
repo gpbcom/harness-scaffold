@@ -132,6 +132,20 @@ class TestClaimJudgement:
 
         assert ClaimJudgement.model_validate(fields).stops is stops
 
+    def test_a_stop_outside_judgement_stops_the_run_and_takes_no_owner(self) -> None:
+        fields = {"proof": proof_fields(), "decision": ClaimDecision.STOP_OUTSIDE.value}
+
+        judgement = ClaimJudgement.model_validate(fields)
+
+        assert judgement.stops is True
+        assert judgement.owner is None
+
+    def test_an_owner_on_a_stop_outside_judgement_is_refused(self) -> None:
+        fields = {"proof": proof_fields(), "decision": ClaimDecision.STOP_OUTSIDE.value, "owner": "K01"}
+
+        with pytest.raises(SEClaimJudgementOwnerMismatch):
+            ClaimJudgement.model_validate(fields)
+
     def test_a_judgement_is_frozen(self) -> None:
         judgement = ClaimJudgement.model_validate(valid_fields())
 

@@ -1,0 +1,106 @@
+{
+ "ticket": "T9.75",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/engine/orchestrator/fix/area/__init__.py src/hscaffold/engine/orchestrator/fix/area/area.py src/hscaffold/engine/orchestrator/fix/judge/judge.py src/hscaffold/extension/pack/importer.py src/hscaffold/extension/pack/python/importer/__init__.py src/hscaffold/extension/pack/python/importer/importer.py src/hscaffold/model/engine/orchestrator/fix/judgement/enums.py src/hscaffold/model/engine/orchestrator/fix/judgement/judgement.py src/hscaffold/model/engine/orchestrator/run/graph/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/graph/task/exception/plan_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/graph/task/task.py src/hscaffold/model/extension/pack/importer/__init__.py src/hscaffold/model/extension/pack/importer/exception/__init__.py src/hscaffold/model/extension/pack/importer/exception/name_importers_exceptions.py src/hscaffold/model/extension/pack/importer/importer.py src/hscaffold/module/ticket/plan/fact/fact.py src/hscaffold/module/ticket/plan/importer/__init__.py src/hscaffold/module/ticket/plan/importer/exception/__init__.py src/hscaffold/module/ticket/plan/importer/exception/plan_importer_errors.py src/hscaffold/module/ticket/plan/importer/importer.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/plan/wait/__init__.py src/hscaffold/module/ticket/plan/wait/wait.py src/hscaffold/module/ticket/run/claim/claim.py tests/engine/orchestrator/fix/area/test_area.py tests/engine/orchestrator/fix/judge/test_area.py tests/extension/pack/python/importer/test_importer.py tests/model/engine/orchestrator/fix/judgement/test_enums.py tests/model/engine/orchestrator/fix/judgement/test_judgement.py tests/model/engine/orchestrator/run/graph/task/test_task.py tests/model/extension/pack/importer/test_importer.py tests/module/ticket/plan/fact/test_importer.py tests/module/ticket/plan/importer/test_importer.py tests/module/ticket/plan/planning/importer/test_importer.py tests/module/ticket/plan/planning/wait/test_wait.py tests/module/ticket/plan/wait/test_wait.py tests/module/ticket/run/claim/test_area.py tests/module/ticket/run/claim/test_claim.py tests/module/ticket/run/wave/test_claim.py docs/technical/interfaces/language-pack.md docs/technical/parity.md docs/tickets/T9.75/EXPLAIN.md docs/tickets/T9.75/IMPLEMENTATION.md docs/tickets/T9.75/PLAN.md docs/tickets/T9.75/PROGRESS.md docs/tickets/T9.75/REVIEW.md docs/tickets/T9.75/TICKET.md docs/tickets/T9.75/tests-evidences/planner-facts.md src/hscaffold/conf/README.md src/hscaffold/conf/templates/ticket/planner.md src/hscaffold/engine/orchestrator/README.md src/hscaffold/extension/pack/python/README.md src/hscaffold/module/ticket/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:29:13+01:00",
+   "ended": "2027-01-01T23:29:13+01:00",
+   "duration_s": 0.2
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/fix/area/__init__.py src/hscaffold/engine/orchestrator/fix/area/area.py src/hscaffold/engine/orchestrator/fix/judge/judge.py src/hscaffold/extension/pack/importer.py src/hscaffold/extension/pack/python/importer/__init__.py src/hscaffold/extension/pack/python/importer/importer.py src/hscaffold/model/engine/orchestrator/fix/judgement/enums.py src/hscaffold/model/engine/orchestrator/fix/judgement/judgement.py src/hscaffold/model/engine/orchestrator/run/graph/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/graph/task/exception/plan_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/graph/task/task.py src/hscaffold/model/extension/pack/importer/__init__.py src/hscaffold/model/extension/pack/importer/exception/__init__.py src/hscaffold/model/extension/pack/importer/exception/name_importers_exceptions.py src/hscaffold/model/extension/pack/importer/importer.py src/hscaffold/module/ticket/plan/fact/fact.py src/hscaffold/module/ticket/plan/importer/__init__.py src/hscaffold/module/ticket/plan/importer/exception/__init__.py src/hscaffold/module/ticket/plan/importer/exception/plan_importer_errors.py src/hscaffold/module/ticket/plan/importer/importer.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/plan/wait/__init__.py src/hscaffold/module/ticket/plan/wait/wait.py src/hscaffold/module/ticket/run/claim/claim.py tests/engine/orchestrator/fix/area/test_area.py tests/engine/orchestrator/fix/judge/test_area.py tests/extension/pack/python/importer/test_importer.py tests/model/engine/orchestrator/fix/judgement/test_enums.py tests/model/engine/orchestrator/fix/judgement/test_judgement.py tests/model/engine/orchestrator/run/graph/task/test_task.py tests/model/extension/pack/importer/test_importer.py tests/module/ticket/plan/fact/test_importer.py tests/module/ticket/plan/importer/test_importer.py tests/module/ticket/plan/planning/importer/test_importer.py tests/module/ticket/plan/planning/wait/test_wait.py tests/module/ticket/plan/wait/test_wait.py tests/module/ticket/run/claim/test_area.py tests/module/ticket/run/claim/test_claim.py tests/module/ticket/run/wave/test_claim.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:29:13+01:00",
+   "ended": "2027-01-01T23:29:13+01:00",
+   "duration_s": 0.1
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:29:13+01:00",
+   "ended": "2027-01-01T23:29:49+01:00",
+   "duration_s": 35.8
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2140091-vzko4qjo-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:29:49+01:00",
+   "ended": "2027-01-01T23:59:51+01:00",
+   "duration_s": 1801.8
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.75",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:59:52+01:00",
+   "ended": "2027-01-01T23:59:53+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.75",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.75/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T23:59:53+01:00",
+   "ended": "2027-01-01T23:59:53+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

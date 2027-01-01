@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from typing import Dict, Type
 
 # Third-party imports
@@ -13,6 +14,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.exception import (
     SEInvalidPlanTaskException,
     SEPlanTaskInvalidAgent,
     SEPlanTaskInvalidBrief,
+    SEPlanTaskInvalidChanges,
     SEPlanTaskInvalidCovers,
     SEPlanTaskInvalidDependsOn,
     SEPlanTaskInvalidDoneWhen,
@@ -42,6 +44,7 @@ class TestPlanTask:
 
         assert task.covers == []
         assert task.interface == ""
+        assert task.changes == []
         for name in ("id", "title", "agent", "depends_on", "files", "brief", "done_when"):
             assert PlanTask.model_fields[name].is_required(), name
 
@@ -56,6 +59,7 @@ class TestPlanTask:
             done_when=" Done ",
             covers=[" AC-1 ", "AC-2"],
             interface=" An interface ",
+            changes=[" `pkg.module.Name` ", "pkg.module.Class.method"],
         )
 
         assert task.id == "K12"
@@ -67,8 +71,9 @@ class TestPlanTask:
         assert task.done_when == "Done"
         assert task.covers == ["AC-1", "AC-2"]
         assert task.interface == "An interface"
+        assert task.changes == ["pkg.module.Name", "pkg.module.Class.method"]
 
-    @pytest.mark.parametrize(("field", "default"), [("covers", []), ("interface", "")])
+    @pytest.mark.parametrize(("field", "default"), [("covers", []), ("interface", ""), ("changes", [])])
     def test_none_becomes_the_default(self, field: str, default: JsonValue) -> None:
         data = valid_data()
         data[field] = None
@@ -112,6 +117,18 @@ class TestPlanTask:
             ("covers", "AC-1", SEPlanTaskInvalidCovers),
             ("interface", 5, SEPlanTaskInvalidInterface),
             ("interface", ["a"], SEPlanTaskInvalidInterface),
+            ("changes", "pkg.Name", SEPlanTaskInvalidChanges),
+            ("changes", 5, SEPlanTaskInvalidChanges),
+            ("changes", {"pkg.Name": "pkg.Other"}, SEPlanTaskInvalidChanges),
+            ("changes", [5], SEPlanTaskInvalidChanges),
+            ("changes", [None], SEPlanTaskInvalidChanges),
+            ("changes", [""], SEPlanTaskInvalidChanges),
+            ("changes", ["  "], SEPlanTaskInvalidChanges),
+            ("changes", ["``"], SEPlanTaskInvalidChanges),
+            ("changes", ["Name"], SEPlanTaskInvalidChanges),
+            ("changes", ["pkg.1bad"], SEPlanTaskInvalidChanges),
+            ("changes", ["pkg."], SEPlanTaskInvalidChanges),
+            ("changes", ["pkg.Name", "Name"], SEPlanTaskInvalidChanges),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -129,16 +146,20 @@ class TestPlanTask:
             PlanTask.model_validate(data)
 
     def test_round_trip(self) -> None:
-        task = PlanTask.model_validate({**valid_data(), "covers": ["AC-1"], "interface": "x"})
+        task = PlanTask.model_validate(
+            {**valid_data(), "covers": ["AC-1"], "interface": "x", "changes": ["pkg.module.Name"]}
+        )
 
         assert PlanTask.model_validate(task.model_dump()) == task
         assert PlanTask.model_validate_json(task.model_dump_json()) == task
+        assert PlanTask.model_validate(task.model_dump()).changes == ["pkg.module.Name"]
 
     @pytest.mark.parametrize(
         "exception",
         [
             SEPlanTaskInvalidAgent,
             SEPlanTaskInvalidBrief,
+            SEPlanTaskInvalidChanges,
             SEPlanTaskInvalidCovers,
             SEPlanTaskInvalidDependsOn,
             SEPlanTaskInvalidDoneWhen,
@@ -179,6 +200,29 @@ class TestPlanTask:
         data["depends-on"] = []
 
         assert PlanTask.model_validate(data).depends_on == []
+
+    def test_duplicate_changes_are_dropped_and_the_first_keeps_its_place(self) -> None:
+        data = valid_data()
+        data["changes"] = ["pkg.b.Second", "pkg.a.First", "`pkg.b.Second`", " pkg.a.First "]
+
+        assert PlanTask.model_validate(data).changes == ["pkg.b.Second", "pkg.a.First"]
+
+    @pytest.mark.parametrize("changes", [None, []])
+    def test_the_dump_of_a_task_without_changes_has_the_keys_it_had_before_the_field(self, changes: JsonValue) -> None:
+        task = PlanTask.model_validate({**valid_data(), "changes": changes})
+        expected = {**valid_data(), "covers": [], "interface": ""}
+
+        assert task.model_dump(mode="json", by_alias=True) == expected
+        assert json.loads(task.model_dump_json(by_alias=True)) == expected
+
+    def test_the_dump_writes_the_changes_when_there_are_some(self) -> None:
+        task = PlanTask.model_validate({**valid_data(), "changes": ["pkg.module.Name"]})
+
+        assert task.model_dump(mode="json", by_alias=True)["changes"] == ["pkg.module.Name"]
+        assert json.loads(task.model_dump_json(by_alias=True))["changes"] == ["pkg.module.Name"]
+
+    def test_the_change_pattern_is_pinned(self) -> None:
+        assert PlanTask.CHANGE_PATTERN == r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$"
 
     def test_the_id_pattern_is_pinned(self) -> None:
         assert PlanTask.ID_PATTERN == r"^K\d{2,}$"

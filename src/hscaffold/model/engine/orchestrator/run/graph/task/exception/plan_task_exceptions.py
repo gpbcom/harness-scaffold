@@ -15,6 +15,10 @@ class SEPlanTaskInvalidBrief(SEInvalidPlanTaskException):
     """Exception raised when an invalid ``brief`` is provided."""
 
 
+class SEPlanTaskInvalidChanges(SEInvalidPlanTaskException):
+    """Exception raised when an invalid ``changes`` is provided."""
+
+
 class SEPlanTaskInvalidCovers(SEInvalidPlanTaskException):
     """Exception raised when an invalid ``covers`` is provided."""
 

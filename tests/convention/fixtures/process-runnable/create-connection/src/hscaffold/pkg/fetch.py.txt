@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from socket import create_connection
+
+
+class Fetcher:
+    """A fetcher that connects a socket."""
+
+    def connect(self) -> None:
+        """Connect the socket."""
+        create_connection(("localhost", 80))

@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+
+
+class Exchange(AsyncRunnable):
+    """A runnable that hands work to a thread."""
+
+    async def run(self) -> None:
+        """Hand the work over."""
+        await asyncio.to_thread(print, "work")

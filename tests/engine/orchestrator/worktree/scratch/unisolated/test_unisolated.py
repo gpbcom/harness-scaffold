@@ -17,6 +17,7 @@ from hscaffold.engine.orchestrator.worktree.scratch.exception import (
 )
 from hscaffold.engine.orchestrator.worktree.scratch.unisolated.unisolated import UnisolatedFolder
 from hscaffold.model.engine.orchestrator.worktree.scratch.enums import ScratchKind
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 
 
 class TestUnisolatedFolder:
@@ -147,3 +148,23 @@ class TestUnisolatedFolder:
     def test_verification_before_a_preparation_is_refused(self, project: Path) -> None:
         with pytest.raises(SEScratchUnavailableError):
             asyncio.run(UnisolatedFolder(project).verify())
+
+    def test_the_project_is_digested_with_no_thread(self, project: Path) -> None:
+        scratch = UnisolatedFolder(project)
+        executor = StandInExecutor()
+        expected = self.contents(project)
+
+        async def prepare_and_verify() -> ScratchKind:
+            area = await scratch.prepare()
+            await scratch.verify()
+            return area.kind
+
+        async def digest_with_no_thread() -> None:
+            executor.install()
+            (kind,) = await asyncio.gather(prepare_and_verify(), return_exceptions=True)
+            await scratch.dispose()
+            assert executor.refused == []
+            assert kind == ScratchKind.IN_PLACE
+            assert self.contents(project) == expected
+
+        asyncio.run(digest_with_no_thread())

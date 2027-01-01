@@ -29,6 +29,25 @@ class TestMarketplaceBuild:
     MANIFESTS = (".claude-plugin/plugin.json", "plugin.json")
     MCP_FILES = (".mcp.json", "mcp.json")
     SKILLS = ("hscaffold-install", "hscaffold-setup")
+    ENGINE_FILES = (
+        "__init__.py",
+        "core/__init__.py",
+        "core/packaging/__init__.py",
+        "core/packaging/download/__init__.py",
+        "core/packaging/download/download.py",
+        "core/packaging/download/factory/__init__.py",
+        "core/packaging/download/factory/factory.py",
+        "core/packaging/process/__init__.py",
+        "core/packaging/process/factory/__init__.py",
+        "core/packaging/process/factory/factory.py",
+        "core/packaging/process/process.py",
+        "core/runnable/__init__.py",
+        "core/runnable/asynchronous.py",
+        "core/runnable/base.py",
+        "core/runnable/factory/__init__.py",
+        "core/runnable/factory/factory.py",
+        "core/runnable/synchronous.py",
+    )
     TREE = (
         ".claude-plugin/marketplace.json",
         "hscaffold/.claude-plugin/plugin.json",
@@ -39,6 +58,7 @@ class TestMarketplaceBuild:
         "hscaffold/skills/hscaffold-install/scripts/wheel.json",
         "hscaffold/skills/hscaffold-install/scripts/wheel.py",
         "hscaffold/skills/hscaffold-setup/SKILL.md",
+        *[f"hscaffold/skills/hscaffold-install/scripts/hscaffold/{file}" for file in ENGINE_FILES],
     )
     TIMEOUT_S = 180
 
@@ -127,6 +147,14 @@ class TestMarketplaceBuild:
         copied = folder / "hscaffold" / "skills" / "hscaffold-install" / "scripts" / "wheel.py"
 
         assert copied.read_bytes() == (self.MARKETPLACE / "wheel.py").read_bytes()
+
+    def test_the_bundle_carries_the_engine_files_of_the_repository_unchanged(self, tmp_path: Path) -> None:
+        folder = self._build(tmp_path)
+
+        carried = folder / "hscaffold" / "skills" / "hscaffold-install" / "scripts" / "hscaffold"
+
+        for file in self.ENGINE_FILES:
+            assert (carried / file).read_bytes() == (self.SOURCE_FOLDER / file).read_bytes(), file
 
     def test_the_catalogue_lists_the_one_plugin_at_the_version_of_the_engine(self, tmp_path: Path) -> None:
         folder = self._build(tmp_path)

@@ -4,7 +4,9 @@ from __future__ import annotations
 from typing import List
 
 # First-party imports
+from tests.convention.catalog.form.form import RuleForm
 from tests.convention.catalog.rule import ConventionRule
+from tests.convention.scanner.agent.run_path import AgentRunPathScanner
 from tests.convention.scanner.annotation.any_object import AnyObjectScanner
 from tests.convention.scanner.annotation.builtin_generic import BuiltinGenericScanner
 from tests.convention.scanner.annotation.raw_dict import PublicRawDictScanner
@@ -18,6 +20,7 @@ from tests.convention.scanner.banner.shape import BannerShapeScanner
 from tests.convention.scanner.command.argv import ArgvScanner
 from tests.convention.scanner.command.line_library import CommandLineLibraryScanner
 from tests.convention.scanner.command.logic import CommandLogicScanner
+from tests.convention.scanner.coroutine.sleep import AsyncSleepScanner
 from tests.convention.scanner.docstring.attribute_docstring import AttributeDocstringScanner
 from tests.convention.scanner.docstring.completeness import DocstringCompletenessScanner
 from tests.convention.scanner.docstring.missing_docstring import MissingDocstringScanner
@@ -120,7 +123,98 @@ class RuleCatalog:
             ConventionRule("runnable-lifecycle", RunnableScanner, "uses start or stop"),
             ConventionRule("task-node", TaskNodeScanner, "CheckNode"),
             ConventionRule("runnable-factory", RunnableFactoryScanner, "pkg/launcher.py:12 builds the runnable Job"),
-            ConventionRule("process-runnable", ProcessScanner, "pkg/probe.py:12 starts a process with subprocess.run"),
+            ConventionRule(
+                "process-runnable",
+                ProcessScanner,
+                "outside",
+                forms=(
+                    RuleForm("subprocess", "src/hscaffold/pkg/probe.py:12 starts a process with subprocess.run"),
+                    RuleForm("packaging-process", "packaging/release/tool.py:12 starts a process with subprocess.run"),
+                    RuleForm(
+                        "urlopen",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with urllib.request.urlopen",
+                    ),
+                    RuleForm(
+                        "http-connection",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with http.client.HTTPConnection",
+                    ),
+                    RuleForm(
+                        "https-connection",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with http.client.HTTPSConnection",
+                    ),
+                    RuleForm(
+                        "httpx-async-client",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with httpx.AsyncClient",
+                    ),
+                    RuleForm(
+                        "httpx-client",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with httpx.Client",
+                    ),
+                    RuleForm(
+                        "open-connection",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with asyncio.open_connection",
+                    ),
+                    RuleForm(
+                        "start-server",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with asyncio.start_server",
+                    ),
+                    RuleForm(
+                        "socket",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with socket.socket",
+                    ),
+                    RuleForm(
+                        "create-connection",
+                        "src/hscaffold/pkg/fetch.py:12 does network input and output with socket.create_connection",
+                    ),
+                    RuleForm(
+                        "thread",
+                        "src/hscaffold/pkg/background.py:12 starts a thread or a pool with threading.Thread",
+                    ),
+                    RuleForm(
+                        "thread-pool",
+                        "src/hscaffold/pkg/telemetry.py:12 "
+                        "starts a thread or a pool with concurrent.futures.ThreadPoolExecutor",
+                    ),
+                    RuleForm(
+                        "process-pool",
+                        "src/hscaffold/pkg/pool.py:12 "
+                        "starts a thread or a pool with concurrent.futures.ProcessPoolExecutor",
+                    ),
+                    RuleForm(
+                        "to-thread",
+                        "src/hscaffold/pkg/exchange.py:12 starts a thread or a pool with asyncio.to_thread",
+                    ),
+                    RuleForm(
+                        "run-in-executor",
+                        "src/hscaffold/pkg/loop.py:12 starts a thread or a pool with run_in_executor",
+                    ),
+                ),
+            ),
+            ConventionRule(
+                "agent-run-path",
+                AgentRunPathScanner,
+                "against the one agent path",
+                forms=(
+                    RuleForm("run-factory", "src/hscaffold/module/pkg/drafter.py:12 calls AgentRunFactory"),
+                    RuleForm("run", "src/hscaffold/extension/pkg/runner.py:12 calls AgentRun"),
+                    RuleForm("request", "src/hscaffold/core/pkg/asker.py:12 calls AgentRequest"),
+                    RuleForm("tier", "src/hscaffold/module/pkg/drafter.py:4 names AgentTier"),
+                    RuleForm("tool", "src/hscaffold/module/pkg/drafter.py:4 names AgentTool"),
+                    RuleForm("tier-constant", "src/hscaffold/module/pkg/drafter.py:10 Drafter.TIER is a tier constant"),
+                ),
+            ),
+            ConventionRule(
+                "async-sleep",
+                AsyncSleepScanner,
+                "blocks the event loop",
+                forms=(
+                    RuleForm("time-sleep", "src/hscaffold/pkg/waiter.py:12 wait blocks the event loop with time.sleep"),
+                    RuleForm(
+                        "imported-sleep",
+                        "packaging/release/waiter.py:12 wait blocks the event loop with time.sleep",
+                    ),
+                ),
+            ),
             ConventionRule("git-command", GitCallScanner, "starts git outside GitCommand"),
             ConventionRule("command-line-library", CommandLineLibraryScanner, "imports typer"),
             ConventionRule("sys-argv", ArgvScanner, "reads sys.argv"),

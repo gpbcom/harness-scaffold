@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+
+
+class Tool:
+    """An adapter that maps a tier to a model."""
+
+    def model(self, tier: AgentTier) -> str:
+        """Name the model of a tier."""
+        return tier.value

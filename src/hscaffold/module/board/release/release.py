@@ -511,7 +511,7 @@ class ReleaseFlow(BoardFlow):
                 state=ReleaseState.WRITTEN,
             )
             tickets = ReleaseListing(self.root, config, self.console).tickets(definition) if definition else []
-            written = await asyncio.to_thread(documents.write, record, folder, definition, tickets)
+            written = documents.write(record, folder, definition, tickets)
         except (
             SEReleaseSuiteFailed,
             SEReleaseBuildFailed,

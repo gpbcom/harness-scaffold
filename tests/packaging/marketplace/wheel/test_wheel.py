@@ -41,9 +41,14 @@ class TestWheelInstall:
         else:
             settings.write_text(json.dumps(contents[case]), encoding="utf-8")
 
-    def _run(self, script: Path) -> subprocess.CompletedProcess[str]:
+    def _run(self, script: Path, *options: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            [sys.executable, str(script)], capture_output=True, text=True, encoding="utf-8", check=False, timeout=60
+            [sys.executable, *options, str(script)],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+            timeout=60,
         )
 
     def _imports(self, script: Path) -> List[str]:
@@ -51,10 +56,14 @@ class TestWheelInstall:
         names: List[str] = []
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
-                names.extend(alias.name.split(".")[0] for alias in node.names)
+                names.extend(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom):
-                names.append("." if node.level else str(node.module).split(".")[0])
+                names.append("." if node.level else str(node.module))
         return names
+
+    def _module_name(self, file: Path, folder: Path) -> str:
+        parts = file.relative_to(folder).with_suffix("").parts
+        return ".".join(part for part in parts if part != "__init__")
 
     @NOT_WINDOWS
     @pytest.mark.parametrize(
@@ -322,11 +331,23 @@ class TestWheelInstall:
         with pytest.raises(FileNotFoundError):
             module.WheelInstall(settings).digest(tmp_path / "absent")
 
-    def test_the_script_imports_only_the_standard_library(self, script: Path) -> None:
-        names = self._imports(script)
+    def test_the_script_and_the_engine_files_it_carries_import_only_the_standard_library_and_one_another(
+        self, script: Path
+    ) -> None:
+        carried = sorted((script.parent / "hscaffold").rglob("*.py"))
+        assert carried
+        modules = {self._module_name(file, script.parent) for file in carried}
+        allowed = set(sys.stdlib_module_names) | {"__future__"}
 
-        assert names
-        assert sorted(set(names) - set(sys.stdlib_module_names) - {"__future__"}) == []
+        foreign: List[str] = []
+        for file in [script, *carried]:
+            for name in self._imports(file):
+                root = name.split(".")[0]
+                if root not in allowed and not (root == "hscaffold" and name in modules):
+                    foreign.append(f"{file.relative_to(script.parent).as_posix()}: {name}")
+
+        assert self._imports(script)
+        assert foreign == []
 
     @NOT_WINDOWS
     def test_the_script_run_as_a_program_installs_with_the_settings_beside_it(
@@ -335,6 +356,18 @@ class TestWheelInstall:
         installers.add("uv")
 
         completed = self._run(script)
+
+        assert completed.returncode == 0, completed.stderr
+        assert completed.stdout == "Installed harness-scaffold 1.2.3 with uv.\n"
+        assert len(installers.calls()) == 1
+
+    @NOT_WINDOWS
+    def test_the_script_installs_with_no_engine_installed(
+        self, script: Path, settings: Path, installers: StandInInstaller
+    ) -> None:
+        installers.add("uv")
+
+        completed = self._run(script, "-S")
 
         assert completed.returncode == 0, completed.stderr
         assert completed.stdout == "Installed harness-scaffold 1.2.3 with uv.\n"

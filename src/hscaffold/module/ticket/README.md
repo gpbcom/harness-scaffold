@@ -370,7 +370,8 @@ before it is planned or run ([BR-F5-11](../../../../docs/specs/02-functional/f05
 `TicketPlanning` calls `require` for one ticket, which refuses a ticket of someone else. `TicketGroupPlanning` calls
 `ensure` once for the whole group, then plans each ticket, and `TicketGroupRun` calls `ensure` before the start rule
 judges the group, so that the start rule's assignee condition knows the tickets the person holds. The verified account is
-awaited on the Git host; the project tool's reads and the questions run in one thread. Its steps are:
+awaited on the Git host; the project tool's reads and the questions run on the event loop, the questions before the
+work they guard starts. Its steps are:
 
 1. **The team.** Without a team section in `harness.yaml`, no ticket is claimed: every ticket is kept, and a warning is
    logged. With a team, the verified person is found ([`Claimant`](../board/claim/person/person.py)). The account must be
@@ -1337,7 +1338,7 @@ It refuses an agent (`PushApprovalGate.AGENT_VARIABLE` is set), a blank subject 
    (`SETicketFixupPathHeld`).
 4. **The done check.** Unless a fix-up commit is already kept or pushed, `TicketFixup._check` runs `DoneCheck.check` on the
    ticket's own files and the named paths. A failed check raises `SETicketFixupCheckFailed`, and nothing is committed.
-5. **The finish lock.** The commit and the push run under the finish lock, taken in a thread. A dry run stops before it.
+5. **The finish lock.** The commit and the push run under the finish lock, awaited with `FileLock.wait`. A dry run stops before it.
 6. **The merge of the development branch.** When the branch does not merge cleanly with the development branch,
    `FixupCommit.merge_development` merges it in with a merge commit. A conflict that no mergeable rule resolves is
    refused (`SETicketFixupConflict`), and the person merges by hand.
@@ -1512,7 +1513,8 @@ sequenceDiagram
 every run that has a journal. With `--watch`, it prints the report again until the run really ends
 ([REQ-T06-29](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-29-the-watch-follows-a-run-until-it-really-ends.md)).
 With `--stopped` and `--run`, it records a stop the person has already made by hand, with its `--reason`: it writes a
-STOP event in the journal of the run and an event in the `PROGRESS.md` of the ticket. It ends no process. Each agent is shown in its own state, as
+STOP event in the journal of the run and an event in the `PROGRESS.md` of the ticket. It ends no process. `record_stop`
+and `sources` are coroutines that await Git. Each agent is shown in its own state, as
 [REQ-T06-13](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)
 requires.
 
@@ -1659,9 +1661,9 @@ flowchart TD
 
 - **The assignee.** [`TicketAssignee`](assignee/assignee.py) reads each ticket's item and claims it when the person is free to. Its
   `ensure` and `require` are coroutines, and so are its helpers that read and claim: they await the project tool directly.
-  Only two steps run in a thread, `asyncio.to_thread`: `_leave` and `_confirm`, the two questions asked to the person,
-  so that waiting for an answer does not block the loop. The claim and the page writes (the claims file and the page
-  itself) run on the event loop.
+  The two questions asked to the person, `_leave` and `_confirm`, are asked on the event loop, before the claim they
+  guard starts. No step runs in a thread. The claim and the page writes (the claims file and the page itself) run on
+  the event loop too.
 - **The team start rule.** [`StartRule`](start/rule/rule.py) judges a ticket with `judge`, a coroutine. The open items of
   the team come from `ProjectToolAdapter.list_items`, which is awaited, and the team's open pull requests come from the
   Git host, also awaited ([the start rule across the team](#the-start-rule-across-the-team)).

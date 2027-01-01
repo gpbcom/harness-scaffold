@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import List, Optional
@@ -45,8 +44,8 @@ class UnisolatedFolder(ScratchSpace):
     # Internal Helpers Methods #
     ############################
 
-    async def _snapshot(self) -> List[FileDigest]:
-        """Digest the whole project, off the event loop.
+    def _snapshot(self) -> List[FileDigest]:
+        """Digest the whole project, on the event loop.
 
         Returns:
             List[FileDigest]: The digest of each file of the project.
@@ -55,7 +54,7 @@ class UnisolatedFolder(ScratchSpace):
             SEScratchUnavailableError: If the project cannot be digested.
         """
         try:
-            digests = await asyncio.to_thread(self.digest.snapshot)
+            digests = self.digest.snapshot()
         except (OSError, SEFileDigestInvalidPath) as error:
             self.logger.error("Cannot digest the project %s: %s.", self.project, type(error).__name__)
             raise SEScratchUnavailableError(
@@ -81,7 +80,7 @@ class UnisolatedFolder(ScratchSpace):
         """
         workdir = self.project / self._folder_part()
         self.logger.warning("The run is not isolated: the agent works in the project %s itself.", self.project)
-        self.before = await self._snapshot()
+        self.before = self._snapshot()
         self.area = ScratchArea(kind=ScratchKind.IN_PLACE, root=self.project, workdir=workdir, base_tree=None)
         self.logger.info("Prepared the project %s in place.", self.project)
         return self.area
@@ -99,7 +98,7 @@ class UnisolatedFolder(ScratchSpace):
                 "The throwaway area is verified before it is prepared.",
                 "Prepare the area before the agent runs.",
             )
-        changed = self.digest.changed(self.before, await self._snapshot())
+        changed = self.digest.changed(self.before, self._snapshot())
         if changed:
             self._refuse(changed)
         self.logger.info("The project %s is unchanged.", self.project)

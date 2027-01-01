@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import io
 import logging
 from pathlib import Path
@@ -41,6 +42,10 @@ class TestTicketStatus:
 
     def _running(self, root: Path, ticket_id: str, title: str = "Sample title") -> None:
         a_live_run(root, ticket_id, a_ticket(root, ticket_id, title))
+
+    def test_record_stop_and_sources_are_coroutines(self) -> None:
+        assert inspect.iscoroutinefunction(TicketStatus.record_stop)
+        assert inspect.iscoroutinefunction(TicketStatus.sources)
 
     def test_one_report_is_printed_for_a_run_with_its_agents_cpu_and_ram(self, tmp_path: Path) -> None:
         root = a_project(tmp_path)
@@ -101,7 +106,7 @@ class TestTicketStatus:
         root = a_project(tmp_path)
         self._running(root, "T1.01")
         flow, _ = self._status(root)
-        flow.record_stop("T1.01", None)
+        asyncio.run(flow.record_stop("T1.01", None))
         events = TicketProgressFile(ticket_folder(root, "T1.01")).events()
         assert events == [TicketStatus.STOPPED_EVENT.format(reason=TicketStatus.NO_REASON)]
         assert a_recorder(root, "T1.01").events()[-1].reason is None
@@ -111,7 +116,7 @@ class TestTicketStatus:
         a_ticket(root, "T1.01", "Sample title")
         flow, _ = self._status(root)
         with pytest.raises(SETicketProgressNoJournal):
-            flow.record_stop("T1.01", "Lunch")
+            asyncio.run(flow.record_stop("T1.01", "Lunch"))
 
     def test_stopping_a_ticket_with_no_journal_fails_with_a_message(self, tmp_path: Path) -> None:
         root = a_project(tmp_path)
@@ -135,7 +140,7 @@ class TestTicketStatus:
         a_live_run(root, "T1.02", a_ticket(root, "T1.02", None))
         self._running(root, "T1.01", "First title")
         flow, _ = self._status(root)
-        sources = flow.sources(None)
+        sources = asyncio.run(flow.sources(None))
         assert [(source.recorder.ticket, source.title) for source in sources] == [
             ("T1.01", "First title"),
             ("T1.02", "T1.02"),

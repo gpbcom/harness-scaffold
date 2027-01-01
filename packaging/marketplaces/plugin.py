@@ -17,6 +17,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+import hscaffold
 from hscaffold.core.exception.base_exceptions import SEInvalidModelException
 from hscaffold.model.core.packaging.marketplace.agent.agent import AgentPluginManifest
 from hscaffold.model.core.packaging.marketplace.catalogue.catalogue import MarketplaceCatalogue
@@ -47,6 +48,8 @@ class MarketplacePlugin:
         SETTINGS_NAME (str): File name of the settings of that script.
         INSTALL_SKILL (str): Name of the install skill.
         SETUP_SKILL (str): Name of the setup skill.
+        ENGINE_FOLDER (str): Folder beside the install script that receives the engine files it imports.
+        ENGINE_FILES (Tuple[str, ...]): Files of the ``hscaffold`` package the install script needs, relative to it.
         SERVER (str): Name of the MCP server of the plugin.
         SERVER_COMMAND (str): Program that starts the MCP server.
         SERVER_ARGS (Tuple[str, ...]): Arguments of that program.
@@ -83,6 +86,26 @@ class MarketplacePlugin:
     SETTINGS_NAME: ClassVar[str] = "wheel.json"
     INSTALL_SKILL: ClassVar[str] = "hscaffold-install"
     SETUP_SKILL: ClassVar[str] = "hscaffold-setup"
+    ENGINE_FOLDER: ClassVar[str] = "hscaffold"
+    ENGINE_FILES: ClassVar[Tuple[str, ...]] = (
+        "__init__.py",
+        "core/__init__.py",
+        "core/packaging/__init__.py",
+        "core/packaging/download/__init__.py",
+        "core/packaging/download/download.py",
+        "core/packaging/download/factory/__init__.py",
+        "core/packaging/download/factory/factory.py",
+        "core/packaging/process/__init__.py",
+        "core/packaging/process/factory/__init__.py",
+        "core/packaging/process/factory/factory.py",
+        "core/packaging/process/process.py",
+        "core/runnable/__init__.py",
+        "core/runnable/asynchronous.py",
+        "core/runnable/base.py",
+        "core/runnable/factory/__init__.py",
+        "core/runnable/factory/factory.py",
+        "core/runnable/synchronous.py",
+    )
     SERVER: ClassVar[str] = "hscaffold"
     SERVER_COMMAND: ClassVar[str] = "hscaffold"
     SERVER_ARGS: ClassVar[Tuple[str, ...]] = ("mcp", "serve")
@@ -196,6 +219,26 @@ class MarketplacePlugin:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
         self.logger.debug("Wrote %s.", path)
+
+    def _engine_files(self) -> Dict[str, bytes]:
+        """Read the engine files the install script imports, from the imported ``hscaffold`` package.
+
+        Returns:
+            Dict[str, bytes]: The content of each file of ``ENGINE_FILES``, by its path in the package.
+
+        Raises:
+            FileNotFoundError: When a file of ``ENGINE_FILES`` does not exist.
+        """
+        package = Path(hscaffold.__file__).resolve().parent
+        contents: Dict[str, bytes] = {}
+        for name in self.ENGINE_FILES:
+            source = package / name
+            if not source.is_file():
+                self.logger.error("The engine file %s does not exist.", source)
+                raise FileNotFoundError(f"The engine file {source} does not exist.")
+            contents[name] = source.read_bytes()
+        self.logger.debug("Read %d engine files.", len(contents))
+        return contents
 
     ############################
     # Publicly Exposed Methods #
@@ -380,6 +423,7 @@ class MarketplacePlugin:
             self.logger.error("The script %s does not exist.", script)
             raise FileNotFoundError(f"The script {script} does not exist.")
         program = script.read_bytes()
+        engine = self._engine_files()
         plugin = folder / self.PROGRAM
         documents: Dict[Path, Dict[str, JsonValue]] = {}
         files: Dict[Path, bytes] = {}
@@ -393,6 +437,8 @@ class MarketplacePlugin:
                 files[plugin / layout.skills / skill.name / "SKILL.md"] = skill.text.encode("utf-8")
         scripts = plugin / "skills" / self.INSTALL_SKILL / "scripts"
         files[scripts / self.SCRIPT_NAME] = program
+        for name, content in engine.items():
+            files[scripts / self.ENGINE_FOLDER / name] = content
         documents[scripts / self.SETTINGS_NAME] = {
             "distribution": self.DISTRIBUTION,
             "sha256": sha256,

@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+
+
+class Drafter:
+    """A drafter that picks its own tier."""
+
+    def tier(self) -> AgentTier:
+        """Pick the tier of the draft."""
+        return AgentTier.STRONG

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
@@ -150,7 +149,7 @@ class EmptyFolder(ScratchSpace):
                 "The throwaway area is verified before it is prepared.",
                 "Prepare the area before the agent runs.",
             )
-        written = await asyncio.to_thread(self._written, self.area.root)
+        written = self._written(self.area.root)
         if written:
             self._refuse(written)
         self.logger.info("The folder %s is still empty.", self.area.root)

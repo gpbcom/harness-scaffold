@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Third-party imports
+import httpx
+
+
+class Fetcher:
+    """A fetcher that builds an asynchronous client."""
+
+    def connect(self) -> None:
+        """Build the client."""
+        httpx.AsyncClient()

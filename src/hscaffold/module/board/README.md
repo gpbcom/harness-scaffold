@@ -760,7 +760,8 @@ flowchart TD
    of the development branch and the verdict. `ReleaseDocuments` checks and renders every text before the first byte is
    written: the changelog section in `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`,
    `docs/releases/v<version>/TEST_REPORT.md` and the raw reports under `docs/releases/v<version>/tests/`. A failed suite
-   writes nothing and raises `SEReleaseSuiteFailed`.
+   writes nothing and raises `SEReleaseSuiteFailed`. `ReleaseFlow` writes these documents on the event loop, with no
+   thread.
 5. **Hand over.** Locally, the flow prints the Git commands that the person runs to finish: create `release/<version>`,
    commit the documents, merge into the main branch with `--no-ff`, tag, merge back and delete the release branch.
 6. **On the host.** `_on_host` checks that the person's credential works, that the development branch is on the remote,
@@ -890,7 +891,7 @@ flowchart TD
    `ArtefactPublishRun`. The run first checks that the secret of the artefact's credential key is in the environment, and
    refuses to start when it is not (`SEReleaseSecretMissing`); the secret's value is never logged. Then, when the address
    the artefact publishes to is a path or a `file://` address, `ArtefactIndex` (its `FolderIndex`) reads the SHA-256 of each
-   file already published under the same name, and `ArtefactPublication.decide` gives each file one decision.
+   file already published under the same name, on the event loop with no thread, and `ArtefactPublication.decide` gives each file one decision.
    For an `http(s)` index or a registry, the engine reads no checksum: it does not know what the host holds, so it runs the
    pack's publish command, and a refusal of that command is reported as `SEReleasePublicationFailed`. The `SKIP` and
    `REFUSE` decisions therefore do not apply to a publication such as PyPI or a container registry:

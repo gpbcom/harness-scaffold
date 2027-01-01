@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import time
+
+
+class Waiter:
+    """A waiter that pauses between two tries."""
+
+    async def wait(self) -> None:
+        """Wait for one second."""
+        time.sleep(1)

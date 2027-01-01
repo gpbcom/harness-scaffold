@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import socket
+
+
+class Fetcher:
+    """A fetcher that builds a socket."""
+
+    def connect(self) -> None:
+        """Build the socket."""
+        socket.socket()

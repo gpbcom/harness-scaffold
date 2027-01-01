@@ -12,6 +12,7 @@ from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.module.board.release.exception import SEReleaseReportMissing, SEReleaseSuiteFailed
 from hscaffold.module.board.release.release import ReleaseFlow
 from hscaffold.module.board.release.suite.suite import ReleaseSuites
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 from tests.module.board.release.release.stand_in_host import StandInHost
 from tests.module.lifecycle.tty import TtyProbe
 from tests.module.setup.init.summary.stand_in_pack_set import StandInPackSet
@@ -192,3 +193,24 @@ class TestReleasePlain:
         assert code == ExitCode.SUCCESS
         assert self._written(before, files(project)) == released
         assert host.started == []
+
+    def test_the_documents_are_written_with_no_thread(
+        self,
+        project: Path,
+        passing: StandInPackSet,
+        released: List[str],
+        probe_of: Callable[..., TtyProbe],
+        files: Callable[[Path], Dict[str, bytes]],
+    ) -> None:
+        before = files(project)
+        flow = ReleaseFlow(project, packs=passing, console=TerminalConsole(probe=probe_of()))
+        executor = StandInExecutor()
+
+        async def release_with_no_thread() -> None:
+            executor.install()
+            (code,) = await asyncio.gather(flow.release(), return_exceptions=True)
+            assert executor.refused == []
+            assert code == ExitCode.SUCCESS
+            assert self._written(before, files(project)) == released
+
+        asyncio.run(release_with_no_thread())

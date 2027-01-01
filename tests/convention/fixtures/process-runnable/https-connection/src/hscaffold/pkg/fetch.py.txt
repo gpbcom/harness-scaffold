@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from http.client import HTTPSConnection
+
+
+class Fetcher:
+    """A fetcher that opens a secure connection."""
+
+    def connect(self) -> None:
+        """Open the connection."""
+        HTTPSConnection("localhost")

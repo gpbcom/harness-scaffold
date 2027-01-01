@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+
+
+class Loop:
+    """A job that hands work to an executor."""
+
+    async def hand_over(self) -> None:
+        """Hand the work over."""
+        await asyncio.get_running_loop().run_in_executor(None, print, "work")

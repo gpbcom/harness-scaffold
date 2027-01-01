@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+
+
+class Drafter:
+    """A drafter that starts its own agent run."""
+
+    def draft(self, adapter: str, request: str) -> None:
+        """Draft with an agent."""
+        AgentRunFactory(adapter, request).create()

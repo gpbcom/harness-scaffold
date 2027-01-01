@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Third-party imports
+from httpx import Client
+
+
+class Fetcher:
+    """A fetcher that builds a client."""
+
+    def connect(self) -> None:
+        """Build the client."""
+        Client()

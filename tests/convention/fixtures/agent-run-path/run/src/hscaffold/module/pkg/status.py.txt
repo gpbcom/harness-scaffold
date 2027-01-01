@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
+
+
+class Status:
+    """The status of an agent run."""
+
+    def key(self) -> str:
+        """Read the key of the status."""
+        return AgentRun.STATUS_KEY

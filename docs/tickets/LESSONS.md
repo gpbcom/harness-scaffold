@@ -218,6 +218,7 @@ happened, so that each problem is closed once and never met twice
 | [L-216](#l-216) | 2027-01-01 | A root file CI's harness job watches selected no harness test in the verifier | 🟢 Closed |
 | [L-217](#l-217) | 2027-01-01 | The git guard ignored a cd inside a subshell | 🟢 Closed |
 | [L-218](#l-218) | 2027-01-01 | A fix task for an unowned failure was refused every file no task owns | 🟢 Closed |
+| [L-219](#l-219) | 2027-01-01 | Two runs at their gate on one area both refused themselves | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3366,3 +3367,21 @@ happened, so that each problem is closed once and never met twice
   nothing twice. A fix task of task IDs the plan does not know, or one merged with another, still gets nothing.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-219"></a>L-219: Two runs at their gate on one area both refused themselves
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.50 and T9.71, ticket-run gates (2027-01-01)
+- **What happened:** T9.50 and T9.71, approved, share the area src/hscaffold/model/core/config/orchestrator. Their start
+  checks each passed on their own and both ticket-run workflows started in the same minute. At its gate, each run
+  refused itself with <other> starts now and changes the same area: wait for it (area lock), so both stopped and neither
+  ran: a livelock.
+- **Cause:** StartRule.starting_overlaps held a ticket for every other ticket of starting_tickets that overlaps it, and
+  starting holds the ticket's own run when its gate checks it: two runs at their gate on one area each waited for the
+  other.
+- **Fix:** StartRule.starting_overlaps breaks the tie: when the ticket checked starts now itself (its run at its gate)
+  and the other one starts now too, only the one later in roadmap order, by phase then number (TicketLedger.key, so
+  T9.50 before T9.71 and T9.99 before T10.01), waits (StartRule._goes_first); the earlier one starts. A ticket not
+  starting itself still waits for every overlapping ticket that starts now.
+- **Test:** `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

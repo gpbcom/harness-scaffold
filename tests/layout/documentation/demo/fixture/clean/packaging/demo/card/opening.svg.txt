@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <rect x="0" y="0" width="1920" height="1080" fill="#0d0b1f"/>
+  <path d="M196 30 L172 74 L190 74 L176 112 L214 62 L194 62 L208 30 Z" fill="#ffb800"/>
+  <g fill="#ffffff">
+    <text x="960" y="300">Harness-Scaffold</text>
+    <text x="960" y="400">Rules your AI coding tools follow</text>
+  </g>
+</svg>

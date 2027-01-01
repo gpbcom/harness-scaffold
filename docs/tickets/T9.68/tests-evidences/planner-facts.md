@@ -1,0 +1,2872 @@
+# 🧭 Planner facts: T9.68
+
+Written by `.claude/scripts/tickets/planning/planner_facts.py` on `da4066629` before the planner ran (LV-P0-06, TKT-3). The planner uses them as they are and does not search for them again.
+
+## 🔒 Open tickets and the files they hold (file lock, TKT-16)
+
+A task of this plan that changes one of these files, or a file under one of these folders, makes the ticket wait for its holder: plan around them.
+
+- **T9.50** (committed on feature/tickets, not merged): `docs/manual/f03-harness-lifecycle.md`, `docs/technical/configuration.md`, `docs/technical/interfaces/language-pack.md`, `src/hscaffold/conf/README.md`, `src/hscaffold/conf/app.yaml`, `src/hscaffold/extension/adapter/ai/claude/README.md`, `src/hscaffold/extension/adapter/ai/claude/claude.py`, `src/hscaffold/extension/adapter/ai/claude/output/output.py`, `src/hscaffold/extension/adapter/ai/claude/sandbox/__init__.py`, `src/hscaffold/extension/adapter/ai/claude/sandbox/sandbox.py`, `src/hscaffold/extension/pack/pack.py`, `src/hscaffold/model/core/config/README.md`, `src/hscaffold/model/core/config/orchestrator/config.py`, `src/hscaffold/model/core/config/orchestrator/enums.py`, `src/hscaffold/model/core/config/orchestrator/exception/__init__.py`, `src/hscaffold/model/core/config/orchestrator/exception/orchestrator_config_exceptions.py`, `src/hscaffold/model/extension/adapter/ai/run/request/exception/__init__.py`, `src/hscaffold/model/extension/adapter/ai/run/request/exception/agent_request_exceptions.py`, `src/hscaffold/model/extension/adapter/ai/run/request/request.py`, `src/hscaffold/model/extension/adapter/ai/run/sandbox/__init__.py`, `src/hscaffold/model/extension/adapter/ai/run/sandbox/exception/__init__.py`, `src/hscaffold/model/extension/adapter/ai/run/sandbox/exception/sandbox_policy_exceptions.py`, `src/hscaffold/model/extension/adapter/ai/run/sandbox/sandbox.py`, `src/hscaffold/model/module/ticket/README.md`, `src/hscaffold/model/module/ticket/run/sandbox/__init__.py`, `src/hscaffold/model/module/ticket/run/sandbox/exception/__init__.py`, `src/hscaffold/model/module/ticket/run/sandbox/exception/sandbox_host_catalog_exceptions.py`, `src/hscaffold/model/module/ticket/run/sandbox/sandbox.py`, `src/hscaffold/module/lifecycle/README.md`, `src/hscaffold/module/lifecycle/doctor/doctor.py`, `src/hscaffold/module/lifecycle/doctor/sandbox/__init__.py`, `src/hscaffold/module/lifecycle/doctor/sandbox/sandbox.py`, `src/hscaffold/module/ticket/README.md`, `src/hscaffold/module/ticket/run/sandbox/__init__.py`, `src/hscaffold/module/ticket/run/sandbox/exception/__init__.py`, `src/hscaffold/module/ticket/run/sandbox/exception/sandbox_errors.py`, `src/hscaffold/module/ticket/run/sandbox/sandbox.py`, `src/hscaffold/module/ticket/run/worker/worker.py`, `tests/contract/ai/headless/conftest.py`, `tests/contract/ai/headless/test_contract.py`, `tests/contract/ai/headless/test_sandbox.py`, `tests/extension/adapter/ai/claude/claude/sandbox/test_headless.py`, `tests/extension/adapter/ai/claude/claude/settings/test_sandbox.py`, `tests/extension/adapter/ai/claude/claude/test_headless.py`, `tests/extension/adapter/ai/claude/output/test_output.py`, `tests/extension/adapter/ai/claude/sandbox/test_sandbox.py`, `tests/extension/pack/pack/test_index.py`, `tests/model/core/config/orchestrator/config/test_sandbox.py`, `tests/model/core/config/orchestrator/test_enums.py`, `tests/model/extension/adapter/ai/run/request/test_request.py`, `tests/model/extension/adapter/ai/run/request/test_sandbox.py`, `tests/model/extension/adapter/ai/run/sandbox/test_sandbox.py`, `tests/model/module/ticket/run/sandbox/test_sandbox.py`, `tests/module/lifecycle/doctor/pack/test_lack.py`, `tests/module/lifecycle/doctor/sandbox/test_sandbox.py`, `tests/module/lifecycle/doctor/test_health.py`, `tests/module/lifecycle/doctor/test_report.py`, `tests/module/ticket/run/sandbox/test_sandbox.py`, `tests/module/ticket/run/worker/sandbox/test_policy.py`
+
+## 🧩 Shared files
+
+Files no area lock covers, that several tickets tend to change. Give each to one task only, and only when the ticket must change it.
+
+| File | Held by |
+| --- | --- |
+| `docs/technical/configuration.md` | T9.50 |
+| `docs/technical/interfaces/language-pack.md` | T9.50 |
+| `packaging/README.md` | free |
+| `pyproject.toml` | free |
+| `src/hscaffold/README.md` | free |
+| `src/hscaffold/command/README.md` | free |
+| `src/hscaffold/core/README.md` | free |
+| `src/hscaffold/engine/README.md` | free |
+| `src/hscaffold/extension/README.md` | free |
+| `src/hscaffold/extension/adapter/README.md` | free |
+| `src/hscaffold/extension/adapter/ai/README.md` | free |
+| `src/hscaffold/extension/adapter/capture/README.md` | free |
+| `src/hscaffold/extension/adapter/git/README.md` | free |
+| `src/hscaffold/extension/adapter/pm/README.md` | free |
+| `src/hscaffold/extension/pack/README.md` | free |
+| `src/hscaffold/model/README.md` | free |
+| `src/hscaffold/model/engine/orchestrator/README.md` | free |
+| `src/hscaffold/model/module/setup/README.md` | free |
+| `src/hscaffold/model/module/spec/README.md` | free |
+| `src/hscaffold/module/README.md` | free |
+| `src/hscaffold/module/spec/README.md` | free |
+| `uv.lock` | free |
+
+The other 16 page(s) of `docs/technical/` are free.
+
+## 📁 Folders at or near the folder limit (AGENT.md, File shape)
+
+The limit is 5 Python files a folder, `__init__.py` and `conftest.py` left out, counted in the folders of the ticket's areas (.github/workflows/demo.yml, assets/demo, docs/demo, mkdocs.yml, packaging/demo, tests/layout/documentation/demo). A task that adds a file to a folder at the limit plans a sub-folder and moves the files by entity type.
+
+- None: every such folder holds fewer than 4 Python files.
+
+## 🔌 Interfaces of the prerequisites
+
+What each prerequisite delivered, read on `origin/develop`, or on `feature/tickets` for a prerequisite committed there and not merged yet. Pin the tests and the code of this ticket on these names and signatures, and never redefine them. Validators and private helpers are left out.
+
+### T9.30
+
+Commits on `origin/develop`: `ea393dadb` T9.30: The desktop capabilities of the adapters and the notification sink.
+
+- `hscaffold.core.credential.store`: class `CredentialStore`
+  - `SERVICE: ClassVar[str]`
+  - `SET_COMMAND: ClassVar[str]`
+  - `STORED: ClassVar[str]`
+  - `SHOWN: ClassVar[str]`
+  - `REMOVED: ClassVar[str]`
+  - `NOTHING_TO_REMOVE: ClassVar[str]`
+  - `def __init__(self, environment: Optional[Mapping[str, str]]=None, backend: Optional[KeyringBackend]=None, masks: Optional[Sequence[SecretMask]]=None, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `def read_token(self, name: CredentialName) -> CredentialToken`
+  - `def read_entry(self, key: str) -> str`
+  - `def save_token(self, name: CredentialName, token: str) -> None`
+  - `def delete_token(self, name: CredentialName) -> bool`
+  - `def set_token(self, name: CredentialName, token: str) -> None`
+  - `def show_token(self, name: CredentialName) -> None`
+  - `def remove_token(self, name: CredentialName) -> None`
+- `hscaffold.core.terminal.progress.report`: class `ProgressReportPrinter`
+  - `NOT_KNOWN: ClassVar[str]`
+  - `TERMINAL_WIDTH_COLS_MIN: ClassVar[int]`
+  - `DOING_WIDTH_CHARS: ClassVar[int]`
+  - `REPORT_WIDTH_COLS: ClassVar[int]`
+  - `GIB_BYTES: ClassVar[int]`
+  - `STATE_KINDS: ClassVar[Dict[AgentLineState, LineKind]]`
+  - `STOPPED_WORD: ClassVar[str]`
+  - `REACH_LINE: ClassVar[str]`
+  - `def __init__(self, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `def lines(self, report: ProgressReport) -> List[str]`
+  - `def print_report(self, report: ProgressReport) -> None`
+- `hscaffold.engine.orchestrator.notify.exception`: re-exports `SENotifyError`, `SENotifyLedgerUnreadableError`, `SENotifySinkFailedError`
+- `hscaffold.engine.orchestrator.notify.exception.notify_errors`: class `SENotifyError(SEError)`; class `SENotifyLedgerUnreadableError(SENotifyError)`; class `SENotifySinkFailedError(SENotifyError)`
+- `hscaffold.engine.orchestrator.notify.ledger.ledger`: class `NotifyLedgerFile`
+  - `GIT_NAME: ClassVar[str]`
+  - `GIT_DIR_PREFIX: ClassVar[str]`
+  - `PARTS: ClassVar[Tuple[str, ...]]`
+  - `TEMPORARY_SUFFIX: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `def path(self) -> Path`
+  - `def read(self) -> NotifyLedger`
+  - `def write(self, ledger: NotifyLedger) -> None`
+- `hscaffold.engine.orchestrator.notify.notification.notification`: class `NotificationBuilder`
+  - `SUMMARIES: ClassVar[Dict[NotifyEvent, str]]`
+  - `SKILLS: ClassVar[Dict[NotifyEvent, str]]`
+  - `NO_TICKET: ClassVar[str]`
+  - `NO_TOOL: ClassVar[str]`
+  - `ID_LENGTH: ClassVar[int]`
+  - `def __init__(self, clock: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `def build(self, event: NotifyEvent, project: str, ticket: Optional[str]=None, pull_request: Optional[int]=None, address: Optional[str]=None, profile: Optional[DesktopProfile]=None, moment: str='', tool: str='') -> Notification`
+- `hscaffold.engine.orchestrator.notify.notify`: class `Notifier`
+  - `def __init__(self, root: Path, config: Optional[OrchestratorNotifyConfig]=None, ledger: Optional[NotifyLedgerFile]=None, sinks: Optional[List[NotifySink]]=None, logger: Optional[Logger]=None) -> None`
+  - `async def send(self, notification: Notification) -> List[str]`
+- `hscaffold.engine.orchestrator.notify.sink.command.command`: class `CommandSink(NotifySink)`
+  - `def __init__(self, config: NotifySinkConfig, timeout_s: float=OrchestratorNotifyConfig.TIMEOUT_S, logger: Optional[Logger]=None) -> None`
+  - `async def deliver(self, notification: Notification) -> None`
+- `hscaffold.engine.orchestrator.notify.sink.command.run.factory.factory`: class `CommandSinkRunFactory(RunnableFactory[CommandSinkRun])`
+  - `def __init__(self, arguments: List[str], timeout_s: float, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> CommandSinkRun`
+- `hscaffold.engine.orchestrator.notify.sink.command.run.run`: class `CommandSinkRun(AsyncRunnable)`
+  - `def __init__(self, arguments: List[str], timeout_s: float, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.engine.orchestrator.notify.sink.sink`: class `NotifySink(ABC)`
+  - `def __init__(self, config: NotifySinkConfig, logger: Optional[Logger]=None) -> None`
+  - `def accepts(self, event: NotifyEvent) -> bool`
+  - `async def deliver(self, notification: Notification) -> None`
+- `hscaffold.engine.orchestrator.notify.sink.webhook.webhook`: class `WebhookSink(NotifySink)`
+  - `ALLOWED_SCHEMES: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, config: NotifySinkConfig, store: Optional[CredentialStore]=None, timeout_s: float=OrchestratorNotifyConfig.TIMEOUT_S, logger: Optional[Logger]=None) -> None`
+  - `async def deliver(self, notification: Notification) -> None`
+- `hscaffold.engine.orchestrator.reach.reach`: class `TicketReachBuilder`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def build(self, ticket: str, skill: str, profile: Optional[DesktopProfile]=None, pull_request: Optional[int]=None, address: Optional[str]=None) -> Optional[TicketReach]`
+- `hscaffold.engine.orchestrator.run.progress.progress`: class `ProgressReporter`
+  - `REACH_SKILL: ClassVar[str]`
+  - `def __init__(self, source: ProgressSource, meter: MachineMeter, printer: ProgressReportPrinter, config: Optional[OrchestratorConfig]=None, clock: Optional[Callable[[], float]]=None, judge: Optional[AgentStateJudge]=None, profile: Optional[DesktopProfile]=None, logger: Optional[Logger]=None) -> None`
+  - `def arm(self) -> None`
+  - `def build_report(self) -> ProgressReport`
+  - `def report_now(self) -> ProgressReport`
+  - `def tick(self) -> bool`
+- `hscaffold.extension.adapter.ai.claude.claude`: class `ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]]`
+  - `SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]]`
+  - `QUESTION_SKILL_TEMPLATE: ClassVar[str]`
+  - `QUESTION_TOOL_NOTE: ClassVar[str]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `GLOBAL_ROOT: ClassVar[Optional[str]]`
+  - `GLOBAL_FOLDER: ClassVar[str]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `SETTINGS_PATH: ClassVar[str]`
+  - `CI_SETTINGS_PATH: ClassVar[str]`
+  - `MCP_PATH: ClassVar[str]`
+  - `MCP_NAME: ClassVar[str]`
+  - `LOCAL_SETTINGS_PATH: ClassVar[str]`
+  - `WORKTREES_FOLDER: ClassVar[str]`
+  - `READ_ONLY_ALLOW: ClassVar[Tuple[str, ...]]`
+  - `WIDE_ALLOW_PATTERNS: ClassVar[Tuple[str, ...]]`
+  - `CI_DENY: ClassVar[Tuple[str, ...]]`
+  - `GUARD_ROLE_HOOK: ClassVar[str]`
+  - `RULE_INDEX_NAME: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `HOOK_EVENTS: ClassVar[Dict[str, str]]`
+  - `HOOK_COMMAND_PREFIX: ClassVar[str]`
+  - `TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]]`
+  - `OUTPUT_FORMAT: ClassVar[str]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]]`
+  - `LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `SCHEDULER: ClassVar[str]`
+  - `SCHEDULER_STEPS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, executable: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def rule_layout(self) -> Optional[RuleLayout]`
+  - `def instruction_reader(self) -> Optional[InstructionReader]`
+  - `def hook_mapping(self) -> Optional[HookMapping]`
+  - `def desktop_profile(self) -> DesktopProfile`
+  - `def templates(self) -> List[Template]`
+  - `def settings_problems(self, settings: Dict[str, JsonValue]) -> List[str]`
+  - `def finish_file(self, spec: FileSpec, text: str) -> str`
+  - `def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path`
+  - `def file_in_force(self, kind: FileKind, name: str, project_root: Path, home_root: Path) -> Optional[Path]`
+- `hscaffold.extension.adapter.ai.claude.hook.mapping`: class `ClaudeCodeHookMapping(HookMapping)`
+  - `TOOL_ID: ClassVar[str]`
+  - `WIRINGS: ClassVar[Dict[HookName, Tuple[str, Optional[str]]]]`
+  - `FAIL_CLOSED: ClassVar[Optional[Tuple[str, JsonValue]]]`
+- `hscaffold.extension.adapter.ai.codex.codex`: class `CodexAdapter(AiToolAdapter[CodexOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `CONFIG_FILE: ClassVar[str]`
+  - `HOOKS_FILE: ClassVar[str]`
+  - `AGENTS_FOLDER: ClassVar[str]`
+  - `SKILLS_FOLDER: ClassVar[str]`
+  - `RULES_FOLDER: ClassVar[str]`
+- … 321 more line(s) left out: read the files above.
+
+### T9.32
+
+Commits on `origin/develop`: `4bcf4273f` T9.32: The pull request watch, its status and the sorting of comments.
+
+- `hscaffold.command.board.babysit.babysit`: class `BabysitCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def babysit(self, ctx: typer.Context) -> None`
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.watch.watch`: class `WatchCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `JSON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def watch(self, ctx: typer.Context, as_json: Annotated[bool, typer.Option('--json', help=WatchCommand.JSON_HELP)]=False) -> None`
+- `hscaffold.model.core.config.board.config`: class `BoardConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `close_done: bool`
+  - `watch: Optional[BoardWatchConfig]`
+  - `def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]`
+  - `@property def effective_watch(self) -> BoardWatchConfig`
+- `hscaffold.model.core.config.board.exception`: re-exports `SEBoardConfigInvalidCloseDone`, `SEBoardConfigInvalidWatch`, `SEInvalidBoardConfigException`
+- `hscaffold.model.core.config.board.exception.board_config_exceptions`: class `SEInvalidBoardConfigException(SEInvalidModelException)`; class `SEBoardConfigInvalidCloseDone(SEInvalidBoardConfigException)`; class `SEBoardConfigInvalidWatch(SEInvalidBoardConfigException)`
+- `hscaffold.model.core.config.board.watch.exception`: re-exports `SEBoardWatchConfigInvalidMaxComments`, `SEBoardWatchConfigInvalidMaxFiles`, `SEBoardWatchConfigInvalidMaxLines`, `SEBoardWatchConfigInvalidReviewBots`, `SEInvalidBoardWatchConfigException`
+- `hscaffold.model.core.config.board.watch.exception.board_watch_config_exceptions`: class `SEInvalidBoardWatchConfigException(SEInvalidHarnessConfigException)`; class `SEBoardWatchConfigInvalidMaxComments(SEInvalidBoardWatchConfigException)`; class `SEBoardWatchConfigInvalidMaxFiles(SEInvalidBoardWatchConfigException)`; class `SEBoardWatchConfigInvalidMaxLines(SEInvalidBoardWatchConfigException)`; class `SEBoardWatchConfigInvalidReviewBots(SEInvalidBoardWatchConfigException)`
+- `hscaffold.model.core.config.board.watch.watch`: class `BoardWatchConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `MAX_COMMENTS_MIN: ClassVar[int]`
+  - `MAX_COMMENTS_MAX: ClassVar[int]`
+  - `MAX_FILES_MIN: ClassVar[int]`
+  - `MAX_FILES_MAX: ClassVar[int]`
+  - `MAX_LINES_MIN: ClassVar[int]`
+  - `MAX_LINES_MAX: ClassVar[int]`
+  - `review_bots: List[str]`
+  - `max_comments: int`
+  - `max_files: int`
+  - `max_lines: int`
+- `hscaffold.model.module.board.watch.catalog.catalog`: class `BoardWatchCatalog(BaseModel)`
+  - `LIST_EXCEPTIONS: ClassVar[Dict[str, Type[SEInvalidBoardWatchCatalogException]]]`
+  - `own_marker: str`
+  - `protected_paths: List[str]`
+  - `protected_names: List[str]`
+  - `reserved_words: List[str]`
+  - `reasons: Dict[WatchReason, str]`
+  - `def reason(self, key: WatchReason) -> str`
+- `hscaffold.model.module.board.watch.catalog.enums`: class `WatchReason(StrEnum)`
+- `hscaffold.model.module.board.watch.catalog.exception`: re-exports `SEBoardWatchCatalogInvalidOwnMarker`, `SEBoardWatchCatalogInvalidProtectedNames`, `SEBoardWatchCatalogInvalidProtectedPaths`, `SEBoardWatchCatalogInvalidReasons`, `SEBoardWatchCatalogInvalidReservedWords`, `SEBoardWatchCatalogMissingReason`, `SEInvalidBoardWatchCatalogException`
+- `hscaffold.model.module.board.watch.catalog.exception.board_watch_catalog_exceptions`: class `SEInvalidBoardWatchCatalogException(SEInvalidModelException)`; class `SEBoardWatchCatalogInvalidOwnMarker(SEInvalidBoardWatchCatalogException)`; class `SEBoardWatchCatalogInvalidProtectedNames(SEInvalidBoardWatchCatalogException)`; class `SEBoardWatchCatalogInvalidProtectedPaths(SEInvalidBoardWatchCatalogException)`; class `SEBoardWatchCatalogInvalidReasons(SEInvalidBoardWatchCatalogException)`; class `SEBoardWatchCatalogInvalidReservedWords(SEInvalidBoardWatchCatalogException)`; class `SEBoardWatchCatalogMissingReason(SEInvalidBoardWatchCatalogException)`
+- `hscaffold.model.module.board.watch.classification.classification`: class `CommentClassification(BaseModel)`
+  - `verdict: ClassifierVerdict`
+  - `reason: ClassifierReason`
+- `hscaffold.model.module.board.watch.classification.enums`: class `ClassifierReason(StrEnum)`; class `ClassifierVerdict(StrEnum)`
+- `hscaffold.model.module.board.watch.classification.exception`: re-exports `SECommentClassificationInvalidReason`, `SECommentClassificationInvalidVerdict`, `SECommentClassificationReasonMismatch`, `SEInvalidCommentClassificationException`
+- `hscaffold.model.module.board.watch.classification.exception.comment_classification_exceptions`: class `SEInvalidCommentClassificationException(SEInvalidModelException)`; class `SECommentClassificationInvalidReason(SEInvalidCommentClassificationException)`; class `SECommentClassificationInvalidVerdict(SEInvalidCommentClassificationException)`; class `SECommentClassificationReasonMismatch(SEInvalidCommentClassificationException)`
+- `hscaffold.model.module.board.watch.comment.comment`: class `WatchedComment(BaseModel)`
+  - `LINE_MIN: ClassVar[int]`
+  - `BODY_SHA_PATTERN: ClassVar[str]`
+  - `FIX_SHA_PATTERN: ClassVar[str]`
+  - `id: str`
+  - `author: str`
+  - `allowed: bool`
+  - `path: Optional[str]`
+  - `line: Optional[int]`
+  - `body_sha: str`
+  - `verdict: Optional[CommentVerdict]`
+  - `reason: str`
+  - `outcome: CommentOutcome`
+  - `fix_sha: Optional[str]`
+- `hscaffold.model.module.board.watch.comment.exception`: re-exports `SEInvalidWatchedCommentException`, `SEWatchedCommentInvalidAllowed`, `SEWatchedCommentInvalidAuthor`, `SEWatchedCommentInvalidBodySha`, `SEWatchedCommentInvalidFixSha`, `SEWatchedCommentInvalidId`, `SEWatchedCommentInvalidLine`, `SEWatchedCommentInvalidOutcome`, `SEWatchedCommentInvalidPath`, `SEWatchedCommentInvalidReason`, `SEWatchedCommentInvalidVerdict`, `SEWatchedCommentLineWithoutPath`, `SEWatchedCommentVerdictMissing`
+- `hscaffold.model.module.board.watch.comment.exception.watched_comment_exceptions`: class `SEInvalidWatchedCommentException(SEInvalidModelException)`; class `SEWatchedCommentInvalidAllowed(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidAuthor(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidBodySha(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidFixSha(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidId(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidLine(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidOutcome(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidPath(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidReason(SEInvalidWatchedCommentException)`; class `SEWatchedCommentInvalidVerdict(SEInvalidWatchedCommentException)`; class `SEWatchedCommentLineWithoutPath(SEInvalidWatchedCommentException)`; class `SEWatchedCommentVerdictMissing(SEInvalidWatchedCommentException)`
+- `hscaffold.model.module.board.watch.enums`: class `CommentOutcome(StrEnum)`; class `CommentVerdict(StrEnum)`; class `GateDecision(StrEnum)`; class `MergeStatus(StrEnum)`; class `RoundGate(StrEnum)`
+- `hscaffold.model.module.board.watch.exception`: re-exports `SEInvalidPullRequestWatchException`, `SEPullRequestWatchDuplicateComment`, `SEPullRequestWatchInvalidAutomerge`, `SEPullRequestWatchInvalidBase`, `SEPullRequestWatchInvalidChecks`, `SEPullRequestWatchInvalidComments`, `SEPullRequestWatchInvalidDraft`, `SEPullRequestWatchInvalidFailedChecks`, `SEPullRequestWatchInvalidHead`, `SEPullRequestWatchInvalidHeadSha`, `SEPullRequestWatchInvalidMerge`, `SEPullRequestWatchInvalidNumber`, `SEPullRequestWatchInvalidReadAt`, `SEPullRequestWatchInvalidReview`, `SEPullRequestWatchInvalidRound`, `SEPullRequestWatchInvalidTicket`, `SEPullRequestWatchInvalidTitle`, `SEPullRequestWatchInvalidUrl`, `SEPullRequestWatchRoundUnknownComment`
+- `hscaffold.model.module.board.watch.exception.pull_request_watch_exceptions`: class `SEInvalidPullRequestWatchException(SEInvalidModelException)`; class `SEPullRequestWatchDuplicateComment(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidAutomerge(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidBase(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidChecks(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidComments(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidDraft(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidFailedChecks(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidHead(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidHeadSha(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidMerge(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidNumber(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidReadAt(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidReview(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidRound(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidTicket(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidTitle(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchInvalidUrl(SEInvalidPullRequestWatchException)`; class `SEPullRequestWatchRoundUnknownComment(SEInvalidPullRequestWatchException)`
+- `hscaffold.model.module.board.watch.round.exception`: re-exports `SEFixRoundInvalidComments`, `SEFixRoundInvalidGate`, `SEFixRoundInvalidId`, `SEFixRoundInvalidQaRun`, `SEFixRoundInvalidReason`, `SEInvalidFixRoundException`
+- `hscaffold.model.module.board.watch.round.exception.fix_round_exceptions`: class `SEInvalidFixRoundException(SEInvalidModelException)`; class `SEFixRoundInvalidComments(SEInvalidFixRoundException)`; class `SEFixRoundInvalidGate(SEInvalidFixRoundException)`; class `SEFixRoundInvalidId(SEInvalidFixRoundException)`; class `SEFixRoundInvalidQaRun(SEInvalidFixRoundException)`; class `SEFixRoundInvalidReason(SEInvalidFixRoundException)`
+- `hscaffold.model.module.board.watch.round.round`: class `FixRound(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `id: str`
+  - `comments: List[str]`
+  - `gate: RoundGate`
+  - `reason: Optional[str]`
+  - `qa_run: Optional[str]`
+- `hscaffold.model.module.board.watch.table.exception`: re-exports `SEInvalidWatchTableException`, `SEWatchTableInvalidClosed`, `SEWatchTableInvalidHeld`, `SEWatchTableInvalidReachable`, `SEWatchTableInvalidSetAside`, `SEWatchTableInvalidWatches`
+- `hscaffold.model.module.board.watch.table.exception.watch_table_exceptions`: class `SEInvalidWatchTableException(SEInvalidModelException)`; class `SEWatchTableInvalidClosed(SEInvalidWatchTableException)`; class `SEWatchTableInvalidHeld(SEInvalidWatchTableException)`; class `SEWatchTableInvalidReachable(SEInvalidWatchTableException)`; class `SEWatchTableInvalidSetAside(SEInvalidWatchTableException)`; class `SEWatchTableInvalidWatches(SEInvalidWatchTableException)`
+- `hscaffold.model.module.board.watch.table.table`: class `WatchTable(BaseModel)`
+  - `watches: List[PullRequestWatch]`
+  - `closed: List[int]`
+  - `set_aside: List[str]`
+  - `held: List[str]`
+  - `reachable: bool`
+- `hscaffold.model.module.board.watch.watch`: class `PullRequestWatch(BaseModel)`
+  - `NUMBER_MIN: ClassVar[int]`
+  - `TICKET_PATTERN: ClassVar[str]`
+  - `SHA_PATTERN: ClassVar[str]`
+  - `number: int`
+  - `url: str`
+  - `title: Optional[str]`
+  - `ticket: Optional[str]`
+  - `head: str`
+  - `base: str`
+  - `head_sha: Optional[str]`
+  - `draft: bool`
+  - `automerge: bool`
+  - `checks: CheckState`
+  - `failed_checks: List[str]`
+  - `review: ReviewState`
+  - `merge: MergeStatus`
+  - `comments: List[WatchedComment]`
+  - `round: Optional[FixRound]`
+  - `read_at: datetime`
+  - `def comment(self, comment_id: str) -> Optional[WatchedComment]`
+- `hscaffold.model.module.mcp.argument.argument`: class `McpToolArguments(BaseModel)`
+  - `TICKET_PATTERN: ClassVar[str]`
+  - `PHASE_PATTERN: ClassVar[str]`
+  - `ticket: Optional[str]`
+  - `phase: Optional[str]`
+  - `scope: Optional[AiToolScope]`
+  - `refresh: Optional[bool]`
+- `hscaffold.model.module.mcp.argument.exception`: re-exports `SEInvalidMcpToolArgumentsException`, `SEMcpToolArgumentsInvalidPhase`, `SEMcpToolArgumentsInvalidRefresh`, `SEMcpToolArgumentsInvalidScope`, `SEMcpToolArgumentsInvalidTicket`
+- `hscaffold.model.module.mcp.argument.exception.mcp_tool_arguments_exceptions`: class `SEInvalidMcpToolArgumentsException(SEInvalidModelException)`; class `SEMcpToolArgumentsInvalidPhase(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidRefresh(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidScope(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidTicket(SEInvalidMcpToolArgumentsException)`
+- `hscaffold.model.module.mcp.catalog.entry.enums`: class `McpOperation(StrEnum)`
+- `hscaffold.module.board.watch.bound.bound`: class `CommentBounds`
+  - `def __init__(self, catalog: BoardWatchCatalog, logger: Optional[Logger]=None) -> None`
+  - `def target(self, comment: ReviewComment, files: Sequence[str]) -> Optional[str]`
+  - `def failed(self, comment: ReviewComment, files: Optional[Sequence[str]]) -> Optional[WatchReason]`
+- `hscaffold.module.board.watch.catalog.catalog`: class `BoardWatchCatalogSection`
+  - `SECTION: ClassVar[str]`
+  - `def __init__(self, config: Optional[AppConfigFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def read(self) -> BoardWatchCatalog`
+- `hscaffold.module.board.watch.classifier.classifier`: class `CommentClassifier`
+  - `KIND: ClassVar[AgentKind]`
+  - `TEMPLATE: ClassVar[str]`
+  - `COMMAND: ClassVar[str]`
+  - `TASK: ClassVar[str]`
+  - `SOURCE: ClassVar[str]`
+  - `def __init__(self, config: HarnessConfig, project: Path, renderer: Optional[BriefRenderer]=None, logger: Optional[Logger]=None) -> None`
+  - `def source(self, number: int, comment: ReviewComment) -> str`
+  - `def brief(self, watch: PullRequestWatch, comment: ReviewComment, files: Sequence[str]) -> str`
+  - `async def classify(self, watch: PullRequestWatch, comment: ReviewComment, files: Sequence[str]) -> CommentClassification`
+- `hscaffold.module.board.watch.diff.diff`: class `PullRequestFiles`
+  - `GIT_TIMEOUT_S: ClassVar[int]`
+  - `REMOTE: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `async def changed(self, base: str, head_sha: Optional[str]) -> Optional[List[str]]`
+- … 86 more line(s) left out: read the files above.
+
+### T9.33
+
+Commits on `origin/develop`: `8413e49a8` T9.33: The comment fixer, through the ticket flow and the person's code review.
+
+- `hscaffold.command.board.babysit.babysit`: class `BabysitCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def babysit(self, ctx: typer.Context) -> None`
+- `hscaffold.model.module.board.watch.answer.answer`: class `GateAnswer(BaseModel)`
+  - `NUMBER_MIN: ClassVar[int]`
+  - `number: int`
+  - `decision: GateDecision`
+- `hscaffold.model.module.board.watch.answer.exception`: re-exports `SEGateAnswerInvalidDecision`, `SEGateAnswerInvalidNumber`, `SEInvalidGateAnswerException`
+- `hscaffold.model.module.board.watch.answer.exception.gate_answer_exceptions`: class `SEInvalidGateAnswerException(SEInvalidModelException)`; class `SEGateAnswerInvalidDecision(SEInvalidGateAnswerException)`; class `SEGateAnswerInvalidNumber(SEInvalidGateAnswerException)`
+- `hscaffold.model.module.board.watch.diff.diff`: class `FixDiff(BaseModel)`
+  - `LINES_MIN: ClassVar[int]`
+  - `files: List[str]`
+  - `lines: int`
+  - `@property def file_count(self) -> int`
+- `hscaffold.model.module.board.watch.diff.exception`: re-exports `SEFixDiffInvalidFiles`, `SEFixDiffInvalidLines`, `SEInvalidFixDiffException`
+- `hscaffold.model.module.board.watch.diff.exception.fix_diff_exceptions`: class `SEInvalidFixDiffException(SEInvalidModelException)`; class `SEFixDiffInvalidFiles(SEInvalidFixDiffException)`; class `SEFixDiffInvalidLines(SEInvalidFixDiffException)`
+- `hscaffold.model.module.board.watch.enums`: class `CommentOutcome(StrEnum)`; class `CommentVerdict(StrEnum)`; class `GateDecision(StrEnum)`; class `MergeStatus(StrEnum)`; class `RoundGate(StrEnum)`
+- `hscaffold.module.board.babysit.answer.answer`: class `RoundAnswers`
+  - `ANSWER: ClassVar[str]`
+  - `def __init__(self, host: GitHostAdapter, catalog: BoardWatchCatalog, logger: Optional[Logger]=None) -> None`
+  - `def body(self, commit: str) -> str`
+  - `async def answer(self, watch: PullRequestWatch) -> PullRequestWatch`
+- `hscaffold.module.board.babysit.approval.approval`: class `RoundApproval`
+  - `PLAN_QUESTION: ClassVar[str]`
+  - `PUSH_QUESTION: ClassVar[str]`
+  - `ALL: ClassVar[str]`
+  - `NONE: ClassVar[str]`
+  - `EACH: ClassVar[str]`
+  - `PLAN_SOURCE: ClassVar[str]`
+  - `PUSH_SOURCE: ClassVar[str]`
+  - `def __init__(self, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `def ask(self, gate: RoundGate, watches: Sequence[PullRequestWatch]) -> List[GateAnswer]`
+- `hscaffold.module.board.babysit.babysit`: class `BoardBabysit(BoardFlow)`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, lookup: Optional[AdapterLookup]=None, store: Optional[PullRequestWatchFile]=None, classifier: Optional[CommentClassifier]=None, rounds: Optional[FixRounds]=None, clock: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `async def babysit(self) -> ExitCode`
+- `hscaffold.module.board.babysit.bound.bound`: class `FixDiffMeasure`
+  - `FILES_REASON: ClassVar[str]`
+  - `LINES_REASON: ClassVar[str]`
+  - `GIT_OPTIONS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, root: Path, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def past(self, diff: FixDiff, settings: BoardWatchConfig) -> Optional[str]`
+  - `async def measure(self, paths: Sequence[str]) -> FixDiff`
+- `hscaffold.module.board.babysit.build.build`: class `FixBuild`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `async def build(self, ticket_id: str) -> Optional[str]`
+- `hscaffold.module.board.babysit.clean.clean`: class `RoundWorktrees`
+  - `def __init__(self, root: Path, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def remove(self, ticket_id: str) -> List[Path]`
+- `hscaffold.module.board.babysit.exception`: re-exports `SEBabysitAnswerFailed`, `SEBabysitBranchMoved`, `SEBabysitError`, `SEBabysitPullRequestClosed`, `SEBabysitPushFailed`
+- `hscaffold.module.board.babysit.exception.babysit_errors`: class `SEBabysitError(SEWatchError)`; class `SEBabysitAnswerFailed(SEBabysitError)`; class `SEBabysitBranchMoved(SEBabysitError)`; class `SEBabysitPullRequestClosed(SEBabysitError)`; class `SEBabysitPushFailed(SEBabysitError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.board.babysit.gate.gate`: class `TicketGates(TicketFlow)`
+  - `AWAITING_STATE: ClassVar[str]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `def plan_approved(self, ticket_id: str) -> bool`
+  - `def await_review(self, ticket_id: str) -> None`
+  - `async def approve_plan(self, ticket_id: str) -> None`
+  - `async def push_approved(self, ticket_id: str) -> bool`
+- `hscaffold.module.board.babysit.notice.notice`: class `RoundNotices`
+  - `def __init__(self, root: Path, project: str, config: Optional[OrchestratorNotifyConfig]=None, notifier: Optional[Notifier]=None, builder: Optional[NotificationBuilder]=None, logger: Optional[Logger]=None) -> None`
+  - `async def fix_to_review(self, watch: PullRequestWatch) -> List[str]`
+  - `async def fix_pushed(self, watch: PullRequestWatch, commit: str) -> List[str]`
+- `hscaffold.module.board.babysit.plan.plan`: class `FixPlanGate(FixRoundGate)`
+  - `ROUND_ID: ClassVar[str]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, root: Path, host: GitHostAdapter, writer: Optional[FixPlanWriter]=None, logger: Optional[Logger]=None) -> None`
+  - `async def open_round(self, watch: PullRequestWatch, comments: Sequence[str]) -> FixRound`
+- `hscaffold.module.board.babysit.plan.writer.writer`: class `FixPlanWriter`
+  - `UNTRUSTED_OPEN: ClassVar[str]`
+  - `UNTRUSTED_CLOSE: ClassVar[str]`
+  - `TITLE: ClassVar[str]`
+  - `TESTS_TITLE: ClassVar[str]`
+  - `TESTS_ASK: ClassVar[str]`
+  - `CODE_ASK: ClassVar[str]`
+  - `BRIEF: ClassVar[str]`
+  - `TESTS_DONE: ClassVar[str]`
+  - `CODE_DONE: ClassVar[str]`
+  - `TESTS_INTERFACE: ClassVar[str]`
+  - `HEADING: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `def plan(self, ticket_id: str) -> TicketPlanFile`
+  - `def files(self, ticket_id: str, round_id: str) -> List[str]`
+  - `def write(self, ticket_id: str, round_id: str, comments: Sequence[ReviewComment], pull_files: Sequence[str]) -> List[PlanTask]`
+- `hscaffold.module.board.babysit.push.push`: class `RoundPush`
+  - `SUBJECT: ClassVar[str]`
+  - `def __init__(self, root: Path, host: GitHostAdapter, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `def subject(self, round_id: str) -> str`
+  - `async def commit_and_push(self, ticket_id: str, subject: str, paths: Sequence[str]) -> str`
+  - `async def push(self, watch: PullRequestWatch, ticket_id: str, round_id: str, paths: Sequence[str]) -> str`
+- `hscaffold.module.board.babysit.qa.fleet.fleet`: class `FleetRoundQa(RoundQa)`
+  - `UNKNOWN_COMMIT: ClassVar[str]`
+  - `TICKETS_FOLDER: ClassVar[str]`
+  - `TICKET_FILE: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `async def verdict(self, config: HarnessConfig, watch: PullRequestWatch, ticket_id: str) -> CommitVerdict`
+- `hscaffold.module.board.babysit.qa.qa`: class `RoundQa(ABC)`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `async def verdict(self, config: HarnessConfig, watch: PullRequestWatch, ticket_id: str) -> CommitVerdict`
+- `hscaffold.module.board.babysit.round.round`: class `FixRounds`
+  - `DECLINED: ClassVar[str]`
+  - `QA_NEEDED: ClassVar[str]`
+  - `QA_FAILED: ClassVar[str]`
+  - `NO_FINDING: ClassVar[str]`
+  - `MOVED: ClassVar[str]`
+  - `STOPPED_LINE: ClassVar[str]`
+  - `HELD_LINE: ClassVar[str]`
+  - `OPEN_OUTCOMES: ClassVar[Tuple[CommentOutcome, ...]]`
+  - `PUSHED_OUTCOMES: ClassVar[Tuple[CommentOutcome, ...]]`
+  - `BUILT_GATES: ClassVar[Tuple[RoundGate, ...]]`
+  - `def __init__(self, root: Path, store: PullRequestWatchFile, gates: TicketGates, writer: FixPlanWriter, build: FixBuild, measure: FixDiffMeasure, qa: RoundQa, pusher: RoundPush, answers: RoundAnswers, approval: RoundApproval, notices: RoundNotices, worktrees: RoundWorktrees, logger: Optional[Logger]=None) -> None`
+  - `def opened(self) -> List[PullRequestWatch]`
+  - `def set_back(self, before: Sequence[PullRequestWatch]) -> List[str]`
+  - `async def drop(self, watch: PullRequestWatch) -> None`
+  - `async def advance(self, config: HarnessConfig) -> List[str]`
+- `hscaffold.module.board.watch.watch`: class `BoardWatch(BoardFlow)`
+  - `PLAIN: ClassVar[str]`
+  - `HELD: ClassVar[str]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, lookup: Optional[AdapterLookup]=None, store: Optional[PullRequestWatchFile]=None, classifier: Optional[CommentClassifier]=None, gate: Optional[FixRoundGate]=None, notices: Optional[WatchNotices]=None, catalog: Optional[BoardWatchCatalog]=None, files: Optional[PullRequestFiles]=None, clock: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `async def read(self, refresh: bool=False) -> WatchTable`
+  - `async def watch(self, as_json: bool=False) -> ExitCode`
+  - `async def babysit(self) -> ExitCode`
+
+### T9.35
+
+Commits on `origin/develop`: `3f4bee3c8` T9.35: The read-only `hscaffold` MCP server.
+
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.command.mcp.mcp`: class `McpCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `SERVE_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, library: Optional[McpLibrary]=None, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def serve(self, ctx: typer.Context) -> None`
+- `hscaffold.model.module.mcp.answer.answer`: class `McpAnswer(BaseModel)`
+  - `TOOL_PATTERN: ClassVar[str]`
+  - `tool: str`
+  - `result: Dict[str, JsonValue]`
+  - `untrusted: List[McpUntrustedText]`
+- `hscaffold.model.module.mcp.answer.exception`: re-exports `SEInvalidMcpAnswerException`, `SEMcpAnswerInvalidResult`, `SEMcpAnswerInvalidTool`, `SEMcpAnswerInvalidUntrusted`
+- `hscaffold.model.module.mcp.answer.exception.mcp_answer_exceptions`: class `SEInvalidMcpAnswerException(SEInvalidModelException)`; class `SEMcpAnswerInvalidResult(SEInvalidMcpAnswerException)`; class `SEMcpAnswerInvalidTool(SEInvalidMcpAnswerException)`; class `SEMcpAnswerInvalidUntrusted(SEInvalidMcpAnswerException)`
+- `hscaffold.model.module.mcp.answer.text.exception`: re-exports `SEInvalidMcpUntrustedTextException`, `SEMcpUntrustedTextInvalidPath`, `SEMcpUntrustedTextInvalidText`
+- `hscaffold.model.module.mcp.answer.text.exception.mcp_untrusted_text_exceptions`: class `SEInvalidMcpUntrustedTextException(SEInvalidModelException)`; class `SEMcpUntrustedTextInvalidPath(SEInvalidMcpUntrustedTextException)`; class `SEMcpUntrustedTextInvalidText(SEInvalidMcpUntrustedTextException)`
+- `hscaffold.model.module.mcp.answer.text.text`: class `McpUntrustedText(BaseModel)`
+  - `PATH_PATTERN: ClassVar[str]`
+  - `path: str`
+  - `text: str`
+- `hscaffold.model.module.mcp.argument.argument`: class `McpToolArguments(BaseModel)`
+  - `TICKET_PATTERN: ClassVar[str]`
+  - `PHASE_PATTERN: ClassVar[str]`
+  - `ticket: Optional[str]`
+  - `phase: Optional[str]`
+  - `scope: Optional[AiToolScope]`
+  - `refresh: Optional[bool]`
+- `hscaffold.model.module.mcp.argument.exception`: re-exports `SEInvalidMcpToolArgumentsException`, `SEMcpToolArgumentsInvalidPhase`, `SEMcpToolArgumentsInvalidRefresh`, `SEMcpToolArgumentsInvalidScope`, `SEMcpToolArgumentsInvalidTicket`
+- `hscaffold.model.module.mcp.argument.exception.mcp_tool_arguments_exceptions`: class `SEInvalidMcpToolArgumentsException(SEInvalidModelException)`; class `SEMcpToolArgumentsInvalidPhase(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidRefresh(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidScope(SEInvalidMcpToolArgumentsException)`; class `SEMcpToolArgumentsInvalidTicket(SEInvalidMcpToolArgumentsException)`
+- `hscaffold.model.module.mcp.catalog.catalog`: class `McpCatalog(BaseModel)`
+  - `tools: List[McpToolEntry]`
+  - `def entry(self, name: str) -> Optional[McpToolEntry]`
+- `hscaffold.model.module.mcp.catalog.entry.entry`: class `McpToolEntry(BaseModel)`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `OUTPUT_MODEL_PATTERN: ClassVar[str]`
+  - `UNTRUSTED_PATTERN: ClassVar[str]`
+  - `name: str`
+  - `description: str`
+  - `operation: McpOperation`
+  - `input_schema: Dict[str, JsonValue]`
+  - `output_model: str`
+  - `untrusted: List[str]`
+- `hscaffold.model.module.mcp.catalog.entry.enums`: class `McpOperation(StrEnum)`
+- `hscaffold.model.module.mcp.catalog.entry.exception`: re-exports `SEInvalidMcpToolEntryException`, `SEMcpToolEntryInvalidDescription`, `SEMcpToolEntryInvalidInputSchema`, `SEMcpToolEntryInvalidName`, `SEMcpToolEntryInvalidOperation`, `SEMcpToolEntryInvalidOutputModel`, `SEMcpToolEntryInvalidUntrusted`
+- `hscaffold.model.module.mcp.catalog.entry.exception.mcp_tool_entry_exceptions`: class `SEInvalidMcpToolEntryException(SEInvalidModelException)`; class `SEMcpToolEntryInvalidDescription(SEInvalidMcpToolEntryException)`; class `SEMcpToolEntryInvalidInputSchema(SEInvalidMcpToolEntryException)`; class `SEMcpToolEntryInvalidName(SEInvalidMcpToolEntryException)`; class `SEMcpToolEntryInvalidOperation(SEInvalidMcpToolEntryException)`; class `SEMcpToolEntryInvalidOutputModel(SEInvalidMcpToolEntryException)`; class `SEMcpToolEntryInvalidUntrusted(SEInvalidMcpToolEntryException)`
+- `hscaffold.model.module.mcp.catalog.exception`: re-exports `SEInvalidMcpCatalogException`, `SEMcpCatalogDuplicateTool`, `SEMcpCatalogInvalidTools`
+- `hscaffold.model.module.mcp.catalog.exception.mcp_catalog_exceptions`: class `SEInvalidMcpCatalogException(SEInvalidModelException)`; class `SEMcpCatalogDuplicateTool(SEInvalidMcpCatalogException)`; class `SEMcpCatalogInvalidTools(SEInvalidMcpCatalogException)`
+- `hscaffold.model.module.mcp.description.description`: class `McpToolDescription(BaseModel)`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `name: str`
+  - `description: str`
+  - `input_schema: Dict[str, JsonValue]`
+  - `output_model: str`
+  - `output_schema: Dict[str, JsonValue]`
+- `hscaffold.model.module.mcp.description.exception`: re-exports `SEInvalidMcpToolDescriptionException`, `SEMcpToolDescriptionInvalidDescription`, `SEMcpToolDescriptionInvalidInputSchema`, `SEMcpToolDescriptionInvalidName`, `SEMcpToolDescriptionInvalidOutputModel`, `SEMcpToolDescriptionInvalidOutputSchema`
+- `hscaffold.model.module.mcp.description.exception.mcp_tool_description_exceptions`: class `SEInvalidMcpToolDescriptionException(SEInvalidModelException)`; class `SEMcpToolDescriptionInvalidDescription(SEInvalidMcpToolDescriptionException)`; class `SEMcpToolDescriptionInvalidInputSchema(SEInvalidMcpToolDescriptionException)`; class `SEMcpToolDescriptionInvalidName(SEInvalidMcpToolDescriptionException)`; class `SEMcpToolDescriptionInvalidOutputModel(SEInvalidMcpToolDescriptionException)`; class `SEMcpToolDescriptionInvalidOutputSchema(SEInvalidMcpToolDescriptionException)`
+- `hscaffold.model.module.mcp.progress.exception`: re-exports `SEInvalidTicketProgressException`, `SETicketProgressInvalidAssumptions`, `SETicketProgressInvalidEvents`, `SETicketProgressInvalidFollowUps`, `SETicketProgressInvalidTicket`
+- `hscaffold.model.module.mcp.progress.exception.ticket_progress_exceptions`: class `SEInvalidTicketProgressException(SEInvalidModelException)`; class `SETicketProgressInvalidAssumptions(SEInvalidTicketProgressException)`; class `SETicketProgressInvalidEvents(SEInvalidTicketProgressException)`; class `SETicketProgressInvalidFollowUps(SEInvalidTicketProgressException)`; class `SETicketProgressInvalidTicket(SEInvalidTicketProgressException)`
+- `hscaffold.model.module.mcp.progress.progress`: class `TicketProgress(BaseModel)`
+  - `TICKET_PATTERN: ClassVar[str]`
+  - `ticket: str`
+  - `assumptions: List[str]`
+  - `events: List[str]`
+  - `follow_ups: List[str]`
+- `hscaffold.module.lifecycle.doctor.doctor`: class `Doctor(LifecycleFlow)`
+  - `COMMAND: ClassVar[str]`
+  - `SECTIONS: ClassVar[Dict[AiToolScope, CheckSection]]`
+  - `SECTION_SCOPES: ClassVar[Dict[CheckSection, AiToolScope]]`
+  - `SECTION_TITLES: ClassVar[Dict[CheckSection, str]]`
+  - `STATUS_WORDS: ClassVar[Dict[CheckStatus, str]]`
+  - `STATUS_LINES: ClassVar[Dict[CheckStatus, LineKind]]`
+  - `HEALTHY: ClassVar[str]`
+  - `REVIEW_FIX: ClassVar[str]`
+  - `SERVER_FIXES: ClassVar[Dict[McpFindingKind, str]]`
+  - `def __init__(self, roots: ScopeRoots, engine_version: str, scope: Optional[AiToolScope]=None, drift_only: bool=False, lookup: Optional[AdapterLookup]=None, console: Optional[TerminalConsole]=None, git_host: bool=True, packs: Optional[PackSet]=None, library: Optional[McpLibrary]=None, mcp_check: Optional[McpServerCheck]=None, capture: Optional[CaptureDriver]=None, withdrawals: Optional[PackWithdrawalCheck]=None, company: Optional[CompanyVersionCheck]=None, length: Optional[InstructionLength]=None, logger: Optional[Logger]=None) -> None`
+  - `def display(self, diagnostic: Diagnostic) -> None`
+  - `async def diagnose(self) -> Diagnostic`
+  - `async def doctor(self) -> ExitCode`
+- `hscaffold.module.mcp.answer.answer`: class `McpAnswerBuilder`
+  - `def __init__(self, mask: Optional[SecretMask]=None, logger: Optional[Logger]=None) -> None`
+  - `def build(self, entry: McpToolEntry, output: BaseModel) -> McpAnswer`
+  - `def restore(self, answer: McpAnswer, model: Type[BaseModelT]) -> BaseModelT`
+- `hscaffold.module.mcp.catalog.catalog`: class `McpCatalogSection`
+  - `SECTION: ClassVar[str]`
+  - `def __init__(self, config: Optional[AppConfigFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def read(self) -> McpCatalog`
+- `hscaffold.module.mcp.dispatch.dispatch`: class `McpDispatch`
+  - `def __init__(self, catalog: McpCatalog, tools: List[McpTool], builder: Optional[McpAnswerBuilder]=None, logger: Optional[Logger]=None) -> None`
+  - `def describe(self) -> List[McpToolDescription]`
+  - `async def call(self, name: str, arguments: Dict[str, JsonValue]) -> McpAnswer`
+- `hscaffold.module.mcp.exception`: re-exports `SEMcpAnswerUnrestorable`, `SEMcpBoardUnreadable`, `SEMcpCatalogMismatch`, `SEMcpCatalogUnreadable`, `SEMcpError`, `SEMcpLibraryMissing`, `SEMcpTicketUnknown`, `SEMcpToolArgumentMissing`, `SEMcpToolArgumentsInvalid`, `SEMcpToolUnknown`
+- `hscaffold.module.mcp.exception.mcp_errors`: class `SEMcpError(SEError)`; class `SEMcpAnswerUnrestorable(SEMcpError)`; class `SEMcpBoardUnreadable(SEMcpError)`; class `SEMcpCatalogMismatch(SEMcpError)`; class `SEMcpCatalogUnreadable(SEMcpError)`; class `SEMcpLibraryMissing(SEMcpError)`; class `SEMcpTicketUnknown(SEMcpError)`; class `SEMcpToolArgumentMissing(SEMcpError)`; class `SEMcpToolArgumentsInvalid(SEMcpError)`; class `SEMcpToolUnknown(SEMcpError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.mcp.library.library`: class `McpLibrary`
+  - `MODULE: ClassVar[str]`
+  - `EXTRA: ClassVar[str]`
+  - `def __init__(self, module: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def available(self) -> bool`
+  - `def require(self) -> None`
+  - `def load(self, name: str) -> ModuleType`
+- `hscaffold.module.mcp.server.factory.factory`: class `McpServerFactory(RunnableFactory[McpServer])`
+  - `def __init__(self, roots: ScopeRoots, engine_version: str, lookup: Optional[AdapterLookup]=None, catalog: Optional[McpCatalog]=None, library: Optional[McpLibrary]=None, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> McpServer`
+- `hscaffold.module.mcp.server.server`: class `McpServer(AsyncRunnable)`
+  - `NAME: ClassVar[str]`
+  - `LOWLEVEL_MODULE: ClassVar[str]`
+  - `STDIO_MODULE: ClassVar[str]`
+  - `TYPES_MODULE: ClassVar[str]`
+  - `def __init__(self, dispatch: McpDispatch, version: str, library: Optional[McpLibrary]=None, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.module.mcp.tool.board.board`: class `BoardShowTool(McpTool)`
+  - `OPERATION: ClassVar[McpOperation]`
+  - `OUTPUT_MODEL: ClassVar[Type[BaseModel]]`
+  - `def __init__(self, root: Path, board: Optional[BoardView]=None, logger: Optional[Logger]=None) -> None`
+  - `async def answer(self, arguments: McpToolArguments) -> BoardScreen`
+- `hscaffold.module.mcp.tool.doctor.doctor`: class `DoctorTool(McpTool)`
+  - `OPERATION: ClassVar[McpOperation]`
+  - `OUTPUT_MODEL: ClassVar[Type[BaseModel]]`
+  - `def __init__(self, roots: ScopeRoots, engine_version: str, lookup: Optional[AdapterLookup]=None, logger: Optional[Logger]=None) -> None`
+  - `async def answer(self, arguments: McpToolArguments) -> Diagnostic`
+- `hscaffold.module.mcp.tool.progress.progress`: class `ProgressReportTool(McpTool)`
+  - `OPERATION: ClassVar[McpOperation]`
+  - `OUTPUT_MODEL: ClassVar[Type[BaseModel]]`
+  - `TICKETS_FOLDER: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `async def answer(self, arguments: McpToolArguments) -> TicketProgress`
+- `hscaffold.module.mcp.tool.ticket.ticket`: class `TicketStatusTool(McpTool)`
+  - `OPERATION: ClassVar[McpOperation]`
+  - `OUTPUT_MODEL: ClassVar[Type[BaseModel]]`
+  - `def __init__(self, root: Path, board: Optional[BoardView]=None, logger: Optional[Logger]=None) -> None`
+  - `async def answer(self, arguments: McpToolArguments) -> BoardTicketLine`
+- `hscaffold.module.mcp.tool.tool`: class `McpTool(ABC)`
+  - `OPERATION: ClassVar[McpOperation]`
+  - `OUTPUT_MODEL: ClassVar[Type[BaseModel]]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `async def answer(self, arguments: McpToolArguments) -> BaseModel`
+
+### T9.37
+
+Commits on `origin/develop`: `b7c3d3dd4` T9.37: The skills for the apps' scheduled tasks, and the scheduled mark.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.schedule.schedule`: class `ScheduleCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `TOOL_HELP: ClassVar[str]`
+  - `CLOUD_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def schedule(self, ctx: typer.Context, tool: Annotated[Optional[str], typer.Option('--tool', help=ScheduleCommand.TOOL_HELP)]=None, cloud: Annotated[bool, typer.Option('--cloud', help=ScheduleCommand.CLOUD_HELP)]=False) -> None`
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.extension.adapter.ai.claude.claude`: class `ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]]`
+  - `SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]]`
+  - `QUESTION_SKILL_TEMPLATE: ClassVar[str]`
+  - `QUESTION_TOOL_NOTE: ClassVar[str]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `GLOBAL_ROOT: ClassVar[Optional[str]]`
+  - `GLOBAL_FOLDER: ClassVar[str]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `SETTINGS_PATH: ClassVar[str]`
+  - `CI_SETTINGS_PATH: ClassVar[str]`
+  - `MCP_PATH: ClassVar[str]`
+  - `MCP_NAME: ClassVar[str]`
+  - `LOCAL_SETTINGS_PATH: ClassVar[str]`
+  - `WORKTREES_FOLDER: ClassVar[str]`
+  - `READ_ONLY_ALLOW: ClassVar[Tuple[str, ...]]`
+  - `WIDE_ALLOW_PATTERNS: ClassVar[Tuple[str, ...]]`
+  - `CI_DENY: ClassVar[Tuple[str, ...]]`
+  - `GUARD_ROLE_HOOK: ClassVar[str]`
+  - `RULE_INDEX_NAME: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `HOOK_EVENTS: ClassVar[Dict[str, str]]`
+  - `HOOK_COMMAND_PREFIX: ClassVar[str]`
+  - `TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]]`
+  - `OUTPUT_FORMAT: ClassVar[str]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]]`
+  - `LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `SCHEDULER: ClassVar[str]`
+  - `SCHEDULER_STEPS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, executable: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def rule_layout(self) -> Optional[RuleLayout]`
+  - `def instruction_reader(self) -> Optional[InstructionReader]`
+  - `def hook_mapping(self) -> Optional[HookMapping]`
+  - `def desktop_profile(self) -> DesktopProfile`
+  - `def templates(self) -> List[Template]`
+  - `def settings_problems(self, settings: Dict[str, JsonValue]) -> List[str]`
+  - `def finish_file(self, spec: FileSpec, text: str) -> str`
+  - `def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path`
+  - `def file_in_force(self, kind: FileKind, name: str, project_root: Path, home_root: Path) -> Optional[Path]`
+- `hscaffold.extension.adapter.ai.codex.codex`: class `CodexAdapter(AiToolAdapter[CodexOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `CONFIG_FILE: ClassVar[str]`
+  - `HOOKS_FILE: ClassVar[str]`
+  - `AGENTS_FOLDER: ClassVar[str]`
+  - `SKILLS_FOLDER: ClassVar[str]`
+  - `RULES_FOLDER: ClassVar[str]`
+  - `RULES_NAME: ClassVar[str]`
+  - `TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]]`
+  - `POLICY_TEMPLATE: ClassVar[str]`
+  - `POLICY_TEMPLATE_FILE: ClassVar[str]`
+  - `POLICY_PATH: ClassVar[str]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `EXEC_COMMAND: ClassVar[str]`
+  - `MODEL_OPTION: ClassVar[str]`
+  - `SANDBOX_OPTION: ClassVar[str]`
+  - `JSON_OPTION: ClassVar[str]`
+  - `STDIN_PROMPT: ClassVar[str]`
+  - `READ_ONLY_SANDBOX: ClassVar[str]`
+  - `WRITE_SANDBOX: ClassVar[str]`
+  - `WRITING_TOOLS: ClassVar[FrozenSet[AgentTool]]`
+  - `VERSION_TIMEOUT_S: ClassVar[int]`
+  - `LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `NOTIFY_LINE: ClassVar[str]`
+  - `DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `SCHEDULER: ClassVar[str]`
+  - `SCHEDULER_STEPS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, executable: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def rule_layout(self) -> Optional[RuleLayout]`
+  - `def instruction_reader(self) -> Optional[InstructionReader]`
+  - `def hook_mapping(self) -> Optional[HookMapping]`
+  - `def desktop_profile(self) -> DesktopProfile`
+  - `def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]`
+  - `def templates(self) -> List[Template]`
+  - `def render_agent(self, agent: AgentDefinition) -> str`
+- `hscaffold.extension.adapter.ai.tool`: class `AiToolAdapter(ABC, Generic[OutputReaderT])`
+  - `INTERFACE_VERSION: ClassVar[str]`
+  - `TIERS_KEY: ClassVar[str]`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `CATALOG_FOLDER: ClassVar[Optional[Path]]`
+  - `TIER_MODELS: ClassVar[Dict[AgentTier, str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `REASONING_LACK: ClassVar[Tuple[str, str]]`
+  - `TURN_LACK: ClassVar[Tuple[str, str]]`
+  - `COMMAND_TEMPLATE_OWNER: ClassVar[Tuple[str, ...]]`
+  - `COMMAND_LACK: ClassVar[Tuple[str, str]]`
+  - `AGENT_TEMPLATE_PREFIX: ClassVar[str]`
+  - `SKILL_TEMPLATE_PREFIX: ClassVar[str]`
+  - `HANDOFF_HEADING: ClassVar[str]`
+  - `INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]]`
+  - `INVOCATION_LACK: ClassVar[Tuple[str, str]]`
+  - `SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]]`
+  - `SIDE_EFFECTS_PATTERN: ClassVar[str]`
+  - `FRONT_MATTER_PATTERN: ClassVar[str]`
+  - `FRONT_MATTER_WIDTH_CHARS: ClassVar[int]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `VERSION_OPTION: ClassVar[str]`
+  - `VERSION_TIMEOUT_S: ClassVar[int]`
+  - `PROJECT_ROOT: ClassVar[str]`
+  - `GLOBAL_ROOT: ClassVar[Optional[str]]`
+- … 174 more line(s) left out: read the files above.
+
+### T9.38
+
+Commits on `origin/develop`: `ee0affae9` T9.38: Team-owned files and name clashes at adoption.
+
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.command.lifecycle.own`: class `OwnCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `ADD_HELP: ClassVar[str]`
+  - `REMOVE_HELP: ClassVar[str]`
+  - `PATH_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def add(self, ctx: typer.Context, path: Annotated[str, typer.Argument(help=OwnCommand.PATH_HELP)]) -> None`
+  - `def remove(self, ctx: typer.Context, path: Annotated[str, typer.Argument(help=OwnCommand.PATH_HELP)]) -> None`
+- `hscaffold.engine.managed.drift.folder.folder`: class `ToolFolder`
+  - `UNMANAGED_DETAIL: ClassVar[str]`
+  - `WAYS_OUT: ClassVar[str]`
+  - `def __init__(self, root: Path, folders: Sequence[str], managed: Iterable[str], exceptions: Sequence[str], logger: Optional[Logger]=None) -> None`
+  - `def fix(self, path: str) -> str`
+  - `def unmanaged(self) -> List[str]`
+  - `def report(self) -> DriftReport`
+- `hscaffold.engine.managed.drift.owned.owned`: class `OwnedFileReview`
+  - `RECORD_QUESTION: ClassVar[str]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, scan: Optional[SafetyScan]=None, text_file: Optional[TextFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def changed(self, manifest: Manifest) -> List[Tuple[ManifestEntry, bytes]]`
+  - `def findings(self, manifest: Manifest) -> List[SafetyScanFinding]`
+  - `def record(self, manifest: Manifest, paths: Sequence[str]) -> Manifest`
+  - `def review(self, manifest: Manifest) -> Manifest`
+- `hscaffold.engine.managed.file.manifest.manifest`: class `ManifestFile`
+  - `FOLDER_NAME: ClassVar[str]`
+  - `FILE_NAME: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def location(self, scope_root: Path) -> Path`
+  - `def read(self, scope_root: Path) -> Optional[Manifest]`
+  - `def parse(self, path: Path) -> Manifest`
+  - `def to_model(self, data: JsonValue) -> Manifest`
+  - `def to_json(self, manifest: Manifest) -> str`
+  - `def save(self, manifest: Manifest, path: Path) -> bool`
+- `hscaffold.engine.managed.generation.generation`: class `Generation`
+  - `ROOT: ClassVar[str]`
+  - `def __init__(self, scope_root: Path, scope: AiToolScope, engine_version: str, scan: Optional[SafetyScan]=None, key_files: Optional[KeyManagedFile]=None, mcp_check: Optional[McpServerCheck]=None, logger: Optional[Logger]=None) -> None`
+  - `def generate(self, files: Sequence[Tuple[ManagedFile, bytes]]) -> Manifest`
+- `hscaffold.engine.managed.override.override`: class `OverrideFolder`
+  - `DEFAULT_FOLDER: ClassVar[str]`
+  - `HEADER_TEXT: ClassVar[str]`
+  - `THREE_WAY_TEXT: ClassVar[str]`
+  - `JSON_SUFFIXES: ClassVar[FrozenSet[str]]`
+  - `YAML_SUFFIXES: ClassVar[FrozenSet[str]]`
+  - `TOML_SUFFIXES: ClassVar[FrozenSet[str]]`
+  - `STYLES_SECTION: ClassVar[str]`
+  - `TEAM_OWNED_CAUSE: ClassVar[str]`
+  - `TEAM_OWNED_ACTION: ClassVar[str]`
+  - `NEUTRAL_FOLDERS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, root: Path, folder: Optional[str]=None, comment_styles: Optional[Mapping[str, CommentStyle]]=None, app_config: Optional[AppConfigFile]=None, team_owned: Optional[Iterable[str]]=None, logger: Optional[Logger]=None) -> None`
+  - `def target_format(self, path: str) -> OverrideFormat`
+  - `def header(self, path: str) -> str`
+  - `def three_way_header(self, path: str) -> str`
+  - `def parse(self, path: str, text: str) -> Override`
+  - `def merge_override(self, generated: str, override: Override) -> str`
+  - `def is_neutral(self, target: str) -> bool`
+  - `def targets(self) -> List[str]`
+  - `def neutral_targets(self) -> List[str]`
+  - `def read(self, target: str) -> Optional[Override]`
+  - `def refused(self) -> List[str]`
+  - `def orphans(self, generated: Iterable[str]) -> List[str]`
+  - `def merge_all(self, rendered: Mapping[str, str]) -> OverrideReport`
+- `hscaffold.model.engine.managed.manifest.entry.entry`: class `ManifestEntry(ManagedFile)`
+  - `HASH_PATTERN: ClassVar[str]`
+  - `TEAM_TOOL: ClassVar[str]`
+  - `TEAM_TEMPLATE: ClassVar[str]`
+  - `hash: str`
+  - `owner: ManifestOwner`
+  - `keys: Optional[List[ManagedKey]]`
+  - `@property def is_team_owned(self) -> bool`
+- `hscaffold.model.engine.managed.manifest.entry.enums`: class `ManifestOwner(StrEnum)`
+- `hscaffold.model.engine.managed.manifest.entry.exception`: re-exports `SEInvalidManifestEntryException`, `SEManifestEntryInvalidHash`, `SEManifestEntryInvalidKeys`, `SEManifestEntryInvalidOwner`, `SEManifestEntryInvalidTeamEntry`
+- `hscaffold.model.engine.managed.manifest.entry.exception.manifest_entry_exceptions`: class `SEInvalidManifestEntryException(SEInvalidManagedFileException)`; class `SEManifestEntryInvalidHash(SEInvalidManifestEntryException)`; class `SEManifestEntryInvalidKeys(SEInvalidManifestEntryException)`; class `SEManifestEntryInvalidOwner(SEInvalidManifestEntryException)`; class `SEManifestEntryInvalidTeamEntry(SEInvalidManifestEntryException)`
+- `hscaffold.model.engine.managed.manifest.manifest`: class `Manifest(BaseModel)`
+  - `SUPPORTED_VERSIONS: ClassVar[Tuple[int, ...]]`
+  - `CURRENT_VERSION: ClassVar[int]`
+  - `manifest_version: int`
+  - `engine_version: str`
+  - `scope: AiToolScope`
+  - `root: str`
+  - `files: List[ManifestEntry]`
+  - `@property def engine_files(self) -> List[ManifestEntry]`
+  - `@property def team_files(self) -> List[ManifestEntry]`
+  - `def entry(self, path: str) -> Optional[ManifestEntry]`
+  - `def is_managed(self, path: str) -> bool`
+  - `def is_team_owned(self, path: str) -> bool`
+- `hscaffold.model.module.adoption.report.exception`: re-exports `SEAdoptionReportHoldsSecret`, `SEAdoptionReportInvalidBackups`, `SEAdoptionReportInvalidClashes`, `SEAdoptionReportInvalidCounts`, `SEAdoptionReportInvalidDoctor`, `SEAdoptionReportInvalidFailure`, `SEAdoptionReportInvalidFinishedAt`, `SEAdoptionReportInvalidInstalled`, `SEAdoptionReportInvalidNotRead`, `SEAdoptionReportInvalidOutcome`, `SEAdoptionReportInvalidProjectRoot`, `SEAdoptionReportInvalidRules`, `SEAdoptionReportInvalidRunId`, `SEAdoptionReportInvalidScan`, `SEAdoptionReportInvalidStartedAt`, `SEAdoptionReportInvalidTeamOwned`, `SEAdoptionReportInvalidToolVersion`, `SEAdoptionReportInvalidUnenforced`, `SEInvalidAdoptionReportException`
+- `hscaffold.model.module.adoption.report.exception.adoption_report_exceptions`: class `SEInvalidAdoptionReportException(SEInvalidModelException)`; class `SEAdoptionReportHoldsSecret(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidBackups(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidClashes(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidCounts(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidDoctor(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidFailure(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidFinishedAt(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidInstalled(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidNotRead(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidOutcome(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidProjectRoot(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidRules(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidRunId(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidScan(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidStartedAt(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidTeamOwned(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidToolVersion(SEInvalidAdoptionReportException)`; class `SEAdoptionReportInvalidUnenforced(SEInvalidAdoptionReportException)`
+- `hscaffold.model.module.adoption.report.report`: class `AdoptionReport(BaseModel)`
+  - `RUN_ID_PATTERN: ClassVar[str]`
+  - `run_id: str`
+  - `started_at: datetime`
+  - `finished_at: datetime`
+  - `project_root: str`
+  - `tool_version: str`
+  - `outcome: ReportOutcome`
+  - `scan: ReportScan`
+  - `rules: List[ExtractedRule]`
+  - `counts: ReportCount`
+  - `unenforced: List[str]`
+  - `not_read: List[ScanGap]`
+  - `backups: List[ReportBackup]`
+  - `installed: List[str]`
+  - `doctor: Optional[ReportDoctor]`
+  - `failure: Optional[str]`
+  - `clashes: List[NameClash]`
+  - `team_owned: List[str]`
+  - `@property def is_empty(self) -> bool`
+- `hscaffold.model.module.lifecycle.change.enums`: class `ChangeKind(StrEnum)`
+- `hscaffold.model.module.lifecycle.own.clash.clash`: class `NameClash(BaseModel)`
+  - `PATH_PATTERN: ClassVar[str]`
+  - `path: str`
+  - `renamed_to: str`
+  - `choice: ClashChoice`
+  - `hidden_command: Optional[str]`
+- `hscaffold.model.module.lifecycle.own.clash.enums`: class `ClashChoice(StrEnum)`
+- `hscaffold.model.module.lifecycle.own.clash.exception`: re-exports `SEInvalidNameClashException`, `SENameClashInvalidChoice`, `SENameClashInvalidHiddenCommand`, `SENameClashInvalidPath`, `SENameClashInvalidRenamedTo`, `SENameClashSamePath`
+- `hscaffold.model.module.lifecycle.own.clash.exception.name_clash_exceptions`: class `SEInvalidNameClashException(SEInvalidModelException)`; class `SENameClashInvalidChoice(SEInvalidNameClashException)`; class `SENameClashInvalidHiddenCommand(SEInvalidNameClashException)`; class `SENameClashInvalidPath(SEInvalidNameClashException)`; class `SENameClashInvalidRenamedTo(SEInvalidNameClashException)`; class `SENameClashSamePath(SEInvalidNameClashException)`
+- `hscaffold.model.module.lifecycle.preview.preview`: class `ChangePreview(BaseModel)`
+  - `scope: AiToolScope`
+  - `manifest: str`
+  - `engine_from: Optional[str]`
+  - `engine_to: Optional[str]`
+  - `changes: List[FileChange]`
+  - `overrides_kept: int`
+  - `@property def pending(self) -> List[FileChange]`
+  - `@property def drifted(self) -> List[FileChange]`
+  - `@property def kept(self) -> List[FileChange]`
+  - `@property def orphans(self) -> List[FileChange]`
+  - `@property def unchanged_count(self) -> int`
+  - `@property def is_up_to_date(self) -> bool`
+- `hscaffold.module.adoption.install.install`: class `AdoptionInstall`
+  - `COMMAND: ClassVar[str]`
+  - `QUESTION: ClassVar[str]`
+  - `AGENT_VARIABLE: ClassVar[str]`
+  - `NEW_REASON: ClassVar[str]`
+  - `REPLACED_REASON: ClassVar[str]`
+  - `RULE_TOOL: ClassVar[str]`
+  - `CLASH_REASON: ClassVar[str]`
+  - `RETIRE_LINE: ClassVar[str]`
+  - `def __init__(self, state: AdoptState, console: TerminalConsole, registry: Registry, options: AdoptOptions, engine_version: str, home: Optional[Path]=None, doctor: Optional[Doctor]=None, clock: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `def run_id(self, moment: datetime) -> str`
+- … 193 more line(s) left out: read the files above.
+
+### T9.45
+
+Commits on `origin/develop`: `761fffd38` T9.45: Layered packs that extend another, with a three-way merge.
+
+- `hscaffold.command.workflow`: class `WorkflowCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `UPDATE_HELP: ClassVar[str]`
+  - `NEW_HELP: ClassVar[str]`
+  - `CHECK_HELP: ClassVar[str]`
+  - `EXPLAIN_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `YES_HELP: ClassVar[str]`
+  - `ROLLBACK_HELP: ClassVar[str]`
+  - `FROM_HELP: ClassVar[str]`
+  - `NAME_HELP: ClassVar[str]`
+  - `COPY_HELP: ClassVar[str]`
+  - `PACK_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def update(self, ctx: typer.Context, dry_run: Annotated[bool, typer.Option('--dry-run', help=WorkflowCommand.DRY_RUN_HELP)]=False, yes: Annotated[bool, typer.Option('--yes', help=WorkflowCommand.YES_HELP)]=False, rollback: Annotated[Optional[str], typer.Option('--rollback', metavar='PACK', help=WorkflowCommand.ROLLBACK_HELP)]=None) -> None`
+  - `def new(self, ctx: typer.Context, source: Annotated[str, typer.Option('--from', help=WorkflowCommand.FROM_HELP)]='default', name: Annotated[Optional[str], typer.Option('--name', help=WorkflowCommand.NAME_HELP)]=None, copy: Annotated[bool, typer.Option('--copy', help=WorkflowCommand.COPY_HELP)]=False, yes: Annotated[bool, typer.Option('--yes', help=WorkflowCommand.YES_HELP)]=False) -> None`
+  - `def check(self, ctx: typer.Context, name: Annotated[str, typer.Argument(metavar='NAME', help=WorkflowCommand.PACK_HELP)]='default') -> None`
+  - `def explain(self, ctx: typer.Context, name: Annotated[str, typer.Argument(metavar='NAME', help=WorkflowCommand.PACK_HELP)]='default') -> None`
+- `hscaffold.engine.managed.agent.agent`: class `AgentPackResolver`
+  - `TEAM_FOLDER_PARTS: ClassVar[Tuple[str, ...]]`
+  - `SUFFIX: ClassVar[str]`
+  - `def __init__(self, root: Path, packs: Optional[AgentPackFile]=None, source: Optional[PackSource]=None, store: Optional[PackStore]=None, engine_version: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def pinned(self) -> List[AgentPack]`
+  - `def team_folder(self) -> Path`
+  - `def team(self) -> List[PackExtension]`
+  - `def resolve(self) -> AgentPack`
+- `hscaffold.engine.managed.layer.agent.agent`: class `AgentPackLayering(PackLayering[AgentPack])`
+  - `OPERATIONS: ClassVar[Tuple[LayerOperation, ...]]`
+  - `SETTINGS: ClassVar[Tuple[str, ...]]`
+  - `APPENDABLE: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def items(self, pack: AgentPack, origin: str) -> List[PackItem]`
+  - `def policy(self, base: Sequence[PackItem]) -> LayerPolicy`
+  - `def pack(self, extension: PackExtension, items: Sequence[PackItem]) -> AgentPack`
+- `hscaffold.engine.managed.layer.application.application`: class `LayerApplication`
+  - `APPEND_SEPARATOR: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def apply(self, base: Sequence[PackItem], extension: PackExtension, policy: LayerPolicy) -> List[PackItem]`
+- `hscaffold.engine.managed.layer.base`: class `PackLayering(ABC, Generic[PackT])`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def items(self, pack: PackT, origin: str) -> List[PackItem]`
+  - `def policy(self, base: Sequence[PackItem]) -> LayerPolicy`
+  - `def pack(self, extension: PackExtension, items: Sequence[PackItem]) -> PackT`
+  - `def layered(self, base: Sequence[PackItem], extensions: Sequence[PackExtension]) -> List[PackItem]`
+  - `def apply(self, base: PackT, origin: str, extensions: Sequence[PackExtension]) -> PackT`
+  - `def merge(self, ancestor: PackT, extension: PackExtension, offered: PackT, origin: str) -> PackMerge`
+- `hscaffold.engine.managed.layer.chain.chain`: class `PackChain`
+  - `DEPTH_MAX: ClassVar[int]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def order(self, name: str, bases: Mapping[str, Optional[str]]) -> List[str]`
+- `hscaffold.engine.managed.layer.exception`: re-exports `SEPackLayerBaseMissingError`, `SEPackLayerBaseRangeError`, `SEPackLayerChangeError`, `SEPackLayerControlError`, `SEPackLayerError`, `SEPackLayerLoopError`, `SEPackLayerTooDeepError`, `SEPackLayerUnreadableError`
+- `hscaffold.engine.managed.layer.exception.pack_layer_errors`: class `SEPackLayerError(SEError)`; class `SEPackLayerBaseMissingError(SEPackLayerError)`; class `SEPackLayerBaseRangeError(SEPackLayerError)`; class `SEPackLayerChangeError(SEPackLayerError)`; class `SEPackLayerControlError(SEPackLayerError)`; class `SEPackLayerLoopError(SEPackLayerError)`; class `SEPackLayerTooDeepError(SEPackLayerError)`; class `SEPackLayerUnreadableError(SEPackLayerError)`
+- `hscaffold.engine.managed.layer.merge.merge`: class `ThreeWayPackMerge`
+  - `def __init__(self, application: Optional[LayerApplication]=None, logger: Optional[Logger]=None) -> None`
+  - `def merge(self, ancestor: Sequence[PackItem], extension: PackExtension, offered: Sequence[PackItem], policy: LayerPolicy) -> PackMerge`
+  - `def settle(self, merge: PackMerge, extension: PackExtension, choices: Sequence[OverlapChoice], version: str) -> PackExtension`
+- `hscaffold.engine.managed.layer.rule.rule`: class `RulePackLayering(PackLayering[List[RulePackRule]])`
+  - `OPERATIONS: ClassVar[Tuple[LayerOperation, ...]]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def items(self, pack: List[RulePackRule], origin: str) -> List[PackItem]`
+  - `def policy(self, base: Sequence[PackItem]) -> LayerPolicy`
+  - `def pack(self, extension: PackExtension, items: Sequence[PackItem]) -> List[RulePackRule]`
+  - `def off(self, extensions: Sequence[PackExtension]) -> List[RuleOff]`
+- `hscaffold.engine.managed.layer.workflow.workflow`: class `WorkflowPackLayering(PackLayering[WorkflowPack])`
+  - `OPERATIONS: ClassVar[Tuple[LayerOperation, ...]]`
+  - `SETTINGS: ClassVar[Tuple[str, ...]]`
+  - `CONTROL_KINDS: ClassVar[Tuple[StepKind, ...]]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def items(self, pack: WorkflowPack, origin: str) -> List[PackItem]`
+  - `def policy(self, base: Sequence[PackItem]) -> LayerPolicy`
+  - `def pack(self, extension: PackExtension, items: Sequence[PackItem]) -> WorkflowPack`
+- `hscaffold.extension.registry.source.exception`: re-exports `SEPackSourceBaseError`, `SEPackSourceClashError`, `SEPackSourceContentError`, `SEPackSourceCredentialError`, `SEPackSourceEngineRangeError`, `SEPackSourceError`, `SEPackSourceIndexError`, `SEPackSourceIndexMissingError`, `SEPackSourceIndexNameError`, `SEPackSourceIndexUnsignedError`, `SEPackSourceLayoutError`, `SEPackSourceLockError`, `SEPackSourceManifestError`, `SEPackSourceNotNeutralError`, `SEPackSourceReadError`, `SEPackSourceSignatureError`, `SEPackSourceUnreachableError`, `SEPackSourceUnsignedError`, `SEPackSourceWithdrawnError`, `SEPackSourceWriteError`
+- `hscaffold.extension.registry.source.exception.pack_source_errors`: class `SEPackSourceError(SEError)`; class `SEPackSourceBaseError(SEPackSourceError)`; class `SEPackSourceClashError(SEPackSourceError)`; class `SEPackSourceContentError(SEPackSourceError)`; class `SEPackSourceCredentialError(SEPackSourceError)`; class `SEPackSourceEngineRangeError(SEPackSourceError)`; class `SEPackSourceIndexError(SEPackSourceError)`; class `SEPackSourceIndexMissingError(SEPackSourceError)`; class `SEPackSourceIndexNameError(SEPackSourceError)`; class `SEPackSourceIndexUnsignedError(SEPackSourceError)`; class `SEPackSourceLayoutError(SEPackSourceError)`; class `SEPackSourceLockError(SEPackSourceError)`; class `SEPackSourceManifestError(SEPackSourceError)`; class `SEPackSourceNotNeutralError(SEPackSourceError)`; class `SEPackSourceReadError(SEPackSourceError)`; class `SEPackSourceSignatureError(SEPackSourceError)`; class `SEPackSourceUnreachableError(SEPackSourceError)`; class `SEPackSourceUnsignedError(SEPackSourceError)`; class `SEPackSourceWithdrawnError(SEPackSourceError)`; class `SEPackSourceWriteError(SEPackSourceError)`
+- `hscaffold.extension.registry.source.source`: class `PackSource`
+  - `TEMP_FOLDER: ClassVar[str]`
+  - `TEMP_PREFIX: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `def __init__(self, root: Path, engine_version: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def is_name(self, source: str) -> bool`
+  - `def pinned(self) -> List[PackPin]`
+  - `def install(self, preview: PackPreview, trusted_name: Optional[str]=None) -> PackPin`
+  - `def discard(self, preview: PackPreview) -> None`
+  - `def remove(self, kind: PackKind, name: str) -> PackPin`
+  - `async def preview(self, kind: PackKind, source: str, version: Optional[str]=None, indexes: Optional[Sequence[PackIndexConfig]]=None) -> PackPreview`
+- `hscaffold.model.engine.managed.layer.base.base`: class `PackBase(BaseModel)`
+  - `SEPARATOR: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `name: str`
+  - `range: str`
+  - `@property def text(self) -> str`
+  - `def contains(self, version: str) -> bool`
+- `hscaffold.model.engine.managed.layer.base.exception`: re-exports `SEInvalidPackBaseException`, `SEPackBaseInvalidName`, `SEPackBaseInvalidRange`, `SEPackBaseInvalidText`
+- `hscaffold.model.engine.managed.layer.base.exception.pack_base_exceptions`: class `SEInvalidPackBaseException(SEInvalidModelException)`; class `SEPackBaseInvalidName(SEInvalidPackBaseException)`; class `SEPackBaseInvalidRange(SEInvalidPackBaseException)`; class `SEPackBaseInvalidText(SEInvalidPackBaseException)`
+- `hscaffold.model.engine.managed.layer.change.change`: class `LayerChange(BaseModel)`
+  - `operation: LayerOperation`
+  - `key: str`
+  - `after: Optional[str]`
+  - `fields: Dict[str, JsonValue]`
+  - `reason: Optional[str]`
+- `hscaffold.model.engine.managed.layer.change.exception`: re-exports `SEInvalidLayerChangeException`, `SELayerChangeInvalidAfter`, `SELayerChangeInvalidFields`, `SELayerChangeInvalidKey`, `SELayerChangeInvalidOperation`, `SELayerChangeInvalidReason`
+- `hscaffold.model.engine.managed.layer.change.exception.layer_change_exceptions`: class `SEInvalidLayerChangeException(SEInvalidModelException)`; class `SELayerChangeInvalidAfter(SEInvalidLayerChangeException)`; class `SELayerChangeInvalidFields(SEInvalidLayerChangeException)`; class `SELayerChangeInvalidKey(SEInvalidLayerChangeException)`; class `SELayerChangeInvalidOperation(SEInvalidLayerChangeException)`; class `SELayerChangeInvalidReason(SEInvalidLayerChangeException)`
+- `hscaffold.model.engine.managed.layer.enums`: class `LayerOperation(StrEnum)`; class `OverlapChoice(StrEnum)`
+- `hscaffold.model.engine.managed.layer.extension.exception`: re-exports `SEInvalidPackExtensionException`, `SEPackExtensionDuplicateChange`, `SEPackExtensionInvalidBase`, `SEPackExtensionInvalidChanges`, `SEPackExtensionInvalidEngine`, `SEPackExtensionInvalidExtends`, `SEPackExtensionInvalidName`, `SEPackExtensionInvalidVersion`
+- `hscaffold.model.engine.managed.layer.extension.exception.pack_extension_exceptions`: class `SEInvalidPackExtensionException(SEInvalidModelException)`; class `SEPackExtensionDuplicateChange(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidBase(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidChanges(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidEngine(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidExtends(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidName(SEInvalidPackExtensionException)`; class `SEPackExtensionInvalidVersion(SEInvalidPackExtensionException)`
+- `hscaffold.model.engine.managed.layer.extension.extension`: class `PackExtension(BaseModel)`
+  - `KEY: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `VERSION_PATTERN: ClassVar[str]`
+  - `name: str`
+  - `version: str`
+  - `engine: str`
+  - `extends: PackBase`
+  - `base: Optional[str]`
+  - `changes: List[LayerChange]`
+  - `def serialise_extends(self, value: PackBase) -> str`
+  - `def with_base(self, version: str) -> PackExtension`
+  - `def without(self, key: str, setting: Optional[str]=None) -> PackExtension`
+- `hscaffold.model.engine.managed.layer.item.exception`: re-exports `SEInvalidPackItemException`, `SEPackItemInvalidFields`, `SEPackItemInvalidKey`, `SEPackItemInvalidOrigin`
+- `hscaffold.model.engine.managed.layer.item.exception.pack_item_exceptions`: class `SEInvalidPackItemException(SEInvalidModelException)`; class `SEPackItemInvalidFields(SEInvalidPackItemException)`; class `SEPackItemInvalidKey(SEInvalidPackItemException)`; class `SEPackItemInvalidOrigin(SEInvalidPackItemException)`
+- `hscaffold.model.engine.managed.layer.item.item`: class `PackItem(BaseModel)`
+  - `key: str`
+  - `fields: Dict[str, JsonValue]`
+  - `origin: str`
+- `hscaffold.model.engine.managed.layer.merge.exception`: re-exports `SEInvalidPackMergeException`, `SEPackMergeDuplicateItem`, `SEPackMergeInvalidItems`, `SEPackMergeInvalidOverlaps`
+- `hscaffold.model.engine.managed.layer.merge.exception.pack_merge_exceptions`: class `SEInvalidPackMergeException(SEInvalidModelException)`; class `SEPackMergeDuplicateItem(SEInvalidPackMergeException)`; class `SEPackMergeInvalidItems(SEInvalidPackMergeException)`; class `SEPackMergeInvalidOverlaps(SEInvalidPackMergeException)`
+- `hscaffold.model.engine.managed.layer.merge.merge`: class `PackMerge(BaseModel)`
+  - `items: List[PackItem]`
+  - `overlaps: List[PackOverlap]`
+  - `@property def clean(self) -> bool`
+- `hscaffold.model.engine.managed.layer.overlap.exception`: re-exports `SEInvalidPackOverlapException`, `SEPackOverlapInvalidKey`, `SEPackOverlapInvalidSetting`
+- `hscaffold.model.engine.managed.layer.overlap.exception.pack_overlap_exceptions`: class `SEInvalidPackOverlapException(SEInvalidModelException)`; class `SEPackOverlapInvalidKey(SEInvalidPackOverlapException)`; class `SEPackOverlapInvalidSetting(SEInvalidPackOverlapException)`
+- `hscaffold.model.engine.managed.layer.overlap.overlap`: class `PackOverlap(BaseModel)`
+  - `WHOLE: ClassVar[str]`
+  - `key: str`
+  - `setting: str`
+  - `base: JsonValue`
+  - `extension: JsonValue`
+  - `offered: JsonValue`
+- `hscaffold.model.engine.managed.layer.policy.exception`: re-exports `SEInvalidLayerPolicyException`, `SELayerPolicyInvalidAppendable`, `SELayerPolicyInvalidOperations`, `SELayerPolicyInvalidProtected`, `SELayerPolicyInvalidSettings`
+- `hscaffold.model.engine.managed.layer.policy.exception.layer_policy_exceptions`: class `SEInvalidLayerPolicyException(SEInvalidModelException)`; class `SELayerPolicyInvalidAppendable(SEInvalidLayerPolicyException)`; class `SELayerPolicyInvalidOperations(SEInvalidLayerPolicyException)`; class `SELayerPolicyInvalidProtected(SEInvalidLayerPolicyException)`; class `SELayerPolicyInvalidSettings(SEInvalidLayerPolicyException)`
+- `hscaffold.model.engine.managed.layer.policy.policy`: class `LayerPolicy(BaseModel)`
+  - `operations: List[LayerOperation]`
+  - `settings: List[str]`
+  - `appendable: List[str]`
+  - `protected: List[str]`
+  - `def allows(self, operation: LayerOperation) -> bool`
+- `hscaffold.model.extension.registry.source.manifest.exception`: re-exports `SEInvalidPackManifestException`, `SEPackManifestInvalidEngine`, `SEPackManifestInvalidExtends`, `SEPackManifestInvalidHomepage`, `SEPackManifestInvalidKind`, `SEPackManifestInvalidLicence`, `SEPackManifestInvalidName`
+- … 112 more line(s) left out: read the files above.
+
+### T9.48
+
+Commits on `origin/develop`: `cc7766d18` T9.48: A company level, by source.
+
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.command.lifecycle.company.company`: class `CompanyCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `UPDATE_HELP: ClassVar[str]`
+  - `ROLLBACK_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def update(self, ctx: typer.Context, rollback: Annotated[bool, typer.Option('--rollback', help=CompanyCommand.ROLLBACK_HELP)]=False) -> None`
+- `hscaffold.core.config.company.company`: class `CompanyLevelFile`
+  - `LOCK_FILE: ClassVar[str]`
+  - `STORE_PARTS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, root: Path, digest: Optional[FolderDigest]=None, logger: Optional[Logger]=None) -> None`
+  - `def folder(self, name: str) -> Path`
+  - `def pin(self, reference: CompanyReference) -> PackPin`
+  - `def parse(self, folder: Path, source: str, name: str) -> CompanyConfig`
+  - `def read(self, reference: CompanyReference) -> CompanyConfig`
+- `hscaffold.core.config.company.exception`: re-exports `SECompanyLevelCredentialError`, `SECompanyLevelError`, `SECompanyLevelHashError`, `SECompanyLevelInvalidError`, `SECompanyLevelLockedKeyError`, `SECompanyLevelPinError`, `SECompanyLevelUnreadableError`, `SECompanyLevelUnsignedError`
+- `hscaffold.core.config.company.exception.company_level_errors`: class `SECompanyLevelError(SEError)`; class `SECompanyLevelCredentialError(SECompanyLevelError)`; class `SECompanyLevelHashError(SECompanyLevelError)`; class `SECompanyLevelInvalidError(SECompanyLevelError)`; class `SECompanyLevelLockedKeyError(SECompanyLevelError)`; class `SECompanyLevelPinError(SECompanyLevelError)`; class `SECompanyLevelUnreadableError(SECompanyLevelError)`; class `SECompanyLevelUnsignedError(SECompanyLevelError)`
+- `hscaffold.core.config.file`: class `HarnessConfigFile`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def load(self, path: Path) -> HarnessConfig`
+  - `def read_data(self, path: Path) -> JsonValue`
+  - `def is_telemetry_on(self, path: Path) -> bool`
+  - `def validate(self, data: JsonValue) -> HarnessConfig`
+  - `def resolve(self, data: JsonValue, company: Optional[CompanyConfig]) -> HarnessConfig`
+  - `def dump(self, config: HarnessSection) -> str`
+  - `def write(self, config: HarnessSection, path: Path) -> None`
+  - `def write_keys(self, values: Mapping[str, JsonValue], path: Path) -> bool`
+- `hscaffold.core.file.digest.digest`: class `FolderDigest`
+  - `ALGORITHM: ClassVar[str]`
+  - `IGNORED: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def files(self, folder: Path) -> List[str]`
+  - `def hash_of(self, folder: Path) -> str`
+- `hscaffold.core.file.digest.exception`: re-exports `SEFolderDigestError`, `SEFolderDigestLinkError`, `SEFolderDigestReadError`
+- `hscaffold.core.file.digest.exception.folder_digest_errors`: class `SEFolderDigestError(SEError)`; class `SEFolderDigestLinkError(SEFolderDigestError)`; class `SEFolderDigestReadError(SEFolderDigestError)`
+- `hscaffold.engine.managed.override.company.company`: class `CompanyOverrideFolder(OverrideFolder)`
+  - `def __init__(self, root: Path, company_folder: str, folder: Optional[str]=None, comment_styles: Optional[Mapping[str, CommentStyle]]=None, app_config: Optional[AppConfigFile]=None, team_owned: Optional[Iterable[str]]=None, logger: Optional[Logger]=None) -> None`
+  - `def merge_all(self, rendered: Mapping[str, str]) -> OverrideReport`
+- `hscaffold.extension.registry.source.store.store`: class `PackStore`
+  - `FOLDER_PARTS: ClassVar[Tuple[str, ...]]`
+  - `IGNORED: ClassVar[Tuple[str, ...]]`
+  - `ALGORITHM: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `def folder(self, kind: PackKind, name: str) -> Path`
+  - `def holds(self, kind: PackKind, name: str) -> bool`
+  - `def files(self, folder: Path) -> List[str]`
+  - `def hash_of(self, folder: Path) -> str`
+  - `def place(self, kind: PackKind, name: str, checkout: Path, then: Callable[[], None]) -> Path`
+  - `def delete(self, kind: PackKind, name: str) -> None`
+- `hscaffold.model.core.config.company.company`: class `CompanyConfig(BaseModel)`
+  - `FILE_NAME: ClassVar[str]`
+  - `OVERRIDES_FOLDER: ClassVar[str]`
+  - `LOCKED_KEY: ClassVar[str]`
+  - `SHARED_KEYS: ClassVar[Tuple[str, ...]]`
+  - `source: str`
+  - `name: str`
+  - `settings: Dict[str, JsonValue]`
+  - `locked: List[str]`
+  - `overrides: Optional[str]`
+  - `def is_locked(self, key: str) -> bool`
+- `hscaffold.model.core.config.company.exception`: re-exports `SECompanyConfigInvalidLocked`, `SECompanyConfigInvalidName`, `SECompanyConfigInvalidOverrides`, `SECompanyConfigInvalidSettings`, `SECompanyConfigInvalidSource`, `SEInvalidCompanyConfigException`
+- `hscaffold.model.core.config.company.exception.company_config_exceptions`: class `SEInvalidCompanyConfigException(SEInvalidModelException)`; class `SECompanyConfigInvalidLocked(SEInvalidCompanyConfigException)`; class `SECompanyConfigInvalidName(SEInvalidCompanyConfigException)`; class `SECompanyConfigInvalidOverrides(SEInvalidCompanyConfigException)`; class `SECompanyConfigInvalidSettings(SEInvalidCompanyConfigException)`; class `SECompanyConfigInvalidSource(SEInvalidCompanyConfigException)`
+- `hscaffold.model.core.config.company.reference.exception`: re-exports `SECompanyReferenceInvalidText`, `SECompanyReferenceInvalidUrl`, `SECompanyReferenceInvalidVersion`, `SEInvalidCompanyReferenceException`
+- `hscaffold.model.core.config.company.reference.exception.company_reference_exceptions`: class `SEInvalidCompanyReferenceException(SEInvalidModelException)`; class `SECompanyReferenceInvalidText(SEInvalidCompanyReferenceException)`; class `SECompanyReferenceInvalidUrl(SEInvalidCompanyReferenceException)`; class `SECompanyReferenceInvalidVersion(SEInvalidCompanyReferenceException)`
+- `hscaffold.model.core.config.company.reference.reference`: class `CompanyReference(BaseModel)`
+  - `SEPARATOR: ClassVar[str]`
+  - `LATEST: ClassVar[str]`
+  - `RANGE_MARKS: ClassVar[Tuple[str, ...]]`
+  - `CREDENTIAL_SCHEMES: ClassVar[Tuple[str, ...]]`
+  - `url: str`
+  - `version: str`
+  - `@property def text(self) -> str`
+- `hscaffold.model.core.config.harness.config.config`: class `HarnessConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `project: ProjectConfig`
+  - `languages: List[LanguageConfig]`
+  - `git: GitConfig`
+  - `project_management: ProjectManagementConfig`
+  - `ai_tools: List[AiToolConfig]`
+  - `modules: ModulesConfig`
+  - `rules: Optional[RulesConfig]`
+  - `specs: Optional[SpecsConfig]`
+  - `telemetry: Optional[bool]`
+  - `orchestrator: Optional[OrchestratorConfig]`
+  - `gui: Optional[GuiConfig]`
+  - `team: Optional[TeamConfig]`
+  - `board: Optional[BoardConfig]`
+  - `release: Optional[ReleaseConfig]`
+  - `qa: Optional[QaConfig]`
+  - `tickets: Optional[TicketsConfig]`
+  - `packs: Optional[PacksConfig]`
+  - `extends: Optional[str]`
+  - `@property def language_ids(self) -> List[str]`
+  - `@property def company(self) -> Optional[CompanyReference]`
+  - `def check_toolchains(self, toolchains: Sequence[PackToolchains]) -> None`
+  - `def without_default_toolchains(self, toolchains: Sequence[PackToolchains]) -> HarnessConfig`
+- `hscaffold.model.core.config.harness.config.exception`: re-exports `SEHarnessConfigCredential`, `SEHarnessConfigInvalidAiTools`, `SEHarnessConfigInvalidExtends`, `SEHarnessConfigInvalidLanguages`, `SEHarnessConfigInvalidSection`, `SEHarnessConfigInvalidTelemetry`, `SEHarnessConfigMissingKey`, `SEHarnessConfigUnknownKey`, `SEInvalidHarnessConfigException`
+- `hscaffold.model.core.config.harness.config.exception.harness_config_exceptions`: class `SEInvalidHarnessConfigException(SEInvalidModelException)`; class `SEHarnessConfigCredential(SEInvalidHarnessConfigException)`; class `SEHarnessConfigInvalidAiTools(SEInvalidHarnessConfigException)`; class `SEHarnessConfigInvalidExtends(SEInvalidHarnessConfigException)`; class `SEHarnessConfigInvalidLanguages(SEInvalidHarnessConfigException)`; class `SEHarnessConfigInvalidSection(SEInvalidHarnessConfigException)`; class `SEHarnessConfigInvalidTelemetry(SEInvalidHarnessConfigException)`; class `SEHarnessConfigMissingKey(SEInvalidHarnessConfigException)`; class `SEHarnessConfigUnknownKey(SEInvalidHarnessConfigException)`
+- `hscaffold.model.engine.managed.file.exception`: re-exports `SEInvalidManagedFileException`, `SEManagedFileInvalidKind`, `SEManagedFileInvalidLayers`, `SEManagedFileInvalidOverride`, `SEManagedFileInvalidPath`, `SEManagedFileInvalidTemplate`, `SEManagedFileInvalidTool`
+- `hscaffold.model.engine.managed.file.exception.managed_file_exceptions`: class `SEInvalidManagedFileException(SEInvalidModelException)`; class `SEManagedFileInvalidKind(SEInvalidManagedFileException)`; class `SEManagedFileInvalidLayers(SEInvalidManagedFileException)`; class `SEManagedFileInvalidOverride(SEInvalidManagedFileException)`; class `SEManagedFileInvalidPath(SEInvalidManagedFileException)`; class `SEManagedFileInvalidTemplate(SEInvalidManagedFileException)`; class `SEManagedFileInvalidTool(SEInvalidManagedFileException)`
+- `hscaffold.model.engine.managed.file.file`: class `ManagedFile(BaseModel)`
+  - `PATH_SEPARATOR: ClassVar[str]`
+  - `DRIVE_PATTERN: ClassVar[str]`
+  - `path: str`
+  - `tool: str`
+  - `kind: ManagedFileKind`
+  - `template: str`
+  - `override: Optional[str]`
+  - `layers: Optional[List[OverrideLayer]]`
+- `hscaffold.model.engine.managed.override.exception`: re-exports `SEInvalidOverrideException`, `SEInvalidOverrideReportException`, `SEOverrideInvalidContent`, `SEOverrideInvalidMode`, `SEOverrideInvalidPath`, `SEOverrideReportInvalidApplied`, `SEOverrideReportInvalidLayers`, `SEOverrideReportInvalidMerged`, `SEOverrideReportInvalidOrphans`, `SEOverrideReportInvalidSkipped`
+- `hscaffold.model.engine.managed.override.exception.override_report_exceptions`: class `SEInvalidOverrideReportException(SEInvalidModelException)`; class `SEOverrideReportInvalidApplied(SEInvalidOverrideReportException)`; class `SEOverrideReportInvalidLayers(SEInvalidOverrideReportException)`; class `SEOverrideReportInvalidMerged(SEInvalidOverrideReportException)`; class `SEOverrideReportInvalidOrphans(SEInvalidOverrideReportException)`; class `SEOverrideReportInvalidSkipped(SEInvalidOverrideReportException)`
+- `hscaffold.model.engine.managed.override.layer.exception`: re-exports `SEInvalidOverrideLayerException`, `SEOverrideLayerInvalidHash`, `SEOverrideLayerInvalidPath`
+- `hscaffold.model.engine.managed.override.layer.exception.override_layer_exceptions`: class `SEInvalidOverrideLayerException(SEInvalidModelException)`; class `SEOverrideLayerInvalidHash(SEInvalidOverrideLayerException)`; class `SEOverrideLayerInvalidPath(SEInvalidOverrideLayerException)`
+- `hscaffold.model.engine.managed.override.layer.layer`: class `OverrideLayer(BaseModel)`
+  - `HASH_PATTERN: ClassVar[str]`
+  - `DRIVE_PATTERN: ClassVar[str]`
+  - `path: str`
+  - `hash: str`
+- `hscaffold.model.engine.managed.override.report`: class `OverrideReport(BaseModel)`
+  - `merged: Dict[str, str]`
+  - `applied: List[str]`
+  - `skipped: Dict[str, str]`
+  - `orphans: List[str]`
+  - `layers: Dict[str, List[OverrideLayer]]`
+- `hscaffold.model.extension.registry.source.enums`: class `PackKind(StrEnum)`
+- `hscaffold.model.module.adoption.state.exception`: re-exports `SEAdoptStateInvalidExtends`, `SEAdoptStateInvalidImportFrom`, `SEAdoptStateInvalidInference`, `SEAdoptStateInvalidNotRead`, `SEAdoptStateInvalidRoot`, `SEAdoptStateInvalidRules`, `SEAdoptStateInvalidScan`, `SEInvalidAdoptStateException`
+- `hscaffold.model.module.adoption.state.exception.adopt_state_exceptions`: class `SEInvalidAdoptStateException(SEInvalidModelException)`; class `SEAdoptStateInvalidExtends(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidImportFrom(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidInference(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidNotRead(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidRoot(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidRules(SEInvalidAdoptStateException)`; class `SEAdoptStateInvalidScan(SEInvalidAdoptStateException)`
+- `hscaffold.model.module.adoption.state.state`: class `AdoptState(BaseModel)`
+  - `root: Path`
+  - `scan: Optional[ScanResult]`
+  - `rules: List[ExtractedRule]`
+  - `not_read: List[ScanGap]`
+  - `import_from: Optional[ImportSource]`
+  - `inference: InferenceConfig`
+  - `extends: Optional[str]`
+- `hscaffold.model.module.lifecycle.company.change.change`: class `CompanyChange(BaseModel)`
+  - `source: str`
+  - `current: str`
+  - `offered: str`
+  - `keys: List[str]`
+  - `files: List[str]`
+- … 112 more line(s) left out: read the files above.
+
+### T9.50
+
+Commits on `feature/tickets`: `da4066629` T9.50: Writing Claude Code runs in the tool's sandbox.
+
+- `hscaffold.extension.adapter.ai.claude.claude`: class `ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]]`
+  - `SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]]`
+  - `QUESTION_SKILL_TEMPLATE: ClassVar[str]`
+  - `QUESTION_TOOL_NOTE: ClassVar[str]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `GLOBAL_ROOT: ClassVar[Optional[str]]`
+  - `GLOBAL_FOLDER: ClassVar[str]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `SETTINGS_PATH: ClassVar[str]`
+  - `CI_SETTINGS_PATH: ClassVar[str]`
+  - `MCP_PATH: ClassVar[str]`
+  - `MCP_NAME: ClassVar[str]`
+  - `LOCAL_SETTINGS_PATH: ClassVar[str]`
+  - `WORKTREES_FOLDER: ClassVar[str]`
+  - `READ_ONLY_ALLOW: ClassVar[Tuple[str, ...]]`
+  - `WIDE_ALLOW_PATTERNS: ClassVar[Tuple[str, ...]]`
+  - `CI_DENY: ClassVar[Tuple[str, ...]]`
+  - `GUARD_ROLE_HOOK: ClassVar[str]`
+  - `RULE_INDEX_NAME: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `HOOK_EVENTS: ClassVar[Dict[str, str]]`
+  - `HOOK_COMMAND_PREFIX: ClassVar[str]`
+  - `TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]]`
+  - `OUTPUT_FORMAT: ClassVar[str]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]]`
+  - `LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `SCHEDULER: ClassVar[str]`
+  - `SCHEDULER_STEPS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, executable: Optional[str]=None, sandbox: Optional[ClaudeCodeSandbox]=None, logger: Optional[Logger]=None) -> None`
+  - `def lacks_for(self, request: AgentRequest) -> List[Lack]`
+  - `def rule_layout(self) -> Optional[RuleLayout]`
+  - `def instruction_reader(self) -> Optional[InstructionReader]`
+  - `def hook_mapping(self) -> Optional[HookMapping]`
+  - `def desktop_profile(self) -> DesktopProfile`
+  - `def templates(self) -> List[Template]`
+  - `def settings_problems(self, settings: Dict[str, JsonValue]) -> List[str]`
+  - `def finish_file(self, spec: FileSpec, text: str) -> str`
+  - `def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path`
+  - `def file_in_force(self, kind: FileKind, name: str, project_root: Path, home_root: Path) -> Optional[Path]`
+- `hscaffold.extension.adapter.ai.claude.output.output`: class `ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]])`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `RESULT_KEY: ClassVar[str]`
+  - `IS_ERROR_KEY: ClassVar[str]`
+  - `STRUCTURED_KEY: ClassVar[str]`
+  - `USAGE_KEY: ClassVar[str]`
+  - `INPUT_TOKENS_KEY: ClassVar[str]`
+  - `OUTPUT_TOKENS_KEY: ClassVar[str]`
+  - `DENIALS_KEY: ClassVar[str]`
+  - `DENIAL_TOOL_KEY: ClassVar[str]`
+  - `SHELL_TOOL: ClassVar[str]`
+  - `SANDBOX_HOOK: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+- `hscaffold.extension.adapter.ai.claude.sandbox.sandbox`: class `ClaudeCodeSandbox`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `SETTINGS_OPTION: ClassVar[str]`
+  - `WRITING_TOOLS: ClassVar[FrozenSet[AgentTool]]`
+  - `LINUX_PROGRAMS: ClassVar[Tuple[str, ...]]`
+  - `MACOS_PROGRAMS: ClassVar[Tuple[str, ...]]`
+  - `USER_SETTINGS: ClassVar[str]`
+  - `LOCAL_SETTINGS: ClassVar[str]`
+  - `LACK_REPLACEMENT: ClassVar[str]`
+  - `LACK_MESSAGE: ClassVar[str]`
+  - `REFUSAL_CAUSE: ClassVar[str]`
+  - `REFUSAL_ACTION: ClassVar[str]`
+  - `def __init__(self, platform: Optional[str]=None, search_path: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def writes(self, request: AgentRequest) -> bool`
+  - `def available(self) -> bool`
+  - `def settings(self, request: AgentRequest) -> str`
+  - `def arguments(self, request: AgentRequest) -> List[str]`
+  - `def lack(self) -> Lack`
+  - `def lacks_for(self, request: AgentRequest) -> List[Lack]`
+  - `def check(self, request: AgentRequest) -> None`
+  - `def interactive_on(self, project_root: Path, home_root: Path) -> bool`
+- `hscaffold.extension.pack.pack`: class `LanguagePack(ABC)`
+  - `INTERFACE_VERSION: ClassVar[str]`
+  - `OPERATIONS: ClassVar[Tuple[str, ...]]`
+  - `TAKES_COMMANDS: ClassVar[bool]`
+  - `COMMAND_NAMES: ClassVar[Tuple[str, ...]]`
+  - `PACKAGE_INDEXES_KEY: ClassVar[str]`
+  - `CONTRACT: ClassVar[RegistryContract]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def scanned_kinds(self) -> List[CodeItemKind]`
+  - `def tree_languages(self) -> List[TreeLanguage]`
+  - `def code_models(self, path: str, source: str) -> List[CodeModel]`
+  - `def mergeable_files(self) -> List[MergeableFile]`
+  - `def package_indexes(self) -> List[str]`
+  - `def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]`
+  - `def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]`
+  - `def configured(self, config: HarnessConfig) -> LanguagePack`
+  - `def lacks(self) -> List[PackLack]`
+  - `def propose_commands(self, folder: Path) -> List[CommandProposal]`
+  - `def describe(self) -> PackDescription`
+  - `def recognise(self, folder: Path) -> Optional[PackRecognition]`
+  - `def skeleton(self, config: HarnessConfig, folders: Sequence[str]) -> List[SkeletonFile]`
+  - `def commands(self, toolchain: str) -> List[ToolchainCommand]`
+  - `def checks(self, changed_paths: Sequence[str]) -> List[ToolchainCommand]`
+  - `def hook_commands(self, path: str) -> List[ToolchainCommand]`
+  - `def ci_steps(self, config: HarnessConfig) -> List[CiStep]`
+  - `def config_files(self) -> List[str]`
+  - `def read_settings(self, file: Path) -> List[PackSetting]`
+  - `def rules(self) -> List[PackRule]`
+  - `def agent_instructions(self, kind: str) -> List[str]`
+  - `def scan(self, path: str, source: str) -> List[CodeItem]`
+- `hscaffold.model.core.config.orchestrator.config`: class `OrchestratorConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `AGENTS_MIN: ClassVar[int]`
+  - `PERCENT_MIN: ClassVar[int]`
+  - `PERCENT_MAX: ClassVar[int]`
+  - `REPORT_INTERVAL_S_MIN: ClassVar[int]`
+  - `STALL_AFTER_S_MIN: ClassVar[int]`
+  - `ROLE_PATTERN: ClassVar[str]`
+  - `TOOL_PATTERN: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `DEFAULT_HAND_BACK_WAIT_S: ClassVar[int]`
+  - `HAND_BACK_WAIT_S_MIN: ClassVar[int]`
+  - `max_agents: int`
+  - `max_cpu_percent: int`
+  - `max_memory_percent: int`
+  - `report_interval_s: int`
+  - `stall_after_s: int`
+  - `ci_roles: Optional[Dict[str, List[str]]]`
+  - `workflow: Optional[str]`
+  - `routing: Optional[Dict[str, str]]`
+  - `throttle: Optional[OrchestratorThrottleConfig]`
+  - `hand_back_wait_s: Optional[int]`
+  - `notify: Optional[OrchestratorNotifyConfig]`
+  - `credit: Optional[CreditPolicy]`
+  - `sandbox: Optional[SandboxRequirement]`
+  - `def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]`
+  - `@property def effective_hand_back_wait_s(self) -> int`
+- `hscaffold.model.core.config.orchestrator.enums`: class `SandboxRequirement(StrEnum)`
+- `hscaffold.model.core.config.orchestrator.exception`: re-exports `SEInvalidOrchestratorConfigException`, `SEOrchestratorConfigInvalidCiRoles`, `SEOrchestratorConfigInvalidCredit`, `SEOrchestratorConfigInvalidHandBackWait`, `SEOrchestratorConfigInvalidMaxAgents`, `SEOrchestratorConfigInvalidMaxCpuPercent`, `SEOrchestratorConfigInvalidMaxMemoryPercent`, `SEOrchestratorConfigInvalidReportInterval`, `SEOrchestratorConfigInvalidRouting`, `SEOrchestratorConfigInvalidSandbox`, `SEOrchestratorConfigInvalidStallAfter`, `SEOrchestratorConfigInvalidThrottle`, `SEOrchestratorConfigInvalidWorkflow`
+- `hscaffold.model.core.config.orchestrator.exception.orchestrator_config_exceptions`: class `SEInvalidOrchestratorConfigException(SEInvalidHarnessConfigException)`; class `SEOrchestratorConfigInvalidCiRoles(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidCredit(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidHandBackWait(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidMaxAgents(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidMaxCpuPercent(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidMaxMemoryPercent(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidReportInterval(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidRouting(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidSandbox(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidStallAfter(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidThrottle(SEInvalidOrchestratorConfigException)`; class `SEOrchestratorConfigInvalidWorkflow(SEInvalidOrchestratorConfigException)`
+- `hscaffold.model.extension.adapter.ai.run.request.exception`: re-exports `SEAgentRequestInvalidAgentKind`, `SEAgentRequestInvalidMaxTurns`, `SEAgentRequestInvalidPrompt`, `SEAgentRequestInvalidReasoning`, `SEAgentRequestInvalidSandbox`, `SEAgentRequestInvalidSettingsFile`, `SEAgentRequestInvalidTaskId`, `SEAgentRequestInvalidTier`, `SEAgentRequestInvalidTimeout`, `SEAgentRequestInvalidTools`, `SEAgentRequestInvalidWorktree`, `SEInvalidAgentRequestException`
+- `hscaffold.model.extension.adapter.ai.run.request.exception.agent_request_exceptions`: class `SEInvalidAgentRequestException(SEInvalidModelException)`; class `SEAgentRequestInvalidAgentKind(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidMaxTurns(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidPrompt(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidReasoning(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidSandbox(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidSettingsFile(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTaskId(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTier(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTimeout(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTools(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidWorktree(SEInvalidAgentRequestException)`
+- … 70 more line(s) left out: read the files above.
+
+### T9.52
+
+Commits on `origin/develop`: `00c3c412a` T9.52: Propose an override upwards.
+
+- `hscaffold.command.lifecycle.override.override`: class `OverrideCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `PROPOSE_HELP: ClassVar[str]`
+  - `PATH_HELP: ClassVar[str]`
+  - `TO_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `YES_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def propose(self, ctx: typer.Context, path: Annotated[Path, typer.Argument(help=OverrideCommand.PATH_HELP)], to: Annotated[OverrideLevel, typer.Option('--to', help=OverrideCommand.TO_HELP)], dry_run: Annotated[bool, typer.Option('--dry-run', help=OverrideCommand.DRY_RUN_HELP)]=False, yes: Annotated[bool, typer.Option('--yes', help=OverrideCommand.YES_HELP)]=False) -> None`
+- `hscaffold.model.module.lifecycle.override.enums`: class `OverrideLevel(StrEnum)`
+- `hscaffold.model.module.lifecycle.override.figure.exception`: re-exports `SEInvalidProposalFiguresException`, `SEProposalFiguresInvalidOthers`, `SEProposalFiguresInvalidShaped`, `SEProposalFiguresSharedTicket`
+- `hscaffold.model.module.lifecycle.override.figure.exception.proposal_figures_exceptions`: class `SEInvalidProposalFiguresException(SEInvalidModelException)`; class `SEProposalFiguresInvalidOthers(SEInvalidProposalFiguresException)`; class `SEProposalFiguresInvalidShaped(SEInvalidProposalFiguresException)`; class `SEProposalFiguresSharedTicket(SEInvalidProposalFiguresException)`
+- `hscaffold.model.module.lifecycle.override.figure.figure`: class `ProposalFigures(BaseModel)`
+  - `NOT_MEASURED: ClassVar[str]`
+  - `shaped: FigureSide`
+  - `others: FigureSide`
+  - `@property def measured(self) -> bool`
+- `hscaffold.model.module.lifecycle.override.proposal.exception`: re-exports `SEInvalidOverrideProposalException`, `SEOverrideProposalInvalidBase`, `SEOverrideProposalInvalidBranch`, `SEOverrideProposalInvalidDifference`, `SEOverrideProposalInvalidFigures`, `SEOverrideProposalInvalidHash`, `SEOverrideProposalInvalidIssueUrl`, `SEOverrideProposalInvalidLevel`, `SEOverrideProposalInvalidRepository`, `SEOverrideProposalInvalidSource`, `SEOverrideProposalInvalidTarget`, `SEOverrideProposalInvalidText`, `SEOverrideProposalLevelMismatch`
+- `hscaffold.model.module.lifecycle.override.proposal.exception.override_proposal_exceptions`: class `SEInvalidOverrideProposalException(SEInvalidModelException)`; class `SEOverrideProposalInvalidBase(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidBranch(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidDifference(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidFigures(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidHash(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidIssueUrl(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidLevel(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidRepository(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidSource(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidTarget(SEInvalidOverrideProposalException)`; class `SEOverrideProposalInvalidText(SEInvalidOverrideProposalException)`; class `SEOverrideProposalLevelMismatch(SEInvalidOverrideProposalException)`
+- `hscaffold.model.module.lifecycle.override.proposal.proposal`: class `OverrideProposal(BaseModel)`
+  - `HASH_PATTERN: ClassVar[str]`
+  - `BRANCH_PREFIX: ClassVar[str]`
+  - `PATH_PATTERN: ClassVar[str]`
+  - `URL_PATTERN: ClassVar[str]`
+  - `level: OverrideLevel`
+  - `source: str`
+  - `target: str`
+  - `hash: str`
+  - `text: str`
+  - `repository: str`
+  - `base: Optional[str]`
+  - `branch: Optional[str]`
+  - `difference: str`
+  - `figures: ProposalFigures`
+  - `issue_url: Optional[str]`
+- `hscaffold.model.module.lifecycle.override.side.exception`: re-exports `SEFigureSideInvalidCost`, `SEFigureSideInvalidFindings`, `SEFigureSideInvalidRework`, `SEFigureSideInvalidTickets`, `SEFigureSideInvalidTimeS`, `SEFigureSideInvalidTokens`, `SEInvalidFigureSideException`
+- `hscaffold.model.module.lifecycle.override.side.exception.figure_side_exceptions`: class `SEInvalidFigureSideException(SEInvalidModelException)`; class `SEFigureSideInvalidCost(SEInvalidFigureSideException)`; class `SEFigureSideInvalidFindings(SEInvalidFigureSideException)`; class `SEFigureSideInvalidRework(SEInvalidFigureSideException)`; class `SEFigureSideInvalidTickets(SEInvalidFigureSideException)`; class `SEFigureSideInvalidTimeS(SEInvalidFigureSideException)`; class `SEFigureSideInvalidTokens(SEInvalidFigureSideException)`
+- `hscaffold.model.module.lifecycle.override.side.side`: class `FigureSide(BaseModel)`
+  - `TIME_S_MIN: ClassVar[int]`
+  - `TOKENS_MIN: ClassVar[int]`
+  - `COST_MIN: ClassVar[float]`
+  - `REWORK_MIN: ClassVar[int]`
+  - `FINDINGS_MIN: ClassVar[int]`
+  - `tickets: List[str]`
+  - `time_s: Optional[int]`
+  - `tokens: Optional[int]`
+  - `cost: Optional[float]`
+  - `rework: Optional[int]`
+  - `findings: Optional[int]`
+  - `@property def count(self) -> int`
+- `hscaffold.module.lifecycle.override.check.check`: class `OverrideCheck`
+  - `CONTROL_FILES: ClassVar[Tuple[str, ...]]`
+  - `CONTROL_FOLDERS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, scan: Optional[SafetyScan]=None, logger: Optional[Logger]=None) -> None`
+  - `def control_of(self, target: str) -> Optional[str]`
+  - `def check_controls(self, target: str, text: str) -> None`
+  - `def check_scan(self, target: str, text: str) -> None`
+  - `def check_locked(self, relative: str, level: OverrideLevel, company: Optional[CompanyConfig]) -> None`
+  - `def check(self, relative: str, target: str, text: str, level: OverrideLevel, company: Optional[CompanyConfig]) -> None`
+- `hscaffold.module.lifecycle.override.exception`: re-exports `SEProposeControlError`, `SEProposeError`, `SEProposeLockedError`, `SEProposeNotExtendedError`, `SEProposePathError`, `SEProposePublishError`, `SEProposeScanError`, `SEProposeUnreadableError`
+- `hscaffold.module.lifecycle.override.exception.propose_errors`: class `SEProposeError(SEError)`; class `SEProposeControlError(SEProposeError)`; class `SEProposeLockedError(SEProposeError)`; class `SEProposeNotExtendedError(SEProposeError)`; class `SEProposePathError(SEProposeError)`; class `SEProposePublishError(SEProposeError)`; class `SEProposeScanError(SEProposeError)`; class `SEProposeUnreadableError(SEProposeError)`
+- `hscaffold.module.lifecycle.override.figure.figure`: class `OverrideFigures`
+  - `SHAPING_KINDS: ClassVar[Tuple[ShapingInputKind, ...]]`
+  - `def __init__(self, root: Path, git_dir: Optional[Path]=None, facts: Optional[PhaseFactsReader]=None, logger: Optional[Logger]=None) -> None`
+  - `def journals(self) -> List[RunJournal]`
+  - `def shaped_by(self, journal: RunJournal, hash: str) -> bool`
+  - `def period(self, journals: Sequence[RunJournal]) -> Optional[Tuple[datetime, datetime]]`
+  - `def side(self, journals: Sequence[RunJournal]) -> FigureSide`
+  - `def figures(self, hash: str) -> ProposalFigures`
+- `hscaffold.module.lifecycle.override.propose.propose`: class `OverrideProposer`
+  - `CONFIG_FILE: ClassVar[str]`
+  - `ANSWER_FROM: ClassVar[str]`
+  - `BRANCH: ClassVar[str]`
+  - `ISSUE_SUFFIX: ClassVar[str]`
+  - `DISTRIBUTION: ClassVar[str]`
+  - `ISSUE_LABEL: ClassVar[str]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, source: Optional[OverrideSource]=None, check: Optional[OverrideCheck]=None, figures: Optional[OverrideFigures]=None, view: Optional[OverrideView]=None, publish: Optional[OverridePublish]=None, levels: Optional[CompanyLevelFile]=None, hosts: Optional[Callable[[Path], GitHostAdapter]]=None, logger: Optional[Logger]=None) -> None`
+  - `def branch_name(self, target: str, hash: str) -> str`
+  - `def issue_url(self) -> str`
+  - `async def propose(self, path: Path, level: OverrideLevel, dry_run: bool=False, yes: bool=False) -> ExitCode`
+- `hscaffold.module.lifecycle.override.publish.publish`: class `OverridePublish`
+  - `SUBJECT: ClassVar[str]`
+  - `TEMP_PREFIX: ClassVar[str]`
+  - `TREE_FOLDER: ClassVar[str]`
+  - `PUSH_ACTION: ClassVar[str]`
+  - `REQUEST_ACTION: ClassVar[str]`
+  - `CLONE_ACTION: ClassVar[str]`
+  - `def __init__(self, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def clone(self, url: str, folder: Path) -> str`
+  - `async def publish(self, checkout: Path, host: GitHostAdapter, proposal: OverrideProposal, description: str) -> PullRequest`
+- `hscaffold.module.lifecycle.override.source.source`: class `OverrideSource`
+  - `HASH_PREFIX: ClassVar[str]`
+  - `AGENTS_FOLDER: ClassVar[str]`
+  - `BRIEF_SUFFIX: ClassVar[str]`
+  - `def __init__(self, root: Path, settings: Optional[PersonalSettingsFile]=None, overrides: Optional[OverrideFolder]=None, logger: Optional[Logger]=None) -> None`
+  - `def kind_of(self, path: Path) -> ShapingInputKind`
+  - `def relative(self, path: Path) -> str`
+  - `def read(self, path: Path) -> bytes`
+  - `def hash_of(self, content: bytes) -> str`
+  - `def target_path(self, relative: str, kind: ShapingInputKind, level: OverrideLevel) -> str`
+- `hscaffold.module.lifecycle.override.view.view`: class `OverrideView`
+  - `TITLE: ClassVar[str]`
+  - `COMMAND: ClassVar[str]`
+  - `NOT_KNOWN: ClassVar[str]`
+  - `NEW_MARKERS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `def figure_lines(self, figures: ProposalFigures) -> List[str]`
+  - `def lines(self, proposal: OverrideProposal) -> List[str]`
+  - `def description(self, proposal: OverrideProposal) -> str`
+  - `def show(self, proposal: OverrideProposal) -> None`
+
+### T9.54
+
+Commits on `origin/develop`: `1dcffabc4` T9.54: The watch and the progress report.
+
+- `hscaffold.command.ticket.ticket`: class `TicketCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `OPEN_HELP: ClassVar[str]`
+  - `PLAN_HELP: ClassVar[str]`
+  - `APPROVE_HELP: ClassVar[str]`
+  - `RUN_HELP: ClassVar[str]`
+  - `FIXUP_HELP: ClassVar[str]`
+  - `DIFF_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `REFS_HELP: ClassVar[str]`
+  - `TICKET_REFS_HELP: ClassVar[str]`
+  - `WORKFLOW_HELP: ClassVar[str]`
+  - `SUBJECT_HELP: ClassVar[str]`
+  - `PATHS_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `FORCE_HELP: ClassVar[str]`
+  - `NO_PILOTS_HELP: ClassVar[str]`
+  - `REVIEW_HELP: ClassVar[str]`
+  - `STATUS_HELP: ClassVar[str]`
+  - `SETUP_HELP: ClassVar[str]`
+  - `START_HELP: ClassVar[str]`
+  - `END_HELP: ClassVar[str]`
+  - `WATCH_HELP: ClassVar[str]`
+  - `STOPPED_HELP: ClassVar[str]`
+  - `RUN_OPTION_HELP: ClassVar[str]`
+  - `REASON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def open_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def plan_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], workflow: Annotated[Optional[str], typer.Option('--workflow', help=TicketCommand.WORKFLOW_HELP)]=None) -> None`
+  - `def approve_tickets(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)]) -> None`
+  - `def run_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], force: Annotated[bool, typer.Option('--force', help=TicketCommand.FORCE_HELP)]=False, no_pilots: Annotated[bool, typer.Option('--no-pilots', help=TicketCommand.NO_PILOTS_HELP)]=False) -> None`
+  - `def fixup_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], paths: Annotated[List[str], typer.Argument(metavar='PATHS', help=TicketCommand.PATHS_HELP)], subject: Annotated[str, typer.Option('--subject', help=TicketCommand.SUBJECT_HELP)], dry_run: Annotated[bool, typer.Option('--dry-run', help=TicketCommand.DRY_RUN_HELP)]=False) -> None`
+  - `def diff_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def review_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], start: Annotated[bool, typer.Option('--start', help=TicketCommand.START_HELP)]=False, end: Annotated[bool, typer.Option('--end', help=TicketCommand.END_HELP)]=False) -> None`
+  - `def status_tickets(self, ctx: typer.Context, refs: Annotated[Optional[List[str]], typer.Argument(metavar='REFS', help=TicketCommand.TICKET_REFS_HELP)]=None, watch: Annotated[bool, typer.Option('--watch', help=TicketCommand.WATCH_HELP)]=False, stopped: Annotated[bool, typer.Option('--stopped', help=TicketCommand.STOPPED_HELP)]=False, run: Annotated[Optional[str], typer.Option('--run', help=TicketCommand.RUN_OPTION_HELP)]=None, reason: Annotated[Optional[str], typer.Option('--reason', help=TicketCommand.REASON_HELP)]=None) -> None`
+  - `def setup_clone(self, ctx: typer.Context) -> None`
+- `hscaffold.core.terminal.progress.report`: class `ProgressReportPrinter`
+  - `NOT_KNOWN: ClassVar[str]`
+  - `TERMINAL_WIDTH_COLS_MIN: ClassVar[int]`
+  - `DOING_WIDTH_CHARS: ClassVar[int]`
+  - `REPORT_WIDTH_COLS: ClassVar[int]`
+  - `GIB_BYTES: ClassVar[int]`
+  - `STATE_KINDS: ClassVar[Dict[AgentLineState, LineKind]]`
+  - `STOPPED_WORD: ClassVar[str]`
+  - `REACH_LINE: ClassVar[str]`
+  - `def __init__(self, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `def lines(self, report: ProgressReport) -> List[str]`
+  - `def print_report(self, report: ProgressReport) -> None`
+- `hscaffold.engine.orchestrator.limit.gate`: class `LimitGate`
+  - `def __init__(self, meter: MachineMeter, config: Optional[OrchestratorConfig]=None, logger: Optional[Logger]=None) -> None`
+  - `def over_machine_limit(self) -> bool`
+  - `def startable(self, ready_tasks: int, running_agents: int) -> int`
+  - `def may_start(self, running_agents: int) -> bool`
+- `hscaffold.engine.orchestrator.limit.machine.meter`: class `MachineMeter`
+  - `CPU_SAMPLE_INTERVAL_S: ClassVar[float]`
+  - `def __init__(self, cpu_reader: Optional[Callable[[], float]]=None, memory_reader: Optional[Callable[[], Tuple[int, int]]]=None, volume_reader: Optional[Callable[[Path], Tuple[int, int, int, int]]]=None, temp_folder: Optional[Path]=None, logger: Optional[Logger]=None) -> None`
+  - `def read_cpu_percent(self) -> Optional[float]`
+  - `def read_memory(self) -> Tuple[Optional[int], Optional[int]]`
+  - `def read_volume(self) -> Tuple[Optional[int], Optional[int], Optional[int], Optional[int]]`
+  - `def read(self) -> MachineReading`
+- `hscaffold.engine.orchestrator.run.journal.journal`: class `JournalRecorder`
+  - `FILE_NAME: ClassVar[str]`
+  - `FOLDER_NAME: ClassVar[str]`
+  - `TEMPORARY_PREFIX: ClassVar[str]`
+  - `TEMPORARY_SUFFIX: ClassVar[str]`
+  - `def __init__(self, git_dir: Path, ticket: str, clock: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `def location(self) -> Path`
+  - `def exists(self) -> bool`
+  - `def journal(self) -> Optional[RunJournal]`
+  - `def parse(self, path: Path) -> RunJournal`
+  - `def to_json(self, journal: RunJournal) -> str`
+  - `def leftovers(self) -> List[Path]`
+  - `def save(self, journal: RunJournal) -> Path`
+  - `def begin(self, own_files: Sequence[str], tasks: Sequence[Dict[str, JsonValue]]) -> RunJournal`
+  - `def adopt_plan(self, own_files: Sequence[str], tasks: Sequence[Dict[str, JsonValue]]) -> RunJournal`
+  - `def events(self) -> List[JournalEvent]`
+  - `def record_event(self, kind: JournalEventKind, by: str='engine', reason: Optional[str]=None, pid: Optional[int]=None) -> RunJournal`
+  - `def task_started(self, task_id: str, tool: Optional[str]=None) -> RunJournal`
+  - `def task_ended(self, task_id: str, state: JournalTaskState, handoff: Optional[str]=None, shaping: Optional[StepShaping]=None) -> RunJournal`
+  - `def task_waiting(self, task_id: str, wait: Optional[CreditWait]) -> RunJournal`
+  - `def task_integrated(self, task_id: str) -> RunJournal`
+- `hscaffold.engine.orchestrator.run.progress.entry.entry`: class `ProgressEntryReader`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def read(self, entry: str, reader: Callable[[], EntryT]) -> Optional[EntryT]`
+  - `def folders(self, folder: Path) -> List[Path]`
+  - `def text(self, path: Path) -> Optional[str]`
+  - `def modified_at(self, path: Path) -> Optional[datetime]`
+- `hscaffold.engine.orchestrator.run.progress.exception`: re-exports `SEProgressError`, `SEProgressSourceError`, `SEProgressWatchError`, `SEProgressWatchInvalid`
+- `hscaffold.engine.orchestrator.run.progress.exception.progress_errors`: class `SEProgressError(SEError)`; class `SEProgressSourceError(SEProgressError)`; class `SEProgressWatchError(SEProgressError)`; class `SEProgressWatchInvalid(SEProgressWatchError)`
+- `hscaffold.engine.orchestrator.run.progress.pull.pull`: class `PullRequestCounter`
+  - `CONFLICT_TEXT: ClassVar[str]`
+  - `CHECKS_TEXT: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def count(self, ticket_id: str, request: PullRequest, conflicts: bool=False) -> PullRequestLine`
+  - `def text(self, line: PullRequestLine) -> str`
+- `hscaffold.engine.orchestrator.run.progress.pull.source.source`: class `PullRequestSource(ABC)`
+  - `def read(self) -> List[PullRequestLine]`
+- `hscaffold.engine.orchestrator.run.progress.session.session`: class `SessionProbe`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def alive(self, pid: Optional[int]) -> bool`
+- `hscaffold.engine.orchestrator.run.progress.source.journal.journal`: class `JournalProgressSource(ProgressSource)`
+  - `HANDED_OFF_TEXT: ClassVar[str]`
+  - `WAITING_TEXT: ClassVar[str]`
+  - `FAILED_TEXT: ClassVar[str]`
+  - `NONE_TEXT: ClassVar[str]`
+  - `PATCH_FILE_PREFIX: ClassVar[str]`
+  - `def __init__(self, recorder: JournalRecorder, title: str, tasks: Sequence[PlanTask], waves: Sequence[Sequence[PlanTask]], config: Optional[OrchestratorConfig]=None, timeline: Optional[RunTimeline]=None, reader: Optional[ProgressEntryReader]=None, now: Optional[Callable[[], datetime]]=None, logger: Optional[Logger]=None) -> None`
+  - `def read(self) -> RunSnapshot`
+  - `def evidence(self) -> RunEvidence`
+  - `def status(self) -> RunStatus`
+- `hscaffold.engine.orchestrator.run.progress.timeline.timeline`: class `RunTimeline`
+  - `RESUME_KINDS: ClassVar[List[JournalEventKind]]`
+  - `SESSION_GONE_TEXT: ClassVar[str]`
+  - `def __init__(self, probe: Optional[SessionProbe]=None, logger: Optional[Logger]=None) -> None`
+  - `def stopped_s(self, journal: RunJournal, now: datetime) -> float`
+  - `def state(self, journal: RunJournal, changed_at: Optional[datetime], now: datetime, stall_after_s: int, merged: bool=False) -> RunStatus`
+- `hscaffold.engine.orchestrator.run.progress.watch.factory.factory`: class `ProgressWatchFactory(RunnableFactory[ProgressWatch])`
+  - `def __init__(self, reporters: Sequence[ProgressReporter], sources: Sequence[JournalProgressSource], console: TerminalConsole, pulls: Optional[PullRequestSource]=None, merged: Optional[Callable[[], Awaitable[Set[str]]]]=None, config: Optional[OrchestratorConfig]=None, sleep: Optional[Callable[[float], Awaitable[None]]]=None, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> ProgressWatch`
+- `hscaffold.engine.orchestrator.run.progress.watch.watch`: class `ProgressWatch(AsyncRunnable)`
+  - `STALLED_TEXT: ClassVar[str]`
+  - `OVER_TEXT: ClassVar[str]`
+  - `def __init__(self, reporters: Sequence[ProgressReporter], sources: Sequence[JournalProgressSource], console: TerminalConsole, pulls: Optional[PullRequestSource]=None, merged: Optional[Callable[[], Awaitable[Set[str]]]]=None, config: Optional[OrchestratorConfig]=None, sleep: Optional[Callable[[float], Awaitable[None]]]=None, counter: Optional[PullRequestCounter]=None, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.model.core.config.orchestrator.config`: class `OrchestratorConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `AGENTS_MIN: ClassVar[int]`
+  - `PERCENT_MIN: ClassVar[int]`
+  - `PERCENT_MAX: ClassVar[int]`
+  - `REPORT_INTERVAL_S_MIN: ClassVar[int]`
+  - `STALL_AFTER_S_MIN: ClassVar[int]`
+  - `ROLE_PATTERN: ClassVar[str]`
+  - `TOOL_PATTERN: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `DEFAULT_HAND_BACK_WAIT_S: ClassVar[int]`
+  - `HAND_BACK_WAIT_S_MIN: ClassVar[int]`
+  - `max_agents: int`
+  - `max_cpu_percent: int`
+  - `max_memory_percent: int`
+  - `report_interval_s: int`
+  - `stall_after_s: int`
+  - `ci_roles: Optional[Dict[str, List[str]]]`
+  - `workflow: Optional[str]`
+  - `routing: Optional[Dict[str, str]]`
+  - `throttle: Optional[OrchestratorThrottleConfig]`
+- … 137 more line(s) left out: read the files above.
+
+### T9.57
+
+Commits on `origin/develop`: `069bd7e32` T9.57: T9.57: the forced-start tests run with no language, so the done check needs no tool; `76f60df6c` T9.57: The start rule and groups.
+
+- `hscaffold.command.ticket.ticket`: class `TicketCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `OPEN_HELP: ClassVar[str]`
+  - `PLAN_HELP: ClassVar[str]`
+  - `APPROVE_HELP: ClassVar[str]`
+  - `RUN_HELP: ClassVar[str]`
+  - `FIXUP_HELP: ClassVar[str]`
+  - `DIFF_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `REFS_HELP: ClassVar[str]`
+  - `TICKET_REFS_HELP: ClassVar[str]`
+  - `WORKFLOW_HELP: ClassVar[str]`
+  - `SUBJECT_HELP: ClassVar[str]`
+  - `PATHS_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `FORCE_HELP: ClassVar[str]`
+  - `NO_PILOTS_HELP: ClassVar[str]`
+  - `REVIEW_HELP: ClassVar[str]`
+  - `STATUS_HELP: ClassVar[str]`
+  - `SETUP_HELP: ClassVar[str]`
+  - `START_HELP: ClassVar[str]`
+  - `END_HELP: ClassVar[str]`
+  - `WATCH_HELP: ClassVar[str]`
+  - `STOPPED_HELP: ClassVar[str]`
+  - `RUN_OPTION_HELP: ClassVar[str]`
+  - `REASON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def open_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def plan_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], workflow: Annotated[Optional[str], typer.Option('--workflow', help=TicketCommand.WORKFLOW_HELP)]=None) -> None`
+  - `def approve_tickets(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)]) -> None`
+  - `def run_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], force: Annotated[bool, typer.Option('--force', help=TicketCommand.FORCE_HELP)]=False, no_pilots: Annotated[bool, typer.Option('--no-pilots', help=TicketCommand.NO_PILOTS_HELP)]=False) -> None`
+  - `def fixup_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], paths: Annotated[List[str], typer.Argument(metavar='PATHS', help=TicketCommand.PATHS_HELP)], subject: Annotated[str, typer.Option('--subject', help=TicketCommand.SUBJECT_HELP)], dry_run: Annotated[bool, typer.Option('--dry-run', help=TicketCommand.DRY_RUN_HELP)]=False) -> None`
+  - `def diff_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def review_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], start: Annotated[bool, typer.Option('--start', help=TicketCommand.START_HELP)]=False, end: Annotated[bool, typer.Option('--end', help=TicketCommand.END_HELP)]=False) -> None`
+  - `def status_tickets(self, ctx: typer.Context, refs: Annotated[Optional[List[str]], typer.Argument(metavar='REFS', help=TicketCommand.TICKET_REFS_HELP)]=None, watch: Annotated[bool, typer.Option('--watch', help=TicketCommand.WATCH_HELP)]=False, stopped: Annotated[bool, typer.Option('--stopped', help=TicketCommand.STOPPED_HELP)]=False, run: Annotated[Optional[str], typer.Option('--run', help=TicketCommand.RUN_OPTION_HELP)]=None, reason: Annotated[Optional[str], typer.Option('--reason', help=TicketCommand.REASON_HELP)]=None) -> None`
+  - `def setup_clone(self, ctx: typer.Context) -> None`
+- `hscaffold.model.core.config.harness.config.config`: class `HarnessConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `project: ProjectConfig`
+  - `languages: List[LanguageConfig]`
+  - `git: GitConfig`
+  - `project_management: ProjectManagementConfig`
+  - `ai_tools: List[AiToolConfig]`
+  - `modules: ModulesConfig`
+  - `rules: Optional[RulesConfig]`
+  - `specs: Optional[SpecsConfig]`
+  - `telemetry: Optional[bool]`
+  - `orchestrator: Optional[OrchestratorConfig]`
+  - `gui: Optional[GuiConfig]`
+  - `team: Optional[TeamConfig]`
+  - `board: Optional[BoardConfig]`
+  - `release: Optional[ReleaseConfig]`
+  - `qa: Optional[QaConfig]`
+  - `tickets: Optional[TicketsConfig]`
+  - `packs: Optional[PacksConfig]`
+  - `extends: Optional[str]`
+  - `@property def language_ids(self) -> List[str]`
+  - `@property def company(self) -> Optional[CompanyReference]`
+  - `def check_toolchains(self, toolchains: Sequence[PackToolchains]) -> None`
+  - `def without_default_toolchains(self, toolchains: Sequence[PackToolchains]) -> HarnessConfig`
+- `hscaffold.model.core.config.rule.config`: class `RulesConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `ID_PREFIX_PATTERN: ClassVar[str]`
+  - `UNSAFE_PATH: ClassVar[re.Pattern[str]]`
+  - `DIR_DEFAULT: ClassVar[str]`
+  - `STATEMENT_LINES_MAX_MIN: ClassVar[int]`
+  - `STATEMENT_LINES_MAX_MAX: ClassVar[int]`
+  - `index_path: str`
+  - `pages_dir: str`
+  - `registry_path: str`
+  - `id_prefix: str`
+  - `lessons_file: str`
+  - `statement_lines_max: int`
+  - `hooks: RuleHooksConfig`
+  - `budget: RuleBudgetConfig`
+  - `packs: Optional[List[RulePack]]`
+  - `dir: Optional[str]`
+  - `start_severity: Optional[RuleSeverity]`
+  - `efficiency: Optional[RuleEfficiencyConfig]`
+  - `def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]`
+  - `@property def rules_dir(self) -> str`
+  - `@property def starting_severity(self) -> RuleSeverity`
+  - `@property def requires_efficiency_report(self) -> bool`
+  - `def pack(self, name: str) -> Optional[RulePack]`
+  - `def off_rules(self, language: str) -> List[str]`
+- `hscaffold.model.core.config.rule.efficiency.config`: class `RuleEfficiencyConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `required_before_next_phase: bool`
+- `hscaffold.model.core.config.rule.efficiency.exception`: re-exports `SEInvalidRuleEfficiencyConfigException`, `SERuleEfficiencyConfigInvalidRequiredBeforeNextPhase`
+- `hscaffold.model.core.config.rule.efficiency.exception.rule_efficiency_config_exceptions`: class `SEInvalidRuleEfficiencyConfigException(SEInvalidModelException)`; class `SERuleEfficiencyConfigInvalidRequiredBeforeNextPhase(SEInvalidRuleEfficiencyConfigException)`
+- `hscaffold.model.core.config.ticket.config`: class `TicketsConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `MAX_RUNNING_MIN: ClassVar[int]`
+  - `max_running: Optional[int]`
+  - `pilots: bool`
+  - `def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]`
+- `hscaffold.model.core.config.ticket.exception`: re-exports `SEInvalidTicketsConfigException`, `SETicketsConfigInvalidMaxRunning`, `SETicketsConfigInvalidPilots`
+- `hscaffold.model.core.config.ticket.exception.tickets_config_exceptions`: class `SEInvalidTicketsConfigException(SEInvalidModelException)`; class `SETicketsConfigInvalidMaxRunning(SEInvalidTicketsConfigException)`; class `SETicketsConfigInvalidPilots(SEInvalidTicketsConfigException)`
+- `hscaffold.module.ticket.group.choice.choice`: class `TicketStartChoice`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def order(self, tickets: Sequence[str], rows: Sequence[RoadmapTicketRow]) -> List[str]`
+  - `def largest(self, tickets: Sequence[str], conflicts: Sequence[Tuple[str, str]], cap: Optional[int]=None) -> List[str]`
+- `hscaffold.module.ticket.group.group`: class `TicketGroup(TicketFlow)`
+  - `TICKET_REFERENCE: ClassVar[str]`
+  - `EPIC_REFERENCE: ClassVar[str]`
+  - `PHASE_REFERENCE: ClassVar[str]`
+  - `ISSUE_REFERENCE: ClassVar[str]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, roadmap: Optional[Roadmap]=None, done: Optional[DoneTickets]=None, board: Optional[BoardFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def issue(self, reference: str) -> Optional[str]`
+  - `def is_single(self, refs: Sequence[str]) -> bool`
+  - `def members(self, refs: Sequence[str]) -> List[RoadmapTicketRow]`
+  - `async def resolve(self, refs: Sequence[str]) -> List[RoadmapTicketRow]`
+- `hscaffold.module.ticket.group.pilot.pilot`: class `TicketPilots`
+  - `UNKINDED: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, root: Path, areas: Optional[StartArea]=None, logger: Optional[Logger]=None) -> None`
+  - `def kind(self, area: str) -> str`
+  - `def kinds(self, row: RoadmapTicketRow) -> Set[str]`
+  - `def pilots(self, phase_rows: Sequence[RoadmapTicketRow], earlier_rows: Sequence[RoadmapTicketRow], merged: Set[str]) -> List[str]`
+- `hscaffold.module.ticket.group.run.factory.factory`: class `TicketGroupRunFactory(RunnableFactory[TicketGroupRun])`
+  - `def __init__(self, root: Path, refs: Sequence[str], console: Optional[TerminalConsole]=None, adapter: Optional[AiToolAdapter]=None, limit: Optional[LimitGate]=None, force: bool=False, pilots: bool=True, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> TicketGroupRun`
+- `hscaffold.module.ticket.group.run.run`: class `TicketGroupRun(AsyncRunnable)`
+  - `POLL_INTERVAL_S: ClassVar[float]`
+  - `START_LINE: ClassVar[str]`
+  - `HELD_LINE: ClassVar[str]`
+  - `LEFT_OUT_LINE: ClassVar[str]`
+  - `STOPPED_LINE: ClassVar[str]`
+  - `PILOT_REASON: ClassVar[str]`
+  - `CAP_REASON: ClassVar[str]`
+  - `FORCED_LINE: ClassVar[str]`
+  - `def __init__(self, root: Path, refs: Sequence[str], console: Optional[TerminalConsole]=None, adapter: Optional[AiToolAdapter]=None, limit: Optional[LimitGate]=None, group: Optional[TicketGroup]=None, rule: Optional[StartRule]=None, host: Optional[GitHostAdapter]=None, assignee: Optional[TicketAssignee]=None, force: bool=False, pilots: bool=True, choice: Optional[TicketStartChoice]=None, pilot: Optional[TicketPilots]=None, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.module.ticket.start.rule.area.area`: class `StartArea`
+  - `def __init__(self, root: Path, roadmap: Optional[Roadmap]=None, logger: Optional[Logger]=None) -> None`
+  - `def paths(self, row: RoadmapTicketRow) -> List[str]`
+  - `def held(self, ticket_id: str) -> List[str]`
+- `hscaffold.module.ticket.start.rule.checkout.checkout`: class `StartCheckout`
+  - `def __init__(self, root: Path, development_branch: str, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def merge_commit(self, ticket_id: str) -> Optional[str]`
+  - `async def missing(self, prerequisites: Sequence[str], folder: Path) -> List[str]`
+- `hscaffold.module.ticket.start.rule.phase.phase`: class `StartPhaseGate`
+  - `REASON: ClassVar[str]`
+  - `def __init__(self, root: Path, required: bool=True, roadmap: Optional[Roadmap]=None, report: Optional[EfficiencyReportFile]=None, reader: Optional[PhaseFactsReader]=None, logger: Optional[Logger]=None) -> None`
+  - `def previous(self, ticket_id: str) -> Optional[str]`
+  - `def tickets(self, phase: str, done: Set[str]) -> List[str]`
+- … 19 more line(s) left out: read the files above.
+
+### T9.58
+
+Commits on `origin/develop`: `ffd8436b7` T9.58: The roadmap's parallel plan.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.gantt.gantt`: class `GanttCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `CHECK_HELP: ClassVar[str]`
+  - `CALIBRATE_HELP: ClassVar[str]`
+  - `PILOTS_HELP: ClassVar[str]`
+  - `WRITE_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def gantt(self, ctx: typer.Context, check: Annotated[bool, typer.Option('--check', help=GanttCommand.CHECK_HELP)]=False, calibrate: Annotated[Optional[str], typer.Option('--calibrate', help=GanttCommand.CALIBRATE_HELP)]=None, pilots: Annotated[Optional[str], typer.Option('--pilots', help=GanttCommand.PILOTS_HELP)]=None, write: Annotated[bool, typer.Option('--write', help=GanttCommand.WRITE_HELP)]=False) -> None`
+- `hscaffold.model.module.ticket.schedule.calibration.calibration`: class `Calibration(BaseModel)`
+  - `PHASE_PATTERN: ClassVar[str]`
+  - `phase: str`
+  - `tickets: int`
+  - `measured_h: float`
+  - `estimated_h: float`
+  - `ratio: float`
+  - `sizes: Dict[str, SizeCalibration]`
+  - `agent: Dict[str, float]`
+- `hscaffold.model.module.ticket.schedule.calibration.exception`: re-exports `SECalibrationInvalidAgent`, `SECalibrationInvalidEstimatedH`, `SECalibrationInvalidMeasuredH`, `SECalibrationInvalidPhase`, `SECalibrationInvalidRatio`, `SECalibrationInvalidSizes`, `SECalibrationInvalidTickets`, `SEInvalidCalibrationException`
+- `hscaffold.model.module.ticket.schedule.calibration.exception.calibration_exceptions`: class `SEInvalidCalibrationException(SEInvalidModelException)`; class `SECalibrationInvalidAgent(SEInvalidCalibrationException)`; class `SECalibrationInvalidEstimatedH(SEInvalidCalibrationException)`; class `SECalibrationInvalidMeasuredH(SEInvalidCalibrationException)`; class `SECalibrationInvalidPhase(SEInvalidCalibrationException)`; class `SECalibrationInvalidRatio(SEInvalidCalibrationException)`; class `SECalibrationInvalidSizes(SEInvalidCalibrationException)`; class `SECalibrationInvalidTickets(SEInvalidCalibrationException)`
+- `hscaffold.model.module.ticket.schedule.graph.exception`: re-exports `SEInvalidTicketGraphException`, `SETicketGraphDuplicateScenario`, `SETicketGraphInvalidAbout`, `SETicketGraphInvalidExternalItems`, `SETicketGraphInvalidHours`, `SETicketGraphInvalidLanes`, `SETicketGraphInvalidTickets`, `SETicketGraphUnknownPrerequisite`, `SETicketGraphUnknownSize`
+- `hscaffold.model.module.ticket.schedule.graph.exception.ticket_graph_exceptions`: class `SEInvalidTicketGraphException(SEInvalidModelException)`; class `SETicketGraphDuplicateScenario(SEInvalidTicketGraphException)`; class `SETicketGraphInvalidAbout(SEInvalidTicketGraphException)`; class `SETicketGraphInvalidExternalItems(SEInvalidTicketGraphException)`; class `SETicketGraphInvalidHours(SEInvalidTicketGraphException)`; class `SETicketGraphInvalidLanes(SEInvalidTicketGraphException)`; class `SETicketGraphInvalidTickets(SEInvalidTicketGraphException)`; class `SETicketGraphUnknownPrerequisite(SEInvalidTicketGraphException)`; class `SETicketGraphUnknownSize(SEInvalidTicketGraphException)`
+- `hscaffold.model.module.ticket.schedule.graph.graph`: class `TicketGraph(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `about: Optional[str]`
+  - `hours: GraphHours`
+  - `lanes: List[GraphScenario]`
+  - `external_items: Dict[str, List[List[str]]]`
+  - `tickets: Dict[str, GraphTicket]`
+- `hscaffold.model.module.ticket.schedule.hour.exception`: re-exports `SEGraphHoursInvalidAgent`, `SEGraphHoursInvalidCalibration`, `SEGraphHoursInvalidHuman`, `SEGraphHoursInvalidPerDayH`, `SEGraphHoursSizesDiffer`, `SEInvalidGraphHoursException`
+- `hscaffold.model.module.ticket.schedule.hour.exception.graph_hours_exceptions`: class `SEInvalidGraphHoursException(SEInvalidModelException)`; class `SEGraphHoursInvalidAgent(SEInvalidGraphHoursException)`; class `SEGraphHoursInvalidCalibration(SEInvalidGraphHoursException)`; class `SEGraphHoursInvalidHuman(SEInvalidGraphHoursException)`; class `SEGraphHoursInvalidPerDayH(SEInvalidGraphHoursException)`; class `SEGraphHoursSizesDiffer(SEInvalidGraphHoursException)`
+- `hscaffold.model.module.ticket.schedule.hour.hour`: class `GraphHours(BaseModel)`
+  - `HOURS_MIN: ClassVar[float]`
+  - `PER_DAY_H_MIN: ClassVar[float]`
+  - `agent: Dict[str, float]`
+  - `human: Dict[str, float]`
+  - `per_day_h: float`
+  - `calibration: Optional[Calibration]`
+- `hscaffold.model.module.ticket.schedule.kind.exception`: re-exports `SEAreaKindInvalidKind`, `SEAreaKindInvalidLabel`, `SEAreaKindInvalidPattern`, `SEInvalidAreaKindException`
+- `hscaffold.model.module.ticket.schedule.kind.exception.area_kind_exceptions`: class `SEInvalidAreaKindException(SEInvalidModelException)`; class `SEAreaKindInvalidKind(SEInvalidAreaKindException)`; class `SEAreaKindInvalidLabel(SEInvalidAreaKindException)`; class `SEAreaKindInvalidPattern(SEInvalidAreaKindException)`
+- `hscaffold.model.module.ticket.schedule.kind.kind`: class `AreaKind(BaseModel)`
+  - `KIND_PATTERN: ClassVar[str]`
+  - `kind: str`
+  - `label: str`
+  - `pattern: str`
+- `hscaffold.model.module.ticket.schedule.merge.exception`: re-exports `SEInvalidMergedTicketsException`, `SEMergedTicketsInvalidAsOf`, `SEMergedTicketsInvalidTickets`
+- `hscaffold.model.module.ticket.schedule.merge.exception.merged_tickets_exceptions`: class `SEInvalidMergedTicketsException(SEInvalidModelException)`; class `SEMergedTicketsInvalidAsOf(SEInvalidMergedTicketsException)`; class `SEMergedTicketsInvalidTickets(SEInvalidMergedTicketsException)`
+- `hscaffold.model.module.ticket.schedule.merge.merge`: class `MergedTickets(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `DATE_PATTERN: ClassVar[str]`
+  - `tickets: List[str]`
+  - `as_of: date`
+- `hscaffold.model.module.ticket.schedule.node.exception`: re-exports `SEGraphTicketInvalidArea`, `SEGraphTicketInvalidDeps`, `SEGraphTicketInvalidExternal`, `SEGraphTicketInvalidField`, `SEGraphTicketInvalidSize`, `SEGraphTicketInvalidSprint`, `SEInvalidGraphTicketException`
+- `hscaffold.model.module.ticket.schedule.node.exception.graph_ticket_exceptions`: class `SEInvalidGraphTicketException(SEInvalidModelException)`; class `SEGraphTicketInvalidArea(SEInvalidGraphTicketException)`; class `SEGraphTicketInvalidDeps(SEInvalidGraphTicketException)`; class `SEGraphTicketInvalidExternal(SEInvalidGraphTicketException)`; class `SEGraphTicketInvalidField(SEInvalidGraphTicketException)`; class `SEGraphTicketInvalidSize(SEInvalidGraphTicketException)`; class `SEGraphTicketInvalidSprint(SEInvalidGraphTicketException)`
+- `hscaffold.model.module.ticket.schedule.node.node`: class `GraphTicket(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `deps: List[str]`
+  - `external: List[str]`
+  - `area: str`
+  - `size: str`
+  - `sprint: Optional[str]`
+  - `field: Optional[FieldWait]`
+- `hscaffold.model.module.ticket.schedule.pilot.exception`: re-exports `SEInvalidPilotException`, `SEPilotInvalidAreas`, `SEPilotInvalidKind`, `SEPilotInvalidLabel`, `SEPilotInvalidOthers`, `SEPilotInvalidPilot`
+- `hscaffold.model.module.ticket.schedule.pilot.exception.pilot_exceptions`: class `SEInvalidPilotException(SEInvalidModelException)`; class `SEPilotInvalidAreas(SEInvalidPilotException)`; class `SEPilotInvalidKind(SEInvalidPilotException)`; class `SEPilotInvalidLabel(SEInvalidPilotException)`; class `SEPilotInvalidOthers(SEInvalidPilotException)`; class `SEPilotInvalidPilot(SEInvalidPilotException)`
+- `hscaffold.model.module.ticket.schedule.pilot.pilot`: class `Pilot(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `KIND_PATTERN: ClassVar[str]`
+  - `kind: str`
+  - `label: str`
+  - `pilot: str`
+  - `areas: List[str]`
+  - `others: List[str]`
+- `hscaffold.model.module.ticket.schedule.plan.exception`: re-exports `SEInvalidRoadmapPlanException`, `SERoadmapPlanInvalidAreas`, `SERoadmapPlanInvalidAsOf`, `SERoadmapPlanInvalidCalendar`, `SERoadmapPlanInvalidGraph`, `SERoadmapPlanInvalidPhases`, `SERoadmapPlanInvalidRanksH`, `SERoadmapPlanInvalidRows`, `SERoadmapPlanInvalidSchedules`, `SERoadmapPlanInvalidTickets`, `SERoadmapPlanInvalidUnlocked`, `SERoadmapPlanInvalidWaves`, `SERoadmapPlanUnknownTicket`
+- `hscaffold.model.module.ticket.schedule.plan.exception.roadmap_plan_exceptions`: class `SEInvalidRoadmapPlanException(SEInvalidModelException)`; class `SERoadmapPlanInvalidAreas(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidAsOf(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidCalendar(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidGraph(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidPhases(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidRanksH(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidRows(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidSchedules(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidTickets(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidUnlocked(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanInvalidWaves(SEInvalidRoadmapPlanException)`; class `SERoadmapPlanUnknownTicket(SEInvalidRoadmapPlanException)`
+- `hscaffold.model.module.ticket.schedule.plan.plan`: class `RoadmapPlan(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `DATE_PATTERN: ClassVar[str]`
+  - `RANKS_H_MIN: ClassVar[float]`
+  - `WAVES_MIN: ClassVar[int]`
+  - `as_of: date`
+  - `graph: TicketGraph`
+  - `rows: List[RoadmapTicketRow]`
+  - `phases: List[str]`
+  - `merged: List[str]`
+  - `software: List[str]`
+  - `field: List[str]`
+  - `critical: List[str]`
+  - `areas: Dict[str, List[str]]`
+  - `ranks_h: Dict[str, float]`
+  - `waves: Dict[str, int]`
+  - `schedules: List[ScenarioSchedule]`
+  - `unlocked: ScenarioSchedule`
+  - `calendar: List[str]`
+- `hscaffold.model.module.ticket.schedule.scenario.exception`: re-exports `SEGraphScenarioInvalidLanes`, `SEGraphScenarioInvalidName`, `SEGraphScenarioInvalidReviewFactor`, `SEInvalidGraphScenarioException`
+- `hscaffold.model.module.ticket.schedule.scenario.exception.graph_scenario_exceptions`: class `SEInvalidGraphScenarioException(SEInvalidModelException)`; class `SEGraphScenarioInvalidLanes(SEInvalidGraphScenarioException)`; class `SEGraphScenarioInvalidName(SEInvalidGraphScenarioException)`; class `SEGraphScenarioInvalidReviewFactor(SEInvalidGraphScenarioException)`
+- `hscaffold.model.module.ticket.schedule.scenario.scenario`: class `GraphScenario(BaseModel)`
+  - `LANES_MIN: ClassVar[int]`
+  - `REVIEW_FACTOR_MIN: ClassVar[float]`
+  - `name: str`
+  - `lanes: int`
+  - `review_factor: float`
+- `hscaffold.model.module.ticket.schedule.setting.exception`: re-exports `SEGanttSettingsDuplicateKind`, `SEGanttSettingsInvalidAreaKinds`, `SEGanttSettingsInvalidCalendarDays`, `SEGanttSettingsInvalidCalibrationMinTickets`, `SEGanttSettingsInvalidUnlockedLanes`, `SEInvalidGanttSettingsException`
+- `hscaffold.model.module.ticket.schedule.setting.exception.gantt_settings_exceptions`: class `SEInvalidGanttSettingsException(SEInvalidModelException)`; class `SEGanttSettingsDuplicateKind(SEInvalidGanttSettingsException)`; class `SEGanttSettingsInvalidAreaKinds(SEInvalidGanttSettingsException)`; class `SEGanttSettingsInvalidCalendarDays(SEInvalidGanttSettingsException)`; class `SEGanttSettingsInvalidCalibrationMinTickets(SEInvalidGanttSettingsException)`; class `SEGanttSettingsInvalidUnlockedLanes(SEInvalidGanttSettingsException)`
+- `hscaffold.model.module.ticket.schedule.setting.setting`: class `GanttSettings(BaseModel)`
+  - `CALIBRATION_MIN_TICKETS_MIN: ClassVar[int]`
+  - `UNLOCKED_LANES_MIN: ClassVar[int]`
+  - `CALENDAR_DAYS_MIN: ClassVar[int]`
+  - `calibration_min_tickets: int`
+  - `unlocked_lanes: int`
+  - `calendar_days: int`
+  - `area_kinds: List[AreaKind]`
+- `hscaffold.model.module.ticket.schedule.size.enums`: class `CalibrationRule(StrEnum)`
+- `hscaffold.model.module.ticket.schedule.size.exception`: re-exports `SEInvalidSizeCalibrationException`, `SESizeCalibrationInvalidEstimateH`, `SESizeCalibrationInvalidMedianH`, `SESizeCalibrationInvalidRule`, `SESizeCalibrationInvalidTickets`
+- `hscaffold.model.module.ticket.schedule.size.exception.size_calibration_exceptions`: class `SEInvalidSizeCalibrationException(SEInvalidModelException)`; class `SESizeCalibrationInvalidEstimateH(SEInvalidSizeCalibrationException)`; class `SESizeCalibrationInvalidMedianH(SEInvalidSizeCalibrationException)`; class `SESizeCalibrationInvalidRule(SEInvalidSizeCalibrationException)`; class `SESizeCalibrationInvalidTickets(SEInvalidSizeCalibrationException)`
+- `hscaffold.model.module.ticket.schedule.size.size`: class `SizeCalibration(BaseModel)`
+  - `tickets: int`
+  - `estimate_h: float`
+  - `median_h: Optional[float]`
+  - `rule: CalibrationRule`
+- `hscaffold.model.module.ticket.schedule.timeline.exception`: re-exports `SEInvalidScenarioScheduleException`, `SEScenarioScheduleInvalidEndsH`, `SEScenarioScheduleInvalidLanes`, `SEScenarioScheduleInvalidName`, `SEScenarioScheduleInvalidReviewFactor`, `SEScenarioScheduleInvalidStartsH`, `SEScenarioScheduleTicketsDiffer`
+- `hscaffold.model.module.ticket.schedule.timeline.exception.scenario_schedule_exceptions`: class `SEInvalidScenarioScheduleException(SEInvalidModelException)`; class `SEScenarioScheduleInvalidEndsH(SEInvalidScenarioScheduleException)`; class `SEScenarioScheduleInvalidLanes(SEInvalidScenarioScheduleException)`; class `SEScenarioScheduleInvalidName(SEInvalidScenarioScheduleException)`; class `SEScenarioScheduleInvalidReviewFactor(SEInvalidScenarioScheduleException)`; class `SEScenarioScheduleInvalidStartsH(SEInvalidScenarioScheduleException)`; class `SEScenarioScheduleTicketsDiffer(SEInvalidScenarioScheduleException)`
+- `hscaffold.model.module.ticket.schedule.timeline.timeline`: class `ScenarioSchedule(BaseModel)`
+  - `ID_PATTERN: ClassVar[str]`
+  - `LANES_MIN: ClassVar[int]`
+  - `REVIEW_FACTOR_MIN: ClassVar[float]`
+  - `STARTS_H_MIN: ClassVar[float]`
+  - `ENDS_H_MIN: ClassVar[float]`
+  - `name: str`
+  - `lanes: int`
+  - `review_factor: float`
+  - `starts_h: Dict[str, float]`
+  - `ends_h: Dict[str, float]`
+- `hscaffold.model.module.ticket.schedule.wait.exception`: re-exports `SEFieldWaitEndBeforeStart`, `SEFieldWaitInvalidAfter`, `SEFieldWaitInvalidEnd`, `SEFieldWaitInvalidStart`, `SEInvalidFieldWaitException`
+- `hscaffold.model.module.ticket.schedule.wait.exception.field_wait_exceptions`: class `SEInvalidFieldWaitException(SEInvalidModelException)`; class `SEFieldWaitEndBeforeStart(SEInvalidFieldWaitException)`; class `SEFieldWaitInvalidAfter(SEInvalidFieldWaitException)`; class `SEFieldWaitInvalidEnd(SEInvalidFieldWaitException)`; class `SEFieldWaitInvalidStart(SEInvalidFieldWaitException)`
+- `hscaffold.model.module.ticket.schedule.wait.wait`: class `FieldWait(BaseModel)`
+  - `DATE_PATTERN: ClassVar[str]`
+  - `after: str`
+  - `start: str`
+  - `end: str`
+- `hscaffold.module.ticket.schedule.area.area`: class `TicketAreas`
+  - `ANY: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+- … 73 more line(s) left out: read the files above.
+
+### T9.60
+
+Commits on `origin/develop`: `94acefbec` T9.60: Finish and the fix-up commit.
+
+- `hscaffold.command.ticket.ticket`: class `TicketCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `OPEN_HELP: ClassVar[str]`
+  - `PLAN_HELP: ClassVar[str]`
+  - `APPROVE_HELP: ClassVar[str]`
+  - `RUN_HELP: ClassVar[str]`
+  - `FIXUP_HELP: ClassVar[str]`
+  - `DIFF_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `REFS_HELP: ClassVar[str]`
+  - `TICKET_REFS_HELP: ClassVar[str]`
+  - `WORKFLOW_HELP: ClassVar[str]`
+  - `SUBJECT_HELP: ClassVar[str]`
+  - `PATHS_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `FORCE_HELP: ClassVar[str]`
+  - `NO_PILOTS_HELP: ClassVar[str]`
+  - `REVIEW_HELP: ClassVar[str]`
+  - `STATUS_HELP: ClassVar[str]`
+  - `SETUP_HELP: ClassVar[str]`
+  - `START_HELP: ClassVar[str]`
+  - `END_HELP: ClassVar[str]`
+  - `WATCH_HELP: ClassVar[str]`
+  - `STOPPED_HELP: ClassVar[str]`
+  - `RUN_OPTION_HELP: ClassVar[str]`
+  - `REASON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def open_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def plan_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], workflow: Annotated[Optional[str], typer.Option('--workflow', help=TicketCommand.WORKFLOW_HELP)]=None) -> None`
+  - `def approve_tickets(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)]) -> None`
+  - `def run_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], force: Annotated[bool, typer.Option('--force', help=TicketCommand.FORCE_HELP)]=False, no_pilots: Annotated[bool, typer.Option('--no-pilots', help=TicketCommand.NO_PILOTS_HELP)]=False) -> None`
+  - `def fixup_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], paths: Annotated[List[str], typer.Argument(metavar='PATHS', help=TicketCommand.PATHS_HELP)], subject: Annotated[str, typer.Option('--subject', help=TicketCommand.SUBJECT_HELP)], dry_run: Annotated[bool, typer.Option('--dry-run', help=TicketCommand.DRY_RUN_HELP)]=False) -> None`
+  - `def diff_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def review_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], start: Annotated[bool, typer.Option('--start', help=TicketCommand.START_HELP)]=False, end: Annotated[bool, typer.Option('--end', help=TicketCommand.END_HELP)]=False) -> None`
+  - `def status_tickets(self, ctx: typer.Context, refs: Annotated[Optional[List[str]], typer.Argument(metavar='REFS', help=TicketCommand.TICKET_REFS_HELP)]=None, watch: Annotated[bool, typer.Option('--watch', help=TicketCommand.WATCH_HELP)]=False, stopped: Annotated[bool, typer.Option('--stopped', help=TicketCommand.STOPPED_HELP)]=False, run: Annotated[Optional[str], typer.Option('--run', help=TicketCommand.RUN_OPTION_HELP)]=None, reason: Annotated[Optional[str], typer.Option('--reason', help=TicketCommand.REASON_HELP)]=None) -> None`
+  - `def setup_clone(self, ctx: typer.Context) -> None`
+- `hscaffold.module.ticket.finish.exception`: re-exports `SETicketFinishBranchRefused`, `SETicketFinishCheckFailed`, `SETicketFinishConflict`, `SETicketFinishError`, `SETicketFinishNoChange`, `SETicketFinishPullRequestFailed`, `SETicketFinishPushFailed`, `SETicketFinishRegenerationFailed`
+- `hscaffold.module.ticket.finish.exception.ticket_finish_errors`: class `SETicketFinishError(SETicketError)`; class `SETicketFinishBranchRefused(SETicketFinishError)`; class `SETicketFinishCheckFailed(SETicketFinishError)`; class `SETicketFinishConflict(SETicketFinishError)`; class `SETicketFinishNoChange(SETicketFinishError)`; class `SETicketFinishPullRequestFailed(SETicketFinishError)`; class `SETicketFinishPushFailed(SETicketFinishError)`; class `SETicketFinishRegenerationFailed(SETicketFinishError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.ticket.finish.finish`: class `TicketFinish(AsyncRunnable)`
+  - `BRANCH: ClassVar[str]`
+  - `MESSAGE: ClassVar[str]`
+  - `TICKET_FILE: ClassVar[str]`
+  - `COMMIT_EVENT: ClassVar[str]`
+  - `PULL_REQUEST_EVENT: ClassVar[str]`
+  - `NO_PULL_REQUEST_EVENT: ClassVar[str]`
+  - `FOREIGN_LINE: ClassVar[str]`
+  - `COMMIT_LINE: ClassVar[str]`
+  - `PULL_REQUEST_LINE: ClassVar[str]`
+  - `NO_PULL_REQUEST_LINE: ClassVar[str]`
+  - `FINISH_LOCK: ClassVar[str]`
+  - `LOCK_TIMEOUT_S: ClassVar[float]`
+  - `def __init__(self, root: Path, ticket_id: str, console: Optional[TerminalConsole]=None, host: Optional[GitHostAdapter]=None, mergeable: Optional[MergeableFileSet]=None, git: Optional[GitProcess]=None, packs: Optional[PackSet]=None, logger: Optional[Logger]=None) -> None`
+  - `def title(self) -> str`
+  - `def message(self) -> str`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.module.ticket.finish.fixup.checkout.checkout`: class `FixupCheckout`
+  - `BRANCH: ClassVar[str]`
+  - `REMOTE: ClassVar[str]`
+  - `def __init__(self, root: Path, ticket_id: str, development_branch: str, host: GitHostAdapter, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def branch(self) -> str`
+  - `async def locate(self) -> Path`
+  - `async def verify(self, checkout: Path) -> Optional[PullRequest]`
+  - `async def unmoved(self, checkout: Path) -> None`
+- `hscaffold.module.ticket.finish.fixup.commit.commit`: class `FixupCommit`
+  - `MESSAGE: ClassVar[str]`
+  - `MERGE_MESSAGE: ClassVar[str]`
+  - `FOLDER_SUFFIX: ClassVar[str]`
+  - `REMOTE: ClassVar[str]`
+  - `ENVIRONMENT: ClassVar[Dict[str, str]]`
+  - `def __init__(self, root: Path, checkout: Path, ticket_id: str, branch: str, development_branch: str, mergeable: MergeableFileSet, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def message(self, subject: str) -> str`
+  - `def folder(self) -> Path`
+  - `async def changed(self, paths: Sequence[str]) -> List[str]`
+  - `async def kept(self, subject: str) -> Optional[str]`
+  - `async def pushed(self, subject: str) -> Optional[str]`
+  - `async def conflicts(self) -> bool`
+  - `async def merge_development(self) -> str`
+  - `async def commit(self, paths: Sequence[str], subject: str) -> str`
+  - `async def remove(self) -> None`
+- `hscaffold.module.ticket.finish.fixup.exception`: re-exports `SETicketFixupCheckFailed`, `SETicketFixupConflict`, `SETicketFixupError`, `SETicketFixupNotFinished`, `SETicketFixupPathHeld`, `SETicketFixupPathUnchanged`, `SETicketFixupRefused`, `SETicketFixupRemoteMoved`, `SETicketFixupSubjectEmpty`
+- `hscaffold.module.ticket.finish.fixup.exception.ticket_fixup_errors`: class `SETicketFixupError(SETicketFinishError)`; class `SETicketFixupCheckFailed(SETicketFixupError)`; class `SETicketFixupConflict(SETicketFixupError)`; class `SETicketFixupNotFinished(SETicketFixupError)`; class `SETicketFixupPathHeld(SETicketFixupError)`; class `SETicketFixupPathUnchanged(SETicketFixupError)`; class `SETicketFixupRefused(SETicketFixupError)`; class `SETicketFixupRemoteMoved(SETicketFixupError)`; class `SETicketFixupSubjectEmpty(SETicketFixupError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.ticket.finish.fixup.factory.factory`: class `TicketFixupFactory(RunnableFactory[TicketFixup])`
+  - `def __init__(self, root: Path, ticket_id: str, subject: str, paths: Sequence[str], dry_run: bool=False, console: Optional[TerminalConsole]=None, host: Optional[GitHostAdapter]=None, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> TicketFixup`
+- `hscaffold.module.ticket.finish.fixup.fixup`: class `TicketFixup(AsyncRunnable)`
+  - `EVENT: ClassVar[str]`
+  - `PUSHED_LINE: ClassVar[str]`
+  - `PULL_REQUEST_LINE: ClassVar[str]`
+  - `NOTHING_LINE: ClassVar[str]`
+  - `DRY_RUN_LINE: ClassVar[str]`
+  - `def __init__(self, root: Path, ticket_id: str, subject: str, paths: Sequence[str], dry_run: bool=False, console: Optional[TerminalConsole]=None, host: Optional[GitHostAdapter]=None, mergeable: Optional[MergeableFileSet]=None, packs: Optional[PackSet]=None, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.module.ticket.push.diff.diff`: class `TicketDiff`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def text(self, ticket_id: str) -> str`
+  - `async def show(self, ticket_id: str) -> ExitCode`
+
+### T9.61
+
+Commits on `origin/develop`: `2fee3e21b` T9.61: keep what every session loads under its 63,000-byte budget; `7be5724ea` T9.61: Git calls, the branch sync and the board refresh.
+
+- `hscaffold.command.board.create`: class `CreateCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `REFRESH_NAME: ClassVar[str]`
+  - `REFRESH_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def create(self, ctx: typer.Context, dry_run: Annotated[bool, typer.Option('--dry-run', help=CreateCommand.DRY_RUN_HELP)]=False) -> None`
+  - `def refresh(self, ctx: typer.Context, dry_run: Annotated[bool, typer.Option('--dry-run', help=CreateCommand.DRY_RUN_HELP)]=False) -> None`
+- `hscaffold.core.git.process.process`: class `GitProcess`
+  - `GIT_TIMEOUT_S: ClassVar[int]`
+  - `ACTION: ClassVar[str]`
+  - `ERROR_PREFIXES: ClassVar[Tuple[str, ...]]`
+  - `CREDENTIAL_MARKERS: ClassVar[Tuple[str, ...]]`
+  - `CREDENTIAL_ACTION: ClassVar[str]`
+  - `def __init__(self, executable: str='git', logger: Optional[Logger]=None) -> None`
+  - `async def call(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> str`
+  - `async def call_bytes(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> bytes`
+  - `async def probe(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> Tuple[int, str]`
+- `hscaffold.model.module.board.register.register`: class `BoardRegister(BaseModel)`
+  - `url: Optional[str]`
+  - `items: List[BoardRecord]`
+  - `def find(self, roadmap_id: str) -> Optional[BoardRecord]`
+  - `def added(self, record: BoardRecord) -> BoardRegister`
+  - `def replaced(self, record: BoardRecord) -> BoardRegister`
+  - `def located(self, url: Optional[str]) -> BoardRegister`
+- `hscaffold.module.board.board.creation.creation`: class `BoardCreation(BoardFlow)`
+  - `NO_TOOL_LINE: ClassVar[str]`
+  - `DRY_RUN_LINE: ClassVar[str]`
+  - `CREATED_LINE: ClassVar[str]`
+  - `UPDATED_LINE: ClassVar[str]`
+  - `DRY_RUN_UPDATE_LINE: ClassVar[str]`
+  - `BOARD_LINE: ClassVar[str]`
+  - `CREDENTIALS_ACTION: ClassVar[str]`
+  - `PLURALS: ClassVar[Dict[BoardItemKind, str]]`
+  - `def __init__(self, root: Path, dry_run: bool=False, console: Optional[TerminalConsole]=None, adapter: Optional[ProjectToolAdapter]=None, outline: Optional[BoardOutline]=None, board_file: Optional[BoardFile]=None, logger: Optional[Logger]=None) -> None`
+  - `async def create(self) -> ExitCode`
+- `hscaffold.module.board.branch.forward.forward`: class `BranchForward`
+  - `FORWARDED: ClassVar[str]`
+  - `CURRENT: ClassVar[str]`
+  - `OWN_COMMITS: ClassVar[str]`
+  - `REFUSED: ClassVar[str]`
+  - `SETTINGS: ClassVar[List[str]]`
+  - `def __init__(self, repository: BranchRepository, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `async def forward(self, protected: List[str], base: str, base_reference: str) -> bool`
+- `hscaffold.module.board.branch.prune.prune`: class `BranchPrune(BoardFlow)`
+  - `NOTHING: ClassVar[str]`
+  - `DRY_RUN: ClassVar[str]`
+  - `WOULD_DELETE: ClassVar[str]`
+  - `WOULD_REBASE: ClassVar[str]`
+  - `DELETED: ClassVar[str]`
+  - `KEPT: ClassVar[str]`
+  - `BUNDLE: ClassVar[str]`
+  - `RESTORE: ClassVar[str]`
+  - `FORCE_REFUSED: ClassVar[str]`
+  - `def __init__(self, root: Path, dry_run: bool=False, rebase_live: bool=False, force: bool=False, host: Optional[GitHostAdapter]=None, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `async def prune(self) -> ExitCode`
+- `hscaffold.module.rule.hook.guard.branch.branch`: class `SyncBranchesHook(Hook)`
+  - `NAME: ClassVar[HookName]`
+  - `MODULE: ClassVar[str]`
+  - `TIME_LIMIT_S: ClassVar[Optional[float]]`
+  - `COMMAND: ClassVar[Tuple[str, ...]]`
+  - `NO_COMMAND_MESSAGE: ClassVar[str]`
+  - `FAILED_MESSAGE: ClassVar[str]`
+  - `def __init__(self, command: Optional[Sequence[str]]=None, logger: Optional[Logger]=None) -> None`
+  - `async def decide(self, event: HookEvent, settings: RuleHooksConfig) -> HookDecision`
+- `hscaffold.module.rule.pack.backlog.backlog`: class `RuleBacklogFile`
+  - `FOLDER: ClassVar[str]`
+  - `LEFT_OUT: ClassVar[Tuple[str, ...]]`
+  - `GIT_LISTING: ClassVar[List[str]]`
+  - `def __init__(self, root: Path, enforcer: Optional[RuleEnforcer]=None, text: Optional[TextFile]=None, packs: Optional[PackSet]=None, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def path(self, settings: RulesConfig, rule_id: str) -> Path`
+  - `def read(self, settings: RulesConfig, rule_id: str) -> Optional[RuleBacklog]`
+  - `def render(self, backlog: RuleBacklog) -> str`
+  - `def in_scope(self, config: HarnessConfig, scope: RuleScope, files: Sequence[str]) -> List[str]`
+  - `async def project_files(self, config: HarnessConfig) -> List[str]`
+  - `async def breaking(self, definition: RuleDefinition, files: Sequence[str]) -> List[str]`
+  - `async def review(self, config: HarnessConfig, report: RuleReport) -> RuleReport`
+- `hscaffold.module.setup.check.machine.machine`: class `MachineCheck`
+  - `GIT_EXECUTABLE: ClassVar[str]`
+  - `VERSION_TIMEOUT_S: ClassVar[int]`
+  - `def __init__(self, folder: Path, probe: ModeProbe, environment: Optional[Mapping[str, str]]=None, logger: Optional[Logger]=None) -> None`
+  - `def require(self, results: Sequence[CheckResult]) -> None`
+  - `async def check(self) -> List[CheckResult]`
+- `hscaffold.module.setup.generation.repository.init`: class `RepositoryInit(AsyncRunnable)`
+  - `GIT_FOLDER: ClassVar[str]`
+  - `ALREADY_REPOSITORY: ClassVar[str]`
+  - `GIT_TIMEOUT_S: ClassVar[int]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, project_root: Path, executable: str='git', logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+
+### T9.62
+
+Commits on `origin/develop`: `769c220e1` T9.62: Git hooks and agent hooks.
+
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.command.rule.git.git`: class `GitHookCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `NAME_HELP: ClassVar[str]`
+  - `ARGUMENTS_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def git_hook(self, ctx: typer.Context, name: Annotated[str, typer.Argument(help=GitHookCommand.NAME_HELP)], arguments: Annotated[Optional[List[str]], typer.Argument(help=GitHookCommand.ARGUMENTS_HELP)]=None) -> None`
+- `hscaffold.command.ticket.ticket`: class `TicketCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `OPEN_HELP: ClassVar[str]`
+  - `PLAN_HELP: ClassVar[str]`
+  - `APPROVE_HELP: ClassVar[str]`
+  - `RUN_HELP: ClassVar[str]`
+  - `FIXUP_HELP: ClassVar[str]`
+  - `DIFF_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `REFS_HELP: ClassVar[str]`
+  - `TICKET_REFS_HELP: ClassVar[str]`
+  - `WORKFLOW_HELP: ClassVar[str]`
+  - `SUBJECT_HELP: ClassVar[str]`
+  - `PATHS_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `FORCE_HELP: ClassVar[str]`
+  - `NO_PILOTS_HELP: ClassVar[str]`
+  - `REVIEW_HELP: ClassVar[str]`
+  - `STATUS_HELP: ClassVar[str]`
+  - `SETUP_HELP: ClassVar[str]`
+  - `START_HELP: ClassVar[str]`
+  - `END_HELP: ClassVar[str]`
+  - `WATCH_HELP: ClassVar[str]`
+  - `STOPPED_HELP: ClassVar[str]`
+  - `RUN_OPTION_HELP: ClassVar[str]`
+  - `REASON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def open_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def plan_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], workflow: Annotated[Optional[str], typer.Option('--workflow', help=TicketCommand.WORKFLOW_HELP)]=None) -> None`
+  - `def approve_tickets(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)]) -> None`
+  - `def run_ticket(self, ctx: typer.Context, refs: Annotated[List[str], typer.Argument(metavar='REFS', help=TicketCommand.REFS_HELP)], force: Annotated[bool, typer.Option('--force', help=TicketCommand.FORCE_HELP)]=False, no_pilots: Annotated[bool, typer.Option('--no-pilots', help=TicketCommand.NO_PILOTS_HELP)]=False) -> None`
+  - `def fixup_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], paths: Annotated[List[str], typer.Argument(metavar='PATHS', help=TicketCommand.PATHS_HELP)], subject: Annotated[str, typer.Option('--subject', help=TicketCommand.SUBJECT_HELP)], dry_run: Annotated[bool, typer.Option('--dry-run', help=TicketCommand.DRY_RUN_HELP)]=False) -> None`
+  - `def diff_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)]) -> None`
+  - `def review_ticket(self, ctx: typer.Context, ticket_id: Annotated[str, typer.Argument(metavar='ID', help=TicketCommand.ID_HELP)], start: Annotated[bool, typer.Option('--start', help=TicketCommand.START_HELP)]=False, end: Annotated[bool, typer.Option('--end', help=TicketCommand.END_HELP)]=False) -> None`
+  - `def status_tickets(self, ctx: typer.Context, refs: Annotated[Optional[List[str]], typer.Argument(metavar='REFS', help=TicketCommand.TICKET_REFS_HELP)]=None, watch: Annotated[bool, typer.Option('--watch', help=TicketCommand.WATCH_HELP)]=False, stopped: Annotated[bool, typer.Option('--stopped', help=TicketCommand.STOPPED_HELP)]=False, run: Annotated[Optional[str], typer.Option('--run', help=TicketCommand.RUN_OPTION_HELP)]=None, reason: Annotated[Optional[str], typer.Option('--reason', help=TicketCommand.REASON_HELP)]=None) -> None`
+  - `def setup_clone(self, ctx: typer.Context) -> None`
+- `hscaffold.extension.adapter.ai.claude.claude`: class `ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader])`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `EXECUTABLE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]]`
+  - `CATALOG_PROVIDER: ClassVar[Optional[str]]`
+  - `REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `TURN_ARGUMENTS: ClassVar[Tuple[str, ...]]`
+  - `INVOCATION_SETTING: ClassVar[Optional[Tuple[str, str]]]`
+  - `SKILL_DESCRIPTION_MAX: ClassVar[Optional[int]]`
+  - `QUESTION_SKILL_TEMPLATE: ClassVar[str]`
+  - `QUESTION_TOOL_NOTE: ClassVar[str]`
+  - `TEMPLATE_PREFIX: ClassVar[str]`
+  - `GLOBAL_ROOT: ClassVar[Optional[str]]`
+  - `GLOBAL_FOLDER: ClassVar[str]`
+  - `INSTRUCTIONS_FILE: ClassVar[str]`
+  - `SETTINGS_PATH: ClassVar[str]`
+  - `CI_SETTINGS_PATH: ClassVar[str]`
+  - `MCP_PATH: ClassVar[str]`
+  - `MCP_NAME: ClassVar[str]`
+  - `LOCAL_SETTINGS_PATH: ClassVar[str]`
+  - `WORKTREES_FOLDER: ClassVar[str]`
+  - `READ_ONLY_ALLOW: ClassVar[Tuple[str, ...]]`
+  - `WIDE_ALLOW_PATTERNS: ClassVar[Tuple[str, ...]]`
+  - `CI_DENY: ClassVar[Tuple[str, ...]]`
+  - `GUARD_ROLE_HOOK: ClassVar[str]`
+  - `RULE_INDEX_NAME: ClassVar[str]`
+  - `PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `GLOBAL_KINDS: ClassVar[Tuple[FileKind, ...]]`
+  - `HOOK_EVENTS: ClassVar[Dict[str, str]]`
+  - `HOOK_COMMAND_PREFIX: ClassVar[str]`
+  - `TOOL_NAMES: ClassVar[Dict[AgentTool, Tuple[str, ...]]]`
+  - `OUTPUT_FORMAT: ClassVar[str]`
+  - `FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]`
+  - `TOOL_FOLDERS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `FOLDER_EXCEPTIONS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `KEY_MANAGED_PATHS: ClassVar[Dict[AiToolScope, Tuple[str, ...]]]`
+  - `INSTRUCTION_PATHS: ClassVar[Tuple[str, ...]]`
+  - `LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `DESKTOP_LACKS: ClassVar[Tuple[Tuple[AdapterCapability, str, str], ...]]`
+  - `SCHEDULER: ClassVar[str]`
+  - `SCHEDULER_STEPS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, executable: Optional[str]=None, logger: Optional[Logger]=None) -> None`
+  - `def rule_layout(self) -> Optional[RuleLayout]`
+  - `def instruction_reader(self) -> Optional[InstructionReader]`
+  - `def hook_mapping(self) -> Optional[HookMapping]`
+  - `def desktop_profile(self) -> DesktopProfile`
+  - `def templates(self) -> List[Template]`
+  - `def settings_problems(self, settings: Dict[str, JsonValue]) -> List[str]`
+  - `def finish_file(self, spec: FileSpec, text: str) -> str`
+  - `def scope_folder(self, scope: AiToolScope, project_root: Path, home_root: Path) -> Path`
+  - `def file_in_force(self, kind: FileKind, name: str, project_root: Path, home_root: Path) -> Optional[Path]`
+- `hscaffold.model.extension.adapter.ai.run.request.exception`: re-exports `SEAgentRequestInvalidAgentKind`, `SEAgentRequestInvalidMaxTurns`, `SEAgentRequestInvalidPrompt`, `SEAgentRequestInvalidReasoning`, `SEAgentRequestInvalidSettingsFile`, `SEAgentRequestInvalidTaskId`, `SEAgentRequestInvalidTier`, `SEAgentRequestInvalidTimeout`, `SEAgentRequestInvalidTools`, `SEAgentRequestInvalidWorktree`, `SEInvalidAgentRequestException`
+- `hscaffold.model.extension.adapter.ai.run.request.exception.agent_request_exceptions`: class `SEInvalidAgentRequestException(SEInvalidModelException)`; class `SEAgentRequestInvalidAgentKind(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidMaxTurns(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidPrompt(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidReasoning(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidSettingsFile(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTaskId(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTier(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTimeout(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidTools(SEInvalidAgentRequestException)`; class `SEAgentRequestInvalidWorktree(SEInvalidAgentRequestException)`
+- `hscaffold.model.extension.adapter.ai.run.request.request`: class `AgentRequest(BaseModel)`
+  - `TIMEOUT_S_MIN: ClassVar[int]`
+  - `TURNS_MIN: ClassVar[int]`
+  - `task_id: str`
+  - `agent_kind: Optional[AgentKind]`
+  - `tier: AgentTier`
+  - `prompt: str`
+  - `tools: List[AgentTool]`
+  - `worktree: str`
+  - `timeout_s: int`
+  - `reasoning: Optional[ReasoningLevel]`
+  - `max_turns: Optional[int]`
+  - `settings_file: Optional[str]`
+- `hscaffold.model.module.rule.hook.owner.exception`: re-exports `SEFailureOwnersInvalidOpenTickets`, `SEFailureOwnersInvalidOtherFiles`, `SEFailureOwnersInvalidOwn`, `SEInvalidFailureOwnersException`
+- `hscaffold.model.module.rule.hook.owner.exception.failure_owners_exceptions`: class `SEInvalidFailureOwnersException(SEInvalidModelException)`; class `SEFailureOwnersInvalidOpenTickets(SEInvalidFailureOwnersException)`; class `SEFailureOwnersInvalidOtherFiles(SEInvalidFailureOwnersException)`; class `SEFailureOwnersInvalidOwn(SEInvalidFailureOwnersException)`
+- `hscaffold.model.module.rule.hook.owner.owner`: class `FailureOwners(BaseModel)`
+  - `own: List[str]`
+  - `other_files: List[str]`
+  - `open_tickets: List[TicketHolding]`
+- `hscaffold.module.rule.hook.check.check`: class `CheckTouchedHook(Hook)`
+  - `NAME: ClassVar[HookName]`
+  - `TIMEOUT_S: ClassVar[int]`
+  - `TAIL_LINES: ClassVar[int]`
+  - `FIX_MESSAGE: ClassVar[str]`
+  - `OTHERS_NOTE: ClassVar[str]`
+  - `ROUND_FILE_NAME: ClassVar[str]`
+  - `HARNESS_FILE_NAME: ClassVar[str]`
+  - `SLOT_FOLDER: ClassVar[Path]`
+  - `def __init__(self, sets: Optional[List[HookSet]]=None, git: Optional[GitProcess]=None, slot: Optional[HeavySlot]=None, hand_back_wait_s: Optional[int]=None, owners: Optional[FailureOwners]=None, logger: Optional[Logger]=None) -> None`
+  - `def round_count(self, git_dir: Path) -> int`
+  - `def advance_round(self, git_dir: Path) -> int`
+  - `def reset_rounds(self, git_dir: Path) -> None`
+  - `async def worktree(self, cwd: Path) -> Optional[Tuple[Path, Path]]`
+  - `async def changed_paths(self, top: Path) -> List[str]`
+  - `async def decide(self, event: HookEvent, settings: RuleHooksConfig) -> HookDecision`
+- `hscaffold.module.rule.hook.check.failure.failure`: class `FailureClassifier`
+  - `MYPY_ERROR: ClassVar[re.Pattern[str]]`
+  - `RUFF_ERROR: ClassVar[re.Pattern[str]]`
+  - `PYTEST_FAILED: ClassVar[re.Pattern[str]]`
+  - `CONVENTION_TESTS: ClassVar[str]`
+  - `FAILURE_SECTION: ClassVar[re.Pattern[str]]`
+  - `SECTION_END: ClassVar[re.Pattern[str]]`
+- … 80 more line(s) left out: read the files above.
+
+### T9.63
+
+Commits on `origin/develop`: `75c4aa7a2` T9.63: Lessons and document checks.
+
+- `hscaffold.command.rule.lesson`: class `RuleLessonCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `ADD_HELP: ClassVar[str]`
+  - `UPDATE_HELP: ClassVar[str]`
+  - `LIST_HELP: ClassVar[str]`
+  - `TITLE_HELP: ClassVar[str]`
+  - `SEEN_HELP: ClassVar[str]`
+  - `WHAT_HELP: ClassVar[str]`
+  - `CAUSE_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `STATUS_HELP: ClassVar[str]`
+  - `FIX_HELP: ClassVar[str]`
+  - `TEST_HELP: ClassVar[str]`
+  - `RULE_HELP: ClassVar[str]`
+  - `OPEN_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def add(self, ctx: typer.Context, title: Annotated[str, typer.Argument(metavar='TITLE', help=RuleLessonCommand.TITLE_HELP)], seen: Annotated[Optional[str], typer.Option('--seen', help=RuleLessonCommand.SEEN_HELP)]=None, what: Annotated[Optional[str], typer.Option('--what', help=RuleLessonCommand.WHAT_HELP)]=None, cause: Annotated[Optional[str], typer.Option('--cause', help=RuleLessonCommand.CAUSE_HELP)]=None) -> None`
+  - `def update(self, ctx: typer.Context, lesson_id: Annotated[str, typer.Argument(metavar='ID', help=RuleLessonCommand.ID_HELP)], status: Annotated[Optional[LessonStatus], typer.Option('--status', help=RuleLessonCommand.STATUS_HELP)]=None, fix: Annotated[Optional[str], typer.Option('--fix', help=RuleLessonCommand.FIX_HELP)]=None, test: Annotated[Optional[List[str]], typer.Option('--test', help=RuleLessonCommand.TEST_HELP)]=None, rule: Annotated[Optional[List[str]], typer.Option('--rule', help=RuleLessonCommand.RULE_HELP)]=None) -> None`
+  - `def show(self, ctx: typer.Context, open_only: Annotated[bool, typer.Option('--open', help=RuleLessonCommand.OPEN_HELP)]=False) -> None`
+- `hscaffold.command.rule.rule`: class `RuleCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `NEW_HELP: ClassVar[str]`
+  - `ENFORCE_HELP: ClassVar[str]`
+  - `BUDGET_HELP: ClassVar[str]`
+  - `CHECK_HELP: ClassVar[str]`
+  - `TITLE_HELP: ClassVar[str]`
+  - `STATEMENT_HELP: ClassVar[str]`
+  - `WHY_HELP: ClassVar[str]`
+  - `CHECK_TEXT_HELP: ClassVar[str]`
+  - `NON_INTERACTIVE_HELP: ClassVar[str]`
+  - `ID_HELP: ClassVar[str]`
+  - `KIND_HELP: ClassVar[str]`
+  - `PATH_HELP: ClassVar[str]`
+  - `WHAT_HELP: ClassVar[str]`
+  - `REMOVE_HELP: ClassVar[str]`
+  - `ONLY_HELP: ClassVar[str]`
+  - `ADD_HELP: ClassVar[str]`
+  - `DRAFT_HELP: ClassVar[str]`
+  - `YES_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def new(self, ctx: typer.Context, title: Annotated[str, typer.Argument(help=RuleCommand.TITLE_HELP)], statement: Annotated[Optional[str], typer.Option('--statement', help=RuleCommand.STATEMENT_HELP)]=None, why: Annotated[Optional[str], typer.Option('--why', help=RuleCommand.WHY_HELP)]=None, check: Annotated[Optional[str], typer.Option('--check', help=RuleCommand.CHECK_TEXT_HELP)]=None, non_interactive: Annotated[bool, typer.Option('--non-interactive', help=RuleCommand.NON_INTERACTIVE_HELP)]=False) -> None`
+  - `def enforce(self, ctx: typer.Context, rule_id: Annotated[str, typer.Argument(metavar='ID', help=RuleCommand.ID_HELP)], kind: Annotated[Optional[str], typer.Option('--kind', help=RuleCommand.KIND_HELP)]=None, path: Annotated[Optional[str], typer.Option('--path', help=RuleCommand.PATH_HELP)]=None, what: Annotated[Optional[str], typer.Option('--what', help=RuleCommand.WHAT_HELP)]=None, remove: Annotated[Optional[str], typer.Option('--remove', help=RuleCommand.REMOVE_HELP)]=None) -> None`
+  - `def check(self, ctx: typer.Context, only: Annotated[Optional[str], typer.Option('--only', help=RuleCommand.ONLY_HELP)]=None) -> None`
+  - `def budget(self, ctx: typer.Context) -> None`
+  - `def add(self, ctx: typer.Context, draft: Annotated[Path, typer.Argument(metavar='DRAFT', help=RuleCommand.DRAFT_HELP)], yes: Annotated[bool, typer.Option('--yes', help=RuleCommand.YES_HELP)]=False) -> None`
+- `hscaffold.model.core.config.rule.config`: class `RulesConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `ID_PREFIX_PATTERN: ClassVar[str]`
+  - `UNSAFE_PATH: ClassVar[re.Pattern[str]]`
+  - `DIR_DEFAULT: ClassVar[str]`
+  - `STATEMENT_LINES_MAX_MIN: ClassVar[int]`
+  - `STATEMENT_LINES_MAX_MAX: ClassVar[int]`
+  - `index_path: str`
+  - `pages_dir: str`
+  - `registry_path: str`
+  - `id_prefix: str`
+  - `lessons_file: str`
+  - `statement_lines_max: int`
+  - `hooks: RuleHooksConfig`
+  - `budget: RuleBudgetConfig`
+  - `packs: Optional[List[RulePack]]`
+  - `dir: Optional[str]`
+  - `start_severity: Optional[RuleSeverity]`
+  - `efficiency: Optional[RuleEfficiencyConfig]`
+  - `def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]`
+  - `@property def rules_dir(self) -> str`
+  - `@property def starting_severity(self) -> RuleSeverity`
+  - `@property def requires_efficiency_report(self) -> bool`
+  - `def pack(self, name: str) -> Optional[RulePack]`
+  - `def off_rules(self, language: str) -> List[str]`
+- `hscaffold.model.core.config.rule.exception`: re-exports `SEInvalidRulesConfigException`, `SERulesConfigInvalidBudget`, `SERulesConfigInvalidDir`, `SERulesConfigInvalidHooks`, `SERulesConfigInvalidIdPrefix`, `SERulesConfigInvalidIndexPath`, `SERulesConfigInvalidLessonsFile`, `SERulesConfigInvalidPacks`, `SERulesConfigInvalidPagesDir`, `SERulesConfigInvalidRegistryPath`, `SERulesConfigInvalidStartSeverity`, `SERulesConfigInvalidStatementLinesMax`
+- `hscaffold.model.core.config.rule.exception.rules_config_exceptions`: class `SEInvalidRulesConfigException(SEInvalidHarnessConfigException)`; class `SERulesConfigInvalidBudget(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidDir(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidHooks(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidIdPrefix(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidIndexPath(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidLessonsFile(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidPacks(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidPagesDir(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidRegistryPath(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidStatementLinesMax(SEInvalidRulesConfigException)`; class `SERulesConfigInvalidStartSeverity(SEInvalidRulesConfigException)`
+- `hscaffold.model.module.rule.enums`: class `EnforcerKind(StrEnum)`; class `FindingKind(StrEnum)`; class `RuleSeverity(StrEnum)`
+  - `@property def is_reading(self) -> bool`
+  - `@property def needs_path(self) -> bool`
+  - `@property def words(self) -> str`
+  - `@property def is_question(self) -> bool`
+- `hscaffold.model.module.rule.lesson.enums`: class `LessonStatus(StrEnum)`
+- `hscaffold.model.module.rule.lesson.exception`: re-exports `SEInvalidLessonException`, `SELessonInvalidCause`, `SELessonInvalidDate`, `SELessonInvalidFix`, `SELessonInvalidNumber`, `SELessonInvalidRules`, `SELessonInvalidSeen`, `SELessonInvalidStatus`, `SELessonInvalidTests`, `SELessonInvalidTitle`, `SELessonInvalidWhat`
+- `hscaffold.model.module.rule.lesson.exception.lesson_exceptions`: class `SEInvalidLessonException(SEInvalidModelException)`; class `SELessonInvalidCause(SEInvalidLessonException)`; class `SELessonInvalidDate(SEInvalidLessonException)`; class `SELessonInvalidFix(SEInvalidLessonException)`; class `SELessonInvalidNumber(SEInvalidLessonException)`; class `SELessonInvalidRules(SEInvalidLessonException)`; class `SELessonInvalidSeen(SEInvalidLessonException)`; class `SELessonInvalidStatus(SEInvalidLessonException)`; class `SELessonInvalidTests(SEInvalidLessonException)`; class `SELessonInvalidTitle(SEInvalidLessonException)`; class `SELessonInvalidWhat(SEInvalidLessonException)`
+- `hscaffold.model.module.rule.lesson.lesson`: class `Lesson(BaseModel)`
+  - `NUMBER_MIN: ClassVar[int]`
+  - `number: int`
+  - `title: str`
+  - `date: str`
+  - `status: LessonStatus`
+  - `seen: str`
+  - `what: str`
+  - `cause: str`
+  - `fix: str`
+  - `tests: List[str]`
+  - `rules: List[str]`
+  - `@property def ident(self) -> str`
+- `hscaffold.module.rule.check.check`: class `RuleCheck(RulesFlow)`
+  - `COMMAND: ClassVar[str]`
+  - `EMPTY: ClassVar[str]`
+  - `DONE: ClassVar[str]`
+  - `FAILED: ClassVar[str]`
+  - `DONE_BUDGET: ClassVar[str]`
+  - `FAILED_BUDGET: ClassVar[str]`
+  - `ASK: ClassVar[str]`
+  - `QUESTION: ClassVar[str]`
+  - `QUESTIONS: ClassVar[str]`
+  - `INDEX_KINDS: ClassVar[Tuple[FindingKind, ...]]`
+  - `PROOF_KINDS: ClassVar[Tuple[FindingKind, ...]]`
+  - `PACK_KINDS: ClassVar[Tuple[FindingKind, ...]]`
+  - `LESSON_KINDS: ClassVar[Tuple[FindingKind, ...]]`
+  - `LESSON_LINE: ClassVar[str]`
+  - `BACKLOG_LEFT: ClassVar[str]`
+  - `BACKLOG_LEFT_ONE: ClassVar[str]`
+  - `HEADERS: ClassVar[Tuple[str, str, str]]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, index: Optional[RuleIndexFile]=None, pages: Optional[RulePageFile]=None, registry: Optional[EnforcementRegistryFile]=None, text: Optional[TextFile]=None, enforcer: Optional[RuleEnforcer]=None, budget: Optional[RuleBudget]=None, backlogs: Optional[RuleBacklogFile]=None, packs: Optional[RulePackCheck]=None, lessons: Optional[LessonCheck]=None, logger: Optional[Logger]=None) -> None`
+  - `def inspect(self, settings: RulesConfig, only: Optional[str]=None) -> RuleReport`
+  - `def show(self, report: RuleReport, project: str) -> None`
+  - `async def check(self, only: Optional[str]=None) -> ExitCode`
+- `hscaffold.module.rule.icon.icon`: class `PageIconCheck`
+  - `HEADING: ClassVar[Pattern[str]]`
+  - `FENCES: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, icons: Optional[DocumentIcons]=None, heading: Optional[DocumentHeading]=None, text: Optional[TextFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def findings(self, text: str, file: str) -> List[RuleFinding]`
+  - `def inspect(self, root: Path, folder: str) -> List[RuleFinding]`
+- `hscaffold.module.rule.lesson.check.check`: class `LessonCheck`
+  - `CITATION: ClassVar[Pattern[str]]`
+  - `CITING_FOLDERS: ClassVar[Tuple[str, ...]]`
+  - `SKIPPED_FOLDERS: ClassVar[FrozenSet[str]]`
+  - `def __init__(self, root: Path, page: Optional[LessonPageFile]=None, proof: Optional[LessonProof]=None, icons: Optional[PageIconCheck]=None, text: Optional[TextFile]=None, logger: Optional[Logger]=None) -> None`
+  - `def findings(self, settings: RulesConfig) -> List[RuleFinding]`
+- `hscaffold.module.rule.lesson.exception`: re-exports `SERuleLessonError`, `SERuleLessonInputMissingError`, `SERuleLessonPageUnreadableError`, `SERuleLessonUnknownError`
+- `hscaffold.module.rule.lesson.exception.rule_lesson_errors`: class `SERuleLessonError(SERuleError)`; class `SERuleLessonInputMissingError(SERuleLessonError)`; class `SERuleLessonPageUnreadableError(SERuleLessonError)`; class `SERuleLessonUnknownError(SERuleLessonError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.rule.lesson.lesson`: class `LessonLog(RulesFlow)`
+  - `NONE: ClassVar[str]`
+  - `ADDED: ClassVar[str]`
+  - `UPDATED: ClassVar[str]`
+  - `REFUSED: ClassVar[str]`
+  - `LINE: ClassVar[str]`
+  - `ID_PATTERN: ClassVar[Pattern[str]]`
+  - `def __init__(self, root: Path, console: Optional[TerminalConsole]=None, page: Optional[LessonPageFile]=None, proof: Optional[LessonProof]=None, today: Optional[date]=None, logger: Optional[Logger]=None) -> None`
+  - `def lessons(self) -> List[Lesson]`
+  - `def add(self, title: str, seen: Optional[str]=None, what: Optional[str]=None, cause: Optional[str]=None) -> ExitCode`
+  - `def update(self, lesson_id: str, status: Optional[LessonStatus]=None, fix: Optional[str]=None, tests: Optional[List[str]]=None, rules: Optional[List[str]]=None) -> ExitCode`
+- … 28 more line(s) left out: read the files above.
+
+### T9.64
+
+Commits on `origin/develop`: `1a578559b` T9.64: Release definitions and their check.
+
+- `hscaffold.command.board.release`: class `ReleaseCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `LOCAL_HELP: ClassVar[str]`
+  - `LIST_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def release(self, ctx: typer.Context, version: Annotated[Optional[str], typer.Argument(help=ReleaseCommand.VERSION_HELP)]=None, dry_run: Annotated[bool, typer.Option('--dry-run', help=ReleaseCommand.DRY_RUN_HELP)]=False, local: Annotated[bool, typer.Option('--local', help=ReleaseCommand.LOCAL_HELP, hidden=True)]=False, listing: Annotated[bool, typer.Option('--list', help=ReleaseCommand.LIST_HELP)]=False) -> None`
+- `hscaffold.model.core.config.release.artefact.config`: class `ReleaseArtefactConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `NAME_PATTERN: ClassVar[str]`
+  - `PATH_PATTERN: ClassVar[str]`
+  - `RESERVED_NAMES: ClassVar[Tuple[str, ...]]`
+  - `SHELL_OPERATORS: ClassVar[Tuple[str, ...]]`
+  - `name: str`
+  - `kind: ArtefactKind`
+  - `pack: Optional[str]`
+  - `folder: str`
+  - `publish_to: Optional[str]`
+  - `credential_key: Optional[str]`
+  - `dockerfile: Optional[str]`
+  - `context: Optional[str]`
+  - `image: Optional[str]`
+  - `registry: Optional[str]`
+  - `command: Optional[str]`
+  - `outputs: List[str]`
+  - `paths: List[str]`
+  - `@property def command_arguments(self) -> List[str]`
+- `hscaffold.model.core.config.release.config`: class `ReleaseConfig(HarnessSection)`
+  - `SECTION: ClassVar[str]`
+  - `DEFINITIONS_FILE_DEFAULT: ClassVar[str]`
+  - `artefacts: List[ReleaseArtefactConfig]`
+  - `artefacts_dir: str`
+  - `definitions_file: str`
+  - `def artefact_names(self) -> List[str]`
+- `hscaffold.model.core.config.release.exception`: re-exports `SEInvalidReleaseConfigException`, `SEReleaseConfigInvalidArtefacts`, `SEReleaseConfigInvalidArtefactsDir`, `SEReleaseConfigInvalidDefinitionsFile`
+- `hscaffold.model.core.config.release.exception.release_config_exceptions`: class `SEInvalidReleaseConfigException(SEInvalidModelException)`; class `SEReleaseConfigInvalidArtefacts(SEInvalidReleaseConfigException)`; class `SEReleaseConfigInvalidArtefactsDir(SEInvalidReleaseConfigException)`; class `SEReleaseConfigInvalidDefinitionsFile(SEInvalidReleaseConfigException)`
+- `hscaffold.model.module.board.release.definition.definition`: class `ReleaseDefinition(BaseModel)`
+  - `VERSION_PATTERN: ClassVar[str]`
+  - `ID_PATTERN: ClassVar[str]`
+  - `LINE_MIN: ClassVar[int]`
+  - `ALL: ClassVar[str]`
+  - `NONE: ClassVar[str]`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `STEP_PREFIXES: ClassVar[Dict[ReleaseStepKind, str]]`
+  - `version: str`
+  - `name: str`
+  - `step_kind: ReleaseStepKind`
+  - `step: List[str]`
+  - `artefacts: List[str]`
+  - `line: int`
+  - `@property def tag(self) -> str`
+- `hscaffold.model.module.board.release.definition.enums`: class `ReleaseDefinitionState(StrEnum)`; class `ReleaseStepKind(StrEnum)`
+- `hscaffold.model.module.board.release.definition.exception`: re-exports `SEInvalidReleaseDefinitionException`, `SEReleaseDefinitionInvalidArtefacts`, `SEReleaseDefinitionInvalidLine`, `SEReleaseDefinitionInvalidName`, `SEReleaseDefinitionInvalidStep`, `SEReleaseDefinitionInvalidStepKind`, `SEReleaseDefinitionInvalidVersion`, `SEReleaseDefinitionMixedStep`
+- `hscaffold.model.module.board.release.definition.exception.release_definition_exceptions`: class `SEInvalidReleaseDefinitionException(SEInvalidModelException)`; class `SEReleaseDefinitionInvalidArtefacts(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionInvalidLine(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionInvalidName(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionInvalidStep(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionInvalidStepKind(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionInvalidVersion(SEInvalidReleaseDefinitionException)`; class `SEReleaseDefinitionMixedStep(SEInvalidReleaseDefinitionException)`
+- `hscaffold.model.module.board.release.definition.row.exception`: re-exports `SEInvalidReleaseRowException`, `SEReleaseRowInvalidArtefacts`, `SEReleaseRowInvalidLine`, `SEReleaseRowInvalidName`, `SEReleaseRowInvalidReachedWhen`, `SEReleaseRowInvalidVersion`
+- `hscaffold.model.module.board.release.definition.row.exception.release_row_exceptions`: class `SEInvalidReleaseRowException(SEInvalidModelException)`; class `SEReleaseRowInvalidArtefacts(SEInvalidReleaseRowException)`; class `SEReleaseRowInvalidLine(SEInvalidReleaseRowException)`; class `SEReleaseRowInvalidName(SEInvalidReleaseRowException)`; class `SEReleaseRowInvalidReachedWhen(SEInvalidReleaseRowException)`; class `SEReleaseRowInvalidVersion(SEInvalidReleaseRowException)`
+- `hscaffold.model.module.board.release.definition.row.row`: class `ReleaseRow(BaseModel)`
+  - `LINE_MIN: ClassVar[int]`
+  - `line: int`
+  - `version: str`
+  - `name: str`
+  - `reached_when: str`
+  - `artefacts: str`
+- `hscaffold.model.module.board.release.definition.status.exception`: re-exports `SEInvalidReleaseStatusException`, `SEReleaseStatusInvalidDefinition`, `SEReleaseStatusInvalidLeft`, `SEReleaseStatusInvalidState`, `SEReleaseStatusLeftMismatch`
+- `hscaffold.model.module.board.release.definition.status.exception.release_status_exceptions`: class `SEInvalidReleaseStatusException(SEInvalidModelException)`; class `SEReleaseStatusInvalidDefinition(SEInvalidReleaseStatusException)`; class `SEReleaseStatusInvalidLeft(SEInvalidReleaseStatusException)`; class `SEReleaseStatusInvalidState(SEInvalidReleaseStatusException)`; class `SEReleaseStatusLeftMismatch(SEInvalidReleaseStatusException)`
+- `hscaffold.model.module.board.release.definition.status.status`: class `ReleaseStatus(BaseModel)`
+  - `TICKET_ID_PATTERN: ClassVar[str]`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `definition: ReleaseDefinition`
+  - `state: ReleaseDefinitionState`
+  - `left: List[str]`
+- `hscaffold.model.module.spec.check.enums`: class `SpecCheckName(StrEnum)`; class `SpecReportFormat(StrEnum)`
+- `hscaffold.module.board.release.definition.check.check`: class `ReleaseDefinitionCheck`
+  - `UNTIL_FIXED: ClassVar[str]`
+  - `NO_TABLE: ClassVar[str]`
+  - `BAD_VERSION: ClassVar[str]`
+  - `TWICE: ClassVar[str]`
+  - `OUT_OF_ORDER: ClassVar[str]`
+  - `NO_NAME: ClassVar[str]`
+  - `NO_STEP: ClassVar[str]`
+  - `UNKNOWN_ID: ClassVar[str]`
+  - `CLOSEST: ClassVar[str]`
+  - `MIXED: ClassVar[str]`
+  - `SAME_STEP: ClassVar[str]`
+  - `UNDECLARED: ClassVar[str]`
+  - `TAG: ClassVar[str]`
+  - `def __init__(self, steps: ReleaseSteps, artefacts: Sequence[str], tags: Sequence[str], logger: Optional[Logger]=None) -> None`
+  - `def findings(self, page: str, rows: Optional[Sequence[ReleaseRow]]) -> List[SpecFinding]`
+  - `def definitions(self, rows: Sequence[ReleaseRow]) -> List[ReleaseDefinition]`
+- `hscaffold.module.board.release.definition.exception`: re-exports `SEReleaseDefinitionError`, `SEReleaseDefinitionPageUnreadable`
+- `hscaffold.module.board.release.definition.exception.release_definition_errors`: class `SEReleaseDefinitionError(SEError)`; class `SEReleaseDefinitionPageUnreadable(SEReleaseDefinitionError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.board.release.definition.listing.listing`: class `ReleaseListing`
+  - `NONE_DEFINED: ClassVar[str]`
+  - `LINE: ClassVar[str]`
+  - `LEFT: ClassVar[str]`
+  - `FAIL_LINE: ClassVar[str]`
+  - `REFUSED: ClassVar[str]`
+  - `def __init__(self, root: Path, config: HarnessConfig, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `def tickets(self, definition: ReleaseDefinition) -> List[BoardRecord]`
+  - `async def statuses(self) -> Optional[List[ReleaseStatus]]`
+  - `async def show(self) -> ExitCode`
+- `hscaffold.module.board.release.definition.page.page`: class `ReleasePageFile`
+  - `HEADERS: ClassVar[Tuple[str, ...]]`
+  - `SEPARATOR_CELL: ClassVar[str]`
+  - `def __init__(self, root: Path, config: HarnessConfig, logger: Optional[Logger]=None) -> None`
+  - `def path(self) -> Path`
+  - `def relative(self) -> str`
+  - `def exists(self) -> bool`
+  - `def rows(self) -> Optional[List[ReleaseRow]]`
+- `hscaffold.module.board.release.definition.state.state`: class `ReleaseStateReader`
+  - `def __init__(self, steps: ReleaseSteps, tags: Sequence[str], merged: Set[str], closed: Set[str], logger: Optional[Logger]=None) -> None`
+  - `def states(self, definitions: Sequence[ReleaseDefinition]) -> List[ReleaseStatus]`
+- `hscaffold.module.board.release.definition.step.step`: class `ReleaseSteps`
+  - `LINK_PATTERN: ClassVar[str]`
+  - `SEPARATOR: ClassVar[str]`
+  - `CLOSEST_MAX: ClassVar[int]`
+  - `CLOSEST_CUTOFF_MIN: ClassVar[float]`
+  - `def __init__(self, records: Sequence[BoardRecord], logger: Optional[Logger]=None) -> None`
+  - `def known(self) -> List[str]`
+  - `def parse(self, text: str) -> List[str]`
+  - `def kind(self, ids: Sequence[str]) -> Optional[ReleaseStepKind]`
+  - `def unknown(self, ids: Sequence[str]) -> List[str]`
+  - `def closest(self, roadmap_id: str) -> List[str]`
+  - `def tickets(self, kind: ReleaseStepKind, ids: Sequence[str]) -> List[str]`
+- `hscaffold.module.board.release.release`: class `ReleaseFlow(BoardFlow)`
+  - `AGENT_VARIABLE: ClassVar[str]`
+  - `CONFIRM_QUESTION: ClassVar[str]`
+  - `DECLINED: ClassVar[str]`
+  - `FOLLOW_INTERVAL_S: ClassVar[float]`
+  - `FOLLOW_TIMEOUT_S: ClassVar[float]`
+  - `INPUT: ClassVar[str]`
+  - `NOT_DONE: ClassVar[Tuple[str, ...]]`
+  - `UPGRADE: ClassVar[str]`
+  - `PLAN: ClassVar[str]`
+  - `NO_TAG: ClassVar[str]`
+  - `WRITTEN: ClassVar[str]`
+  - `NOT_DONE_LINE: ClassVar[str]`
+  - `COMMANDS_TITLE: ClassVar[str]`
+  - `COMMANDS: ClassVar[Tuple[str, ...]]`
+  - `STATE_LINE: ClassVar[str]`
+  - `TIMED_OUT: ClassVar[str]`
+  - `KEEP_APPROVAL: ClassVar[str]`
+  - `DEFINITION_LINE: ClassVar[str]`
+  - `PUBLISH_LINE: ClassVar[str]`
+- … 28 more line(s) left out: read the files above.
+
+### T9.66
+
+Commits on `origin/develop`: `1fa06244d` T9.66: The release note and the flow from a reached step to a published release.
+
+- `hscaffold.extension.adapter.git.bitbucket.bitbucket`: class `BitbucketAdapter(GitHostAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `REMOTE_HOSTS: ClassVar[Tuple[str, ...]]`
+  - `CI_PATHS: ClassVar[Tuple[str, ...]]`
+  - `CI_FLAG: ClassVar[str]`
+  - `CI_ACTOR: ClassVar[str]`
+  - `PIPELINE_PATH: ClassVar[str]`
+  - `PIPELINE_TEMPLATE: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]]`
+  - `REASONS: ClassVar[Dict[str, str]]`
+  - `INSTEAD: ClassVar[Dict[str, str]]`
+  - `def __init__(self, config: GitConfig, caller: GitCaller=GitCaller.AGENT, api: Optional[BitbucketApi]=None, logger: Optional[Logger]=None) -> None`
+  - `def issue_form_files(self) -> Union[List[PipelineFile], Degradation]`
+  - `def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]`
+  - `async def release_assets(self, tag: str) -> Union[List[str], Degradation]`
+  - `async def secret_exists(self, name: str) -> Union[bool, Degradation]`
+  - `async def check_access(self) -> Union[GitAccess, Degradation]`
+  - `async def current_account(self) -> Union[GitAccount, Degradation]`
+  - `async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]`
+  - `async def list_branches(self) -> Union[List[GitBranch], Degradation]`
+  - `async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]`
+  - `async def open_pull_request(self, branch: str, base: str, title: str, body: str, draft: bool=False) -> Union[PullRequest, Degradation]`
+  - `async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]`
+  - `async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]`
+  - `async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]`
+  - `async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]`
+  - `async def enable_automerge(self, number: int) -> Optional[Degradation]`
+  - `async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]`
+  - `async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]`
+  - `async def approvals(self, number: int) -> Union[List[Approval], Degradation]`
+  - `async def review_comments(self, number: int, since: Optional[datetime]=None) -> Union[List[ReviewComment], Degradation]`
+  - `async def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]`
+  - `async def milestones(self) -> Union[List[str], Degradation]`
+  - `async def close_milestone(self, name: str) -> Optional[Degradation]`
+  - `async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]`
+  - `async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]`
+- `hscaffold.extension.adapter.git.bitbucket.release.release`: class `BitbucketDownloads`
+  - `FIELD: ClassVar[str]`
+  - `def __init__(self, api: BitbucketApi, logger: Optional[Logger]=None) -> None`
+  - `async def names(self) -> List[str]`
+  - `async def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]`
+  - `async def secret_exists(self, name: str) -> bool`
+- `hscaffold.extension.adapter.git.github.client.client`: class `GitHubClient(GitHostClient)`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `SERVICE: ClassVar[str]`
+  - `CREDENTIAL: ClassVar[CredentialName]`
+  - `PUBLIC_SITE: ClassVar[str]`
+  - `PUBLIC_API: ClassVar[str]`
+  - `PUBLIC_GRAPHQL: ClassVar[str]`
+  - `ENTERPRISE_API_PATH: ClassVar[str]`
+  - `ENTERPRISE_GRAPHQL_PATH: ClassVar[str]`
+  - `API_VERSION: ClassVar[str]`
+  - `UPLOAD_HOSTS: ClassVar[Tuple[str, ...]]`
+  - `PAGE_SIZE_ITEMS: ClassVar[int]`
+  - `NEXT_LINK: ClassVar[str]`
+  - `DENIED_CAUSE: ClassVar[str]`
+  - `NOT_FOUND_CAUSE: ClassVar[str]`
+  - `FAILED_CAUSE: ClassVar[str]`
+  - `UNREACHABLE_CAUSE: ClassVar[str]`
+  - `RATE_CAUSE: ClassVar[str]`
+  - `NOT_JSON_ACTION: ClassVar[str]`
+  - `def __init__(self, config: GitConfig, store: Optional[CredentialStore]=None, logger: Optional[Logger]=None) -> None`
+  - `def repository_path(self, operation: str) -> str`
+  - `async def pages(self, operation: str, path: str, query: Optional[Dict[str, str]]=None) -> List[JsonValue]`
+  - `async def graphql(self, operation: str, query: str, variables: Dict[str, JsonValue]) -> JsonValue`
+- `hscaffold.extension.adapter.git.github.github`: class `GitHubAdapter(GitHostAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `REMOTE_HOSTS: ClassVar[Tuple[str, ...]]`
+  - `CI_PATHS: ClassVar[Tuple[str, ...]]`
+  - `CI_FLAG: ClassVar[str]`
+  - `CI_ACTOR: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]]`
+  - `NEEDED_SCOPES: ClassVar[Tuple[str, ...]]`
+  - `AUTOMERGE_LABEL: ClassVar[str]`
+  - `PERSON_LABEL: ClassVar[str]`
+  - `LABEL_COLOUR: ClassVar[str]`
+  - `PERSON_LABEL_COLOUR: ClassVar[str]`
+  - `CI_FOLDER: ClassVar[str]`
+  - `PIPELINE_PATH: ClassVar[str]`
+  - `PIPELINE_TEMPLATE: ClassVar[str]`
+  - `ISSUE_FORMS: ClassVar[Tuple[str, ...]]`
+  - `ISSUE_FOLDER: ClassVar[str]`
+  - `MERGE_MUTATION: ClassVar[str]`
+  - `def __init__(self, config: GitConfig, caller: GitCaller=GitCaller.AGENT, store: Optional[CredentialStore]=None, folder: Optional[Path]=None, logger: Optional[Logger]=None) -> None`
+  - `def automerge_label(self) -> str`
+  - `def issue_form_files(self) -> Union[List[PipelineFile], Degradation]`
+  - `def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]`
+  - `async def check_access(self) -> Union[GitAccess, Degradation]`
+  - `async def current_account(self) -> Union[GitAccount, Degradation]`
+  - `async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]`
+  - `async def list_branches(self) -> Union[List[GitBranch], Degradation]`
+  - `async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]`
+  - `async def open_pull_request(self, branch: str, base: str, title: str, body: str, draft: bool=False) -> Union[PullRequest, Degradation]`
+  - `async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]`
+  - `async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]`
+  - `async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]`
+  - `async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]`
+  - `async def enable_automerge(self, number: int) -> Optional[Degradation]`
+  - `async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]`
+  - `async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]`
+  - `async def approvals(self, number: int) -> Union[List[Approval], Degradation]`
+  - `async def review_comments(self, number: int, since: Optional[datetime]=None) -> Union[List[ReviewComment], Degradation]`
+  - `async def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]`
+  - `async def milestones(self) -> Union[List[str], Degradation]`
+  - `async def close_milestone(self, name: str) -> Optional[Degradation]`
+  - `async def create_issue(self, title: str, body: str, labels: List[str]) -> Union[GitIssue, Degradation]`
+  - `async def follow_run(self, run: WorkflowRun) -> Union[WorkflowRun, Degradation]`
+  - `async def release_assets(self, tag: str) -> Union[List[str], Degradation]`
+  - `async def secret_exists(self, name: str) -> Union[bool, Degradation]`
+- `hscaffold.extension.adapter.git.github.release.release`: class `GitHubRelease`
+  - `UPLOAD_CONTENT_TYPE: ClassVar[str]`
+  - `def __init__(self, client: GitHubClient, repository: str, logger: Optional[Logger]=None) -> None`
+  - `async def create(self, tag: str, notes: str) -> None`
+  - `async def names(self, tag: str) -> List[str]`
+  - `async def attach(self, tag: str, assets: Sequence[Path]) -> Optional[Degradation]`
+  - `async def secret_exists(self, name: str) -> bool`
+- `hscaffold.extension.adapter.git.gitlab.gitlab`: class `GitLabAdapter(GitHostAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `REMOTE_HOSTS: ClassVar[Tuple[str, ...]]`
+  - `CI_PATHS: ClassVar[Tuple[str, ...]]`
+  - `CI_FLAG: ClassVar[str]`
+  - `CI_ACTOR: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]]`
+  - `NEEDED_SCOPES: ClassVar[Tuple[str, ...]]`
+  - `ISSUE_TEMPLATES: ClassVar[Tuple[str, ...]]`
+  - `DEGRADED_OPERATIONS: ClassVar[Tuple[str, ...]]`
+  - `ISSUE_FOLDER: ClassVar[str]`
+  - `PIPELINE_PATH: ClassVar[str]`
+  - `PIPELINE_TEMPLATE: ClassVar[str]`
+  - `def __init__(self, config: GitConfig, caller: GitCaller=GitCaller.AGENT, logger: Optional[Logger]=None) -> None`
+  - `def degradations(self) -> List[Degradation]`
+  - `def issue_form_files(self) -> Union[List[PipelineFile], Degradation]`
+  - `def pipeline_files(self, config: HarnessConfig) -> Union[List[PipelineFile], Degradation]`
+  - `async def check_access(self) -> Union[GitAccess, Degradation]`
+  - `async def current_account(self) -> Union[GitAccount, Degradation]`
+  - `async def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]`
+  - `async def list_branches(self) -> Union[List[GitBranch], Degradation]`
+  - `async def find_pull_request(self, branch: str) -> Optional[Union[PullRequest, Degradation]]`
+  - `async def open_pull_request(self, branch: str, base: str, title: str, body: str, draft: bool=False) -> Union[PullRequest, Degradation]`
+  - `async def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]`
+  - `async def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]`
+  - `async def ensure_label(self, name: str, colour: str) -> Optional[Degradation]`
+  - `async def label_pull_request(self, number: int, label: str) -> Optional[Degradation]`
+  - `async def enable_automerge(self, number: int) -> Optional[Degradation]`
+  - `async def check_status(self, ref: str) -> Union[List[CheckRun], Degradation]`
+  - `async def read_branch_protection(self, branch: str) -> Union[BranchProtection, Degradation]`
+  - `async def approvals(self, number: int) -> Union[List[Approval], Degradation]`
+- … 332 more line(s) left out: read the files above.
+
+## 📥 Importers of the public names of the ticket's areas
+
+A task that renames, moves, removes or changes the signature of one of these names lists it in `changes`, and every file below it has an owner task: `check_plan.py` refuses the plan otherwise (TKT-3, TKT-4).
+
+- None: no file imports a name the areas define.

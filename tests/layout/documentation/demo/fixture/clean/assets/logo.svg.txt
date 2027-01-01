@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 256">
+  <text x="284" y="140">Harness-Scaffold</text>
+  <text x="284" y="200">Rules your AI coding tools follow</text>
+</svg>

@@ -1,0 +1,66 @@
+# Demo
+
+The commands the screencast shows.
+
+## Version
+
+```console
+$ hscaffold --version
+Harness-Scaffold is installed.
+```
+
+## Health
+
+```console
+$ hscaffold doctor
+Every check passed.
+```
+
+## Specification
+
+```console
+$ hscaffold spec check
+No specification problem.
+```
+
+## Impact
+
+```console
+$ hscaffold spec impact REQ-DEMO-01
+One page links to REQ-DEMO-01.
+```
+
+## Rule
+
+```console
+$ hscaffold rule add greeting
+Rule greeting added.
+```
+
+## Workflow
+
+```console
+$ hscaffold workflow explain
+Plan, approve, run and review.
+```
+
+## Ticket
+
+```console
+$ hscaffold ticket new "Add a greeting"
+Ticket T1.01 opened.
+```
+
+## Upgrade
+
+```console
+$ hscaffold upgrade --dry-run
+Nothing would change in /home/someone/demo.
+```
+
+## Adoption
+
+```console
+$ hscaffold adopt --dry-run
+Two files would be added.
+```

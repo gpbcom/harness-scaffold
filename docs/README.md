@@ -101,6 +101,7 @@ docs/
 │   ├── progress-report.md # The 2-minute progress report
 │   └── rules/             # One page per TKT rule, tkt-1.md to tkt-36.md, and the index README.md
 ├── manual/                # The user manual: the chapters of the documentation site
+├── demo/                  # The screencast's site page, its captions and its poster; the film is rendered by packaging/demo/
 ├── specs/                 # The specifications
 │   ├── 00-vision/         # Vision, glossary and the roadmap with one page per phase
 │   ├── 01-users/          # The personas
@@ -125,6 +126,7 @@ docs/
 | [`harness/check-load.md`](harness/check-load.md) | Why the checks are queued (`HS_HEAVY_SLOTS`), after a day on which the machine's load reached 100 to 150 |
 | [`harness/progress-report.md`](harness/progress-report.md) | The one template and two watches of the 2-minute report (TKT-9) |
 | [`specs/`](specs/README.md) | The specifications. Its README holds the vision, the status board and the table of sections |
+| [`demo/`](demo/index.md) | The site page of the screencast (REQ-T11-09): its scenes in order, each linked to its chapter of the manual, its video and its captions. The film and its GIF are rendered by [`packaging/demo/`](../packaging/demo/README.md) |
 | [`manual/`](manual/README.md), [`technical/`](technical/README.md), [`tickets/`](tickets/README.md) | Described in their own READMEs |
 
 <p align="center"><sub>Part of <a href="../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

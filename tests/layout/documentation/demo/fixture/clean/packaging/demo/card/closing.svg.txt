@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080">
+  <rect x="0" y="0" width="1920" height="1080" fill="#0d0b1f"/>
+  <g fill="#ffffff">
+    <text x="960" y="300">uv tool install harness-scaffold</text>
+    <text x="960" y="400">gpbcom.github.io/harness-scaffold</text>
+    <text x="960" y="500">github.com/gpbcom/harness-scaffold</text>
+    <text x="960" y="600">Version 1.0.0</text>
+  </g>
+</svg>

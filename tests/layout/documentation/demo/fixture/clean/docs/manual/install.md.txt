@@ -1,0 +1,5 @@
+# Install
+
+```shell
+uv tool install harness-scaffold
+```

@@ -1,0 +1,109 @@
+version: "1.0.0"
+typing-ms: 50
+short-cut:
+  start-s: 10
+  end-s: 30
+style:
+  font: JetBrains Mono
+  font-version: "2.304"
+  font-licence: OFL-1.1
+  font-size-px: 24
+  columns: 100
+  width-px: 1920
+  height-px: 1080
+  frame-rate: 30
+  background: "#0d0b1f"
+  foreground: "#ffffff"
+  accent: "#00e5ff"
+  caption-foreground: "#ffffff"
+  caption-background: "#000000"
+  prompt: "$ "
+scenes:
+  - id: opening
+    kind: card
+    duration-s: 6
+    caption:
+      - "Harness-Scaffold in one minute."
+    chapter: f00-demo.md
+    card: opening.svg
+  - id: version
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Check which release is installed."
+    chapter: f00-demo.md
+    command: 'hscaffold --version'
+    topic: version
+  - id: health
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Check the health of your project."
+    chapter: f00-demo.md
+    command: 'hscaffold doctor'
+    topic: health
+  - id: specification
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Check every specification page."
+    chapter: f00-demo.md
+    command: 'hscaffold spec check'
+    topic: specification
+  - id: impact
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "See what a change would reach."
+    chapter: f00-demo.md
+    command: 'hscaffold spec impact REQ-DEMO-01'
+    topic: impact
+  - id: rule
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Add a rule and check it."
+    chapter: f00-demo.md
+    command: 'hscaffold rule add greeting'
+    topic: rule
+  - id: workflow
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Ask how the workflow runs."
+    chapter: f00-demo.md
+    command: 'hscaffold workflow explain'
+    topic: workflow
+  - id: ticket
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Open a ticket for the work."
+    chapter: f00-demo.md
+    command: 'hscaffold ticket new "Add a greeting"'
+    topic: ticket
+  - id: upgrade
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Preview an upgrade first."
+    chapter: f00-demo.md
+    command: 'hscaffold upgrade --dry-run'
+    topic: upgrade
+  - id: adoption
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Adopt a project as a dry run."
+    chapter: f00-demo.md
+    command: 'hscaffold adopt --dry-run'
+    topic: adoption
+  - id: closing
+    kind: card
+    duration-s: 6
+    caption:
+      - "Not shown live:"
+      - "tickets run by agents."
+    chapter: install.md
+    card: closing.svg
+    not-live: tickets run by agents

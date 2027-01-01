@@ -1,0 +1,96 @@
+# The screencast (T9.68, REQ-T11-09, D64): the one definition of how it is rendered in CI. packaging/demo/render.sh
+# writes the text record, compares it with the committed one and renders the two cuts, kept as artefacts of the run. It
+# runs on every pull request that changes a source of the video, and it can be called or started by hand. Each tool is
+# pinned by version and checked against its digest. It uses no secret (NFR-SEC-02).
+name: Screencast
+
+on:
+  pull_request:
+    paths:
+      - "packaging/demo/**"
+      - "docs/manual/**"
+      - "docs/demo/**"
+      - "assets/logo.svg"
+      - "assets/logo-mark.svg"
+      - "assets/demo/**"
+      - "src/hscaffold/command/**"
+      - "tests/layout/documentation/demo/**"
+      - ".github/workflows/demo.yml"
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VHS_VERSION: "0.10.0"
+  VHS_SHA256: "b552c3870aca101dcafe533cfef32dceb7b783400ad32642e728775c9f125407"
+  TTYD_VERSION: "1.7.7"
+  TTYD_SHA256: "8a217c968aba172e0dbf3f34447218dc015bc4d5e59bf51db2f2cd12b7be4f55"
+  # The static build of ffmpeg and ffprobe, and the release of eugeneware/ffmpeg-static that holds it.
+  FFMPEG_VERSION: "7.0.2"
+  FFMPEG_RELEASE: "b6.1.1"
+  FFMPEG_SHA256: "e7e7fb30477f717e6f55f9180a70386c62677ef8a4d4d1a5d948f4098aa3eb99"
+  FFPROBE_SHA256: "4f231a1960d83e403d08f7971e271707bec278a9ae18e21b8b5b03186668450d"
+  FONT_VERSION: "2.304"
+  FONT_SHA256: "6f6376c6ed2960ea8a963cd7387ec9d76e3f629125bc33d1fdcd7eb7012f7bbf"
+
+jobs:
+  render:
+    name: Render
+    runs-on: "ubuntu-24.04"
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Tools
+        run: |
+          downloads="$RUNNER_TEMP/demo-tools"
+          mkdir -p "$downloads"
+          cd "$downloads"
+          fetch() {
+            curl --fail --silent --show-error --location --retry 3 --output "$1" "$2"
+            echo "$3  $1" | sha256sum --check
+          }
+          github=https://github.com
+          vhs="vhs_${VHS_VERSION}_Linux_x86_64"
+          fetch vhs.tar.gz "$github/charmbracelet/vhs/releases/download/v$VHS_VERSION/$vhs.tar.gz" "$VHS_SHA256"
+          fetch ttyd "$github/tsl0922/ttyd/releases/download/$TTYD_VERSION/ttyd.x86_64" "$TTYD_SHA256"
+          static="$github/eugeneware/ffmpeg-static/releases/download/$FFMPEG_RELEASE"
+          fetch ffmpeg "$static/ffmpeg-linux-x64" "$FFMPEG_SHA256"
+          fetch ffprobe "$static/ffprobe-linux-x64" "$FFPROBE_SHA256"
+          font="JetBrainsMono-$FONT_VERSION.zip"
+          fetch "$font" "$github/JetBrains/JetBrainsMono/releases/download/v$FONT_VERSION/$font" "$FONT_SHA256"
+          tar -xzf vhs.tar.gz
+          sudo install -m 755 "$vhs/vhs" ttyd ffmpeg ffprobe /usr/local/bin/
+          sudo unzip -j -o "$font" "fonts/ttf/*.ttf" -d /usr/local/share/fonts/jetbrains-mono
+          sudo fc-cache -f
+          ffmpeg -version | grep -F "ffmpeg version $FFMPEG_VERSION-static"
+      - name: Install
+        run: |
+          uv sync --locked
+          uv run playwright install --with-deps chromium
+      - name: Render
+        env:
+          HSCAFFOLD_DEMO_RENDER: build/demo
+        run: bash packaging/demo/render.sh
+      - name: Check
+        env:
+          HSCAFFOLD_DEMO_RENDER: build/demo
+        run: uv run pytest tests/layout/documentation/demo -n 2
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: screencast
+          path: |
+            build/demo/hscaffold-demo.mp4
+            build/demo/hscaffold-demo.gif
+            build/demo/poster.png
+            build/demo/hscaffold-demo.txt
+          if-no-files-found: error
+          retention-days: 7

@@ -48,7 +48,15 @@ class TestDocumentationSite:
     ]
     HEAD_TO_HEAD_PAGES: ClassVar[List[str]] = ["head-to-head/result.md"]
     BENCHMARK_PAGES: ClassVar[List[str]] = ["benchmark/index.md"]
-    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation", "Head-to-head", "Benchmark"]
+    DEMO_PAGES: ClassVar[List[str]] = ["demo/index.md"]
+    SECTIONS: ClassVar[List[str]] = [
+        "Home",
+        "User manual",
+        "Technical documentation",
+        "Head-to-head",
+        "Benchmark",
+        "Demo",
+    ]
 
     def _env(self, reader: yaml.SafeLoader, node: yaml.Node) -> JsonValue:
         assert isinstance(node, yaml.SequenceNode)
@@ -149,6 +157,7 @@ class TestDocumentationSite:
         assert self._paths(nav[2]) == ["technical/index.md", *self.TECHNICAL_PAGES, *adapters]
         assert self._paths(nav[3]) == self.HEAD_TO_HEAD_PAGES
         assert self._paths(nav[4]) == self.BENCHMARK_PAGES
+        assert self._paths(nav[5]) == self.DEMO_PAGES
 
     def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
         for path in self._paths(self._nav()):
@@ -221,6 +230,38 @@ class TestDocumentationSite:
         assert images
         missing = [image for image in images if not re.search(r'\salt="[^"]*[^"\s][^"]*"', image)]
         assert missing == []
+
+    def test_the_demo_page_is_not_excluded(self) -> None:
+        excluded = self._get("exclude_docs")
+        assert isinstance(excluded, str)
+        matching = [
+            line for line in excluded.splitlines() if GitIgnoreSpec.from_lines([line]).match_file(self.DEMO_PAGES[0])
+        ]
+        assert matching == []
+
+    def test_the_demo_page_its_poster_and_its_captions_are_built(self, built_site: Built) -> None:
+        _, site = built_site
+        demo = site / "demo"
+        expected = [demo / "index.html", demo / "poster.svg", demo / "hscaffold-demo.vtt"]
+        missing = [str(path) for path in expected if not path.is_file()]
+        assert missing == []
+        with open(demo / "index.html", encoding="utf-8") as handle:
+            videos = re.findall(r'<video\b(?:[^>"]|"[^"]*")*>', handle.read())
+        assert any(re.search(r'\sposter="poster\.svg"', video) for video in videos), videos
+
+    def test_every_image_of_the_demo_page_has_a_text_alternative(self, built_site: Built) -> None:
+        _, site = built_site
+        with open(site / "demo" / "index.html", encoding="utf-8") as handle:
+            images = re.findall(r'<img\b(?:[^>"]|"[^"]*")*>', handle.read())
+        assert images
+        missing = [image for image in images if not re.search(r'\salt="[^"]*[^"\s][^"]*"', image)]
+        assert missing == []
+
+    def test_the_demo_page_is_built_without_a_rendered_video(self, built_site: Built) -> None:
+        result, site = built_site
+        assert not (site / "demo" / "hscaffold-demo.mp4").exists()
+        assert result.returncode == 0, result.stderr
+        assert (site / "demo" / "index.html").is_file()
 
     def test_the_home_page_names_the_project_version(self) -> None:
         with open(self.ROOT / "pyproject.toml", "rb") as handle:

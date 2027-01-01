@@ -1,0 +1,3 @@
+site_name: Harness-Scaffold
+site_url: https://gpbcom.github.io/harness-scaffold/
+repo_url: https://github.com/gpbcom/harness-scaffold

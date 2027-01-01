@@ -2,7 +2,7 @@
 
 # 📏 Business rules
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 One page per item.
 
@@ -24,6 +24,7 @@ One page per item.
 | 📏 | BR-F4-12 | [The data model is enforced](br-f4-12-the-data-model-is-enforced.md) | ✅ |
 | 📏 | BR-F4-13 | [Every persona and every entity is used](br-f4-13-every-persona-and-every-entity-is-used.md) | ✅ |
 | 📏 | BR-F4-14 | [Two pages never describe one persona or one entity](br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md) | ✅ |
+| 📏 | BR-F4-15 | [The specifications name only what the code has](br-f4-15-the-specifications-name-only-what-the-code-has.md) | 🔄 |
 
 ---
 

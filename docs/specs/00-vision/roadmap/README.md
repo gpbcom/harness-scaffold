@@ -28,10 +28,10 @@ after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 | P6 | [Board, GitFlow and release](phases/07-p6-board-gitflow-and-release.md) | The board kept in step with the tickets on every project-management tool, GitFlow with automerge, the release, and several people working together | F6, F9 | 4 | 16 |
 | P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 11 |
 | P8 | [QA persona fleet](phases/09-p8-qa-persona-fleet.md) | A generic QA persona fleet that tests a product black-box from its specifications, with deterministic verdicts | F8 | 1 | 7 |
-| P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, one path for every agent call, Claude Desktop and ChatGPT Desktop, the engine extensible at every level with the bootstrap harness's improvements and optional releases, its promotion, no model field a dictionary, faster tickets with the same gates, and the 1.0.0 release | T10, T11 (T1 to T8, T12, T13, F2, F3, F5, F6) | 10 | 76 |
+| P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, one path for every agent call, Claude Desktop and ChatGPT Desktop, the engine extensible at every level with the bootstrap harness's improvements and optional releases, its promotion, no model field a dictionary, faster tickets with the same gates, every command in the catalogue and specifications that follow the code, and the 1.0.0 release | T10, T11 (T1 to T8, T12, T13, F2, F3, F4, F5, F6) | 11 | 78 |
 | P10 | [SimpleERP on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP's harness replaced by the engine, with no redundant code left, and a real ticket run end to end | All | 1 | 5 |
 
-**Total: 11 phases, 42 epics, 237 tickets.**
+**Total: 11 phases, 43 epics, 239 tickets.**
 
 ```mermaid
 flowchart LR
@@ -124,6 +124,7 @@ flowchart LR
 - **E9.8 Optional releases:** T9.64 Release definitions and their check · T9.65 A release's artefacts, built by the language packs · T9.66 The release note and the flow from a reached step to a published release
 - **E9.9 Promotion:** T9.67 The published benchmark · T9.68 The promotional screencast and its render · T9.69 The README links the manual, the benchmark and the screencast
 - **E9.10 Faster tickets, same gates:** T9.72 The push run reuses the passing verdict of the ticket's own tree · T9.73 The queues of a run, measured · T9.74 Only what a fix changed, verified between full runs · T9.75 Plans that own every file their tasks need · T9.76 The test job of the generated pipelines split into shards
+- **E9.11 Commands and specifications in step with the code:** T9.77 Every command a person runs in the catalogue, and the test that finds one left out · T9.78 The specifications kept in step with the code by every ticket
 
 ### P10 SimpleERP on Harness-Scaffold
 

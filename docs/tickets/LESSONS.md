@@ -216,6 +216,7 @@ happened, so that each problem is closed once and never met twice
 | [L-214](#l-214) | 2026-12-31 | Every verify round ran the whole suite, its time cap at its ceiling | 🟢 Closed |
 | [L-215](#l-215) | 2026-12-31 | An outline part whose task lost its wave skipped every wave | 🟢 Closed |
 | [L-216](#l-216) | 2027-01-01 | A root file CI's harness job watches selected no harness test in the verifier | 🟢 Closed |
+| [L-217](#l-217) | 2027-01-01 | The git guard ignored a cd inside a subshell | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3327,3 +3328,20 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/checks/selection/test_suite_selector.py`,
   `tests/harness/checks/runs/test_checks_harness_python.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-217"></a>L-217: The git guard ignored a cd inside a subshell
+
+- **Status:** 🟢 Closed
+- **Seen:** On 2027-01-01 a commit on a feature/harness-* branch in its own worktree, written (cd <worktree> && git
+  commit -m ...), was refused by guard_git.py, while the same commit written git -C <worktree> commit was allowed.
+- **What happened:** The guard judged the commit on the session's folder, the main checkout on feature/tickets, where a
+  hand commit is refused (TKT-5), though the commit ran in the worktree.
+- **Cause:** GitFolderResolver.folder_of followed a cd only when it was a simple command of the session's shell:
+  BashCommandReader read (cd as a word, not as a subshell opening, so a cd inside ( ... ) was never followed, and
+  nothing told a subshell's commands from those after it.
+- **Fix:** BashCommandReader.scoped_segments reads each simple command with the subshells ( ... ) it runs in
+  (ShellSegment.scope), and GitFolderResolver keeps one folder and one set of variables per subshell, copied from its
+  parent when it opens: a cd holds for the rest of its own subshell only. A command whose parentheses cannot be read
+  with certainty (quoted or escaped alone, unbalanced, a case pattern) is read as before, with no subshell cd followed.
+- **Test:** `tests/harness/gitflow/test_guard_follows_cd.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

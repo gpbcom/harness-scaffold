@@ -5,7 +5,7 @@ import re
 import shlex
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.hooks.shell.bash_command_reader import BashCommandReader
@@ -27,6 +27,10 @@ class GitFolderResolver:
         - Variables assigned earlier in the command (``W=<path> && git -C $W commit``) are expanded.
         - **A folder that cannot be resolved (an unknown variable, a path that does not exist, a command that cannot
           be read) leaves the folder unchanged**, so that a write is never judged on a branch the guard could not see.
+        - **A ``cd`` or an assignment in a subshell ``( ... )`` holds for the rest of that subshell only**, nested ones
+          included: ``(cd <worktree> && git commit)`` is judged in the worktree, and ``(cd <worktree>) && git commit``
+          in the folder the session's shell is in. A command whose subshells the reader cannot tell apart is read as
+          the session's shell, where a ``(cd`` is no ``cd``.
     """
 
     ASSIGNMENT: ClassVar[re.Pattern[str]] = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)=(.*)$", re.DOTALL)
@@ -101,6 +105,30 @@ class GitFolderResolver:
             variables[match.group(1)] = self._expand_variables(match.group(2), variables) if persistent else None
         self.logger.debug("The command assigned %d variables, persistent is %s.", len(assignments), persistent)
 
+    def _enter(
+        self,
+        scope: Tuple[int, ...],
+        folders: Dict[Tuple[int, ...], Path],
+        variables: Dict[Tuple[int, ...], Dict[str, Optional[str]]],
+    ) -> None:
+        """Open a subshell the first time one of its commands runs: it starts in its parent's folder and variables.
+
+        Args:
+            scope (Tuple[int, ...]): The subshells the command runs in, outermost first.
+            folders (Dict[Tuple[int, ...], Path]): The folder of each subshell opened so far, updated in place.
+            variables (Dict[Tuple[int, ...], Dict[str, Optional[str]]]): The variables of each subshell opened so far,
+                updated in place.
+
+        Notes:
+            A subshell is a copy of its parent when it opens: what it changes never reaches its parent.
+        """
+        if scope in folders:
+            return
+        self._enter(scope[:-1], folders, variables)
+        folders[scope] = folders[scope[:-1]]
+        variables[scope] = dict(variables[scope[:-1]])
+        self.logger.debug("A subshell opens in %s.", folders[scope])
+
     def _moved(self, current: Path, word: str, variables: Dict[str, Optional[str]]) -> Path:
         """Return the folder a ``cd`` or a ``git -C`` to a word leads to, or the current one when it leads nowhere.
 
@@ -131,26 +159,31 @@ class GitFolderResolver:
             cwd (str): The session's folder.
 
         Returns:
-            str: The folder of its ``git -C``, else the folder of the last ``cd`` before it, else ``cwd``.
+            str: The folder of its ``git -C``, else the folder of the last ``cd`` before it in its own shell or in a
+            shell that holds it, else ``cwd``.
         """
-        current = Path(cwd)
-        segments = self.reader.segments(command)
+        segments = self.reader.scoped_segments(command)
         if segments is None:
-            self.logger.debug("The command cannot be read: the git write runs in %s.", current)
-            return str(current)
-        variables: Dict[str, Optional[str]] = {}
-        for words, in_session in segments:
+            self.logger.debug("The subshells of the command cannot be told apart: it is read as the session's shell.")
+            segments = self.reader.segments(command)
+        if segments is None:
+            self.logger.debug("The command cannot be read: the git write runs in %s.", cwd)
+            return cwd
+        folders: Dict[Tuple[int, ...], Path] = {(): Path(cwd)}
+        variables: Dict[Tuple[int, ...], Dict[str, Optional[str]]] = {(): {}}
+        for words, in_session, scope in segments:
+            self._enter(scope, folders, variables)
             if in_session:
-                self._assign(words, variables)
+                self._assign(words, variables[scope])
             if len(words) == 2 and words[0] == "cd" and in_session:
-                current = self._moved(current, words[1], variables)
+                folders[scope] = self._moved(folders[scope], words[1], variables[scope])
             text = self.reader.code_of(shlex.join(words))
             if self.WRITES.search(text) or self.PR_MERGE.search(text):
                 for index, word in enumerate(words[:-1]):
                     if word == "-C" and index > 0 and words[index - 1] == "git":
-                        folder = str(self._moved(current, words[index + 1], variables))
+                        folder = str(self._moved(folders[scope], words[index + 1], variables[scope]))
                         self.logger.debug("The git write runs in %s, its -C.", folder)
                         return folder
-                self.logger.debug("The git write runs in %s.", current)
-                return str(current)
-        return str(current)
+                self.logger.debug("The git write runs in %s.", folders[scope])
+                return str(folders[scope])
+        return str(folders[()])

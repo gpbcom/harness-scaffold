@@ -278,7 +278,7 @@
    {
     "kind": "test",
     "path": "tests/harness/gitflow/test_guard_follows_cd.py",
-    "what": "the guard judges the branch of the folder a git write runs in: a cd before it or git -C; an unresolved folder keeps the session's"
+    "what": "the guard judges the branch of the folder a git write runs in: a cd before it or git -C; an unresolved folder keeps the session's; a cd in a subshell holds for the rest of that subshell only, nested ones included, and never reaches a write after it closes"
    },
    {
     "kind": "test",

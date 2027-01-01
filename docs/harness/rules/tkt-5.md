@@ -14,7 +14,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   stash`, `git reset` or `git push`: the PreToolUse hook `.claude/hooks/guard_git.py` refuses them on `feature/tickets`
   and in a worker's worktree. It judges the branch of the folder the git write runs in (its `git -C`, else the last
   `cd` before it), not only the session's: a `feature/harness-*` worktree commits while tickets run, and a `cd` into
-  the tickets' checkout is refused; a read-only command named like a write (`git merge-base`) passes. It reads the
+  the tickets' checkout is refused; a read-only command named like a write (`git merge-base`) passes. A `cd` in a
+  subshell `( ... )` holds for the rest of that subshell only, nested ones included: `(cd <worktree> && git commit)` is
+  judged in the worktree, `(cd <worktree>) && git commit` in the session's folder, and a command whose parentheses it
+  cannot be sure of (one quoted or escaped alone, unbalanced, a `case` pattern) follows no subshell `cd`. It reads the
   command as the shell does: split on new lines, `&&`, `||`, `;`, `|` and `&`, with heredoc bodies, comment lines and
   `\` continuations removed, and with the variables the command itself assigns (`NAME=value`, `export NAME=value`)
   expanded in a `git -C` or a `cd`; a variable it cannot expand keeps the session's folder. Every step goes
@@ -128,9 +131,13 @@ the empty state read as the whole checkout, and a second commit `Tasks: none rec
 T5.22's, the person's `.claude/github.json` and `.gitignore`, ten other tickets' documents and another ticket's
 unmerged code, to the public repository (L-123). On 2026-12-24 a test-writer of T5.19 wrote
 `scratchpad/probe/test_probe.py` into the coordinator's scratchpad, the folder Claude Code gives every subagent of the
-session, and wiped the coordinator's log of the live runs there (L-192).
+session, and wiped the coordinator's log of the live runs there (L-192). On 2027-01-01 a commit in a `feature/harness-*`
+worktree written `(cd <worktree> && git commit)` was refused as a hand commit on `feature/tickets`, while
+`git -C <worktree> commit` passed: the guard did not follow a `cd` inside a subshell (L-217).
 
-**Check:** `tests/harness/scratch_guard/test_scratch_guard.py` fails when a worker's write or Bash command into a
+**Check:** `tests/harness/gitflow/test_guard_follows_cd.py` fails when a write after a `cd` in its own subshell
+(nested or not) is not judged on that subshell's folder, or a `cd` in a subshell reaches a write after it closes;
+`tests/harness/scratch_guard/test_scratch_guard.py` fails when a worker's write or Bash command into a
 session's folder is let through, the main session's is refused, or a worker agent's instructions or `.gitignore` lose its
 `.scratch/` folder (L-192); `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them

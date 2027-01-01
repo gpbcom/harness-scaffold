@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+
+
+class Asker:
+    """An asker that builds its own agent request."""
+
+    def ask(self, prompt: str) -> None:
+        """Ask an agent."""
+        AgentRequest(prompt=prompt)

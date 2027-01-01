@@ -15,8 +15,9 @@
 </p>
 
 > [!NOTE]
-> **Status:** 60 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
-> rules (command line, layers, packs and adapters) are among them. The rules kept by review (see below) have no test.
+> **Status:** 62 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
+> rules (command line, layers, packs and adapters) are among them. A rule may have several forms, each with its own
+> broken files. The rules kept by review (see below) have no test.
 
 ## 📑 Table of contents
 
@@ -79,7 +80,7 @@ speaks of `models/` and `commands/`): the scanner is the authority.
 
 ```mermaid
 flowchart LR
-    pytest[pytest] --> catalog[RuleCatalog: 60 ConventionRule]
+    pytest[pytest] --> catalog[RuleCatalog: 62 ConventionRule]
     catalog --> repo[test_repository_conventions: scanner on the repository]
     catalog --> broken[test_broken_fixtures: scanner on each fixture]
     catalog --> empty[test_new_package: scanner on empty packages]
@@ -90,13 +91,20 @@ flowchart LR
 ```
 
 1. **A rule is a `ConventionRule`.** [`catalog/rule.py`](catalog/rule.py) is a frozen dataclass of `rule_id`, `scanner`
-   (a `RuleScanner` class) and `culprit` (text the broken fixture's one breach must hold). It derives `scanner_path`
-   from the scanner's module and `fixture_folder` as `tests/convention/fixtures/<rule_id>`.
-2. **[`catalog/rule_catalog.py`](catalog/rule_catalog.py)** is `RuleCatalog`: `rules()` lists the 60 rules and
+   (a `RuleScanner` class), `culprit` (text the broken fixture's one breach must hold) and `forms` (a tuple of
+   `RuleForm`, empty for most rules). It derives `scanner_path` from the scanner's module and `fixture_folder` as
+   `tests/convention/fixtures/<rule_id>`. `cases()` lists what a broken fixture is tested with: each rule gives
+   `(<rule_id>, culprit)`, and a rule with forms gives one `(<rule_id>/<form>, culprit)` per form.
+2. **A form is a `RuleForm`.** [`catalog/form/form.py`](catalog/form/form.py) is a frozen dataclass of `name` and
+   `culprit`. A form names a sub-folder of the rule's fixture folder, `fixtures/<rule_id>/<form>/`, which holds that
+   form's broken `*.py.txt` files, and the text its one breach must hold. It lets one rule be proved by several
+   distinct breaches, such as the sixteen ways `process-runnable` reaches the network or starts a thread.
+3. **[`catalog/rule_catalog.py`](catalog/rule_catalog.py)** is `RuleCatalog`: `rules()` lists the 62 rules and
    `rule_ids()` their ids. Adding a rule means a scanner, a fixture folder, a line here and a row in `AGENT.md`.
 3. **A scanner is a `RuleScanner`** ([`base/rule.py`](base/rule.py)), built on a root folder. `breaches()` returns
    sorted `path:line text` strings, and an empty list means a pass. The base reads `src/hscaffold/` (`source_files`),
-   `tests/` (`test_files`) or both (`all_files`), skipping `.git`, `.venv`, `node_modules`, `__pycache__`, the mypy,
+   `tests/` (`test_files`), the top-level `packaging/` folder (`packaging_files`, named by `PACKAGING_FOLDER` of
+   [`helpers.py`](helpers.py)) or both (`all_files`), skipping `.git`, `.venv`, `node_modules`, `__pycache__`, the mypy,
    ruff and pytest caches, `dist` and `build` (`SKIPPED_FOLDERS` in [`helpers.py`](helpers.py)). It also gives the
    helpers the scanners share: `parse`, `where`, `base_names`, `name_of`, `top_classes`, `derived` (classes derived
    from a root, transitively, each as its file and name), `functions`, `annotations` and `string_annotation`. The
@@ -108,21 +116,28 @@ flowchart LR
    `from ... import` brings in from the tree (followed through re-exports), else to the only class of that name. A
    name several classes share, that the file neither defines nor imports, resolves to none. A base written with a
    root's name (`StrEnum`, `Exception`, `AsyncRunnable`...) is that root.
+   A scanner that must know what a call names, once its imports are followed, uses `CallTarget` of
+   [`scanner/call/target.py`](scanner/call/target.py). It maps each name a module imports to its dotted path, so that
+   `from time import sleep` and `import time` both resolve a call to `time.sleep`. A call of a name that no import
+   binds, or of a relative import, resolves to nothing. The `async-sleep` and `process-runnable` scanners use it.
 4. **A fixture is a broken tree.** [`base/fixture_tree.py`](base/fixture_tree.py) (`FixtureTree.materialise`) copies the
    `*.py.txt` files of `fixtures/<rule>/` into a temporary folder, dropping the `.txt`, so that ruff, mypy and the
-   other scanners never read a broken file as code. `fixtures/clean/` (31 files) breaks no rule.
+   other scanners never read a broken file as code. A rule with forms keeps its broken files in one sub-folder per
+   form, `fixtures/<rule>/<form>/`, and each form is materialised on its own. `fixtures/clean/` (31 files) breaks no
+   rule.
 
 ### The four test files
 
 | File | Class | What it proves |
 | --- | --- | --- |
 | [`test_repository_conventions.py`](test_repository_conventions.py) | `TestRepositoryConventions` | The real repository (its root) has no breach for each rule, and rule ids are unique |
-| [`test_broken_fixtures.py`](test_broken_fixtures.py) | `TestBrokenFixtures` | Each rule's fixture gives exactly one breach that contains the rule's `culprit`; the clean fixture gives none for any rule; every folder of `fixtures/` belongs to a rule or is `clean` |
+| [`test_broken_fixtures.py`](test_broken_fixtures.py) | `TestBrokenFixtures` | Each rule's fixture gives exactly one breach that contains the rule's `culprit`; each form of a rule with forms does the same with its own folder and culprit; a rule with forms keeps its broken files in its form folders; the clean fixture gives none for any rule; every folder of `fixtures/` belongs to a rule or is `clean` |
 | [`test_new_package.py`](test_new_package.py) | `TestNewPackage` | An empty package (each with an `__init__.py`) added under `core/`, `module/`, `extension/pack/` and `extension/adapter/` passes every rule with no change to the tests |
 | [`test_agent_md.py`](test_agent_md.py) | `TestAgentMd` | In the part of `AGENT.md` before its first `---`, each rule has exactly one table row naming its scanner and fixture, every `scanner/` and `fixtures/` path named exists, and the table rows and the catalog are the same set |
 
-[`scanner/layout/test_layer_import.py`](scanner/layout/test_layer_import.py) is the one test beside a scanner: it tries
-every pair of layers in both directions.
+[`scanner/layout/test_layer_import.py`](scanner/layout/test_layer_import.py) is one test beside a scanner: it tries
+every pair of layers in both directions. [`scanner/call/test_target.py`](scanner/call/test_target.py) sits beside
+`CallTarget` for the same reason, and checks how its imports resolve a call.
 [`base/test_class_index.py`](base/test_class_index.py) proves that a class sharing an enum's name is no enum for
 `enum-placement`, `enum-unique` and `kebab-case-values`, and that a base imported under a shared name resolves to the
 class it imports.
@@ -176,7 +191,9 @@ Each scanner path is relative to this folder. The fixture column lists the broke
 | `runnable-lifecycle` | A class with `run` subclasses `Runnable` or `AsyncRunnable`, and nothing defines `start` or `stop` | [`scanner/lifecycle/runnable.py`](scanner/lifecycle/runnable.py) (`RunnableScanner`) | [`fixtures/runnable-lifecycle/`](fixtures/runnable-lifecycle/): `fixtures/runnable-lifecycle/src/hscaffold/pkg/job.py.txt` |
 | `task-node` | A subclass of `TaskNode` has an async `__call__` and no `run`; a class only named like a node is none | [`scanner/lifecycle/task_node.py`](scanner/lifecycle/task_node.py) (`TaskNodeScanner`) | [`fixtures/task-node/`](fixtures/task-node/): `fixtures/task-node/src/hscaffold/pkg/check_node.py.txt` |
 | `runnable-factory` | A runnable is built only in a `factory/` package | [`scanner/lifecycle/runnable_factory.py`](scanner/lifecycle/runnable_factory.py) (`RunnableFactoryScanner`) | [`fixtures/runnable-factory/`](fixtures/runnable-factory/): `fixtures/runnable-factory/src/hscaffold/pkg/job.py.txt`, `fixtures/runnable-factory/src/hscaffold/pkg/launcher.py.txt` |
-| `process-runnable` | A process (`subprocess`, `asyncio` subprocess, `os.system`, `os.spawn*`...) is started only by an `AsyncRunnable` | [`scanner/lifecycle/process.py`](scanner/lifecycle/process.py) (`ProcessScanner`) | [`fixtures/process-runnable/`](fixtures/process-runnable/): `fixtures/process-runnable/src/hscaffold/pkg/probe.py.txt` |
+| `process-runnable` | A process (`subprocess`, `asyncio` subprocess, `os.system`, `os.spawn*`...) is started, and the network is reached (`urllib`, `http.client`, `httpx`, `asyncio` connections, `socket`), only by an `AsyncRunnable`, one per run. A thread or a pool (`threading`, `ThreadPoolExecutor`, `ProcessPoolExecutor`, `asyncio.to_thread`, `run_in_executor`) is started only by `TelemetryWorker`, by path and name; a `packaging/` module is judged like `src/` | [`scanner/lifecycle/process.py`](scanner/lifecycle/process.py) (`ProcessScanner`) | [`fixtures/process-runnable/`](fixtures/process-runnable/), 16 forms, one sub-folder each: `create-connection`, `http-connection`, `https-connection`, `httpx-async-client`, `httpx-client`, `open-connection`, `packaging-process`, `process-pool`, `run-in-executor`, `socket`, `start-server`, `subprocess`, `thread`, `thread-pool`, `to-thread`, `urlopen` |
+| `agent-run-path` | Only `engine/` runs an agent (`AgentRunFactory`, `AgentRun`, `AgentRequest` are called there), and `module/` names no `AgentTier` or `AgentTool` and sets no `TIER` constant (against the one agent path, [D59](../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)) | [`scanner/agent/run_path.py`](scanner/agent/run_path.py) (`AgentRunPathScanner`) | [`fixtures/agent-run-path/`](fixtures/agent-run-path/), 6 forms, one sub-folder each: `request`, `run`, `run-factory`, `tier`, `tier-constant`, `tool` |
+| `async-sleep` | No `time.sleep` inside an `async def` of `src/` or `packaging/`: it blocks the event loop; a sync function nested in it may sleep | [`scanner/coroutine/sleep.py`](scanner/coroutine/sleep.py) (`AsyncSleepScanner`) | [`fixtures/async-sleep/`](fixtures/async-sleep/), 2 forms, one sub-folder each: `imported-sleep`, `time-sleep` |
 | `command-line-library` | Typer and click are imported only in `src/hscaffold/command/`, `argparse` never | [`scanner/command/line_library.py`](scanner/command/line_library.py) (`CommandLineLibraryScanner`) | [`fixtures/command-line-library/`](fixtures/command-line-library/): `fixtures/command-line-library/src/hscaffold/module/ticket/board.py.txt` |
 | `sys-argv` | Nothing in `src/` reads `sys.argv` | [`scanner/command/argv.py`](scanner/command/argv.py) (`ArgvScanner`) | [`fixtures/sys-argv/`](fixtures/sys-argv/): `fixtures/sys-argv/src/hscaffold/pkg/reader.py.txt` |
 | `command-logic` | A class of `command/` holds no branch, loop, `try`, `with` or comprehension; the one allowed `if` is the logger default | [`scanner/command/logic.py`](scanner/command/logic.py) (`CommandLogicScanner`) | [`fixtures/command-logic/`](fixtures/command-logic/): `fixtures/command-logic/src/hscaffold/command/init.py.txt` |
@@ -234,13 +251,16 @@ tests/convention/
 ├── test_new_package.py             # A new empty package passes every rule
 ├── test_repository_conventions.py  # The repository itself passes every rule
 ├── base/                           # RuleScanner (rule.py), ClassIndex (class_index.py), FixtureTree (fixture_tree.py)
-├── catalog/                        # ConventionRule (rule.py) and RuleCatalog (rule_catalog.py)
+├── catalog/                        # ConventionRule (rule.py), RuleCatalog (rule_catalog.py) and RuleForm (form/form.py)
 ├── fixtures/                       # One folder per rule of broken *.py.txt files, and clean/
 └── scanner/                        # One scanner per rule, in a folder per topic
+    ├── agent/                      # agent-run-path
     ├── annotation/                 # any-object, builtin-generics, public-raw-dict, unannotated, union-pipe
     ├── banner/                     # async-after-sync, internal-helper-names, banner-names, banner-order, banner-shape
+    ├── call/                       # CallTarget (target.py) and its test (test_target.py)
     ├── command/                    # sys-argv, command-line-library, command-logic
     ├── docstring/                  # attribute-docs, docstring-completeness, missing-docstring, docstring-sections
+    ├── coroutine/                  # async-sleep
     ├── entity/                     # one-class-per-entity, sibling-folders
     ├── enumeration/                # enum-folder, enum-order, enum-placement, enum-tests, enum-unique
     ├── exception/                  # exception-exports, exception-names, exception-shape

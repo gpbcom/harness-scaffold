@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from concurrent.futures import ThreadPoolExecutor
+
+
+class TelemetryWorker(Runnable):
+    """A worker of the same name at another path."""
+
+    def run(self) -> None:
+        """Build the pool."""
+        ThreadPoolExecutor()

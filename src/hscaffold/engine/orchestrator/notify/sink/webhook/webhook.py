@@ -1,20 +1,20 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
-from http.client import HTTPException
 from logging import Logger, getLogger
 from typing import ClassVar, Optional, Tuple
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
 # First-party imports
 from hscaffold.core.credential.exception import SECredentialKeyringError, SECredentialMissingError
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.core.http.exception import SEHttpUnreachable
+from hscaffold.core.http.exchange.factory.factory import HttpExchangeFactory
 from hscaffold.engine.orchestrator.notify.exception import SENotifySinkFailedError
 from hscaffold.engine.orchestrator.notify.sink.sink import NotifySink
 from hscaffold.model.core.config.orchestrator.notify.config import OrchestratorNotifyConfig
 from hscaffold.model.core.config.orchestrator.notify.sink.config import NotifySinkConfig
+from hscaffold.model.core.http.request.exception import SEInvalidHttpRequestException
 from hscaffold.model.engine.orchestrator.notify.notification.notification import Notification
 
 
@@ -31,6 +31,7 @@ class WebhookSink(NotifySink):
     Notes:
         - **The address is a secret: it is never logged nor put in an error, and no cause that may quote it is
           kept.**
+        - A redirect is not followed: its status is a failed delivery.
     """
 
     ALLOWED_SCHEMES: ClassVar[Tuple[str, ...]] = ("http", "https")
@@ -74,7 +75,7 @@ class WebhookSink(NotifySink):
             "Check the address the keyring entry holds and the server behind it.",
         )
 
-    def _post(self, address: str, body: bytes) -> None:
+    async def _post(self, address: str, body: bytes) -> None:
         """Post one body to the address.
 
         Args:
@@ -82,13 +83,20 @@ class WebhookSink(NotifySink):
             body (bytes): The JSON to post.
 
         Raises:
-            OSError: If the server cannot be reached, is too slow or answers a status of 400 or more.
-            HTTPException: If the address or the answer is not valid HTTP.
-            ValueError: If the address cannot be read.
+            SEHttpUnreachable: If the server gives no answer, or is slower than the timeout.
+            SEInvalidHttpRequestException: If the request is refused.
+            SENotifySinkFailedError: If the status of the answer is 300 or more.
+
+        Notes:
+            - A redirect is not followed. The proxy settings of the environment apply.
         """
-        request = Request(address, data=body, headers={"Content-Type": "application/json"}, method="POST")
-        with urlopen(request, timeout=self.timeout_s) as response:
-            self.logger.debug("The webhook sink %s answered %d.", self.config.url_key, response.status)
+        headers = {"Content-Type": "application/json"}
+        exchange = HttpExchangeFactory("post", address, headers, body, self.timeout_s, trust_env=True).create()
+        await exchange.execute()
+        self.logger.debug("The webhook sink %s answered %d.", self.config.url_key, exchange.status)
+        if exchange.status >= 300:
+            self.logger.error("The webhook sink %s answered %d.", self.config.url_key, exchange.status)
+            raise self._failure(f"the server answered {exchange.status}")
 
     ############################
     # Publicly Exposed Methods #
@@ -113,8 +121,8 @@ class WebhookSink(NotifySink):
             if urlsplit(address).scheme not in self.ALLOWED_SCHEMES:
                 self.logger.error("The webhook sink %s has an address of a scheme that is not allowed.", key)
                 raise self._failure("its address is not an http or https URL")
-            await asyncio.to_thread(self._post, address, notification.to_json().encode("utf-8"))
-        except (OSError, HTTPException, ValueError) as error:
+            await self._post(address, notification.to_json().encode("utf-8"))
+        except (SEHttpUnreachable, SEInvalidHttpRequestException, ValueError) as error:
             self.logger.error("The webhook sink %s cannot post: %s.", key, type(error).__name__)
             raise self._failure(type(error).__name__) from None
         self.logger.info("Told the webhook sink %s.", key)

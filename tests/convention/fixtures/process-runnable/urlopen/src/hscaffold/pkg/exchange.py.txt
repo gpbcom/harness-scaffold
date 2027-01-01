@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from urllib.request import urlopen
+
+
+class Exchange(AsyncRunnable):
+    """A runnable that reads a page."""
+
+    async def run(self) -> None:
+        """Fetch the page."""
+        urlopen("http://localhost")

@@ -1,0 +1,26 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+import time
+
+
+class Poller:
+    """A poller that only sleeps where it may."""
+
+    def pause(self) -> None:
+        """Pause a sync caller for one second."""
+        time.sleep(1)
+
+    async def poll(self) -> None:
+        """Wait for one second without blocking the event loop."""
+        await asyncio.sleep(1)
+
+    async def poll_in_thread(self) -> None:
+        """Hand a blocking pause to a thread."""
+
+        def pause() -> None:
+            """Pause the thread for one second."""
+            time.sleep(1)
+
+        await asyncio.to_thread(pause)

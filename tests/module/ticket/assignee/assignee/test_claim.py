@@ -11,6 +11,7 @@ from hscaffold.model.module.board.claim.record.record import ClaimRecord
 from hscaffold.model.module.board.claim.register.register import ClaimRegister
 from hscaffold.module.board.claim.file.file import ClaimFile
 from hscaffold.module.ticket.assignee.assignee import TicketAssignee
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 from tests.module.ticket.assignee.helpers import (
     NOW,
     assignee,
@@ -179,3 +180,18 @@ class TestTicketAssigneeClaim:
         assert "@example.com" not in caplog.text
         assert "ghp-secret-token-value" not in caplog.text
         assert "YeS" not in caplog.text
+
+    def test_the_claim_is_confirmed_with_no_thread(
+        self, root: Path, home: Path, host: StandInHost, tool: StandInTool
+    ) -> None:
+        subject = assignee(root, home, host, tool, console(["y"]))
+        executor = StandInExecutor()
+
+        async def confirm_with_no_thread() -> None:
+            executor.install()
+            (result,) = await asyncio.gather(subject.ensure(["T9.98"]), return_exceptions=True)
+            assert executor.refused == []
+            assert result == ["T9.98"]
+            assert tool.assigns == [("item-98", "ana")]
+
+        asyncio.run(confirm_with_no_thread())

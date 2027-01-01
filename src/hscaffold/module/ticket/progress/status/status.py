@@ -2,7 +2,6 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
@@ -107,24 +106,6 @@ class TicketStatus(TicketFlow):
         """
         return datetime.now(UTC)
 
-    def _common_folder(self) -> Path:
-        """Find the common Git folder, which holds the journals of every worktree.
-
-        Returns:
-            Path: The resolved common Git folder.
-
-        Raises:
-            SEGitError: When Git cannot run or the root is in no repository.
-
-        Notes:
-            - Git runs in its own thread and event loop, so that this works inside and outside a running loop.
-        """
-        call = GitProcess().call(["rev-parse", "--git-common-dir"], self.root)
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            output = pool.submit(asyncio.run, call).result()
-        self.logger.debug("Found the common Git folder of %s.", self.root)
-        return (self.root / output.strip()).resolve()
-
     def _title(self, ticket_id: str) -> str:
         """Read the title of a ticket from the first line of its ``TICKET.md``.
 
@@ -188,11 +169,24 @@ class TicketStatus(TicketFlow):
         self.logger.debug("Built the source of %s.", ticket_id)
         return JournalProgressSource(recorder, self._title(ticket_id), tasks, waves, config=config, now=self.clock)
 
+    async def _common_folder(self) -> Path:
+        """Find the common Git folder, which holds the journals of every worktree.
+
+        Returns:
+            Path: The resolved common Git folder.
+
+        Raises:
+            SEGitError: When Git cannot run or the root is in no repository.
+        """
+        output = await GitProcess().call(["rev-parse", "--git-common-dir"], self.root)
+        self.logger.debug("Found the common Git folder of %s.", self.root)
+        return (self.root / output.strip()).resolve()
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def record_stop(self, ticket_id: str, reason: Optional[str]) -> None:
+    async def record_stop(self, ticket_id: str, reason: Optional[str]) -> None:
         """Record the stop of a run by hand, in its journal and in ``PROGRESS.md``.
 
         Args:
@@ -206,7 +200,7 @@ class TicketStatus(TicketFlow):
             SEGitError: When Git cannot run.
         """
         identifier = self.ticket_id(ticket_id)
-        recorder = JournalRecorder(self._common_folder(), identifier, clock=self.clock)
+        recorder = JournalRecorder(await self._common_folder(), identifier, clock=self.clock)
         if not recorder.exists():
             self.logger.error("%s has no journal, so no stop is recorded.", identifier)
             raise SETicketProgressNoJournal(f"{identifier} has no journal.", "Give the ID of a ticket that has run.")
@@ -215,7 +209,7 @@ class TicketStatus(TicketFlow):
         TicketProgressFile(self.folder(identifier)).add_event(event, self.clock())
         self.logger.info("Recorded the hand stop of %s.", identifier)
 
-    def sources(self, refs: Optional[List[str]]) -> List[JournalProgressSource]:
+    async def sources(self, refs: Optional[List[str]]) -> List[JournalProgressSource]:
         """Build the progress sources of the runs to report.
 
         Args:
@@ -231,7 +225,7 @@ class TicketStatus(TicketFlow):
             SEGitError: When Git cannot run.
         """
         config = self.harness().orchestrator
-        common = self._common_folder()
+        common = await self._common_folder()
         identifiers = [self.ticket_id(ref) for ref in refs] if refs else self._journal_ids(common)
         built = [self._source(common, identifier, config) for identifier in identifiers]
         found = [source for source in built if source is not None]
@@ -271,13 +265,13 @@ class TicketStatus(TicketFlow):
             return ExitCode.USAGE
         if run is not None:
             try:
-                self.record_stop(run, reason)
+                await self.record_stop(run, reason)
             except SETicketProgressError as error:
                 self.console.line(LineKind.FAILED, f"{error.cause} {error.action}")
                 self.logger.warning("The hand stop was not recorded: %s.", type(error).__name__)
                 return ExitCode.FAILURE
             refs = [run]
-        sources = self.sources(refs)
+        sources = await self.sources(refs)
         if not sources:
             self.console.text(self.NO_RUN_TEXT)
             self.logger.info("No run to report.")

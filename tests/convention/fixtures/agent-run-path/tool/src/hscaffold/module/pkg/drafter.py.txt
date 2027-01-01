@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
+
+
+class Drafter:
+    """A drafter that picks its own tools."""
+
+    def tool(self) -> AgentTool:
+        """Pick the tool of the draft."""
+        return AgentTool.READ

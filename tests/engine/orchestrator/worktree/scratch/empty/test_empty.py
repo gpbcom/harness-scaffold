@@ -13,6 +13,7 @@ import pytest
 from hscaffold.engine.orchestrator.worktree.scratch.empty.empty import EmptyFolder
 from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused, SEScratchUnavailableError
 from hscaffold.model.engine.orchestrator.worktree.scratch.enums import ScratchKind
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 
 NAME = "my prøject"
 
@@ -185,3 +186,18 @@ class TestEmptyFolder:
             assert not leftover.exists()
         finally:
             asyncio.run(space.dispose())
+
+    def test_the_empty_folder_is_verified_with_no_thread(self, tmp_path: Path) -> None:
+        space = EmptyFolder(self._checkout(tmp_path))
+        executor = StandInExecutor()
+
+        async def verify_with_no_thread() -> None:
+            executor.install()
+            area = await space.prepare()
+            (verified,) = await asyncio.gather(space.verify(), return_exceptions=True)
+            await space.dispose()
+            assert executor.refused == []
+            assert verified is None
+            assert not area.root.exists()
+
+        asyncio.run(verify_with_no_thread())

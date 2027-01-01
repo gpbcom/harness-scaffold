@@ -88,6 +88,25 @@ class TestWebhookSink:
         assert len(server.posted) == 1
         self._assert_nothing_holds_the_address(address, str(refusal.value), caplog)
 
+    @pytest.mark.parametrize("status", [301, 302, 307, 308])
+    def test_a_redirect_is_not_followed_and_is_a_failed_sink(
+        self, server: StandInServer, status: int, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        server.status = status
+        address = self._address(server.start())
+        with pytest.raises(SENotifySinkFailedError) as refusal:
+            asyncio.run(self._sink(address).deliver(self._notification()))
+        assert len(server.posted) == 1
+        self._assert_nothing_holds_the_address(address, str(refusal.value), caplog)
+
+    def test_an_address_with_no_host_is_a_failed_sink(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.DEBUG)
+        address = f"http:///hook?token={self.TOKEN}"
+        with pytest.raises(SENotifySinkFailedError) as refusal:
+            asyncio.run(self._sink(address).deliver(self._notification()))
+        self._assert_nothing_holds_the_address(address, str(refusal.value), caplog)
+
     @pytest.mark.parametrize("failing", [False, True], ids=["missing-entry", "failing-keyring"])
     def test_an_address_the_keyring_cannot_give_is_a_failed_sink(self, failing: bool) -> None:
         sink = self._sink(None, failing=failing)

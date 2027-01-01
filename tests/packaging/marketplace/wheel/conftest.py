@@ -54,11 +54,22 @@ def values(server: StandInServer) -> Dict[str, str]:
 
 @pytest.fixture
 def script(tmp_path: Path) -> Path:
-    """Copy the script alone into a folder, as the bundle builder does."""
+    """Copy the script and the engine files it carries into a folder, as the bundle builder does."""
     folder = tmp_path / "scripts"
     folder.mkdir()
-    source = Path(__file__).resolve().parents[4] / "packaging" / "marketplaces" / "wheel.py"
-    return Path(shutil.copy(source, folder / "wheel.py"))
+    root = Path(__file__).resolve().parents[4]
+    spec = importlib.util.spec_from_file_location(
+        "marketplace_plugin", root / "packaging" / "marketplaces" / "plugin.py"
+    )
+    assert spec is not None
+    assert spec.loader is not None
+    plugin = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plugin)
+    for file in plugin.MarketplacePlugin.ENGINE_FILES:
+        target = folder / "hscaffold" / file
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(root / "src" / "hscaffold" / file, target)
+    return Path(shutil.copy(root / "packaging" / "marketplaces" / "wheel.py", folder / "wheel.py"))
 
 
 @pytest.fixture

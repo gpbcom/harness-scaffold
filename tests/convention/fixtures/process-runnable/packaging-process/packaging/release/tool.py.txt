@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import subprocess
+
+
+class ReleaseTool:
+    """A release tool that runs a program."""
+
+    def build(self) -> None:
+        """Build the release."""
+        subprocess.run(["tool", "build"], check=False)

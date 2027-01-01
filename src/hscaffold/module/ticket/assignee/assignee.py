@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from asyncio import Lock
 from datetime import UTC, datetime
 from functools import partial
@@ -69,7 +68,7 @@ class TicketAssignee(TicketFlow):
 
     Notes:
         - It is not a runnable and starts no process.
-        - The Git host and the project tool are awaited, and the questions are asked in a thread.
+        - The Git host and the project tool are awaited, and the questions are asked on the event loop.
         - Concurrent calls of ``ensure`` wait for each other, so that one never clears the results of another.
         - The assignee is read and set only through the project-management adapter, else in the ticket's page.
         - **``git config`` is never read**, and no email, token or typed answer is logged.
@@ -382,16 +381,17 @@ class TicketAssignee(TicketFlow):
             List[str]: The tickets the person holds, in the order given.
 
         Notes:
-            - **The questions are asked in a thread**, so that waiting for an answer does not block the event loop.
+            - **The questions are asked on the event loop**: ``ensure`` runs before the work it guards starts, so
+              nothing waits on the answer.
         """
         items = ClaimItem(self.lookup.project_tool(config), BoardFile(self.root))
         free: Dict[str, Optional[BoardItem]] = {}
         held: Dict[str, str] = {}
         for ticket_id in dict.fromkeys(ticket_ids):
             await self._read(ticket_id, me, team, items, free, held)
-        await asyncio.to_thread(self._leave, held)
+        self._leave(held)
         if free:
-            await asyncio.to_thread(self._confirm, list(free), me, team)
+            self._confirm(list(free), me, team)
         for ticket_id, item in free.items():
             await self._claim(ticket_id, item, me, verification, items)
         self.logger.info("Claimed %d tickets and kept %d.", len(self.assigned), len(self.kept))

@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from threading import Thread
+
+
+class TelemetryWorker(Runnable):
+    """The worker that sends the telemetry."""
+
+    def run(self) -> None:
+        """Start the sending thread."""
+        Thread(target=print, daemon=True).start()

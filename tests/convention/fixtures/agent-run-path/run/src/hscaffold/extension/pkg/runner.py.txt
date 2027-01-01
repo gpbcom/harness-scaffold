@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# First-party imports
+from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
+
+
+class Runner:
+    """A runner that builds an agent run itself."""
+
+    def launch(self, adapter: str, request: str) -> None:
+        """Launch the agent."""
+        AgentRun(adapter, request)

@@ -1,0 +1,10 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar
+
+
+class Adapter:
+    """An adapter that holds the tier it serves."""
+
+    TIER: ClassVar[str] = "strong"

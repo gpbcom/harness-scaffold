@@ -523,12 +523,12 @@ A one-off agent call works in a throwaway area, so that a read-only agent cannot
 ([`choice.py`](worktree/scratch/choice/choice.py)) gives each call the area its kind's tools call for:
 
 - **`EmptyFolder`** ([`empty.py`](worktree/scratch/empty/empty.py)) for a kind with no tools: an empty folder, made
-  and locked for the call.
+  and locked for the call. Its reads run on the event loop, with no thread.
 - **`ThrowawayWorktree`** ([`tree.py`](worktree/scratch/tree/tree.py)) for a read-only call in a Git checkout: a
   detached worktree at the checkout's `HEAD`, with its uncommitted work copied in.
 - **`UnisolatedFolder`** ([`unisolated.py`](worktree/scratch/unisolated/unisolated.py)) for a read-only call outside
   Git: the project folder itself, checked by digests. A `WARNING` is logged when Git cannot run at all, so the call is
-  not isolated.
+  not isolated. Its digests are read on the event loop, with no thread.
 
 Every area is built by `ScratchChoice`, never prepared by it. The caller then runs three coroutines of the area
 (`ScratchSpace`, [`scratch.py`](worktree/scratch/scratch.py)): `prepare` makes the area, `verify` refuses any change
@@ -1069,7 +1069,8 @@ new one to each sink that accepts its event, and writes the ledger back.
 - **`CommandSink`** starts a program on a fixed argument list, through `CommandSinkRun`, built by
   `CommandSinkRunFactory`. No shell is used, the output is discarded, and the program is killed at its timeout.
 - **`WebhookSink`** posts the notification as JSON to the address that its keyring entry holds, read by
-  `CredentialStore.read_entry`. Only `http` and `https` addresses are accepted.
+  `CredentialStore.read_entry`. Only `http` and `https` addresses are accepted. The post goes through one
+  `HttpExchange`, and a redirect is not followed: a status of 300 or more is a failed sink.
 
 The ledger, `NotifyLedgerFile`, is `.git/hscaffold/notify/sent.json`. It records the ids sent, the ids dropped and the
 notifications waiting for a retry. A ledger that cannot be read sends nothing, since a moment could then be told twice.

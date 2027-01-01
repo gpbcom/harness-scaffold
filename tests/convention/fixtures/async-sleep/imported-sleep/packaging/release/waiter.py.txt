@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from time import sleep
+
+
+class ReleaseWaiter:
+    """A waiter that pauses between two tries of a release."""
+
+    async def wait(self) -> None:
+        """Wait for one second."""
+        sleep(1)

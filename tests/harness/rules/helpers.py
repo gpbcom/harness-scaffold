@@ -22,8 +22,9 @@ PAGE_HEADING = re.compile(r'^# <a id="tkt-(\d+)"></a>TKT-(\d+): (.+)$')
 # 48,500 bytes plus that section's 12,000, 1,000 more for the runnables and the rules of D36, and 500 more for the
 # five rows of LV-P0-01, the rules AGENT.md kept by review until then, and 500 more for the index entry of TKT-35, the
 # API throttle that D41 asks of the bootstrap harness, and 500 more for the index entry of TKT-36, the verified assignee
-# that D44 asks of the bootstrap harness.
-ALWAYS_LOADED_BUDGET = 63_000
+# that D44 asks of the bootstrap harness, and 500 more for the rows of REQ-T01-09, REQ-T01-10, REQ-T06-20 and
+# REQ-T06-21, the rules of the runnables and the agent calls.
+ALWAYS_LOADED_BUDGET = 63_500
 INDEX_BUDGET = 12_500
 STATEMENT_LINES_MAX = 3
 

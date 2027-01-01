@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import subprocess
 import sys
 import time
@@ -151,3 +152,67 @@ class TestFileLock:
             if proc.stdout is not None:
                 proc.stdout.close()
             lock.release()
+
+    def test_wait_takes_a_free_lock(self, tmp_path: Path) -> None:
+        lock = FileLock(tmp_path / "credit.lock")
+        try:
+            asyncio.run(lock.wait(1.0))
+            assert lock.held is True
+        finally:
+            lock.release()
+
+    def test_wait_returns_at_once_when_the_instance_already_holds_the_lock(self, tmp_path: Path) -> None:
+        lock = FileLock(tmp_path / "credit.lock")
+        try:
+            assert lock.try_acquire() is True
+            asyncio.run(lock.wait(0.0))
+            assert lock.held is True
+        finally:
+            lock.release()
+
+    def test_wait_times_out_on_a_path_held_by_another_instance(self, tmp_path: Path) -> None:
+        path = tmp_path / "credit.lock"
+        holder = FileLock(path)
+        waiter = FileLock(path)
+        try:
+            holder.try_acquire()
+            started = time.monotonic()
+            with pytest.raises(SELockTimeoutError):
+                asyncio.run(waiter.wait(0.3))
+            elapsed = time.monotonic() - started
+            assert 0.3 <= elapsed < 5.0
+            assert waiter.held is False
+        finally:
+            holder.release()
+            waiter.release()
+
+    def test_wait_lets_another_coroutine_free_the_lock(self, tmp_path: Path) -> None:
+        path = tmp_path / "credit.lock"
+        holder = FileLock(path)
+        waiter = FileLock(path)
+
+        async def free_the_holder() -> None:
+            await asyncio.sleep(0.2)
+            holder.release()
+
+        async def wait_beside_the_release() -> None:
+            await asyncio.gather(waiter.wait(5.0), free_the_holder())
+
+        try:
+            holder.try_acquire()
+            started = time.monotonic()
+            asyncio.run(wait_beside_the_release())
+            elapsed = time.monotonic() - started
+            assert elapsed < 4.0
+            assert waiter.held is True
+        finally:
+            holder.release()
+            waiter.release()
+
+    def test_a_path_below_a_regular_file_is_refused_by_wait(self, tmp_path: Path) -> None:
+        blocker = tmp_path / "plain-file"
+        blocker.write_text("x", encoding="utf-8")
+        lock = FileLock(blocker / "sub" / "credit.lock")
+        with pytest.raises(SELockUnavailableError):
+            asyncio.run(lock.wait(1.0))
+        assert lock.held is False

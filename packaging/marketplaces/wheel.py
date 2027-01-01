@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import hashlib
 import io
 import json
 import logging
 import shutil
-import subprocess
 import sys
 import tempfile
-import urllib.request
-from http.client import HTTPException
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
+
+# First-party imports
+from hscaffold.core.packaging.download.factory.factory import PackageDownloadFactory
+from hscaffold.core.packaging.process.factory.factory import PackagingProcessFactory
 
 
 class WheelInstall:
@@ -30,8 +32,9 @@ class WheelInstall:
         logger (Logger): Logger of the install.
 
     Notes:
-        - This file runs on a machine without the engine (``python3 wheel.py``), so it uses the standard library
-          alone, and is never imported as a package.
+        - This file runs on a machine without the engine (``python3 wheel.py``), so it imports only the standard
+          library and the engine files the bundle carries beside it in ``hscaffold/``. It is never imported as a
+          package.
         - The bundle builder copies it, unchanged, beside its settings in the install skill.
     """
 
@@ -103,23 +106,17 @@ class WheelInstall:
         Returns:
             int: The exit code of the command, -1 when it cannot start or does not finish in time.
         """
+        process = PackagingProcessFactory(command).create()
         try:
-            done = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                check=False,
-                timeout=self.TIMEOUT_S,
-            )
-        except (OSError, subprocess.TimeoutExpired) as error:
+            asyncio.run(asyncio.wait_for(process.execute(), self.TIMEOUT_S))
+        except (OSError, TimeoutError) as error:
             self.logger.warning("The install command did not finish: %s.", type(error).__name__)
             return -1
-        sys.stdout.write(done.stdout)
-        sys.stdout.write(done.stderr)
-        self.logger.debug("The install command ended with exit code %d.", done.returncode)
-        return done.returncode
+        code = -1 if process.exit_code is None else process.exit_code
+        for output in (process.output, process.error_output):
+            sys.stdout.write(output.replace("\r\n", "\n").replace("\r", "\n"))
+        self.logger.debug("The install command ended with exit code %d.", code)
+        return code
 
     ############################
     # Publicly Exposed Methods #
@@ -181,13 +178,11 @@ class WheelInstall:
         """
         settings = self._settings()
         path = folder / settings["wheel"]
+        download = PackageDownloadFactory(settings["url"], path, self.TIMEOUT_S, self.CHUNK_SIZE_B).create()
         try:
-            with urllib.request.urlopen(settings["url"], timeout=self.TIMEOUT_S) as response, path.open("wb") as file:
-                shutil.copyfileobj(response, file, self.CHUNK_SIZE_B)
-        except (OSError, HTTPException) as error:
+            asyncio.run(download.execute())
+        except OSError as error:
             self.logger.error("Cannot download %s: %s.", settings["url"], type(error).__name__)
-            if isinstance(error, HTTPException):
-                raise OSError(f"The download of {settings['url']} failed.") from error
             raise
         self.logger.info("Downloaded %s to %s.", settings["url"], path)
         return path

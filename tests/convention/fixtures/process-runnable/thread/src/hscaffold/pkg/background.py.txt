@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from threading import Thread
+
+
+class Background:
+    """A job that works in the background."""
+
+    def launch(self) -> None:
+        """Launch the thread."""
+        Thread(target=print, daemon=True).start()

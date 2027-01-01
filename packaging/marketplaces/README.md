@@ -97,7 +97,11 @@ flowchart LR
     tools[(tools.json, the layouts)] --> plugin
     templates[(setup and install templates)] --> plugin
     wheel[(wheel.py, the installer)] --> plugin
+    engine[(ENGINE_FILES, the engine files the installer needs)] --> plugin
     plugin --> bundle[(build/marketplaces/hscaffold)]
+    bundle --> install[hscaffold-install: scripts/ with wheel.py and hscaffold/]
+    install --> download[PackageDownload: the wheel]
+    install --> process[PackagingProcess: uv tool install or pipx install]
     bundle --> check[check.py: PluginCheck]
     check --> own{claude plugin validate on the path?}
     own -->|yes| run[the tool's own check]
@@ -117,7 +121,9 @@ flowchart LR
    matter names no skill, or that keeps a placeholder, stops the build.
 4. **The installer is copied.** `wheel.py` goes into `skills/hscaffold-install/scripts/` beside `wheel.json`, which
    holds the distribution, the version, the wheel's name and URL, and its SHA-256
-   ([`wheel.py`](wheel.py)).
+   ([`wheel.py`](wheel.py)). The engine files named by `MarketplacePlugin.ENGINE_FILES` are copied unchanged into
+   `scripts/hscaffold/`, beside it, so the installer runs their runnables without the engine installed: the download
+   and process runnables, their factories and the runnable bases they extend.
 5. **The manifests, the MCP files and the catalogue are written.** `MarketplacePlugin.manifest()` and
    `agent_manifest()` build each tool's manifest, `servers()` its MCP file, which starts `hscaffold mcp serve`, and
    `catalogue()` the Claude Code catalogue. They are Pydantic models of
@@ -133,16 +139,19 @@ flowchart LR
    (`TIMEOUT_S`): its exit code decides, and its merged output is only logged. The engine runs it as the orchestrator's
    fixed command ([REQ-T06-03](../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md))
    and the exit codes and outputs stay as they were ([D47](../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-8. **The installer runs only after a yes.** The install skill runs `wheel.py`, which downloads the wheel into a
-   temporary folder, compares its SHA-256 with `wheel.json`, and installs it with `uv tool install` or `pipx install`
-   only when the two match. The temporary folder is removed whatever happens.
+8. **The installer runs only after a yes.** The install skill runs `wheel.py`. `WheelInstall.download()` builds one
+   `PackageDownload` through `PackageDownloadFactory` and runs it once, into a temporary folder. It then compares the
+   SHA-256 with `wheel.json`, and `WheelInstall.install()` runs the install command, `uv tool install` or
+   `pipx install`, as one `PackagingProcess` built by `PackagingProcessFactory`, only when the two match. The
+   temporary folder is removed whatever happens.
 9. **The setup skill follows its steps.** It runs `hscaffold --version` and `hscaffold doctor`, asks the missing answers
    one at a time, shows a preview of what it will write, and changes nothing until the person says yes. A project that
    already has a `harness.yaml` goes straight to its own status command.
 
 The scripts run in the project's environment, so the models of `hscaffold` are imported:
 `uv run --locked --no-dev python packaging/marketplaces/plugin.py`. `wheel.py` is run by the install skill on the
-person's machine, and needs no environment.
+person's machine, and still needs no installed engine: it imports only the standard library and the engine files the
+bundle carries beside it in `scripts/hscaffold/`.
 
 ## 🕸️ Code graph
 
@@ -155,7 +164,7 @@ marketplaces/
 ├── README.md                    # This page
 ├── plugin.py                    # MarketplacePlugin: builds the one bundle in build/marketplaces/hscaffold
 ├── check.py                     # PluginCheck: checks the built bundle against the documented format of each tool
-├── wheel.py                     # WheelInstall: the installer the install skill runs, after a SHA-256 match
+├── wheel.py                     # WheelInstall: the installer the install skill runs, copied into its scripts/ folder
 ├── tools.json                   # The layout of each tool: catalogue, manifest, MCP file, skills, onboarding, validator
 ├── install.md.template          # Template of the hscaffold-install skill, filled with the version
 └── setup.md.template            # Template of the hscaffold-setup skill, filled with the version

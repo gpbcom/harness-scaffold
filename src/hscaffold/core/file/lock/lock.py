@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import importlib
 import os
 import time
@@ -108,6 +109,23 @@ class FileLock:
         except OSError as error:
             self.logger.warning("The lock on %s could not be unlocked: %s.", self.path, type(error).__name__)
 
+    def _check_deadline(self, deadline: float, timeout_s: float) -> None:
+        """Refuse to wait any longer once the deadline has passed.
+
+        Args:
+            deadline (float): The reading of ``time.monotonic`` after which the wait is over.
+            timeout_s (float): Seconds the caller waits at most, quoted in the error.
+
+        Raises:
+            SELockTimeoutError: When the deadline has passed.
+        """
+        if time.monotonic() >= deadline:
+            self.logger.error("The lock %s was not taken within %s s.", self.path, timeout_s)
+            raise SELockTimeoutError(
+                f"The lock {self.path} was not taken within {timeout_s} seconds.",
+                "Wait for the other holder to release it, or raise the timeout.",
+            )
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -153,14 +171,10 @@ class FileLock:
             SELockTimeoutError: When the lock is not taken within the timeout.
             SELockUnavailableError: When the folder or the file cannot be created or opened.
         """
+        self.logger.debug("Waiting up to %s s for the lock %s.", timeout_s, self.path)
         deadline = time.monotonic() + timeout_s
         while not self.try_acquire():
-            if time.monotonic() >= deadline:
-                self.logger.error("The lock %s was not taken within %s s.", self.path, timeout_s)
-                raise SELockTimeoutError(
-                    f"The lock {self.path} was not taken within {timeout_s} seconds.",
-                    "Wait for the other holder to release it, or raise the timeout.",
-                )
+            self._check_deadline(deadline, timeout_s)
             time.sleep(poll_interval_s)
 
     def release(self) -> None:
@@ -172,3 +186,20 @@ class FileLock:
         self._unlock(fd)
         os.close(fd)
         self.logger.info("Released the lock %s.", self.path)
+
+    async def wait(self, timeout_s: float, poll_interval_s: float = 0.05) -> None:
+        """Wait for the lock until the timeout, letting other coroutines run between two tries.
+
+        Args:
+            timeout_s (float): Seconds to wait at most.
+            poll_interval_s (float): Seconds between two tries.
+
+        Raises:
+            SELockTimeoutError: When the lock is not taken within the timeout.
+            SELockUnavailableError: When the folder or the file cannot be created or opened.
+        """
+        self.logger.debug("Waiting up to %s s for the lock %s without a thread.", timeout_s, self.path)
+        deadline = time.monotonic() + timeout_s
+        while not self.try_acquire():
+            self._check_deadline(deadline, timeout_s)
+            await asyncio.sleep(poll_interval_s)

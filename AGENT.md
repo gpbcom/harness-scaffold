@@ -6,8 +6,7 @@ REQ-T01-06). Where they differ, this section wins.
 **Not applying here:** the FastAPI layers, services, `erp_models` and the models library, "Mono-repo" (services,
 images, front ends, CI/CD, `@simpleerp`), the FastAPI application of "Lifecycle and factories", "Harness code" and the
 graphify graphs of "READMEs".
-The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-technical/repository-layout.md`. The
-bootstrap harness of T0.04 is SimpleERP's, copied (D34), under its "Harness code" rules, as `CLAUDE.md` says.
+The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-technical/repository-layout.md`.
 
 **Reversed:** SimpleERP has no command line, but the engine IS one:
 
@@ -52,7 +51,7 @@ logs under its own module's name.
 
 **The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`). Scanners read `src/hscaffold/`
 and `tests/`, so a new package is covered unchanged. Each broken fixture (`*.txt`, copied without
-it) fails its rule exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule.
+it) fails its rule exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule. A rule of several forms has a fixture folder per form.
 
 | Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
 | --- | --- | --- | --- |
@@ -102,7 +101,9 @@ it) fails its rule exactly once and names the file. `fixtures/clean/` and a new 
 | `runnable-lifecycle` | Lifecycle: a running class subclasses `Runnable` or `AsyncRunnable`, no `start` or `stop` | `scanner/lifecycle/runnable.py` | `fixtures/runnable-lifecycle/` |
 | `task-node` | File shape: a `TaskNode` works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
 | `runnable-factory` | Lifecycle: a runnable is built only in `factory/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
-| `process-runnable` | Lifecycle: only an `AsyncRunnable`, one per run, starts a process | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
+| `process-runnable` | Lifecycle (REQ-T01-10): a process or network call only in an `AsyncRunnable`, a thread or pool only in `TelemetryWorker` | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
+| `agent-run-path` | Agent calls (REQ-T06-20, REQ-T06-21): `AgentRun`, its factory and `AgentRequest` only in `engine/`; `module/` names no `AgentTier`, `AgentTool` or `TIER` | `scanner/agent/run_path.py` | `fixtures/agent-run-path/` |
+| `async-sleep` | Lifecycle (REQ-T01-09): no `time.sleep` in an `async def` | `scanner/coroutine/sleep.py` | `fixtures/async-sleep/` |
 | `git-command` | Git calls (REQ-T03-09): only `GitCommand` of `core/git/` starts `git` | `scanner/git/call.py` | `fixtures/git-command/` |
 | `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |
 | `sys-argv` | nothing reads `sys.argv`, Typer's entry does | `scanner/command/argv.py` | `fixtures/sys-argv/` |

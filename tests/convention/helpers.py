@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Dict, FrozenSet, Tuple
 
 SOURCE_FOLDER = "src/hscaffold"
+PACKAGING_FOLDER = "packaging"
 TESTS_FOLDER = "tests"
 FIXTURES_FOLDER = "tests/convention/fixtures"
 COMMANDS_FOLDER = "src/hscaffold/command"

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import FrozenSet, Iterator, List, Set, Tuple, Union
 
 from tests.convention.base.class_index import ClassIndex, ClassSite
-from tests.convention.helpers import SKIPPED_FOLDERS, SOURCE_FOLDER, TESTS_FOLDER
+from tests.convention.helpers import PACKAGING_FOLDER, SKIPPED_FOLDERS, SOURCE_FOLDER, TESTS_FOLDER
 
 FunctionNode = Union[ast.FunctionDef, ast.AsyncFunctionDef]
 
@@ -14,8 +14,9 @@ FunctionNode = Union[ast.FunctionDef, ast.AsyncFunctionDef]
 class RuleScanner(ABC):
     """The base of every convention scanner: it reads the Python files of one repository tree.
 
-    A tree holds ``src/hscaffold/`` and ``tests/``. A scanner returns its breaches as ``path:line ...`` texts, sorted,
-    so that a test asserts the list is empty. The tree is a parameter, so that a rule also runs on a small tree.
+    A tree holds ``src/hscaffold/``, ``packaging/`` and ``tests/``. A scanner returns its breaches as
+    ``path:line ...`` texts, sorted, so that a test asserts the list is empty. The tree is a parameter, so that a rule
+    also runs on a small tree.
     """
 
     def __init__(self, root: Path) -> None:
@@ -31,6 +32,9 @@ class RuleScanner(ABC):
 
     def source_files(self) -> List[Path]:
         return self._files(SOURCE_FOLDER)
+
+    def packaging_files(self) -> List[Path]:
+        return self._files(PACKAGING_FOLDER)
 
     def test_files(self) -> List[Path]:
         return self._files(TESTS_FOLDER)

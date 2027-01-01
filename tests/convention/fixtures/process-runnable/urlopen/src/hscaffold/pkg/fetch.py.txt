@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+from urllib.request import urlopen
+
+
+class Fetcher:
+    """A fetcher that reads a page."""
+
+    def fetch(self) -> None:
+        """Fetch the page."""
+        urlopen("http://localhost")

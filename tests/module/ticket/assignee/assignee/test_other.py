@@ -8,6 +8,7 @@ import pytest
 from hscaffold.module.board.claim.file.file import ClaimFile
 from hscaffold.module.ticket.assignee.assignee import TicketAssignee
 from hscaffold.module.ticket.assignee.exception import SETicketAssigneeHeld
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 from tests.module.ticket.assignee.helpers import assignee, console, printed
 from tests.module.ticket.assignee.host.stand_in_host import StandInHost
 from tests.module.ticket.assignee.tool.stand_in_tool import StandInTool
@@ -63,3 +64,21 @@ class TestTicketAssigneeOther:
         asyncio.run(assignee(root, home, host, tool, console(["y"])).require("T9.98"))
 
         assert tool.assigns == [("item-98", "ana")]
+
+    def test_a_ticket_of_someone_else_is_left_with_no_thread(
+        self, root: Path, home: Path, host: StandInHost, tool: StandInTool
+    ) -> None:
+        tool.items["item-98"] = "ben"
+        screen = console(["y"])
+        subject = assignee(root, home, host, tool, screen)
+        executor = StandInExecutor()
+
+        async def leave_with_no_thread() -> None:
+            executor.install()
+            (result,) = await asyncio.gather(subject.ensure(["T9.98"]), return_exceptions=True)
+            assert executor.refused == []
+            assert result == []
+            assert subject.others == {"T9.98": "ben"}
+            assert TicketAssignee.LEAVE_QUESTION.format(ticket="T9.98", holder="ben") in printed(screen)
+
+        asyncio.run(leave_with_no_thread())

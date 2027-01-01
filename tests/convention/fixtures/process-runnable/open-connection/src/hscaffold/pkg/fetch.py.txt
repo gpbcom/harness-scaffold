@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+
+
+class Fetcher:
+    """A fetcher that opens a stream."""
+
+    async def connect(self) -> None:
+        """Open the stream."""
+        await asyncio.open_connection("localhost", 80)

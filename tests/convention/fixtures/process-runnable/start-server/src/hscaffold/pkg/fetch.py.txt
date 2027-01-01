@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+
+
+class Fetcher:
+    """A fetcher that serves a port."""
+
+    async def serve(self) -> None:
+        """Start the server."""
+        await asyncio.start_server(print, "localhost", 8000)

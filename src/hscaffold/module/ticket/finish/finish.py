@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, List, Optional
@@ -193,7 +192,7 @@ class TicketFinish(AsyncRunnable):
         self.logger.debug("The done check of %s passed.", self.ticket_id)
 
     async def _take_lock(self) -> None:
-        """Wait for the finish lock of the repository, in a thread.
+        """Wait for the finish lock of the repository, without blocking the event loop.
 
         Raises:
             SELockTimeoutError: When the lock is not taken within ``LOCK_TIMEOUT_S``.
@@ -202,7 +201,7 @@ class TicketFinish(AsyncRunnable):
         """
         output = await self.git.call(["rev-parse", "--git-common-dir"], self.root)
         self.lock = FileLock((self.root / output.strip()).resolve() / self.FINISH_LOCK)
-        await asyncio.to_thread(self.lock.acquire, self.LOCK_TIMEOUT_S)
+        await self.lock.wait(self.LOCK_TIMEOUT_S)
         self.logger.debug("Took the finish lock of %s.", self.ticket_id)
 
     async def _make_commit(self, rebuild: FinishRebuild, base: str) -> str:

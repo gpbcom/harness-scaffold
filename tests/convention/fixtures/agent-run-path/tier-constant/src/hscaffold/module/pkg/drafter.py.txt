@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar
+
+
+class Drafter:
+    """A drafter that holds its own tier."""
+
+    TIER: ClassVar[str] = "strong"
+    TIER_LACK: ClassVar[str] = "no-tier"

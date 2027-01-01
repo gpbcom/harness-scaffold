@@ -1,0 +1,12 @@
+from __future__ import annotations
+
+# Standard library imports
+import concurrent.futures
+
+
+class Pool:
+    """A job that builds a pool of processes."""
+
+    def launch(self) -> None:
+        """Build the pool."""
+        concurrent.futures.ProcessPoolExecutor()

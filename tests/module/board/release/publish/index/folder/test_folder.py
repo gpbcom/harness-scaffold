@@ -11,6 +11,7 @@ from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.module.board.release.artefact.record.record import ReleaseArtefactRecord
 from hscaffold.module.board.release.publish.index.folder.folder import FolderIndex
 from hscaffold.module.board.release.publish.index.index import ArtefactIndex
+from tests.core.runnable.executor.stand_in_executor import StandInExecutor
 
 
 class TestFolderIndex:
@@ -95,3 +96,17 @@ class TestFolderIndex:
         self._published(tmp_path)
 
         assert asyncio.run(FolderIndex(tmp_path).sha256(self._record(publish_to), self.VERSION)) is None
+
+    def test_the_published_file_is_read_with_no_thread(self, tmp_path: Path) -> None:
+        checksum = self._published(tmp_path / "index")
+        index = FolderIndex(tmp_path)
+        executor = StandInExecutor()
+
+        async def read_with_no_thread() -> None:
+            executor.install()
+            looked_up = index.sha256(self._record("index"), self.VERSION)
+            (found,) = await asyncio.gather(looked_up, return_exceptions=True)
+            assert executor.refused == []
+            assert found == checksum
+
+        asyncio.run(read_with_no_thread())

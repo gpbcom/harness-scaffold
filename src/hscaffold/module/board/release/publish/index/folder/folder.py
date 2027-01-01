@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import asyncio
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Optional, Tuple
@@ -92,16 +91,16 @@ class FolderIndex(ArtefactIndex):
             SEArtefactFileMissingError: If the published file is a link that leads outside the folder.
 
         Notes:
-            - The file is read off the event loop.
+            - The one published file is read on the event loop.
         """
         if record.publish_to is None or not self.handles(record.publish_to):
             self.logger.debug("The artefact %s is not published to a folder.", record.name)
             return None
         folder = self._folder(record.publish_to)
         published = folder / PurePosixPath(record.file).name
-        if not await asyncio.to_thread(published.is_file):
+        if not published.is_file():
             self.logger.debug("The file %s of %s is not published.", published.name, version)
             return None
-        found = await asyncio.to_thread(ArtefactChecksums().record, record.name, [published], folder)
+        found = ArtefactChecksums().record(record.name, [published], folder)
         self.logger.info("Read the checksum of the published file %s of %s.", published.name, version)
         return found[0].sha256

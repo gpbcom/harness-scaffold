@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import re
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from tests.layout.documentation.spec.command.command import EngineCommands
@@ -14,7 +14,7 @@ from tests.layout.documentation.spec.page.page import SpecPage
 class SpecDrift:
     """Judge the names one specification page writes: paths, commands and configuration keys."""
 
-    PREFIXES: ClassVar[tuple[str, ...]] = ("src/hscaffold/", "tests/", "packaging/")
+    PREFIXES: ClassVar[Tuple[str, ...]] = ("src/hscaffold/", "tests/", "packaging/")
     SKIPPED: ClassVar[re.Pattern[str]] = re.compile(r"[\s<*$]|\.\.\.")
     BRACES: ClassVar[re.Pattern[str]] = re.compile(r"\{([^{}]*)\}")
 

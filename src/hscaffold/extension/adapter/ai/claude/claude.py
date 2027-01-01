@@ -14,6 +14,7 @@ from hscaffold.extension.adapter.ai.claude.hook.mapping import ClaudeCodeHookMap
 from hscaffold.extension.adapter.ai.claude.instruction.reader import ClaudeCodeInstructionReader
 from hscaffold.extension.adapter.ai.claude.output.output import ClaudeCodeOutputReader
 from hscaffold.extension.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
+from hscaffold.extension.adapter.ai.claude.sandbox.sandbox import ClaudeCodeSandbox
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
@@ -80,6 +81,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         SCHEDULER (ClassVar[str]): The name of the Claude desktop app's scheduled tasks.
         SCHEDULER_STEPS (ClassVar[Tuple[str, ...]]): The steps to schedule a task in the Claude desktop app.
         output_reader (ClaudeCodeOutputReader): The reader of the output of a headless run.
+        sandbox (ClaudeCodeSandbox): The Bash sandbox of a headless run that writes.
         logger (Logger): Logger instance.
 
     Notes:
@@ -96,6 +98,10 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         - The agents and skills are those of the neutral packs: agents at ``.claude/agents/<kind>.md``, skills and
           the skill of each harness command a person runs at ``.claude/skills/<name>/SKILL.md``.
         - The neutral skills name no tool, so ``finish_file`` adds the question tool to the interview skill.
+        - A headless run that may edit, write or run a shell command gets Claude Code's Bash sandbox through
+          ``--settings``, for that run only. A read-only run stays limited by its tool list.
+        - Where the sandbox cannot run, ``lacks_for`` reports a ``tool-limits`` lack and the run goes on without it,
+          but **a run whose sandbox is required is refused**. ``lacks`` does not depend on the machine.
     """
 
     ID: ClassVar[str] = "claude-code"
@@ -239,16 +245,23 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         "Change its schedule, folder or enabled state through the Edit form, or ask Claude.",
     )
 
-    def __init__(self, executable: Optional[str] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        executable: Optional[str] = None,
+        sandbox: Optional[ClaudeCodeSandbox] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the adapter.
 
         Args:
             executable (Optional[str]): The executable to run, looked up on ``PATH`` by default.
+            sandbox (Optional[ClaudeCodeSandbox]): The sandbox of writing runs, the machine's by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         super().__init__(executable)
         self.logger = logger if logger else getLogger(__name__)
         self.output_reader = ClaudeCodeOutputReader()
+        self.sandbox = sandbox if sandbox else ClaudeCodeSandbox()
 
     ############################
     # Internal Helpers Methods #
@@ -335,7 +348,11 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
 
         Returns:
             HeadlessCommand: The command, with the prompt on its standard input.
+
+        Raises:
+            SEAdapterHeadlessUnavailable: When the run's sandbox is required and cannot run.
         """
+        self.sandbox.check(request)
         arguments = [executable, "-p", "--model", model, "--output-format", self.OUTPUT_FORMAT]
         arguments.extend(self._reasoning_arguments(request))
         arguments.extend(self._turn_arguments(request))
@@ -344,12 +361,24 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         names = self._tool_names(request)
         if names:
             arguments.extend(["--allowedTools", ",".join(names)])
+        arguments.extend(self.sandbox.arguments(request))
         self.logger.debug("Claude Code command built with %d arguments.", len(arguments))
         return self._headless(arguments, request, request.prompt)
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def lacks_for(self, request: AgentRequest) -> List[Lack]:
+        """List the lacks one request meets, the sandbox's included.
+
+        Args:
+            request (AgentRequest): The request.
+
+        Returns:
+            List[Lack]: The lacks of every adapter, then the sandbox lack when a writing run cannot have it.
+        """
+        return super().lacks_for(request) + self.sandbox.lacks_for(request)
 
     def rule_layout(self) -> Optional[RuleLayout]:
         """Give the layout of the rules of the tool.

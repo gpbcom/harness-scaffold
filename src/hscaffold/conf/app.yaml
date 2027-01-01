@@ -6926,8 +6926,17 @@ spec-screen-templates:
       target: _templates/gui-list.md
       required-sections: ["## States"]
 
+# The network hosts of each Git host, which a writing agent run may reach (REQ-T13-15).
+sandbox:
+  git-hosts:
+    github: [api.github.com, github.com]
+    gitlab: [gitlab.com]
+    bitbucket: [api.bitbucket.org, bitbucket.org]
+    plain: []
+
 pack:
   python:
+    package-indexes: [files.pythonhosted.org, pypi.org]
     hook-set:
       pack: python
       formatters:
@@ -7132,6 +7141,7 @@ pack:
         enforcers:
         - tests/convention/scanner/prose/british_english.py
   typescript:
+    package-indexes: [registry.npmjs.org]
     hook-set:
       pack: typescript
       formatters:

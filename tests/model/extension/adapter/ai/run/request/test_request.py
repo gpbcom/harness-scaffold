@@ -43,6 +43,7 @@ class TestAgentRequest:
         assert request.reasoning is None
         assert request.max_turns is None
         assert request.settings_file is None
+        assert request.sandbox is None
 
     def test_full_valid_construction(self) -> None:
         request = AgentRequest(
@@ -77,6 +78,7 @@ class TestAgentRequest:
             "max_turns": None,
             "agent_kind": None,
             "settings_file": None,
+            "sandbox": None,
         }
         request = AgentRequest.model_validate(data)
 
@@ -85,6 +87,7 @@ class TestAgentRequest:
         assert request.max_turns is None
         assert request.agent_kind is None
         assert request.settings_file is None
+        assert request.sandbox is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),

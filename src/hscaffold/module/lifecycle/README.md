@@ -72,6 +72,7 @@ lifecycle goes through it, so that nothing is written without the person's appro
 | Diagnose an installation, and write nothing but `team.me` in the personal settings | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Merge every MCP and settings file key by key, TOML included: the upgrade shows the switch, uninstall removes only the harness's keys | [REQ-T07-11](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-11-every-mcp-file-is-merged-key-by-key-toml-included.md) (proposed), [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Report whether the Claude Code sandbox can run, and whether the person's own sessions use it, without writing their settings | [REQ-T13-15](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md), [REQ-T13-04](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md), [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md) |
 | Check the team's MCP servers in `doctor`, before they are written, and report the key-by-key drift | [REQ-T13-14](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-14-mcp-servers-are-checked-before-they-are-written.md) (proposed), [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Show every change before it is written | [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
 | Write nothing without the person's approval | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
@@ -387,6 +388,34 @@ it runs, with the fix of its kind. The entries are never rewritten or removed, a
 When the optional MCP library is not installed, the `Project` section gains one `info` line, with the subject `mcp`, the
 detail that `hscaffold mcp serve` cannot run, and the fix `pip install 'harness-scaffold[mcp]'`. An `info` line is neither
 a problem nor a warning, so the exit code of `doctor` does not change ([`mcp` module](../mcp/README.md)).
+
+The **sandbox** lines of the `Project` section come from [`SandboxCheck`](doctor/sandbox/sandbox.py), a
+[`DoctorSection`](doctor/section/section.py) that runs only when Claude Code is a tool of the project scope. It asks
+the Claude Code sandbox of the [adapter](../../extension/adapter/ai/claude/sandbox/sandbox.py) whether it can run on this
+machine. When it cannot, the line is `info`, and it says that writing runs go on under the allowed tools, the deny list
+and the hooks, with the fix of installing bubblewrap and socat on Linux, or WSL2 on Windows. Under
+`orchestrator.sandbox: required`, the same situation is a `FAIL` line instead, because the project refuses every writing
+run without the sandbox ([REQ-T13-15](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)).
+The report then gives one more `info` line on the person's own Claude Code sessions: the sandbox is on, or it is off with
+the fix that names the section of the user manual that turns it on. That reading comes from the user and the local
+settings files of the person, and [`SandboxCheck`](doctor/sandbox/sandbox.py) never writes them, as
+[REQ-T13-04](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)
+requires.
+
+```mermaid
+flowchart TD
+    sandbox[SandboxCheck, project scope] --> tool{Claude Code is a project tool?}
+    tool -- no --> none[No line]
+    tool -- yes --> runs{The sandbox can run here?}
+    runs -- no --> required{orchestrator.sandbox: required?}
+    required -- yes --> fail[FAIL: writing runs refused]
+    required -- no --> info[INFO: writing runs go on without it]
+    runs -- yes --> own
+    fail --> own{Sandbox on in the person's own sessions?}
+    info --> own
+    own -- yes --> on[INFO: on in your own sessions]
+    own -- no --> off[INFO: off, with the manual's fix]
+```
 
 ### The identity and the whoami flow
 
@@ -808,6 +837,8 @@ lifecycle/
 │   │   └── capture.py       # CaptureCheck: the Capture section of the report, the drivers and the interfaces they cannot capture
 │   ├── length/
 │   │   └── length.py        # InstructionLength: warns of an instruction or rule file over its tool's line limit
+│   ├── sandbox/
+│   │   └── sandbox.py       # SandboxCheck: the Claude Code sandbox lines, read and never written
 │   ├── section/
 │   │   └── section.py       # DoctorSection: one section of the report, which builds its own lines
 │   └── team/

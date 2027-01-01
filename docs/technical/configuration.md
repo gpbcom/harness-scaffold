@@ -186,8 +186,9 @@ agent starts, and the seconds between two progress reports. It is absent unless 
 [`orchestrator/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/orchestrator/config.py).
 Its defaults are 8 agents, 85 percent of CPU, 80 percent of memory and 120 seconds.
 
-The section also holds two optional keys, both Proposed names of [D43](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
-(`orchestrator.workflow` and `orchestrator.routing`), which pin the workflow the project's tickets run:
+The section also holds three optional keys: the first two are Proposed names of [D43](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
+(`orchestrator.workflow` and `orchestrator.routing`), which pin the workflow the project's tickets run, and the third is
+`orchestrator.sandbox`:
 
 - **`workflow`** names the workflow pack that the project's tickets run, in kebab-case, such as `default`, `quick` or
   `thorough`. The pack is one of the shipped packs of [`app.yaml`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/conf/app.yaml)
@@ -198,7 +199,21 @@ The section also holds two optional keys, both Proposed names of [D43](https://g
   name, optionally with its model in parentheses. Its shape is checked when the file is read; its behaviour, the choice of
   the tool for each agent, comes with T5.20 of [P5](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
 
-Both keys are optional. A `harness.yaml` that writes neither behaves as today: the `default` pack runs on the tool the
+- **`sandbox`** is the third optional key. Its one value, `required`, makes a writing Claude Code run go through the
+  sandbox of the AI coding tool: a run is refused when the sandbox cannot run. It is left out by default
+  (`SandboxRequirement` in [`orchestrator/enums.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/orchestrator/enums.py)):
+
+  ```yaml
+  orchestrator:
+    sandbox: required
+  ```
+
+  An absent key keeps writing runs going under today's guards where the sandbox cannot run, and any other value is refused
+  with a message that says it must be `required` or left out. The rule is
+  [REQ-T13-15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md),
+  and the choice behind the optional keys is [D61](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md).
+
+All three keys are optional. A `harness.yaml` that writes none of them behaves as today: the `default` pack runs on the tool the
 project chose, as [D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
 
 ### `tickets`

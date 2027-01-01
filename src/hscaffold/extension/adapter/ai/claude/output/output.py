@@ -2,13 +2,15 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, List, Optional
 
 # Third-party imports
 from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
+from hscaffold.model.extension.adapter.ai.run.refusal.refusal import HookRefusal
 
 
 class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
@@ -23,11 +25,16 @@ class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
         USAGE_KEY (ClassVar[str]): The key of the usage of each model.
         INPUT_TOKENS_KEY (ClassVar[str]): The key of the input tokens of a model.
         OUTPUT_TOKENS_KEY (ClassVar[str]): The key of the output tokens of a model.
+        DENIALS_KEY (ClassVar[str]): The key of the permission denials.
+        DENIAL_TOOL_KEY (ClassVar[str]): The key of the tool of one denial.
+        SHELL_TOOL (ClassVar[str]): The name Claude Code gives its shell tool.
+        SANDBOX_HOOK (ClassVar[str]): The hook name under which a denied command is recorded.
         logger (Logger): Logger instance.
 
     Notes:
         - A failed exit code with a readable result is only a warning: Claude Code reports its own errors in the
           object, under ``is_error``.
+        - Every denied shell command is recorded as a refusal of the sandbox.
     """
 
     ADAPTER_ID: ClassVar[str] = "claude-code"
@@ -38,6 +45,10 @@ class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
     USAGE_KEY: ClassVar[str] = "modelUsage"
     INPUT_TOKENS_KEY: ClassVar[str] = "inputTokens"
     OUTPUT_TOKENS_KEY: ClassVar[str] = "outputTokens"
+    DENIALS_KEY: ClassVar[str] = "permission_denials"
+    DENIAL_TOOL_KEY: ClassVar[str] = "tool_name"
+    SHELL_TOOL: ClassVar[str] = "Bash"
+    SANDBOX_HOOK: ClassVar[str] = "sandbox"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the reader.
@@ -144,3 +155,24 @@ class ClaudeCodeOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
                 return None
             tokens[model] = used + produced
         return tokens
+
+    def _refusals(self, payload: Dict[str, JsonValue]) -> Optional[List[HookRefusal]]:
+        """Read the shell commands that the permission denials name as refusals of the sandbox.
+
+        Args:
+            payload (Dict[str, JsonValue]): The output object.
+
+        Returns:
+            Optional[List[HookRefusal]]: One refusal per denied shell command, or None when there is no list of denials.
+        """
+        denials = payload.get(self.DENIALS_KEY)
+        if not isinstance(denials, list):
+            self.logger.debug("The output holds no list of permission denials.")
+            return None
+        refusals = [
+            HookRefusal(hook=self.SANDBOX_HOOK, tool=AgentTool.SHELL)
+            for denial in denials
+            if isinstance(denial, dict) and denial.get(self.DENIAL_TOOL_KEY) == self.SHELL_TOOL
+        ]
+        self.logger.debug("The output names %d denied shell commands.", len(refusals))
+        return refusals

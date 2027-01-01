@@ -82,7 +82,7 @@ class TestDoctorPackLack:
     def test_a_healthy_python_project_has_no_warning_and_no_pack_line(self, healthy: ScopeRoots) -> None:
         diagnostic = asyncio.run(a_doctor(healthy)[0].diagnose())
         assert (diagnostic.problems, diagnostic.warnings) == (0, 0)
-        assert {check.subject for check in diagnostic.checks} == {"claude-code", "overrides", "github"}
+        assert {check.subject for check in diagnostic.checks} == {"claude-code", "overrides", "github", "sandbox"}
         assert diagnostic.exit_code == ExitCode.SUCCESS
 
     def test_drift_only_reports_no_pack_line(self, healthy: ScopeRoots) -> None:

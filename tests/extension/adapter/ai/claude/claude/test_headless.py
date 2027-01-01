@@ -13,6 +13,7 @@ import pytest
 
 # First-party imports
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
+from hscaffold.extension.adapter.ai.claude.sandbox.sandbox import ClaudeCodeSandbox
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterHeadlessUnavailable
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
@@ -48,6 +49,10 @@ def a_stand_in_script(folder: Path) -> Path:
     return script
 
 
+def an_adapter(executable: str) -> ClaudeCodeAdapter:
+    return ClaudeCodeAdapter(executable=executable, sandbox=ClaudeCodeSandbox(platform="win32"))
+
+
 class TestClaudeCodeAdapterHeadless:
     @pytest.mark.parametrize(
         ("tier", "model"),
@@ -59,7 +64,7 @@ class TestClaudeCodeAdapterHeadless:
     def test_a_strong_request_with_read_and_search_gives_the_expected_arguments(
         self, stand_in_executable: str, tmp_path: Path
     ) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = a_request(tmp_path, AgentTier.STRONG, [AgentTool.READ, AgentTool.SEARCH])
 
         command = adapter.headless_command(request)
@@ -81,7 +86,7 @@ class TestClaudeCodeAdapterHeadless:
     def test_a_reasoning_level_and_a_turn_limit_come_after_the_output_format_and_before_the_tools(
         self, stand_in_executable: str, tmp_path: Path
     ) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = AgentRequest(
             task_id="K06",
             tier=AgentTier.STRONG,
@@ -110,7 +115,7 @@ class TestClaudeCodeAdapterHeadless:
         ]
 
     def test_a_reasoning_level_alone_adds_only_the_effort(self, stand_in_executable: str, tmp_path: Path) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = AgentRequest(
             task_id="K06",
             tier=AgentTier.LIGHT,
@@ -127,7 +132,7 @@ class TestClaudeCodeAdapterHeadless:
         assert "--max-turns" not in arguments
 
     def test_a_turn_limit_alone_adds_only_the_turns(self, stand_in_executable: str, tmp_path: Path) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = AgentRequest(
             task_id="K06",
             tier=AgentTier.LIGHT,
@@ -146,7 +151,7 @@ class TestClaudeCodeAdapterHeadless:
     def test_a_settings_file_is_passed_after_the_turns_and_before_the_tools(
         self, stand_in_executable: str, tmp_path: Path
     ) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = AgentRequest(
             task_id="K06",
             tier=AgentTier.LIGHT,
@@ -177,7 +182,7 @@ class TestClaudeCodeAdapterHeadless:
     def test_a_request_without_a_settings_file_never_loads_the_ci_settings(
         self, stand_in_executable: str, tmp_path: Path
     ) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
 
         arguments = adapter.headless_command(a_request(tmp_path, AgentTier.MID, list(AgentTool))).arguments
 
@@ -185,7 +190,7 @@ class TestClaudeCodeAdapterHeadless:
         assert ".claude/ci/settings.json" not in arguments
 
     def test_the_editing_agent_gets_every_tool(self, stand_in_executable: str, tmp_path: Path) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
         request = a_request(tmp_path, AgentTier.MID, list(AgentTool))
 
         command = adapter.headless_command(request)
@@ -193,7 +198,7 @@ class TestClaudeCodeAdapterHeadless:
         assert command.arguments[-2:] == ["--allowedTools", "Read,Grep,Glob,Edit,Write,Bash"]
 
     def test_a_request_with_no_tools_has_no_allowed_tools(self, stand_in_executable: str, tmp_path: Path) -> None:
-        adapter = ClaudeCodeAdapter(executable=stand_in_executable)
+        adapter = an_adapter(stand_in_executable)
 
         command = adapter.headless_command(a_request(tmp_path, AgentTier.LIGHT, []))
 
@@ -205,7 +210,7 @@ class TestClaudeCodeAdapterHeadless:
         script = a_stand_in_script(tmp_path)
         worktree = tmp_path / "work"
         worktree.mkdir()
-        adapter = ClaudeCodeAdapter(executable=str(script))
+        adapter = an_adapter(str(script))
         request = a_request(worktree, AgentTier.STRONG, [AgentTool.READ, AgentTool.SEARCH])
 
         command = adapter.headless_command(request)

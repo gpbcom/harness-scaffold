@@ -19,6 +19,7 @@
 > **Status:** T1.06 delivers `ClaudeCodeAdapter`, its templates and its scopes, paths, tier models and headless command.
 > T1.10 delivered the upgrade, the uninstall and the `doctor` command, and T1.11 the settings key by key, the permissions,
 > the CI settings, the MCP file and the folder rules of the adapter.
+> T9.50 adds the Bash sandbox of writing headless runs, in [`sandbox/`](sandbox/sandbox.py).
 > The rules come with P3, and the runs of the harness with P5, of the
 > [roadmap](../../../../../../docs/specs/00-vision/roadmap/README.md). The command `hscaffold hook <name>` (T3.03) has a
 > name that is **Proposed**: it waits for the answer to [Q10](../../../../../../docs/specs/07-questions/q10-hooks-on-windows.md).
@@ -139,6 +140,19 @@ classDiagram
     class Generation
     class ManifestFile
     class Registry
+    class ClaudeCodeSandbox {
+        +ADAPTER_ID = "claude-code"
+        +SETTINGS_OPTION = "--settings"
+        +WRITING_TOOLS
+        +writes(request) bool
+        +available() bool
+        +settings(request) str
+        +arguments(request) List~str~
+        +lack() Lack
+        +lacks_for(request) List~Lack~
+        +check(request)
+        +interactive_on(project_root, home_root) bool
+    }
     class ClaudeCodeRuleLayout {
         +TOOL_ID = "claude-code"
         +PATH = ".claude/rules/index.md"
@@ -154,6 +168,9 @@ classDiagram
     TemplateRenderer ..> Template : renders each one
     Generation ..> ManagedFile : writes the rendered texts
     Generation ..> ManifestFile : records what was written
+    ClaudeCodeAdapter --> ClaudeCodeSandbox : sandbox, for the runs that write
+    ClaudeCodeSandbox ..> AgentRequest : settings() and arguments() read its sandbox and tools
+    ClaudeCodeSandbox ..> Lack : lack() reports TOOL_LIMITS where it cannot run
     Registry ..> ClaudeCodeAdapter : finds it by hscaffold.ai_tools
 ```
 
@@ -400,6 +417,40 @@ It sets its `WIRINGS` only. The shared base class [`HookMapping`](../hook.py) re
 - **Status line.** Claude Code shows a status line: the `statusLine` of `.claude/settings.json` runs
   `hscaffold status-line`, which the engine does not have yet (see the note above).
 
+### The Bash sandbox of writing runs
+
+A headless run that may edit, write or run a shell command is started in Claude Code's Bash sandbox, and a run that
+only reads is not (REQ-T13-15, [the requirement](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)).
+[`ClaudeCodeSandbox`](sandbox/sandbox.py) holds the whole rule, and `ClaudeCodeAdapter` asks it in `headless_command`:
+
+- **Which runs.** `writes` is true when the request's tools hold `edit`, `write` or `shell`. The planner and the
+  reviewer are read-only, so their command is unchanged: no `--settings` for the sandbox, and their tool list alone
+  limits them.
+- **The settings.** A writing run gets `--settings` with one JSON object, built by `settings`:
+  `{"sandbox":{"allowUnsandboxedCommands":false,"enabled":true,"network":{"allowedDomains":[...]}}}`. Commands can never
+  leave the sandbox, and the domains are the `request.sandbox.hosts` that `SandboxPolicyReader` puts there: the Git
+  host, `git.site` and the packs' package indexes, or none when the request names no sandbox policy.
+- **The writes.** No filesystem setting is written. The sandbox's default write access is the worktree of the run and
+  the tool's temporary folder, so those are the only places a writing run can change.
+- **The machine.** `available` looks up the programs the sandbox needs: `bwrap` and `socat` on Linux and WSL2,
+  `sandbox-exec` on macOS. Any other platform, or a missing program, means no sandbox.
+- **Where it cannot run.** `lacks_for` reports one `tool-limits` lack (REQ-T05-07, see
+  [the lacks](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md))
+  at the start of the run, and the run goes on with its tool list and hooks only. The lack names that replacement.
+- **The refusal.** When the request's `orchestrator.sandbox` is `required`, `check` refuses a writing run that cannot
+  be sandboxed, with `SEAdapterHeadlessUnavailable` and the advice to install the programs or stop requiring the
+  sandbox. A read-only run is never refused by it.
+- **Denials.** The output reader turns each shell command that Claude Code lists in `permission_denials` into a
+  refusal of the `sandbox` hook, so the run records what the sandbox stopped ([`output.py`](output/output.py)).
+- **The person's own sessions.** `interactive_on` reads `sandbox.enabled` in `~/.claude/settings.json`, then in
+  `.claude/settings.local.json` of the project; the last file that sets it decides, and it is on only when that value
+  is `true`. Its docstring says it answers for the person's own sessions. `hscaffold doctor` calls it through
+  `SandboxCheck`, which reports whether the person's own sessions are sandboxed.
+
+The scope of the decision is the one of [D61](../../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md):
+the team's settings stay in `.claude/settings.json`, and the personal level is the one the sandbox reads through
+`interactive_on`, never written by the engine.
+
 ### Settings, permissions and hooks
 
 The file `.claude/settings.json` is the one the engine manages key by key (REQ-T13-03): the team's own keys stay, and
@@ -512,6 +563,9 @@ src/hscaffold/extension/adapter/ai/claude/
 ├── instruction/                # The reader of the instruction files of Claude Code: CLAUDE.md and .claude/, with @path includes
 │   ├── __init__.py             # Makes the package importable
 │   └── reader.py               # ClaudeCodeInstructionReader: follows the @path includes of CLAUDE.md
+├── sandbox/                    # The Bash sandbox of the writing headless runs of Claude Code
+│   ├── __init__.py             # Makes the package importable
+│   └── sandbox.py              # ClaudeCodeSandbox: the settings, the programs, the lack and the refusal of the sandbox
 ├── output/                     # The reader of the JSON output of claude -p
 │   ├── __init__.py             # Makes the package importable
 │   └── output.py               # ClaudeCodeOutputReader: the JSON object into an AgentOutput
@@ -532,9 +586,11 @@ suite that every adapter must pass. Run them one folder at a time.
 
 ## 📖 Related documentation
 
+- [REQ-T13-15, writing Claude Code runs go through the tool's sandbox](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md), the sandbox of the writing runs.
 - [REQ-T05-10, one model catalogue per provider](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md), the models of the tiers and their reasoning levels.
 - [REQ-T05-07, what a tool lacks](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), the capabilities this adapter reports as lacks.
 - [I-T05-01, the adapter interface](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), which every adapter implements.
+- [D61, extensible at every level](../../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md), the team's files and the personal level the sandbox reads.
 - [BR-F5-10, each agent kind runs on its tier](../../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md), the tier of each agent.
 - [D43, workflows as provider-neutral data](../../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), why the tiers are not names of models.
 

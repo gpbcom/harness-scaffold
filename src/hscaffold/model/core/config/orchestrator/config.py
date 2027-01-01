@@ -10,6 +10,7 @@ from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, Validation
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.orchestrator.enums import SandboxRequirement
 from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidCiRoles,
     SEOrchestratorConfigInvalidCredit,
@@ -19,6 +20,7 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
     SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidSandbox,
     SEOrchestratorConfigInvalidStallAfter,
     SEOrchestratorConfigInvalidThrottle,
     SEOrchestratorConfigInvalidWorkflow,
@@ -59,6 +61,8 @@ class OrchestratorConfig(HarnessSection):
         notify (Optional[OrchestratorNotifyConfig]): The sinks the engine tells the person through, absent unless
             written.
         credit (Optional[CreditPolicy]): The budget of each provider in the credit check, absent unless written.
+        sandbox (Optional[SandboxRequirement]): Whether a writing Claude Code run needs the sandbox, absent unless
+            written.
     """
 
     SECTION: ClassVar[str] = "orchestrator"
@@ -101,6 +105,9 @@ class OrchestratorConfig(HarnessSection):
     )
     credit: Optional[CreditPolicy] = Field(
         default=None, description="The budget of each provider in the credit check, absent unless written."
+    )
+    sandbox: Optional[SandboxRequirement] = Field(
+        default=None, description="Whether a writing Claude Code run needs the sandbox, absent unless written."
     )
 
     @field_validator("max_agents", mode="before")
@@ -403,6 +410,28 @@ class OrchestratorConfig(HarnessSection):
         except (SEInvalidModelException, ValidationError) as error:
             raise SEOrchestratorConfigInvalidCredit(f"Invalid orchestrator.credit: {value!r}.", action) from error
 
+    @field_validator("sandbox", mode="before")
+    def validate_sandbox(cls, value: JsonValue) -> Optional[SandboxRequirement]:
+        """Check whether a writing Claude Code run needs the sandbox.
+
+        Args:
+            value (JsonValue): The raw requirement.
+
+        Returns:
+            Optional[SandboxRequirement]: ``None`` for ``None``, else the requirement.
+
+        Raises:
+            SEOrchestratorConfigInvalidSandbox: If it is not ``required``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and value.strip() == SandboxRequirement.REQUIRED.value:
+            return SandboxRequirement.REQUIRED
+        raise SEOrchestratorConfigInvalidSandbox(
+            f"Invalid orchestrator.sandbox: {value!r}.",
+            "Must be required, or left out.",
+        )
+
     @model_serializer(mode="wrap")
     def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
         """Dump the section, leaving out the optional keys added after ``ci-roles`` while they are ``None``.
@@ -412,10 +441,10 @@ class OrchestratorConfig(HarnessSection):
 
         Returns:
             Dict[str, JsonValue]: The dump, without the unset ``workflow``, ``routing``, ``throttle``,
-                ``hand-back-wait-s``, ``notify`` and ``credit`` keys.
+                ``hand-back-wait-s``, ``notify``, ``credit`` and ``sandbox`` keys.
         """
         data = handler(self)
-        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s", "notify", "credit")
+        omitted = ("workflow", "routing", "throttle", "hand-back-wait-s", "notify", "credit", "sandbox")
         return {key: item for key, item in data.items() if item is not None or key not in omitted}
 
     ############################

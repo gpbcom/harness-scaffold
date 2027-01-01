@@ -4,7 +4,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Sequence, Tuple
+from typing import ClassVar, List, Optional, Sequence, Set, Tuple
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
@@ -38,6 +38,8 @@ class LanguagePack(ABC):
         OPERATIONS (ClassVar[Tuple[str, ...]]): The operations every pack implements.
         TAKES_COMMANDS (ClassVar[bool]): Whether the pack takes its commands from its ``languages`` entry.
         COMMAND_NAMES (ClassVar[Tuple[str, ...]]): The commands every toolchain holds at least.
+        PACKAGE_INDEXES_KEY (ClassVar[str]): The key of the pack's entry of ``app.yaml`` that lists its package
+            indexes.
         CONTRACT (ClassVar[RegistryContract]): The contract the registry checks a language pack against.
         logger (Logger): Logger of the pack.
         scanner (CodeItemScanner): The scanner of the pack, one that scans nothing until a pack replaces it.
@@ -66,6 +68,7 @@ class LanguagePack(ABC):
     )
     TAKES_COMMANDS: ClassVar[bool] = False
     COMMAND_NAMES: ClassVar[Tuple[str, ...]] = ("install", "format", "lint", "typecheck", "test")
+    PACKAGE_INDEXES_KEY: ClassVar[str] = "package-indexes"
     CONTRACT: ClassVar[RegistryContract] = RegistryContract(
         kind=RegistryKind.LANGUAGE_PACK,
         interface_versions=["1"],
@@ -141,6 +144,31 @@ class LanguagePack(ABC):
         files = [MergeableFile.model_validate(entry) for entry in entries]
         self.logger.debug("Read %d mergeable files of the pack %s.", len(files), self.describe().id)
         return files
+
+    def package_indexes(self) -> List[str]:
+        """List the package indexes the pack's tools download from, which a writing agent run may reach.
+
+        Returns:
+            List[str]: The indexes in lower case, sorted and each once, empty when the pack's entry lists none.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is neither abstract nor in ``OPERATIONS``.
+            - The list is data: the ``package-indexes`` key of the pack's entry of ``app.yaml`` (REQ-T13-15).
+            - An entry that is not a non-empty string is left out, with a warning.
+        """
+        pack_id = self.describe().id
+        entries = AppConfigFile().find("pack", pack_id, self.PACKAGE_INDEXES_KEY)
+        if not isinstance(entries, list):
+            self.logger.debug("The pack %s lists no package indexes.", pack_id)
+            return []
+        indexes: Set[str] = set()
+        for entry in entries:
+            if isinstance(entry, str) and entry.strip():
+                indexes.add(entry.strip().lower())
+            else:
+                self.logger.warning("Left out a package index of the pack %s that is not a name.", pack_id)
+        self.logger.debug("Read %d package indexes of the pack %s.", len(indexes), pack_id)
+        return sorted(indexes)
 
     def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]:
         """List the commands that write a release's version into the pack's manifests.

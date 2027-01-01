@@ -91,6 +91,7 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
 | [`timing/total/`](timing/total/) | `AgentTotal` | What the calls of one agent kind add up to: their number, their whole seconds and their tokens per model |
 | [`run/refusal/`](run/refusal/) | `HandoffRefusal` | The refusal of one task's hand-off: the task and the files that refused it |
+| [`run/sandbox/`](run/sandbox/) | `SandboxHostCatalog` | The `sandbox` section of `app.yaml`: the network hosts of each Git host, in lower case |
 | [`run/integrator/`](run/integrator/) | `IntegratorAnswer` | The integrator agent's answer: the `blocked-by` entries, its assumptions and its problem, each kebab-case key |
 
 The models deliver the following specifications:
@@ -381,6 +382,27 @@ The models of the parallel plan are in `schedule/`, one folder per entity, each 
 
 The models never log, and they raise their own exceptions, as every model of this folder does.
 
+### The sandbox host catalogue
+
+The `sandbox` section of `app.yaml` is read as `SandboxHostCatalog`, in `run/sandbox/`. It maps each Git host to the
+network hosts an agent run of a project may reach. The reader that uses it, `SandboxPolicyReader` of the module layer,
+adds the host of the project's Git site and the package indexes of its packs, and puts the result on each agent request
+([REQ-T13-15](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)).
+
+```mermaid
+flowchart LR
+    Y[app.yaml: sandbox section] -->|git-hosts| C[SandboxHostCatalog]
+    C -->|hosts_of, by Git host| H[Hosts of one Git host]
+    C -. refused .-> E[SESandboxHostCatalogInvalidGitHosts]
+```
+
+- The keys are the Git hosts of `GitHost`, and each value is a list of host names, stripped and in lower case. A host name
+  that is empty, a key that is no Git host, or a value that is not a list is refused, so a misspelt host never passes
+  silently.
+- `hosts_of(host)` gives a copy of the list of one Git host, empty when the catalogue has none for it.
+- The model never logs and raises its own exceptions, from [`sandbox_host_catalog_exceptions.py`](run/sandbox/exception/sandbox_host_catalog_exceptions.py):
+  `SEInvalidSandboxHostCatalogException` and `SESandboxHostCatalogInvalidGitHosts`.
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket models](.graphify/graph.svg)
@@ -507,7 +529,13 @@ ticket/
 │   │   └── exception/                        # The exceptions of the answer
 │   │       ├── __init__.py                   # Re-exports the exceptions of the answer
 │   │       └── integrator_answer_exceptions.py  # SEInvalidIntegratorAnswerException and its fields
-│   └── refusal/                              # HandoffRefusal, the refusal of one task's hand-off
+│   ├── refusal/                              # HandoffRefusal, the refusal of one task's hand-off
+│   └── sandbox/                              # SandboxHostCatalog, the hosts of each Git host in the sandbox section
+│       ├── __init__.py                       # Package marker, no code
+│       ├── sandbox.py                        # SandboxHostCatalog and its validators
+│       └── exception/                        # The exceptions of the catalogue
+│           ├── __init__.py                   # Re-exports the exceptions of the catalogue
+│           └── sandbox_host_catalog_exceptions.py  # SEInvalidSandboxHostCatalogException and its fields
 ├── timing/                                   # The models of the timings of agent calls
 │   ├── __init__.py                           # Package marker, no code
 │   └── call/                                 # AgentCall, one agent call of a ticket run
@@ -553,6 +581,8 @@ ticket/
 - [Layer rule of the models, D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
 - [`PlanTask` and the task graph models](../../engine/orchestrator/run/graph/)
+- [Writing the runs of Claude Code goes through the tool's sandbox, REQ-T13-15](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)
+- [The sandbox policy is layered per level, D61](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)
 - [The timings of an agent call, REQ-T06-07](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
 - [The approval record, E-F9-04](../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md)
 - [Every approval records who gave it and when, BR-F9-03](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md)

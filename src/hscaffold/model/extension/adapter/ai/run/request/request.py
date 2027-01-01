@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator
 
 # First-party imports
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
@@ -13,6 +13,7 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidMaxTurns,
     SEAgentRequestInvalidPrompt,
     SEAgentRequestInvalidReasoning,
+    SEAgentRequestInvalidSandbox,
     SEAgentRequestInvalidSettingsFile,
     SEAgentRequestInvalidTaskId,
     SEAgentRequestInvalidTier,
@@ -20,6 +21,8 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidTools,
     SEAgentRequestInvalidWorktree,
 )
+from hscaffold.model.extension.adapter.ai.run.sandbox.exception import SEInvalidSandboxPolicyException
+from hscaffold.model.extension.adapter.ai.run.sandbox.sandbox import SandboxPolicy
 from hscaffold.model.extension.catalog.enums import ReasoningLevel
 
 
@@ -40,6 +43,7 @@ class AgentRequest(BaseModel):
         max_turns (Optional[int]): The most turns the run may take, or None for no limit.
         settings_file (Optional[str]): The settings file the tool is started with, the CI one in CI, or None for the
             tool's own.
+        sandbox (Optional[SandboxPolicy]): The sandbox of a writing run, or None when the caller names none.
 
     Notes:
         - Only the subset of I-T06-01 that I-T05-01 pins is built now.
@@ -68,6 +72,9 @@ class AgentRequest(BaseModel):
     settings_file: Optional[str] = Field(
         default=None,
         description="The settings file the tool is started with, the CI one in CI, or None for the tool's own.",
+    )
+    sandbox: Optional[SandboxPolicy] = Field(
+        default=None, description="The sandbox of a writing run, None when the caller names none."
     )
 
     @field_validator("task_id", mode="before")
@@ -298,3 +305,31 @@ class AgentRequest(BaseModel):
                 "Must be a non-empty string.",
             )
         return value.strip()
+
+    @field_validator("sandbox", mode="before")
+    def validate_sandbox(cls, value: Union[JsonValue, SandboxPolicy]) -> Optional[SandboxPolicy]:
+        """Check that the sandbox is a ``SandboxPolicy``, a mapping of one or None.
+
+        Args:
+            value (Union[JsonValue, SandboxPolicy]): The raw sandbox.
+
+        Returns:
+            Optional[SandboxPolicy]: The sandbox, or None.
+
+        Raises:
+            SEAgentRequestInvalidSandbox: If the value is not a sandbox policy.
+        """
+        if value is None or isinstance(value, SandboxPolicy):
+            return value
+        if isinstance(value, dict):
+            try:
+                return SandboxPolicy.model_validate(value)
+            except (SEInvalidSandboxPolicyException, ValidationError) as error:
+                raise SEAgentRequestInvalidSandbox(
+                    f"Invalid sandbox: {value!r}.",
+                    "Must be a sandbox policy of hosts and required.",
+                ) from error
+        raise SEAgentRequestInvalidSandbox(
+            f"Invalid sandbox: {value!r}.",
+            "Must be a sandbox policy of hosts and required.",
+        )

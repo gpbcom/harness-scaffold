@@ -193,6 +193,11 @@ The models deliver the following specifications:
   tools it may call, so that the `guard-role` hook refuses any other call and names the role and the tool
   ([REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
   With no `ci-roles` the hook refuses every call, so a project that does not write the key runs no CI agent.
+- **A writing run goes through the sandbox when the project requires it.** The optional `sandbox` key of `orchestrator`
+  takes one value, `required`, which makes a writing Claude Code run go through the sandbox of the AI coding tool. A run
+  is refused when the sandbox cannot run. Left out, as by default, the run keeps going under today's guards
+  ([REQ-T13-15](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md),
+  [D61](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
 - **Only a project that declares a graphical interface has mock-ups and screenshots.** The optional `gui` section holds the
   interfaces of the project, each a desktop, mobile or web interface with its devices, its themes, its design tokens and
   the capability or ticket that owns its screens. Declaring one interface is the switch of the capability
@@ -270,6 +275,7 @@ The fields, their values and their defaults:
 | `orchestrator` | `workflow` | A kebab-case name of a workflow pack, such as `default`, the pack the project's tickets run (T5.15 key, [REQ-T06-14](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | none, absent: the engine's shipped `default` pack runs |
 | `orchestrator` | `routing` | A non-empty mapping of each agent kind (`planner`, `reviewer`...) to a kebab-case AI tool, read by the adapters (T5.15 key, [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)) | none, absent: the adapters choose the tool |
 | `orchestrator` | `ci-roles` | A non-empty mapping of each kebab-case role (`[a-z0-9]+(-[a-z0-9]+)*`) to a non-empty list of tools. A tool is a name starting with a letter, such as `Read`, or a name followed by a command prefix in brackets, such as `Bash(git status)` (Proposed key, [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)). Each tool is stripped | none, absent: the `guard-role` hook then refuses every call |
+| `orchestrator` | `sandbox` | `required`, the one value of `SandboxRequirement` ([`orchestrator/enums.py`](orchestrator/enums.py)), which makes a writing Claude Code run go through the sandbox (Proposed key, [REQ-T13-15](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-15-writing-claude-code-runs-go-through-the-tool-s-sandbox.md)) | none, absent unless written |
 | `orchestrator` | `credit` | A mapping of each provider to its budget in the credit check, read by `CreditPolicy` (Proposed key, [REQ-T06-09](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [REQ-T06-22](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md), criterion 1) | absent: the calls take no budget |
 | `orchestrator` | `hand-back-wait-s` | An integer of at least 1, the seconds a hand-back check waits, `1200` when unset (Proposed key, [`OrchestratorConfig`](orchestrator/config.py)) | absent, read as `1200` |
 | `orchestrator.throttle` | `max-running` | An integer of at least 0, the most agents running at once on the machine, 0 for no cap ([`OrchestratorThrottleConfig`](orchestrator/throttle/config.py), Proposed key, [REQ-T06-28](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)) | `10` |
@@ -627,7 +633,9 @@ The mechanism, in the order it runs:
    (`SEOrchestratorConfigInvalidCiRoles` names the faulty role or tool). `workflow` names the workflow pack the
    project's tickets run, a kebab-case name, absent unless written (`SEOrchestratorConfigInvalidWorkflow`). `routing`
    maps each agent kind to a kebab-case AI tool, absent unless written, and a key or tool of the wrong shape is refused
-   (`SEOrchestratorConfigInvalidRouting`). Only the shape is checked here: the check of each tool against `ai-tools`
+   (`SEOrchestratorConfigInvalidRouting`). `sandbox` takes the one value of `SandboxRequirement`
+   ([`orchestrator/enums.py`](orchestrator/enums.py)), `required`, absent unless written, and `validate_sandbox` refuses
+   any other value (`SEOrchestratorConfigInvalidSandbox`). Only the shape is checked here: the check of each tool against `ai-tools`
    and the behaviour of the routing belong to the adapters. Its exceptions derive from
    `SEInvalidOrchestratorConfigException` ([`orchestrator/exception/`](orchestrator/exception/)).
    The two Proposed keys below are read the same way and stay out of `harness.yaml` while unset:
@@ -984,6 +992,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEOrchestratorConfigInvalidReportInterval` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.report-interval-s` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidStallAfter` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.stall-after-s` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidRouting` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.routing` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidSandbox` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.sandbox` of harness.yaml is not `required`. |
 | `SEOrchestratorConfigInvalidWorkflow` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.workflow` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidHandBackWait` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.hand-back-wait-s` of harness.yaml is invalid. |
 | `SEInvalidProjectManagementConfigException` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Base of the section: base class of every exception raised while validating `project-management`. |
@@ -1185,7 +1194,8 @@ config/
 │   ├── config.py       # The five flags and their defaults
 │   └── exception/      # The errors of the modules section
 ├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
-│   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow and the routing
+│   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow, the routing and the sandbox
+│   ├── enums.py        # SandboxRequirement, whether a writing run goes through the sandbox
 │   ├── exception/      # The errors of the orchestrator section
 │   ├── notify/         # The notify section (Proposed): its sinks, events and kinds
 │   │   ├── config.py   # OrchestratorNotifyConfig, the sinks and the ten-second wait

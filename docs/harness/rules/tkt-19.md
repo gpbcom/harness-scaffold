@@ -86,6 +86,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
   `next` naming the plan change: a task that owns the file, or a brief that no longer needs it, approved by the person
   and recorded in 📝 Events with `progress.py event` before `/ticket-run <ID>` again (TKT-11).
+- **A file given to one task of a round is its owner's for every other task it blocks in that round** (T9.71): when
+  `adopt` gives it to one task and refuses it to another of the same round as the first one's, the blocked task is
+  neither given it nor stopped for a plan change: the file's problem goes to its new owner with a 📨 event, as any
+  blocking file's, and the blocked task is retried. In T9.71's Verify K66 was given `test_worker.py` and K56, blocked
+  by the same file, stopped the run for a plan change the plan no longer needed.
 - **A file inside the ticket's areas is given once more before the run stops** (L-213): a retry that is blocked again
   only by the file `adopt` gave it, inside the areas, gets a ➕ event, is told that the file is its own, and runs once
   more, within the wave's bound. A file of another task is still sent to its owner (TKT-4). A file outside the areas
@@ -313,7 +318,10 @@ stops the run or leaves its task unretried or untold, or when a guard failing th
 `tests/harness/workflows/claims/test_claim_targets.py` fails when a blocker claim runs `tests/` or a top-level suite,
 no longer runs a test file or a folder below a suite, or asks a claim whose runner gave no exit code again (L-185);
 `tests/harness/workflows/adoption/test_refused_adoptions.py` fails when a file `adopt` refused with `behind` or
-`tests_only` does not stop the run, naming the file, and the refresh or the plan change (L-186, L-187).
+`tests_only` does not stop the run, naming the file, and the refresh or the plan change (L-186, L-187);
+`tests/harness/workflows/adoption/test_same_round_adoptions.py` fails when a fixer blocked by a file `adopt` gave another
+fixer of the same round stops the run instead of having the file's problem sent to its new owner and being retried, or
+when a file refused as a task's that was not given it in that round no longer stops the run.
 `tests/harness/workflows/claims/test_unchanged_blockers.py` fails when a file no task owns, unchanged from the ticket's
 base and whose named check passes in the home, is given to the task that blamed it or stops the run, when that task is
 not retried once with the fact that the failure is in its own files, when a finished task's such report sends anything,

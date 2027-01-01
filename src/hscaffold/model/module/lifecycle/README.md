@@ -464,6 +464,54 @@ Two models carry it through the lifecycle:
 - **`ClashChoice`** has three values: `override` keeps the team's file and hides the harness's, `rename` moves the team's
   file to a free suffixed path, and `replace` puts the harness's file in its place. `rename` is the default.
 
+### The override proposal
+
+Four models carry an override proposed upwards ([UC-F3-10](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-10-propose-an-override-upwards.md)), and the module [`OverrideProposer`](../../../module/lifecycle/override/propose/propose.py) builds them before anything is shown or pushed:
+
+- **`OverrideLevel`** is the level an override is proposed to: `company`, `engine` or `project`
+  ([`override/enums.py`](override/enums.py)).
+- **`FigureSide`** holds the measures of one side of a proposal, over a set of tickets: the ticket IDs, sorted and without
+  duplicates, and the time, tokens, cost, rework rounds and review findings. Each measure is optional and bounded below.
+  The side holds **ticket IDs and measures only**, never ticket or override content ([`side/side.py`](override/side/side.py)).
+- **`ProposalFigures`** holds the two sides of a proposal: the `shaped` tickets, which the override or variant shaped, and
+  the `others`, the project's tickets of the same period without it. No ticket may be on both sides
+  (`SEProposalFiguresSharedTicket`), and `measured` tells whether a ticket was shaped ([`figure/figure.py`](override/figure/figure.py)).
+- **`OverrideProposal`** is one override proposed to a level. It holds the level, the source and target paths, the SHA-256
+  hash of the content, its text, the target repository, the development branch and the proposal's branch, the unified
+  difference with what is at the target, the figures and, for the engine only, the https address of the issue. The
+  base, the branch and the issue address must fit the level, or `SEOverrideProposalLevelMismatch` is raised
+  ([`proposal/proposal.py`](override/proposal/proposal.py)).
+
+The exceptions of each model are grouped in their own `exception/` folder, and the errors of the flow are in the module
+([the override proposal](../../../module/lifecycle/README.md#the-override-proposal)).
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidFigureSideException` | An invalid FigureSide is provided. |
+| `SEFigureSideInvalidCost` | An invalid ``cost`` is provided. |
+| `SEFigureSideInvalidFindings` | An invalid ``findings`` is provided. |
+| `SEFigureSideInvalidRework` | An invalid ``rework`` is provided. |
+| `SEFigureSideInvalidTickets` | An invalid ``tickets`` is provided. |
+| `SEFigureSideInvalidTimeS` | An invalid ``time_s`` is provided. |
+| `SEFigureSideInvalidTokens` | An invalid ``tokens`` is provided. |
+| `SEInvalidProposalFiguresException` | An invalid ProposalFigures is provided. |
+| `SEProposalFiguresInvalidOthers` | An invalid ``others`` is provided. |
+| `SEProposalFiguresInvalidShaped` | An invalid ``shaped`` is provided. |
+| `SEProposalFiguresSharedTicket` | A ticket is on both sides of a proposal. |
+| `SEInvalidOverrideProposalException` | An invalid OverrideProposal is provided. |
+| `SEOverrideProposalInvalidBase` | An invalid ``base`` is provided. |
+| `SEOverrideProposalInvalidBranch` | An invalid ``branch`` is provided. |
+| `SEOverrideProposalInvalidDifference` | An invalid ``difference`` is provided. |
+| `SEOverrideProposalInvalidFigures` | An invalid ``figures`` is provided. |
+| `SEOverrideProposalInvalidHash` | An invalid ``hash`` is provided. |
+| `SEOverrideProposalInvalidIssueUrl` | An invalid ``issue_url`` is provided. |
+| `SEOverrideProposalInvalidLevel` | An invalid ``level`` is provided. |
+| `SEOverrideProposalInvalidRepository` | An invalid ``repository`` is provided. |
+| `SEOverrideProposalInvalidSource` | An invalid ``source`` is provided. |
+| `SEOverrideProposalInvalidTarget` | An invalid ``target`` is provided. |
+| `SEOverrideProposalInvalidText` | An invalid ``text`` is provided. |
+| `SEOverrideProposalLevelMismatch` | The base, the branch or the issue address does not fit the level. |
+
 ### Company change
 
 `CompanyChange` is the change a company update would make: the keys and files that differ between the current and the
@@ -532,6 +580,17 @@ lifecycle/
 │   └── resolved/          # ResolvedWorkflowPack: a pack with its extensions applied, its chain and its origins
 │       ├── resolved.py    # Pack, chain and origins, with their validators
 │       └── exception/     # SEInvalidResolvedWorkflowPackException and its field errors
+├── override/              # The override proposal: its level, its figures and the proposal itself
+│   ├── enums.py           # OverrideLevel: company, engine or project
+│   ├── figure/            # ProposalFigures: the shaped and the other tickets of a proposal
+│   │   ├── figure.py      # Shaped and others sides, with their validators and the shared-ticket check
+│   │   └── exception/     # SEInvalidProposalFiguresException and its field errors
+│   ├── proposal/          # OverrideProposal: one override proposed to a level
+│   │   ├── proposal.py    # Level, paths, hash, text, repository, branches, difference, figures and issue address
+│   │   └── exception/     # SEInvalidOverrideProposalException and its field errors
+│   └── side/              # FigureSide: the measures of one side of a proposal
+│       ├── side.py        # Ticket IDs and measures, with their validators
+│       └── exception/     # SEInvalidFigureSideException and its field errors
 └── root/                  # ScopeRoots, the folders of the project and global scopes
     ├── roots.py           # Project and home folders, with their validators
     └── exception/         # SEInvalidScopeRootsException and its field errors

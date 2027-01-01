@@ -1,0 +1,106 @@
+{
+ "ticket": "T9.52",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/lifecycle/override/__init__.py src/hscaffold/command/lifecycle/override/override.py src/hscaffold/model/module/lifecycle/override/__init__.py src/hscaffold/model/module/lifecycle/override/enums.py src/hscaffold/model/module/lifecycle/override/figure/__init__.py src/hscaffold/model/module/lifecycle/override/figure/exception/__init__.py src/hscaffold/model/module/lifecycle/override/figure/exception/proposal_figures_exceptions.py src/hscaffold/model/module/lifecycle/override/figure/figure.py src/hscaffold/model/module/lifecycle/override/proposal/__init__.py src/hscaffold/model/module/lifecycle/override/proposal/exception/__init__.py src/hscaffold/model/module/lifecycle/override/proposal/exception/override_proposal_exceptions.py src/hscaffold/model/module/lifecycle/override/proposal/proposal.py src/hscaffold/model/module/lifecycle/override/side/__init__.py src/hscaffold/model/module/lifecycle/override/side/exception/__init__.py src/hscaffold/model/module/lifecycle/override/side/exception/figure_side_exceptions.py src/hscaffold/model/module/lifecycle/override/side/side.py src/hscaffold/module/lifecycle/override/__init__.py src/hscaffold/module/lifecycle/override/check/__init__.py src/hscaffold/module/lifecycle/override/check/check.py src/hscaffold/module/lifecycle/override/exception/__init__.py src/hscaffold/module/lifecycle/override/exception/propose_errors.py src/hscaffold/module/lifecycle/override/figure/__init__.py src/hscaffold/module/lifecycle/override/figure/figure.py src/hscaffold/module/lifecycle/override/propose/__init__.py src/hscaffold/module/lifecycle/override/propose/propose.py src/hscaffold/module/lifecycle/override/publish/__init__.py src/hscaffold/module/lifecycle/override/publish/publish.py src/hscaffold/module/lifecycle/override/source/__init__.py src/hscaffold/module/lifecycle/override/source/source.py src/hscaffold/module/lifecycle/override/view/__init__.py src/hscaffold/module/lifecycle/override/view/view.py tests/command/lifecycle/override/test_override.py tests/model/module/lifecycle/override/figure/test_figure.py tests/model/module/lifecycle/override/proposal/test_proposal.py tests/model/module/lifecycle/override/side/test_side.py tests/model/module/lifecycle/override/test_enums.py tests/module/lifecycle/override/check/test_check.py tests/module/lifecycle/override/exception/test_propose_errors.py tests/module/lifecycle/override/figure/helpers.py tests/module/lifecycle/override/figure/test_figure.py tests/module/lifecycle/override/propose/conftest.py tests/module/lifecycle/override/propose/fake/host.py tests/module/lifecycle/override/propose/helpers.py tests/module/lifecycle/override/propose/test_company.py tests/module/lifecycle/override/propose/test_engine.py tests/module/lifecycle/override/propose/test_project.py tests/module/lifecycle/override/propose/test_refusal.py tests/module/lifecycle/override/publish/stand_in_host.py tests/module/lifecycle/override/publish/test_publish.py tests/module/lifecycle/override/source/test_source.py tests/module/lifecycle/override/view/test_view.py docs/tickets/T9.52/EXPLAIN.md docs/tickets/T9.52/IMPLEMENTATION.md docs/tickets/T9.52/PLAN.md docs/tickets/T9.52/PROGRESS.md docs/tickets/T9.52/REVIEW.md docs/tickets/T9.52/TICKET.md docs/tickets/T9.52/tests-evidences/planner-facts.md src/hscaffold/model/module/lifecycle/README.md src/hscaffold/module/lifecycle/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:41:15+01:00",
+   "ended": "2027-01-01T00:41:15+01:00",
+   "duration_s": 0.2
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/lifecycle/override/__init__.py src/hscaffold/command/lifecycle/override/override.py src/hscaffold/model/module/lifecycle/override/__init__.py src/hscaffold/model/module/lifecycle/override/enums.py src/hscaffold/model/module/lifecycle/override/figure/__init__.py src/hscaffold/model/module/lifecycle/override/figure/exception/__init__.py src/hscaffold/model/module/lifecycle/override/figure/exception/proposal_figures_exceptions.py src/hscaffold/model/module/lifecycle/override/figure/figure.py src/hscaffold/model/module/lifecycle/override/proposal/__init__.py src/hscaffold/model/module/lifecycle/override/proposal/exception/__init__.py src/hscaffold/model/module/lifecycle/override/proposal/exception/override_proposal_exceptions.py src/hscaffold/model/module/lifecycle/override/proposal/proposal.py src/hscaffold/model/module/lifecycle/override/side/__init__.py src/hscaffold/model/module/lifecycle/override/side/exception/__init__.py src/hscaffold/model/module/lifecycle/override/side/exception/figure_side_exceptions.py src/hscaffold/model/module/lifecycle/override/side/side.py src/hscaffold/module/lifecycle/override/__init__.py src/hscaffold/module/lifecycle/override/check/__init__.py src/hscaffold/module/lifecycle/override/check/check.py src/hscaffold/module/lifecycle/override/exception/__init__.py src/hscaffold/module/lifecycle/override/exception/propose_errors.py src/hscaffold/module/lifecycle/override/figure/__init__.py src/hscaffold/module/lifecycle/override/figure/figure.py src/hscaffold/module/lifecycle/override/propose/__init__.py src/hscaffold/module/lifecycle/override/propose/propose.py src/hscaffold/module/lifecycle/override/publish/__init__.py src/hscaffold/module/lifecycle/override/publish/publish.py src/hscaffold/module/lifecycle/override/source/__init__.py src/hscaffold/module/lifecycle/override/source/source.py src/hscaffold/module/lifecycle/override/view/__init__.py src/hscaffold/module/lifecycle/override/view/view.py tests/command/lifecycle/override/test_override.py tests/model/module/lifecycle/override/figure/test_figure.py tests/model/module/lifecycle/override/proposal/test_proposal.py tests/model/module/lifecycle/override/side/test_side.py tests/model/module/lifecycle/override/test_enums.py tests/module/lifecycle/override/check/test_check.py tests/module/lifecycle/override/exception/test_propose_errors.py tests/module/lifecycle/override/figure/helpers.py tests/module/lifecycle/override/figure/test_figure.py tests/module/lifecycle/override/propose/conftest.py tests/module/lifecycle/override/propose/fake/host.py tests/module/lifecycle/override/propose/helpers.py tests/module/lifecycle/override/propose/test_company.py tests/module/lifecycle/override/propose/test_engine.py tests/module/lifecycle/override/propose/test_project.py tests/module/lifecycle/override/propose/test_refusal.py tests/module/lifecycle/override/publish/stand_in_host.py tests/module/lifecycle/override/publish/test_publish.py tests/module/lifecycle/override/source/test_source.py tests/module/lifecycle/override/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:41:15+01:00",
+   "ended": "2027-01-01T00:41:15+01:00",
+   "duration_s": 0.1
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:41:15+01:00",
+   "ended": "2027-01-01T00:41:52+01:00",
+   "duration_s": 36.6
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-4156677-miiavjqn-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:41:52+01:00",
+   "ended": "2027-01-01T01:12:20+01:00",
+   "duration_s": 1828.2
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.52",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T01:12:22+01:00",
+   "ended": "2027-01-01T01:12:23+01:00",
+   "duration_s": 0.6
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.52",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.52/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T01:12:23+01:00",
+   "ended": "2027-01-01T01:12:23+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

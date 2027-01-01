@@ -571,6 +571,69 @@ of the [`own/`](own/) package do this, and the manifest is the only thing they w
 The classes of the package are listed in [the classes](#the-classes), and the models of a team-owned file in
 [`model/module/lifecycle/`](../../model/module/lifecycle/README.md).
 
+### The override proposal
+
+`OverrideProposer` carries an override upwards, as [UC-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-10-propose-an-override-upwards.md) asks. A personal variant that worked on the person's own tickets goes to the project, a project override goes to the company configuration, and the engine receives a proposal that the person files as an issue. Each proposal shows the efficiency figures of the tickets it shaped, so the reviewer at the level above can judge it. The flow is the same for every target, and it is driven by `hscaffold override propose <path> --to project|company|engine`, with the options `--dry-run` and `--yes`.
+
+The command class is [`OverrideCommand`](../../command/lifecycle/override/override.py) in `src/hscaffold/command/lifecycle/override/override.py`. It holds no logic and calls `OverrideProposer.propose`, and it is not wired into the root application yet, so the command is not yet reachable from the `hscaffold` entry point.
+
+The steps run in this order:
+
+1. **Read the override.** [`OverrideSource`](override/source/source.py) gives the override's kind, its path below its overrides folder, its bytes and their SHA-256 hash, and the path it takes at the target. The content must be UTF-8, or the proposal stops with `SEProposeUnreadableError`. The path it takes at the target must be valid for the level, or the proposal stops with `SEProposePathError`.
+2. **Measure the tickets it shaped.** [`OverrideFigures`](override/figure/figure.py) finds the tickets whose step records carry the hash ([REQ-T06-27](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-27-each-step-records-what-shaped-its-agent.md)), and compares their time, tokens and cost with the project's tickets of the same period without it. The step records hold no rework round and no review finding, so those two figures always read as not known. The figures hold **ticket IDs and measures only**, never the content of a ticket or of an override. When no ticket was shaped, they read as not measured.
+3. **Check it at the target.** [`OverrideCheck`](override/check/check.py) refuses a key that the company locked, when the override goes to the project (`SEProposeLockedError`), an override that removes one of the person's controls (`SEProposeControlError`), and content that the safety scan finds risky (`SEProposeScanError`). A proposal to the company needs a project that extends a company configuration (`SEProposeNotExtendedError`).
+4. **Read what is at the target.** The proposer reads the development branch of `origin` at the target path, or, for the company, of a clone made for the purpose. For the engine it compares with the packaged template instead. The result is the unified difference of the proposal.
+5. **Show the preview.** [`OverrideView`](override/view/view.py) prints the target repository and branch, the difference and the figures, and builds the description of the pull request.
+6. **Settle the proposal.** A dry run stops here. The engine prints its proposal, with the address of a new issue on the distribution's repository, and pushes nothing. For the project or the company, the proposal is published only once it is confirmed. [`OverridePublish`](override/publish/publish.py) then creates a `feature/override-<name>-<short>` branch in a separate worktree, commits the override with the person's identity, pushes it and opens the pull request through the Git host adapter. A failed push or request raises `SEProposePublishError`.
+
+**Nothing is pushed before the person confirms it** ([BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)). The confirmation prompt defaults to no, and when there is no terminal the preview is printed and nothing is pushed. The `--yes` option answers the prompt for the person, and an agent never gives it, as [REQ-T08-07](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md) requires. The change lands at the level above only through its normal review ([BR-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)), and no level weakens a control ([BR-F3-11](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-11-no-level-weakens-a-control-and-a-locked-key-stays-locked.md)).
+
+| Target | What it does | What is pushed |
+| --- | --- | --- |
+| `project` | Compares with the project's development branch and opens a pull request on the project | A branch with the override at its path, and the pull request |
+| `company` | Clones the company repository into a temporary folder, removed at the end even on failure, and opens a pull request on it | A branch with the override in the company's overrides folder, and the pull request |
+| `engine` | Prints the proposal, its difference with the template and the figures, and the address of a new issue | Nothing |
+
+The exit codes are those of `ExitCode`:
+
+| Outcome | Exit code |
+| --- | --- |
+| The pull request is opened, or a dry run stops after the preview | `SUCCESS` (0) |
+| The engine proposal is printed | `SUCCESS` (0) |
+| The person declines at the prompt, and nothing is pushed | `SUCCESS` (0) |
+| No terminal and no `--yes`: the preview is printed and nothing is pushed | `FAILURE` (1) |
+| A refusal or a failure: the proposal prints its cause and its next step, and returns the error's exit code | `FAILURE` (1) for each `SEProposeError` |
+
+The errors are grouped in [`override/exception/propose_errors.py`](override/exception/propose_errors.py). They are `SEProposeError` and not `SELifecycleError`, and each has the exit code `FAILURE` (1).
+
+```mermaid
+flowchart TD
+    A["Run override propose"] --> B["OverrideSource reads the override and its hash"]
+    B -->|"bad path for the level: SEProposePathError"| E
+    B --> C["OverrideFigures measures the tickets it shaped"]
+    C --> D{"OverrideCheck: allowed at the target?"}
+    D -->|"locked key, removed control, risky content"| E["SEPropose error: cause and next step printed"]
+    D -->|yes| F["OverrideView shows the preview"]
+    F -->|"dry run"| G["Stop, exit 0"]
+    F --> H{"Target"}
+    H -->|engine| I["Print the proposal and the issue address, exit 0"]
+    H -->|"project or company"| J{"Confirmed, or --yes?"}
+    J -->|"no terminal and no --yes"| K["Nothing pushed, exit 1"]
+    J -->|declined| L["Nothing pushed, exit 0"]
+    J -->|yes| M["OverridePublish: branch, commit, push, pull request"]
+    M -->|"push or pull request fails"| N["SEProposePublishError, exit 1"]
+    M --> O["Print the pull request address, exit 0"]
+```
+
+| Class | Public methods | What it does |
+| --- | --- | --- |
+| [`OverrideProposer`](override/propose/propose.py) | `propose(path, level, dry_run, yes)` (async), `branch_name(target, hash)`, `issue_url()` | Runs the flow above and returns its exit code. It prints a refusal's cause and next step, and writes nothing before the confirmation |
+| [`OverrideSource`](override/source/source.py) | `kind_of(path)`, `relative(path)`, `read(path)`, `hash_of(content)`, `target_path(relative, kind, level)` | Reads the override and derives its hash and its target path. It only reads |
+| [`OverrideCheck`](override/check/check.py) | `check_locked(relative, level, company)`, `check(relative, target, text, level, company)` | The checks at the target: locked keys, controls and the safety scan. It only reads |
+| [`OverrideFigures`](override/figure/figure.py) | `figures(hash)` | The figures of the tickets an override shaped beside the others of the same period. It writes nothing |
+| [`OverrideView`](override/view/view.py) | `show(proposal)`, `description(proposal)` | Prints the preview and builds the description of the pull request with its figures |
+| [`OverridePublish`](override/publish/publish.py) | `clone(url, path)` (async), `publish(checkout, host, proposal, description)` (async) | Clones the company repository, then creates the branch in a worktree, commits, pushes and opens the pull request |
+
 ### The classes
 
 | Class | Public methods | What it does |
@@ -733,6 +796,21 @@ lifecycle/
 │   │   └── snapshot.py      # PackSnapshot: copies the lock and the packs, puts them back on failure
 │   └── update/
 │       └── update.py        # WorkflowUpdate: plans, previews, confirms, installs and rolls back
+├── override/                # The override proposal: the flow, the source, the checks, the figures, the view and the publication
+│   ├── check/
+│   │   └── check.py         # OverrideCheck: locked keys, controls and the safety scan at the target
+│   ├── exception/
+│   │   └── propose_errors.py  # SEProposeError and its family
+│   ├── figure/
+│   │   └── figure.py        # OverrideFigures: the figures of the tickets an override shaped
+│   ├── propose/
+│   │   └── propose.py       # OverrideProposer: the flow of hscaffold override propose
+│   ├── publish/
+│   │   └── publish.py       # OverridePublish: the branch, the commit, the push and the pull request
+│   ├── source/
+│   │   └── source.py        # OverrideSource: the override read, its kind, its hash and its target path
+│   └── view/
+│       └── view.py          # OverrideView: the preview and the description of the pull request
 └── upgrade/                 # The upgrade flow, the diff of changes and the render of a scope
     ├── upgrade.py           # Upgrade: preview, merge, confirm, back up, write
     ├── diff/diff.py         # UpgradeDiff: classifies every path

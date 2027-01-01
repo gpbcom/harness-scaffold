@@ -12,6 +12,8 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.engine.brief.report.report import UntrustedReport
 from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.group.group import CountGroup
 from hscaffold.model.engine.orchestrator.run.journal.call.call import CallRecord
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
@@ -99,7 +101,7 @@ class PhaseFactsReader:
         self.logger.debug("Reading the merged tickets from %s.", branch)
         return DoneTickets(self.root, branch)
 
-    def _tokens(self, totals: List[AgentTotal], records: List[CallRecord]) -> Optional[Dict[str, Dict[str, int]]]:
+    def _tokens(self, totals: List[AgentTotal], records: List[CallRecord]) -> Optional[List[CountGroup]]:
         """Sum the tokens of the PROGRESS.md totals and of the journal calls, by agent kind then model.
 
         Args:
@@ -107,21 +109,24 @@ class PhaseFactsReader:
             records (List[CallRecord]): The journal calls of the ticket.
 
         Returns:
-            Optional[Dict[str, Dict[str, int]]]: The tokens, ``None`` when there is nothing to count or any is not
-                known.
+            Optional[List[CountGroup]]: The tokens, ``None`` when there is nothing to count or any is not known.
         """
         parts = [(total.agent, total.tokens) for total in totals]
         parts += [(record.kind.value, record.tokens) for record in records]
         found: Dict[str, Dict[str, int]] = {}
-        for kind, models in parts:
-            if models is None:
+        for kind, counts in parts:
+            if counts is None:
                 self.logger.debug("The tokens of a call of the kind %s are not known.", kind)
                 return None
             own = found.setdefault(kind, {})
-            for model, count in models.items():
-                own[model] = own.get(model, 0) + count
+            for entry in counts:
+                own[entry.key] = own.get(entry.key, 0) + entry.count
         self.logger.debug("Summed the tokens of %d agent kinds.", len(found))
-        return found if parts else None
+        groups = [
+            CountGroup(key=kind, counts=[CountEntry(key=model, count=count) for model, count in own.items()])
+            for kind, own in found.items()
+        ]
+        return groups if parts else None
 
     ############################
     # Publicly Exposed Methods #

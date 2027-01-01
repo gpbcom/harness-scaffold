@@ -277,7 +277,8 @@ class WorkflowExtension:
         items = self.layering.layered(self.layering.items(full, full.name), extensions)
         pack = self.layering.pack(extension, items)
         self.logger.info("Resolved the extension %s through %d packs.", extension.name, len(versions))
-        return ResolvedWorkflowPack(pack=pack, chain=versions, origins={item.key: item.origin for item in items})
+        origins = {item.key: item.origin for item in items}
+        return ResolvedWorkflowPack.model_validate({"pack": pack, "chain": versions, "origins": origins})
 
     ############################
     # Publicly Exposed Methods #
@@ -448,8 +449,8 @@ class WorkflowExtension:
         if pack is None:
             pack = WorkflowPackFile(version=self.engine_version).read(name)
         self.logger.info("Resolved the full pack %s.", name)
-        return ResolvedWorkflowPack(
-            pack=pack, chain=[f"{name}@{pack.version}"], origins={step.name: name for step in pack.steps}
+        return ResolvedWorkflowPack.model_validate(
+            {"pack": pack, "chain": [f"{name}@{pack.version}"], "origins": {step.name: name for step in pack.steps}}
         )
 
     def extensions_of(self, base: str) -> List[PackExtension]:

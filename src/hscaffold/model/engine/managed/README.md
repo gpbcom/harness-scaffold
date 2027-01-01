@@ -788,6 +788,12 @@ Each model has a base that derives from `SEInvalidModelException` and one subcla
 manifest list these files in the order they were applied, the company's first, then the project's
 ([`D61`](../../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
 
+### Lists of entries
+
+`PackItem.fields`, `LayerChange.fields` and `ResolvedWorkflowPack.origins` hold a list of entries, one per field or
+origin name, where they held a mapping (K57, K58). Their written form is the mapping it was, so the files keep their
+shape, and a name that repeats is refused by the field that holds it.
+
 ## 🕸️ Code graph
 
 ![Code graph of model/managed](.graphify/graph.svg)

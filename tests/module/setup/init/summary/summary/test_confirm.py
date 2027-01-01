@@ -19,6 +19,7 @@ from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.setup.summary.clash.clash import SummaryClash
 from hscaffold.model.module.setup.summary.enums import SummaryChoice, SummaryGroupKind, SummaryStep
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
@@ -59,7 +60,7 @@ class TestSummaryConfirm:
     def summary(self, folder: Path, clashes: Optional[List[SummaryClash]] = None) -> SetupSummary:
         return SetupSummary(
             folder=str(folder),
-            answers={"project": "acme-api", "languages": "python"},
+            answers=[TextEntry(key="project", value="acme-api"), TextEntry(key="languages", value="python")],
             groups=[
                 SummaryFileGroup(
                     kind=SummaryGroupKind.HARNESS,

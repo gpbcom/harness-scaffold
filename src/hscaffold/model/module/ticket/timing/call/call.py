@@ -2,12 +2,23 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
-from typing import Dict, Optional, Union
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.ticket.timing.call.exception import (
     SEAgentCallEndedBeforeStarted,
     SEAgentCallInvalidAgent,
@@ -30,7 +41,7 @@ class AgentCall(BaseModel):
         agent (str): The kind of the agent, such as ``implementer``.
         started (datetime): When the call started, in UTC.
         ended (datetime): When the call ended, in UTC.
-        tokens (Optional[Dict[str, int]]): The tokens used per model name, or ``None`` when not known.
+        tokens (Optional[List[CountEntry]]): The tokens used per model name, or ``None`` when not known.
     """
 
     model_config = ConfigDict(
@@ -48,7 +59,7 @@ class AgentCall(BaseModel):
     agent: str = Field(description="The kind of the agent, such as implementer.")
     started: datetime = Field(description="When the call started, in UTC.")
     ended: datetime = Field(description="When the call ended, in UTC.")
-    tokens: Optional[Dict[str, int]] = Field(
+    tokens: Optional[List[CountEntry]] = Field(
         default=None, description="The tokens used per model name, or None when not known."
     )
 
@@ -155,32 +166,55 @@ class AgentCall(BaseModel):
         return moment.astimezone(UTC)
 
     @field_validator("tokens", mode="before")
-    def validate_tokens(cls, value: JsonValue) -> Optional[Dict[str, int]]:
-        """Check that ``tokens`` maps model names to non-negative integers.
+    def validate_tokens(cls, value: Union[JsonValue, List[CountEntry]]) -> Optional[List[CountEntry]]:
+        """Read ``tokens`` from a mapping of model name to count or from a list, ``None`` staying ``None``.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[CountEntry]]): The raw input.
 
         Returns:
-            Optional[Dict[str, int]]: The tokens with stripped names, or ``None``.
+            Optional[List[CountEntry]]: The tokens with stripped names, or ``None``.
 
         Raises:
-            SEAgentCallInvalidTokens: If the value is no dictionary of names to non-negative integers.
+            SEAgentCallInvalidTokens: If the value is no mapping or list, a name is empty or given twice, or a count
+                is no integer of at least 0.
         """
         if value is None:
             return None
-        if not isinstance(value, dict):
-            raise SEAgentCallInvalidTokens(f"Invalid tokens: {value!r}.", "Must be a dictionary of model names.")
-        tokens: Dict[str, int] = {}
-        for name, count in value.items():
-            text = name.strip() if isinstance(name, str) else ""
-            if not text or isinstance(count, bool) or not isinstance(count, int) or count < 0:
-                raise SEAgentCallInvalidTokens(
-                    f"Invalid tokens: {value!r}.",
-                    "Must map non-empty model names to integers of at least 0.",
-                )
-            tokens[text] = count
-        return tokens
+        refusal = SEAgentCallInvalidTokens(
+            f"Invalid tokens: {value!r}.",  # noqa: E501
+            "Must map non-empty model names to integers of at least 0.",
+        )
+        items: List[Union[JsonValue, CountEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": name, "count": count} for name, count in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        tokens: Dict[str, CountEntry] = {}
+        for item in items:
+            try:
+                entry = CountEntry.model_validate(item)
+                stripped = CountEntry(key=entry.key.strip(), count=entry.count)
+            except (SEInvalidModelException, ValidationError) as error:
+                raise refusal from error
+            if stripped.key in tokens:
+                raise refusal
+            tokens[stripped.key] = stripped
+        return list(tokens.values())
+
+    @field_serializer("tokens")
+    def serialize_tokens(self, tokens: Optional[List[CountEntry]]) -> Optional[Dict[str, int]]:
+        """Write ``tokens`` back as the mapping of model name to count.
+
+        Args:
+            tokens (Optional[List[CountEntry]]): The counts of each model.
+
+        Returns:
+            Optional[Dict[str, int]]: The count of each model name, or ``None``.
+        """
+        return None if tokens is None else {entry.key: entry.count for entry in tokens}
 
     @model_validator(mode="after")
     def validate_times(self) -> AgentCall:  # noqa: N804

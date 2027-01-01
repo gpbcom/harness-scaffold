@@ -40,7 +40,7 @@ class TestWorkflowExtensionResolve:
 
         assert resolved.pack == shipped
         assert resolved.chain == [f"{name}@{shipped.version}"]
-        assert resolved.origins == {step.name: name for step in shipped.steps}
+        assert resolved.serialize_origins(resolved.origins) == {step.name: name for step in shipped.steps}
         assert resolved.extends_nothing is True
 
     @pytest.mark.parametrize("name", ["copy", "default"])
@@ -51,7 +51,7 @@ class TestWorkflowExtensionResolve:
 
         assert resolved.chain == [f"{name}@7"]
         assert resolved.extends_nothing is True
-        assert set(resolved.origins.values()) == {name}
+        assert set(resolved.serialize_origins(resolved.origins).values()) == {name}
         assert resolved.pack.steps[0].max_turns == 12
 
     def test_an_extension_named_as_its_base_is_applied_on_the_shipped_pack(self, root: Path) -> None:
@@ -98,11 +98,11 @@ class TestWorkflowExtensionResolve:
         assert steps["waves"].max_agents == 4
         assert steps["done-check"].rounds == 3
         assert names.index("security") == names.index("review") + 1
-        assert resolved.origins["waves"] == "middle"
-        assert resolved.origins["security"] == "middle"
-        assert resolved.origins["done-check"] == "top"
-        assert resolved.origins["plan"] == "default"
-        assert set(resolved.origins) == set(names)
+        assert resolved.serialize_origins(resolved.origins)["waves"] == "middle"
+        assert resolved.serialize_origins(resolved.origins)["security"] == "middle"
+        assert resolved.serialize_origins(resolved.origins)["done-check"] == "top"
+        assert resolved.serialize_origins(resolved.origins)["plan"] == "default"
+        assert set(resolved.serialize_origins(resolved.origins)) == set(names)
 
     def test_a_chain_of_three_extensions_is_resolved(self, root: Path) -> None:
         write_extension(root, "one")

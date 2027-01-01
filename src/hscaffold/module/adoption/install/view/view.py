@@ -121,7 +121,7 @@ class InstallView(TerminalView[AdoptionReport]):
         Returns:
             str: The value of the row of the rules.
         """
-        by_status = report.counts.by_status
+        by_status = {entry.key: entry.count for entry in report.counts.by_status}
         confirmed = by_status.get(ExtractedRuleStatus.CONFIRMED.value, 0)
         edited = by_status.get(ExtractedRuleStatus.EDITED.value, 0)
         rejected = by_status.get(ExtractedRuleStatus.REJECTED.value, 0)
@@ -144,9 +144,10 @@ class InstallView(TerminalView[AdoptionReport]):
             str: The value of the row of the sources, ``none`` with no rule.
         """
         kept = (ExtractedRuleStatus.CONFIRMED, ExtractedRuleStatus.EDITED)
+        by_origin = {entry.key: entry.count for entry in report.counts.by_origin}
         parts: List[str] = []
         for name, origins in self.SOURCE_GROUPS.items():
-            count = sum(report.counts.by_origin.get(origin.value, 0) for origin in origins)
+            count = sum(by_origin.get(origin.value, 0) for origin in origins)
             if not count:
                 continue
             part = f"{name} {count}"

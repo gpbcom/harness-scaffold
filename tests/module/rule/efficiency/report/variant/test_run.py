@@ -92,7 +92,8 @@ class TestStandInRun:
             assert recorded.hash == self._digest(override)
             (personal,) = task.shaping.inputs_of(ShapingInputKind.PERSONAL_VARIANT)
             assert personal.hash == self._digest(variant)
-            assert task.shaping.tool_calls == {"shell": 2, "read": 3}
+            assert task.shaping.tool_calls is not None
+            assert {entry.key: entry.count for entry in task.shaping.tool_calls} == {"shell": 2, "read": 3}
             assert task.shaping.refusals is not None
             assert [(refusal.hook, refusal.tool) for refusal in task.shaping.refusals] == [
                 ("guard-shell", AgentTool.SHELL)

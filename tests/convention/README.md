@@ -177,6 +177,7 @@ Each scanner path is relative to this folder. The fixture column lists the broke
 | `union-pipe` | No `X | Y` in an annotation or an `isinstance` | [`scanner/annotation/union.py`](scanner/annotation/union.py) (`UnionScanner`) | [`fixtures/union-pipe/`](fixtures/union-pipe/): `fixtures/union-pipe/src/hscaffold/pkg/union.py.txt` |
 | `any-object` | No `Any` or `object` in an annotation, but the names in `FORCED_ANNOTATIONS` (`__eq__`, `__ne__`) | [`scanner/annotation/any_object.py`](scanner/annotation/any_object.py) (`AnyObjectScanner`) | [`fixtures/any-object/`](fixtures/any-object/): `fixtures/any-object/src/hscaffold/pkg/anything.py.txt` |
 | `public-raw-dict` | No public method of `src/` or `packaging/` returns a dictionary (`Dict`, `dict`, `Mapping`...), but Pydantic validators and serializers and `FORCED_ANNOTATIONS`; `tests/` and the bootstrap harness are not read | [`scanner/annotation/raw_dict.py`](scanner/annotation/raw_dict.py) (`PublicRawDictScanner`) | [`fixtures/public-raw-dict/`](fixtures/public-raw-dict/): `fixtures/public-raw-dict/packaging/release/answer.py.txt` |
+| `model-dict-field` | No field of a Pydantic model of `src/` or `packaging/` is a dictionary (`Dict`, `dict`, `Mapping`...), a model or a list of entries instead (D66, REQ-T01-15); `ClassVar`s, `model_config` and private names are no fields | [`scanner/field/model_dict.py`](scanner/field/model_dict.py) (`ModelDictFieldScanner`) | [`fixtures/model-dict-field/`](fixtures/model-dict-field/): `fixtures/model-dict-field/src/hscaffold/model/order/order.py.txt` |
 | `builtin-generics` | No `list[str]`, `dict[...]` and the like: use `typing` | [`scanner/annotation/builtin_generic.py`](scanner/annotation/builtin_generic.py) (`BuiltinGenericScanner`) | [`fixtures/builtin-generics/`](fixtures/builtin-generics/): `fixtures/builtin-generics/src/hscaffold/pkg/generic.py.txt` |
 | `unannotated` | Every parameter (but `self` and `cls`) and every return is annotated, `-> None` included | [`scanner/annotation/unannotated.py`](scanner/annotation/unannotated.py) (`UnannotatedScanner`) | [`fixtures/unannotated/`](fixtures/unannotated/): `fixtures/unannotated/src/hscaffold/pkg/bare.py.txt` |
 | `missing-docstring` | Every class and method of `src/` has a docstring, private ones included | [`scanner/docstring/missing_docstring.py`](scanner/docstring/missing_docstring.py) (`MissingDocstringScanner`) | [`fixtures/missing-docstring/`](fixtures/missing-docstring/): `fixtures/missing-docstring/src/hscaffold/pkg/plain.py.txt` |
@@ -264,6 +265,7 @@ tests/convention/
     ├── entity/                     # one-class-per-entity, sibling-folders
     ├── enumeration/                # enum-folder, enum-order, enum-placement, enum-tests, enum-unique
     ├── exception/                  # exception-exports, exception-names, exception-shape
+    ├── field/                      # model-dict-field
     ├── git/                        # git-command
     ├── importing/                  # future-import, import-groups, import-placement
     ├── layout/                     # layer-imports, pack-adapter-imports (and test_layer_import.py)

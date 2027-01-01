@@ -93,7 +93,7 @@ class EfficiencyCollection(RulesFlow):
         """
         tokens = None
         if ticket.tokens is not None:
-            tokens = sum(count for models in ticket.tokens.values() for count in models.values())
+            tokens = sum(entry.count for group in ticket.tokens for entry in group.counts)
         line = self.TICKET_LINE.format(
             ticket=ticket.ticket,
             calls=ticket.calls,

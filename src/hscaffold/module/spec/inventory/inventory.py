@@ -380,7 +380,8 @@ class SpecInventory(SpecFlow):
         """
         specs = config.specs if config.specs else SpecsConfig()
         self.logger.debug("Scanning %s alone.", file)
-        return self._scan(self.packs.packs(config), SpecInventoryOwner(specs.owners), file, source)
+        owners = {entry.key: entry.value for entry in specs.owners}
+        return self._scan(self.packs.packs(config), SpecInventoryOwner(owners), file, source)
 
     def items(self, config: HarnessConfig) -> List[SpecInventoryItem]:
         """List every item and every gap of the project.
@@ -393,7 +394,7 @@ class SpecInventory(SpecFlow):
         """
         self.folder = self._normalised_folder(self.folder)
         specs = config.specs if config.specs else SpecsConfig()
-        owner = SpecInventoryOwner(specs.owners)
+        owner = SpecInventoryOwner({entry.key: entry.value for entry in specs.owners})
         packs = self.packs.packs(config)
         items: List[SpecInventoryItem] = []
         for pack in packs:

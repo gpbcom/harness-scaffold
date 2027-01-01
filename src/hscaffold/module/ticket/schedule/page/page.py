@@ -125,13 +125,15 @@ class PlanPage:
         titles = {row.id: row.phase_title.replace(":", "", 1) for row in plan.rows}
         bars: List[str] = []
         for schedule in sorted(plan.schedules, key=lambda item: -item.lanes)[:1]:
+            starts_h = {entry.key: entry.hours_h for entry in schedule.starts_h}
+            ends_h = {entry.key: entry.hours_h for entry in schedule.ends_h}
             for index, phase in enumerate(plan.phases):
                 mine = [ident for ident in plan.software if titles[ident] == phase]
                 if not mine:
                     self.logger.debug("Phase %d has no software ticket.", index)
                     continue
-                first = self.days.day(plan, min(schedule.starts_h[ident] for ident in mine))
-                last = self.days.day(plan, max(schedule.ends_h[ident] for ident in mine))
+                first = self.days.day(plan, min(starts_h[ident] for ident in mine))
+                last = self.days.day(plan, max(ends_h[ident] for ident in mine))
                 bars.append(f"    {phase.replace(',', '')} ({len(mine)}) :p{index}, {first}, {last}")
         self.logger.debug("Charted %d phases.", len(bars))
         return self._mermaid("Phases, with the most lanes", bars)
@@ -146,8 +148,10 @@ class PlanPage:
             List[str]: The lines of the section.
         """
         titles = {row.id: row.title for row in plan.rows}
-        ready = [ident for ident in plan.software if plan.waves[ident] == 1]
-        critical_h = plan.ranks_h[plan.critical[0]] if plan.critical else 0.0
+        waves_of = {entry.key: entry.count for entry in plan.waves}
+        ranks_h = {entry.key: entry.hours_h for entry in plan.ranks_h}
+        ready = [ident for ident in plan.software if waves_of[ident] == 1]
+        critical_h = ranks_h[plan.critical[0]] if plan.critical else 0.0
         found = [
             "## Dependencies",
             "",
@@ -163,9 +167,9 @@ class PlanPage:
             "",
             " → ".join(plan.critical),
         ]
-        waves = sorted({plan.waves[ident] for ident in plan.software})
+        waves = sorted({waves_of[ident] for ident in plan.software})
         for wave in waves:
-            mine = [ident for ident in plan.software if plan.waves[ident] == wave]
+            mine = [ident for ident in plan.software if waves_of[ident] == wave]
             found += ["", f"### Wave {wave}", "", *self._listed(mine, titles)]
         self.logger.debug("Wrote the dependencies of %d waves.", len(waves))
         return found

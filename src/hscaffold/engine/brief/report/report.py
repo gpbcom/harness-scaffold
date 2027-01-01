@@ -51,7 +51,7 @@ class UntrustedReport:
         if result is None or result.output.result is None:
             self.logger.debug("The run gave no structured answer.")
             return []
-        reported = result.output.result.get(self.KEY)
+        reported = next((entry.value for entry in result.output.result if entry.key == self.KEY), None)
         if not isinstance(reported, list):
             self.logger.debug("The run reported no list of untrusted texts.")
             return []

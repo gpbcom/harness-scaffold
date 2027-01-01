@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Type
 
 # Third-party imports
 import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.output.exception import (
     SEAgentOutputInvalidRefusals,
@@ -36,7 +37,7 @@ class TestAgentOutputShaping:
             }
         )
 
-        assert output.tool_calls == {"read": 3, "shell": 0}
+        assert output.tool_calls == [CountEntry(key="read", count=3), CountEntry(key="shell", count=0)]
         assert output.refusals == [
             HookRefusal(hook="guard-git", tool=AgentTool.SHELL),
             HookRefusal(hook="guard-role", tool=AgentTool.WRITE),
@@ -49,14 +50,16 @@ class TestAgentOutputShaping:
         assert output.refusals is None
 
     def test_an_empty_tool_call_mapping_is_known_and_not_none(self) -> None:
-        assert AgentOutput(tool_calls={}).tool_calls == {}
+        assert AgentOutput.model_validate({"tool_calls": {}}).tool_calls == []
 
     def test_an_empty_refusal_list_means_none_reported_and_not_unknown(self) -> None:
         assert AgentOutput(refusals=[]).refusals == []
 
     @pytest.mark.parametrize("tool", list(AgentTool))
     def test_every_generic_tool_can_be_counted(self, tool: AgentTool) -> None:
-        assert AgentOutput(tool_calls={tool.value: 1}).tool_calls == {tool.value: 1}
+        output = AgentOutput.model_validate({"tool_calls": {tool.value: 1}})
+
+        assert output.tool_calls == [CountEntry(key=tool.value, count=1)]
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -71,6 +74,10 @@ class TestAgentOutputShaping:
             ("tool_calls", {"": 1}, SEAgentOutputInvalidToolCalls),
             ("tool_calls", 5, SEAgentOutputInvalidToolCalls),
             ("tool_calls", ["read"], SEAgentOutputInvalidToolCalls),
+            ("tool_calls", [{"key": "bash", "count": 1}], SEAgentOutputInvalidToolCalls),
+            ("tool_calls", [{"key": "read", "count": -1}], SEAgentOutputInvalidToolCalls),
+            ("tool_calls", [{"key": "read"}], SEAgentOutputInvalidToolCalls),
+            ("tool_calls", [{"key": "read", "count": 1}, {"key": "read", "count": 2}], SEAgentOutputInvalidToolCalls),
             ("refusals", "guard-git", SEAgentOutputInvalidRefusals),
             ("refusals", 5, SEAgentOutputInvalidRefusals),
             ("refusals", {"hook": "guard-git", "tool": "shell"}, SEAgentOutputInvalidRefusals),
@@ -93,10 +100,32 @@ class TestAgentOutputShaping:
     def test_every_field_exception_is_an_invalid_output_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidAgentOutputException)
 
+    @pytest.mark.parametrize(
+        "tool_calls",
+        [[CountEntry(key="read", count=2)], [{"key": "read", "count": 2}]],
+    )
+    def test_tool_calls_of_entries_or_of_their_mappings_are_accepted(self, tool_calls: List[CountEntry]) -> None:
+        output = AgentOutput.model_validate({"tool_calls": tool_calls})
+
+        assert output.tool_calls == [CountEntry(key="read", count=2)]
+
+    @pytest.mark.parametrize("mapping", [{}, {"shell": 2, "edit": 0}])
+    def test_tool_calls_are_written_back_as_the_mapping_they_were(self, mapping: Dict[str, int]) -> None:
+        output = AgentOutput.model_validate({"tool_calls": mapping})
+
+        for dumped in (output.model_dump(), output.model_dump(mode="json", by_alias=True)):
+            assert list(dumped["tool_calls"].items()) == list(mapping.items())
+
+    def test_unknown_tool_calls_are_written_as_none(self) -> None:
+        assert AgentOutput().model_dump()["tool_calls"] is None
+        assert AgentOutput().model_dump(mode="json", by_alias=True)["tool_calls"] is None
+
     def test_round_trip(self) -> None:
-        output = AgentOutput(
-            tool_calls={"read": 2, "edit": 1},
-            refusals=[HookRefusal(hook="guard-git", tool=AgentTool.SHELL)],
+        output = AgentOutput.model_validate(
+            {
+                "tool_calls": {"read": 2, "edit": 1},
+                "refusals": [HookRefusal(hook="guard-git", tool=AgentTool.SHELL)],
+            }
         )
 
         assert AgentOutput.model_validate(output.model_dump()) == output

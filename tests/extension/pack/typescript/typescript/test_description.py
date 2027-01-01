@@ -7,6 +7,7 @@ import pytest
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.rule.rule import PackRule
 
 
@@ -48,17 +49,17 @@ class TestTypeScriptPackDescription:
             extensions=[".ts", ".tsx", ".mts", ".cts", ".vue"],
             interface_version="1",
             toolchains=["default", "npm", "jest"],
-            comment_styles={
-                ".cjs": CommentStyle.SLASH,
-                ".cts": CommentStyle.SLASH,
-                ".js": CommentStyle.SLASH,
-                ".jsx": CommentStyle.SLASH,
-                ".mjs": CommentStyle.SLASH,
-                ".mts": CommentStyle.SLASH,
-                ".ts": CommentStyle.SLASH,
-                ".tsx": CommentStyle.SLASH,
-                ".vue": CommentStyle.MARKUP,
-            },
+            comment_styles=[
+                ExtensionCommentStyle(extension=".cjs", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".cts", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".js", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".jsx", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".mjs", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".mts", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".ts", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".tsx", style=CommentStyle.SLASH),
+                ExtensionCommentStyle(extension=".vue", style=CommentStyle.MARKUP),
+            ],
         )
         assert TypeScriptPack().describe() == expected
 

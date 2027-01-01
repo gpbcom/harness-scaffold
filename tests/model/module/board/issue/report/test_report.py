@@ -6,6 +6,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.module.board.issue.report.exception import (
     SEInvalidIssueFormReportException,
@@ -23,7 +24,7 @@ class TestIssueFormReport:
         report = IssueFormReport(host="github")
         assert report.host == "github"
         assert report.paths == []
-        assert report.skipped == {}
+        assert report.skipped == []
         assert report.degradation is None
 
     def test_full_valid_construction(self) -> None:
@@ -37,10 +38,22 @@ class TestIssueFormReport:
         )
         assert report.host == "github"
         assert report.paths == [".github/ISSUE_TEMPLATE/bug.yml", ".github/ISSUE_TEMPLATE/feature.yml"]
-        assert report.skipped == {"forms/other.yml": "not a form"}
+        assert report.skipped == [TextEntry(key="forms/other.yml", value="not a form")]
         assert report.degradation == Degradation.model_validate(DEGRADATION)
 
-    @pytest.mark.parametrize(("field", "default"), [("paths", []), ("skipped", {}), ("degradation", None)])
+    def test_a_mapping_of_skipped_forms_is_read_into_entries_in_its_order(self) -> None:
+        report = IssueFormReport.model_validate({"host": "github", "skipped": {"b": "why", "a": "why"}})
+        assert [entry.key for entry in report.skipped] == ["b", "a"]
+
+    @pytest.mark.parametrize(
+        "skipped",
+        [[TextEntry(key="a", value="why")], [{"key": "a", "value": "why"}]],
+    )
+    def test_a_list_of_entries_or_of_their_mappings_is_accepted(self, skipped: JsonValue) -> None:
+        report = IssueFormReport.model_validate({"host": "github", "skipped": skipped})
+        assert report.skipped == [TextEntry(key="a", value="why")]
+
+    @pytest.mark.parametrize(("field", "default"), [("paths", []), ("skipped", []), ("degradation", None)])
     def test_none_becomes_the_default(self, field: str, default: JsonValue) -> None:
         assert getattr(IssueFormReport.model_validate({"host": "github", field: None}), field) == default
 
@@ -61,6 +74,10 @@ class TestIssueFormReport:
             ("skipped", {"a": "  "}, SEIssueFormReportInvalidSkipped),
             ("skipped", {"": "reason"}, SEIssueFormReportInvalidSkipped),
             ("skipped", {"a": 3}, SEIssueFormReportInvalidSkipped),
+            ("skipped", "a", SEIssueFormReportInvalidSkipped),
+            ("skipped", [{"key": "a"}], SEIssueFormReportInvalidSkipped),
+            ("skipped", [{"key": "a", "value": "  "}], SEIssueFormReportInvalidSkipped),
+            ("skipped", [{"key": "a", "value": "x"}, {"key": "a", "value": "y"}], SEIssueFormReportInvalidSkipped),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: type) -> None:
@@ -78,6 +95,9 @@ class TestIssueFormReport:
             {"host": "github", "paths": ["a", "b"], "skipped": {"c": "why"}, "degradation": DEGRADATION}
         )
         dumped = report.model_dump(mode="json")
+        assert dumped["skipped"] == {"c": "why"}
+        assert report.model_dump()["skipped"] == {"c": "why"}
+        assert '"skipped":{"c":"why"}' in report.model_dump_json()
         assert dumped["degradation"]["operation"] == "issue forms"
         assert IssueFormReport.model_validate(dumped) == report
         assert IssueFormReport.model_validate_json(report.model_dump_json()) == report

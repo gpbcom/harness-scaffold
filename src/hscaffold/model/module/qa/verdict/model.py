@@ -1,14 +1,19 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Dict, List
+import re
+from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator, model_validator
+from pydantic import Field, JsonValue, ValidationError, field_serializer, field_validator, model_validator
 
 # First-party imports
 from hscaffold.model.module.qa.enums import FindingKind, Impact, PersonaVerdict, ReleaseStatus, Severity
 from hscaffold.model.module.qa.model import QaModel
+from hscaffold.model.module.qa.verdict.count.kind.exception import SEInvalidFindingCountsException
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
+from hscaffold.model.module.qa.verdict.entry.exception import SEInvalidPersonaVerdictEntryException
 from hscaffold.model.module.qa.verdict.exception import (
     SEVerdictInvalidCounts,
     SEVerdictInvalidPersonaVerdicts,
@@ -25,18 +30,18 @@ class VerdictModel(QaModel):
         RUN_ID_PATTERN (ClassVar[str]): The pattern of ``<release>-<run-key>-a<attempt>``.
         UNRATED (ClassVar[str]): The inner key of the counts of a kind that has no rating.
         run_id (str): The ID of the run.
-        persona_verdicts (Dict[str, PersonaVerdict]): The verdict of each persona, by persona ID.
+        persona_verdicts (List[PersonaVerdictEntry]): The verdict of each persona, dumped as a mapping by ID.
         release_status (ReleaseStatus): The status of the release.
-        counts (Dict[FindingKind, Dict[str, int]]): The findings by kind, then by severity, impact or ``UNRATED``.
+        counts (FindingCounts): The findings by kind, then by severity, impact or ``UNRATED``.
     """
 
     RUN_ID_PATTERN: ClassVar[str] = r"^(?P<release>\S+)-(?P<key>[0-9a-f]{12})-a(?P<attempt>[1-9][0-9]*)$"
     UNRATED: ClassVar[str] = "unrated"
 
     run_id: str = Field(description="The ID of the run, as <release>-<run-key>-a<attempt>.")
-    persona_verdicts: Dict[str, PersonaVerdict] = Field(description="The verdict of each persona, by persona ID.")
+    persona_verdicts: List[PersonaVerdictEntry] = Field(description="The verdict of each persona, by persona ID.")
     release_status: ReleaseStatus = Field(description="The status of the release.")
-    counts: Dict[FindingKind, Dict[str, int]] = Field(description="The findings by kind, then by rating.")
+    counts: FindingCounts = Field(description="The findings by kind, then by rating.")
 
     ############################
     # Publicly Exposed Methods #
@@ -64,32 +69,40 @@ class VerdictModel(QaModel):
         return text
 
     @field_validator("persona_verdicts", mode="before")
-    def validate_persona_verdicts(cls, value: JsonValue) -> Dict[str, PersonaVerdict]:
-        """Check that ``persona-verdicts`` maps persona IDs in kebab-case to persona verdicts.
+    def validate_persona_verdicts(cls, value: Union[JsonValue, List[PersonaVerdictEntry]]) -> List[PersonaVerdictEntry]:
+        """Read ``persona-verdicts`` from persona IDs in kebab-case and persona verdicts.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[PersonaVerdictEntry]]): A mapping of ID to verdict, or a list of entries.
 
         Returns:
-            Dict[str, PersonaVerdict]: The verdicts, by persona ID.
+            List[PersonaVerdictEntry]: The entries, in their order.
 
         Raises:
-            SEVerdictInvalidPersonaVerdicts: If the value is no such map.
+            SEVerdictInvalidPersonaVerdicts: If the value is no such map or list, or names a persona twice.
         """
-        verdicts: Dict[str, PersonaVerdict] = {}
+        allowed = ", ".join(member.value for member in PersonaVerdict)
+        refusal = SEVerdictInvalidPersonaVerdicts(
+            f"Invalid persona-verdicts: {value!r}.",
+            f"Must map lower-case kebab-case persona IDs to one of {allowed}.",
+        )
+        items: List[Union[JsonValue, PersonaVerdictEntry]] = []
         if isinstance(value, dict):
-            for key, item in value.items():
-                persona = cls._matching(key, cls.SLUG_PATTERN)
-                verdict = cls._member(item, PersonaVerdict)
-                if persona is not None and verdict is not None:
-                    verdicts[persona] = verdict
-        if not isinstance(value, dict) or len(verdicts) != len(value):
-            allowed = ", ".join(member.value for member in PersonaVerdict)
-            raise SEVerdictInvalidPersonaVerdicts(
-                f"Invalid persona-verdicts: {value!r}.",
-                f"Must map lower-case kebab-case persona IDs to one of {allowed}.",
-            )
-        return verdicts
+            items.extend({"persona-id": key, "verdict": item} for key, item in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            entries = [PersonaVerdictEntry.model_validate(item) for item in items]
+        except (SEInvalidPersonaVerdictEntryException, ValidationError) as error:
+            raise refusal from error
+        personas = [entry.persona_id for entry in entries]
+        if len(set(personas)) != len(personas) or any(
+            re.fullmatch(cls.SLUG_PATTERN, persona) is None for persona in personas
+        ):
+            raise refusal
+        return entries
 
     @field_validator("release_status", mode="before")
     def validate_release_status(cls, value: JsonValue) -> ReleaseStatus:
@@ -111,25 +124,39 @@ class VerdictModel(QaModel):
         return status
 
     @field_validator("counts", mode="before")
-    def validate_counts(cls, value: JsonValue) -> Dict[FindingKind, Dict[str, int]]:
+    def validate_counts(cls, value: Union[JsonValue, FindingCounts]) -> FindingCounts:
         """Check that ``counts`` maps finding kinds to the counts of their ratings.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, FindingCounts]): A mapping of kind to counts, or the model.
 
         Returns:
-            Dict[FindingKind, Dict[str, int]]: The counts, by kind then by rating.
+            FindingCounts: The counts, by kind then by rating.
 
         Raises:
-            SEVerdictInvalidCounts: If a kind, a rating or a count is invalid.
+            SEVerdictInvalidCounts: If a kind, a rating or a count is invalid, or a kind is given twice.
         """
-        counts: Dict[FindingKind, Dict[str, int]] = {}
-        valid = isinstance(value, dict)
-        for key, ratings in value.items() if isinstance(value, dict) else []:
-            kind = cls._member(key, FindingKind)
-            if kind is None or not isinstance(ratings, dict):
-                valid = False
-                continue
+        refusal = SEVerdictInvalidCounts(
+            f"Invalid counts: {value!r}.",
+            "Must map each finding kind to counts of at least 0, by S1 to S4 for bug, "
+            "by low, medium or high for usability-issue and by unrated for the other kinds.",
+        )
+        if isinstance(value, FindingCounts):
+            counts = value
+        elif isinstance(value, dict):
+            members: Dict[str, JsonValue] = {}
+            for key, ratings in value.items():
+                kind = cls._member(key, FindingKind)
+                if kind is None or kind.value in members or ratings is None:
+                    raise refusal
+                members[kind.value] = ratings
+            try:
+                counts = FindingCounts.model_validate(members)
+            except (SEInvalidFindingCountsException, ValidationError) as error:
+                raise refusal from error
+        else:
+            raise refusal
+        for kind in FindingKind:
             match kind:
                 case FindingKind.BUG:
                     allowed: List[str] = [member.value for member in Severity]
@@ -137,21 +164,21 @@ class VerdictModel(QaModel):
                     allowed = [member.value for member in Impact]
                 case _:
                     allowed = [cls.UNRATED]
-            inner: Dict[str, int] = {}
-            for rating, number in ratings.items():
-                count = cls._count(number)
-                if rating not in allowed or count is None:
-                    valid = False
-                    continue
-                inner[rating] = count
-            counts[kind] = inner
-        if not valid:
-            raise SEVerdictInvalidCounts(
-                f"Invalid counts: {value!r}.",
-                "Must map each finding kind to counts of at least 0, by S1 to S4 for bug, "
-                "by low, medium or high for usability-issue and by unrated for the other kinds.",
-            )
+            if any(entry.key not in allowed for entry in counts.counts_for(kind)):
+                raise refusal
         return counts
+
+    @field_serializer("persona_verdicts")
+    def serialize_persona_verdicts(self, persona_verdicts: List[PersonaVerdictEntry]) -> Dict[str, PersonaVerdict]:
+        """Write ``persona-verdicts`` back as the mapping of persona ID to verdict.
+
+        Args:
+            persona_verdicts (List[PersonaVerdictEntry]): The entries of the verdict.
+
+        Returns:
+            Dict[str, PersonaVerdict]: The verdict of each persona, in the list's order.
+        """
+        return {entry.persona_id: entry.verdict for entry in persona_verdicts}
 
     @model_validator(mode="after")
     def check_status(self) -> VerdictModel:  # noqa: N804
@@ -168,10 +195,10 @@ class VerdictModel(QaModel):
             - ``blocked`` needs one of the two, and ``pass`` allows no ``usable-with-workarounds`` persona.
             - ``aborted`` is accepted with any findings.
         """
-        verdicts = list(self.persona_verdicts.values())
-        blocking = self.counts.get(FindingKind.BUG, {}).get(Severity.S1.value, 0) > 0 or (
-            PersonaVerdict.NOT_USABLE in verdicts
-        )
+        verdicts = [entry.verdict for entry in self.persona_verdicts]
+        blocking = any(
+            entry.key == Severity.S1.value and entry.count > 0 for entry in self.counts.counts_for(FindingKind.BUG)
+        ) or (PersonaVerdict.NOT_USABLE in verdicts)
         workaround = PersonaVerdict.USABLE_WITH_WORKAROUNDS in verdicts
         match self.release_status:
             case ReleaseStatus.PASS:

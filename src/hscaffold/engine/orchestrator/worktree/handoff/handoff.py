@@ -19,6 +19,8 @@ from hscaffold.engine.orchestrator.worktree.handoff.exception import (
     SEHandoffUnreadableError,
 )
 from hscaffold.engine.orchestrator.worktree.ownership.ownership import FileOwnership
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.engine.orchestrator.worktree.handoff.exception import SEInvalidHandoffException
 from hscaffold.model.engine.orchestrator.worktree.handoff.handoff import Handoff
@@ -529,10 +531,10 @@ class HandoffFile:
             self.logger.info("Integrated task %s.", task)
         return IntegrationResult(
             integrated=integrated,
-            refused=refused,
-            appended=appended,
+            refused=[ListEntry(key=task, values=names) for task, names in refused.items()],
+            appended=[ListEntry(key=task, values=names) for task, names in appended.items()],
             conflict_task=conflict_task,
-            conflict_owners=conflict_owners,
+            conflict_owners=[TextEntry(key=name, value=owner) for name, owner in conflict_owners.items()],
             pending=pending,
             forwarded=forwarded,
         )

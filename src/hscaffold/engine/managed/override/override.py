@@ -18,6 +18,7 @@ from tomlkit.items import AoT, Array, InlineTable, Item
 from hscaffold.core.config.app.exception import SEAppConfigSectionMissing, SEAppConfigUnreadable
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.engine.managed.override.enums import OverrideFormat, OverrideMode
 from hscaffold.model.engine.managed.override.exception import SEInvalidOverrideException
@@ -742,4 +743,9 @@ class OverrideFolder:
         self.logger.info(
             "Merged overrides: %d applied, %d skipped, %d orphans.", len(applied), len(skipped), len(orphans)
         )
-        return OverrideReport(merged=merged, applied=applied, skipped=skipped, orphans=orphans)
+        return OverrideReport(
+            merged=[TextEntry(key=path, value=text) for path, text in merged.items()],
+            applied=applied,
+            skipped=[TextEntry(key=path, value=cause) for path, cause in skipped.items()],
+            orphans=orphans,
+        )

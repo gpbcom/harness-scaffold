@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Mapping, Type, Union
+from json import dumps
+from typing import Dict, List, Mapping, Type, Union
 
 # Third-party imports
 import pytest
@@ -16,6 +17,7 @@ from hscaffold.model.core.call.catalog.exception import (
     SERetryPolicyCatalogInvalidPolicies,
     SERetryPolicyCatalogMissingDefault,
 )
+from hscaffold.model.core.call.entry.entry import RetryPolicyEntry
 from hscaffold.model.core.call.policy.exception import SERetryPolicyInvalidAttempts
 from hscaffold.model.core.call.policy.policy import RetryPolicy
 
@@ -39,7 +41,9 @@ DEFAULTS: Dict[str, JsonValue] = {"agent.default": AGENT, "http.default": HTTP}
 NAMED: Dict[str, JsonValue] = {**DEFAULTS, "agent.screen-drawer": DRAWER, "http.github": GITHUB}
 
 
-def a_catalog(policies: Union[JsonValue, Mapping[str, Union[JsonValue, RetryPolicy]]]) -> RetryPolicyCatalog:
+def a_catalog(
+    policies: Union[JsonValue, Mapping[str, Union[JsonValue, RetryPolicy]], List[RetryPolicyEntry]],
+) -> RetryPolicyCatalog:
     return RetryPolicyCatalog.model_validate({"policies": policies})
 
 
@@ -52,15 +56,38 @@ class TestRetryPolicyCatalog:
 
     def test_full_valid_construction(self) -> None:
         catalog = a_catalog(NAMED)
-        assert list(catalog.policies) == ["agent.default", "http.default", "agent.screen-drawer", "http.github"]
-        assert all(isinstance(policy, RetryPolicy) for policy in catalog.policies.values())
-        assert catalog.policies["http.default"].max_wait_s == 60.0
-        assert catalog.policies["agent.screen-drawer"].attempts == 3
+        assert catalog.keys() == ["agent.default", "http.default", "agent.screen-drawer", "http.github"]
+        assert all(isinstance(entry, RetryPolicyEntry) for entry in catalog.policies)
+        assert all(isinstance(entry.policy, RetryPolicy) for entry in catalog.policies)
+        assert catalog.policy("http.default").max_wait_s == 60.0
+        assert catalog.policy("agent.screen-drawer").attempts == 3
 
     def test_an_entry_already_built_is_accepted(self) -> None:
         policy = RetryPolicy.model_validate(DRAWER)
         policies: Dict[str, Union[JsonValue, RetryPolicy]] = {**DEFAULTS, "agent.screen-drawer": policy}
-        assert a_catalog(policies).policies["agent.screen-drawer"] == policy
+        assert a_catalog(policies).policy("agent.screen-drawer") == policy
+
+    def test_a_list_of_entries_is_taken(self) -> None:
+        entries = [RetryPolicyEntry(key=key, policy=RetryPolicy.model_validate(entry)) for key, entry in NAMED.items()]
+        catalog = a_catalog(entries)
+        assert catalog.policies == entries
+        assert catalog == a_catalog(NAMED)
+
+    def test_a_list_of_entry_mappings_is_taken(self) -> None:
+        entries: List[JsonValue] = [{"key": key, "policy": entry} for key, entry in NAMED.items()]
+        assert a_catalog(entries) == a_catalog(NAMED)
+
+    def test_a_key_given_twice_in_a_list_is_refused(self) -> None:
+        entries: List[JsonValue] = [{"key": key, "policy": entry} for key, entry in DEFAULTS.items()]
+        repeated: List[JsonValue] = [*entries, {"key": "http.default", "policy": GITHUB}]
+        with pytest.raises(SERetryPolicyCatalogInvalidPolicies) as caught:
+            a_catalog(repeated)
+        assert caught.value.cause == "Invalid call-retry: http.default is given twice."
+        assert caught.value.action == "Must hold each key once."
+
+    def test_the_dump_gives_back_the_mapping_read_in_its_order(self) -> None:
+        dump = a_catalog(NAMED).model_dump(mode="json", by_alias=True)
+        assert dumps(dump) == dumps({"policies": NAMED})
 
     def test_none_becomes_the_default(self) -> None:
         empty: Dict[str, JsonValue] = {
@@ -70,7 +97,7 @@ class TestRetryPolicyCatalog:
             "wait-s-max": None,
             "retried": None,
         }
-        assert a_catalog({**DEFAULTS, "agent.screen-drawer": empty}).policies["agent.screen-drawer"] == RetryPolicy()
+        assert a_catalog({**DEFAULTS, "agent.screen-drawer": empty}).policy("agent.screen-drawer") == RetryPolicy()
 
     @pytest.mark.parametrize(
         ("policies", "expected"),
@@ -137,12 +164,12 @@ class TestRetryPolicyCatalog:
     @pytest.mark.parametrize("key", ["agent.screen-drawer", "http.github", "agent.default", "http.default"])
     def test_a_named_key_gives_its_entry(self, key: str) -> None:
         catalog = a_catalog(NAMED)
-        assert catalog.policy(key) == catalog.policies[key]
+        assert catalog.policy(key) == RetryPolicy.model_validate(NAMED[key])
 
     @pytest.mark.parametrize(("key", "default"), [("agent.reviewer", "agent.default"), ("http.trello", "http.default")])
     def test_an_unnamed_key_gives_the_default_of_its_family(self, key: str, default: str) -> None:
         catalog = a_catalog(NAMED)
-        assert catalog.policy(key) == catalog.policies[default]
+        assert catalog.policy(key) == RetryPolicy.model_validate(DEFAULTS[default])
 
     @pytest.mark.parametrize("key", ["agent", "ftp.x", "http.Bad_Name", ""])
     def test_a_key_of_no_family_is_refused(self, key: str) -> None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from json import dumps
 from typing import Type
 
 # Third-party imports
@@ -18,6 +19,7 @@ from hscaffold.model.module.mcp.description.exception import (
     SEMcpToolDescriptionInvalidOutputModel,
     SEMcpToolDescriptionInvalidOutputSchema,
 )
+from hscaffold.model.module.mcp.schema.schema import McpJsonSchema
 
 VALID = {
     "name": "ticket-progress",
@@ -44,9 +46,17 @@ class TestMcpToolDescription:
 
         assert description.name == "ticket-progress"
         assert description.description == "Read it."
-        assert description.input_schema == VALID["input-schema"]
+        assert description.input_schema == McpJsonSchema.model_validate(VALID["input-schema"])
         assert description.output_model == "TicketProgress"
-        assert description.output_schema == VALID["output-schema"]
+        assert description.output_schema == McpJsonSchema.model_validate(VALID["output-schema"])
+
+    def test_a_schema_is_taken_as_an_instance(self) -> None:
+        schema = McpJsonSchema(type="object")
+
+        description = McpToolDescription.model_validate({**VALID, "input-schema": schema, "output-schema": schema})
+
+        assert description.input_schema == schema
+        assert description.output_schema == schema
 
     def test_the_fields_load_by_their_names(self) -> None:
         values = {name: VALID[alias] for name, alias in ALIASES.items()}
@@ -58,6 +68,14 @@ class TestMcpToolDescription:
         dumped = McpToolDescription.model_validate(VALID).model_dump(by_alias=True)
 
         assert dumped == VALID
+
+    def test_a_schema_dumps_as_the_mapping_it_was_read_from(self) -> None:
+        schema = {"type": "object", "properties": {"ticket": {"type": "string"}}, "additionalProperties": False}
+        description = McpToolDescription.model_validate({**VALID, "input-schema": schema, "output-schema": schema})
+
+        for dumped in (description.model_dump(), description.model_dump(mode="json")):
+            assert dumps(dumped["input_schema"]) == dumps(schema)
+            assert dumps(dumped["output_schema"]) == dumps(schema)
 
     @pytest.mark.parametrize(
         ("field", "exception"),

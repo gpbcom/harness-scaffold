@@ -31,7 +31,7 @@ class StandInOutputReader(AgentOutputReader[Dict[str, JsonValue]]):
         return text
 
     def _tool_calls(self, payload: Dict[str, JsonValue]) -> Optional[Dict[str, int]]:
-        return AgentOutput.model_validate({"tool_calls": payload.get("tool-calls")}).tool_calls
+        return AgentOutput.model_validate({"tool_calls": payload.get("tool-calls")}).model_dump()["tool_calls"]
 
     def _refusals(self, payload: Dict[str, JsonValue]) -> Optional[List[HookRefusal]]:
         return AgentOutput.model_validate({"refusals": payload.get("refusals")}).refusals

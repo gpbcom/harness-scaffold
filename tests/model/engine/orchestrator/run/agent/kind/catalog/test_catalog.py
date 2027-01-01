@@ -19,6 +19,7 @@ from hscaffold.model.engine.orchestrator.run.agent.kind.catalog.exception import
 from hscaffold.model.engine.orchestrator.run.agent.kind.entry.entry import AgentKindEntry
 from hscaffold.model.engine.orchestrator.run.agent.kind.entry.exception import SEAgentKindEntryInvalidTier
 from hscaffold.model.engine.orchestrator.run.agent.kind.enums import AgentToolSet
+from hscaffold.model.engine.orchestrator.run.agent.kind.table.table import AgentKindTable
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier
 
 
@@ -43,12 +44,26 @@ class TestAgentKindCatalog:
     def test_full_valid_construction(self) -> None:
         mappings = AgentKindCatalog.model_validate({"kinds": every_kind()})
         entry = AgentKindEntry(tier=AgentTier.MID, tools=AgentToolSet.READ_ONLY, timeout_s=1800)
-        instances = AgentKindCatalog(kinds={kind: entry for kind in AgentKind})
+        instances = AgentKindCatalog.model_validate({"kinds": {kind.value: entry for kind in AgentKind}})
 
         assert mappings == instances
-        assert set(mappings.kinds) == set(AgentKind)
-        assert all(isinstance(kind, AgentKind) for kind in mappings.kinds)
-        assert all(value == entry for value in mappings.kinds.values())
+        assert mappings.kinds.listed() == list(AgentKind)
+        assert all(mappings.kinds.entry(kind) == entry for kind in AgentKind)
+
+    def test_a_table_and_its_mapping_are_taken(self) -> None:
+        table = AgentKindTable.model_validate(every_kind())
+        catalog = AgentKindCatalog.model_validate({"kinds": every_kind()})
+
+        assert AgentKindCatalog(kinds=table) == catalog
+        assert AgentKindCatalog.model_validate({"kinds": table.model_dump(mode="json")}) == catalog
+
+    def test_a_table_with_a_kind_missing_is_refused_by_name(self) -> None:
+        table = AgentKindTable.model_validate(without(AgentKind.SPEC_JUDGE))
+
+        with pytest.raises(SEAgentKindCatalogMissingKind) as raised:
+            AgentKindCatalog(kinds=table)
+
+        assert AgentKind.SPEC_JUDGE.value in str(raised.value)
 
     def test_none_becomes_the_default(self) -> None:
         with pytest.raises(SEAgentKindCatalogInvalidKinds):
@@ -90,13 +105,22 @@ class TestAgentKindCatalog:
         assert isinstance(raised.value, SEInvalidAgentKindCatalogException)
         assert kind.value in str(raised.value)
 
+    def test_the_mapping_is_written_back_in_the_kinds_order(self) -> None:
+        backwards = dict(reversed(list(every_kind().items())))
+        catalog = AgentKindCatalog.model_validate({"kinds": backwards})
+
+        dumped = catalog.model_dump(mode="json", by_alias=True)
+
+        assert dumped == {"kinds": every_kind()}
+        assert list(dumped["kinds"]) == [kind.value for kind in AgentKind]
+
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):
             AgentKindCatalog.model_validate({"kinds": every_kind(), "colour": "red"})
 
     def test_round_trip(self) -> None:
         catalog = AgentKindCatalog.model_validate({"kinds": every_kind()})
-        dumped = catalog.model_dump(mode="json")
+        dumped = catalog.model_dump(mode="json", by_alias=True)
 
         assert dumped == {"kinds": every_kind()}
         assert AgentKindCatalog.model_validate(dumped) == catalog
@@ -106,4 +130,4 @@ class TestAgentKindCatalog:
         catalog = AgentKindCatalog.model_validate({"kinds": every_kind()})
 
         with pytest.raises(ValidationError):
-            catalog.kinds = {}
+            catalog.kinds = AgentKindTable()

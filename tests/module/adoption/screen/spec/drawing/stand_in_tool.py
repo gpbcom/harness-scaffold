@@ -9,6 +9,7 @@ from typing import ClassVar, Optional, Sequence
 # First-party imports
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.headless.command.variable.variable import EnvironmentVariable
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
 
@@ -51,11 +52,11 @@ sys.stdout.write(json.dumps({"text": "", "result": {"status": "done", "page": pa
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         return HeadlessCommand(
             arguments=[sys.executable, "-c", self.CODE],
-            environment={
-                "STAND_IN_PAGES": json.dumps(self.pages),
-                "STAND_IN_COUNTER": str(self.counter),
-                "STAND_IN_EXTRA": self.extra,
-            },
+            environment=[
+                EnvironmentVariable(name="STAND_IN_PAGES", value=json.dumps(self.pages)),
+                EnvironmentVariable(name="STAND_IN_COUNTER", value=str(self.counter)),
+                EnvironmentVariable(name="STAND_IN_EXTRA", value=self.extra),
+            ],
             working_folder=request.worktree,
             stdin_text=request.prompt,
         )

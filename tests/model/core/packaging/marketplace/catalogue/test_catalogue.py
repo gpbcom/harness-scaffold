@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-from typing import Dict, Type
+from typing import Dict, Type, Union
 
 # Third-party imports
 import pytest
@@ -16,6 +16,7 @@ from hscaffold.model.core.packaging.marketplace.catalogue.exception import (
     SEMarketplaceCatalogueInvalidOwner,
     SEMarketplaceCatalogueInvalidPlugins,
 )
+from hscaffold.model.core.packaging.marketplace.catalogue.owner.owner import MarketplaceOwner
 from hscaffold.model.core.packaging.marketplace.entry.entry import CatalogueEntry
 
 
@@ -47,7 +48,7 @@ class TestMarketplaceCatalogue:
         catalogue = MarketplaceCatalogue.model_validate({**self.DATA, "name": "  hscaffold\n"})
 
         assert catalogue.name == "hscaffold"
-        assert catalogue.owner == {"name": "gpbcom"}
+        assert catalogue.owner == MarketplaceOwner(name="gpbcom")
         assert len(catalogue.plugins) == 1
         assert isinstance(catalogue.plugins[0], CatalogueEntry)
         assert catalogue.plugins[0].source == "./hscaffold"
@@ -80,11 +81,28 @@ class TestMarketplaceCatalogue:
             {"name": True},
             {"name": None},
             ["gpbcom"],
+            "gpbcom",
         ],
     )
     def test_an_owner_other_than_one_name_is_refused(self, value: JsonValue) -> None:
         with pytest.raises(SEMarketplaceCatalogueInvalidOwner):
             MarketplaceCatalogue.model_validate({**self.DATA, "owner": value})
+
+    @pytest.mark.parametrize("value", [MarketplaceOwner(name="gpbcom"), {"name": "  gpbcom\n"}])
+    def test_an_owner_is_read_from_the_model_or_its_mapping(
+        self, value: Union[MarketplaceOwner, Dict[str, str]]
+    ) -> None:
+        catalogue = MarketplaceCatalogue.model_validate({**self.DATA, "owner": value})
+
+        assert catalogue.owner == MarketplaceOwner(name="gpbcom")
+
+    def test_the_owner_of_today_is_read_and_dumped_back(self) -> None:
+        catalogue = MarketplaceCatalogue.model_validate(self.DATA)
+
+        assert catalogue.model_dump()["owner"] == {"name": "gpbcom"}
+        assert json.dumps(catalogue.model_dump()) == json.dumps(self.DATA)
+        assert json.dumps(catalogue.model_dump(mode="json", by_alias=True)) == json.dumps(self.DATA)
+        assert catalogue.model_dump_json() == json.dumps(self.DATA, separators=(",", ":"))
 
     @pytest.mark.parametrize("value", [[], {}])
     def test_an_empty_plugins_list_is_refused(self, value: JsonValue) -> None:

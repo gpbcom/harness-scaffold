@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.qa.persona.persona import QaPersona
 from hscaffold.model.module.qa.scenario.answer.answer import ScenarioAnswer
 from hscaffold.model.module.qa.scenario.answer.rule.rule import ScenarioRuleAnswer
@@ -41,7 +42,10 @@ class StandInCompilerAgent(ScenarioCompilerAgent):
             ScenarioRuleAnswer(
                 rule=rule.rule,
                 forbids=rule.forbids,
-                positive={**rule.positive, "then": ["Nothing is cited here"]},
+                positive=[
+                    JsonEntry(key=item.key, value=["Nothing is cited here"]) if item.key == "then" else item
+                    for item in rule.positive
+                ],
                 negative=rule.negative,
             )
             for rule in answer.rules

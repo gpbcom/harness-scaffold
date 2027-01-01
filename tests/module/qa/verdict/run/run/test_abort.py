@@ -7,6 +7,7 @@ import pytest
 
 from hscaffold.model.module.qa.enums import ReleaseStatus
 from hscaffold.model.module.qa.judge.enums import MissionOutcome
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
 from hscaffold.model.module.qa.verdict.enums import ScriptStatus
 from hscaffold.module.qa.verdict.exception import SEVerdictInputMissing
 from tests.module.qa.verdict.run.run.helpers import (
@@ -37,9 +38,9 @@ class TestAbort:
 
         assert run.verdict is not None
         assert run.verdict.release_status is ReleaseStatus.ABORTED
-        assert run.verdict.persona_verdicts == {}
+        assert run.verdict.persona_verdicts == []
         assert run.verdict.provisional == []
-        assert run.verdict.counts == {}
+        assert run.verdict.counts == FindingCounts()
         assert run.outcomes == []
         assert agent.asked == []
         assert {result.id: result.status for result in run.results}[SCENARIO_A] is ScriptStatus.FAIL
@@ -57,7 +58,7 @@ class TestAbort:
 
         assert run.verdict is not None
         assert run.verdict.release_status is ReleaseStatus.ABORTED
-        assert run.verdict.persona_verdicts == {}
+        assert run.verdict.persona_verdicts == []
         assert runner.restores == 0
         assert runner.played == []
         assert agent.asked == []

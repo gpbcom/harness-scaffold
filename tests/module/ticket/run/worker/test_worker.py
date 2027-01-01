@@ -242,7 +242,7 @@ class TestTaskWorker:
         self._execute(worker)
         rows = self._rows(root)
         assert len(rows) == 1
-        assert rows[0].tokens == {"model-a": 120}
+        assert rows[0].model_dump()["tokens"] == {"model-a": 120}
         assert rows[0].task == "K01"
         assert rows[0].agent == "implementer"
         assert rows[0].started <= rows[0].ended

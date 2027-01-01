@@ -21,6 +21,7 @@ from hscaffold.extension.registry.source.exception import SEPackSourceReadError
 from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
 from hscaffold.model.engine.orchestrator.pack.finding.finding import PackWordFinding
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 
 
 class WorkflowPackCheck:
@@ -85,7 +86,7 @@ class WorkflowPackCheck:
                 catalog = self.catalogs.read(provider)
                 found.add(provider)
                 found.update(model.name for model in catalog.models)
-                found.update(catalog.tiers.values())
+                found.update(catalog.tiers.model_for(tier) for tier in AgentTier)
         except (SEPackSourceReadError, SECatalogError) as error:
             self.logger.error("Cannot read the words a pack may not hold: %s.", type(error).__name__)
             raise SEWorkflowPackUnreadable(

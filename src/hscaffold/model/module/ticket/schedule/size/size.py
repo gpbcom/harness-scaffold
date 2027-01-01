@@ -13,6 +13,7 @@ from hscaffold.model.module.ticket.schedule.size.exception import (
     SESizeCalibrationInvalidEstimateH,
     SESizeCalibrationInvalidMedianH,
     SESizeCalibrationInvalidRule,
+    SESizeCalibrationInvalidSize,
     SESizeCalibrationInvalidTickets,
 )
 
@@ -22,6 +23,7 @@ class SizeCalibration(BaseModel):
 
     Attributes:
         model_config (ConfigDict): Forbids extra keys, freezes the model and validates the defaults.
+        size (str): The name of the size.
         tickets (int): The number of tickets of this size that were measured.
         estimate_h (float): The estimated agent hours of the size.
         median_h (Optional[float]): The median of the measured hours, if any.
@@ -30,6 +32,7 @@ class SizeCalibration(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True, validate_default=True)
 
+    size: str = Field(description="The name of the size.")
     tickets: int = Field(description="The number of tickets of this size that were measured.")
     estimate_h: float = Field(description="The estimated agent hours of the size.")
     median_h: Optional[float] = Field(default=None, description="The median of the measured hours, if any.")
@@ -38,6 +41,27 @@ class SizeCalibration(BaseModel):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    @field_validator("size", mode="before")
+    def validate_size(cls, value: JsonValue) -> str:
+        """Check that ``size`` is a non-empty string and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            str: The stripped size.
+
+        Raises:
+            SESizeCalibrationInvalidSize: If the value is no non-empty string.
+        """
+        text = value.strip() if isinstance(value, str) else ""
+        if not text:
+            raise SESizeCalibrationInvalidSize(
+                f"Invalid size: {value!r}.",  # noqa: E501
+                "Must be a non-empty string.",
+            )
+        return text
 
     @field_validator("tickets", mode="before")
     def validate_tickets(cls, value: JsonValue) -> int:

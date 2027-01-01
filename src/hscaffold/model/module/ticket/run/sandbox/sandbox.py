@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List
+from typing import List
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 # First-party imports
 from hscaffold.model.core.config.git.enums import GitHost
 from hscaffold.model.module.ticket.run.sandbox.exception import SESandboxHostCatalogInvalidGitHosts
+from hscaffold.model.module.ticket.run.sandbox.host.exception import SESandboxGitHostsInvalidHosts
+from hscaffold.model.module.ticket.run.sandbox.host.host import SandboxGitHosts
 
 
 class SandboxHostCatalog(BaseModel):
@@ -16,7 +18,7 @@ class SandboxHostCatalog(BaseModel):
 
     Attributes:
         model_config (ConfigDict): Forbids extra keys, freezes the model and reads kebab-case keys.
-        git_hosts (Dict[GitHost, List[str]]): The network hosts of each Git host, in lower case.
+        git_hosts (SandboxGitHosts): The network hosts of each Git host, in lower case.
     """
 
     model_config = ConfigDict(
@@ -29,39 +31,40 @@ class SandboxHostCatalog(BaseModel):
         serialize_by_alias=True,
     )
 
-    git_hosts: Dict[GitHost, List[str]] = Field(default_factory=dict, description="The network hosts of each Git host.")
+    git_hosts: SandboxGitHosts = Field(
+        default_factory=SandboxGitHosts, description="The network hosts of each Git host."
+    )
 
     @field_validator("git_hosts", mode="before")
-    def validate_git_hosts(cls, value: JsonValue) -> Dict[GitHost, List[str]]:
-        """Check the hosts of each Git host, strip them and put them in lower case.
+    def validate_git_hosts(cls, value: JsonValue) -> SandboxGitHosts:
+        """Check the hosts of each Git host.
 
         Args:
-            value (JsonValue): The raw mapping, or ``None``.
+            value (JsonValue): The raw mapping, a ``SandboxGitHosts``, or ``None``.
 
         Returns:
-            Dict[GitHost, List[str]]: The hosts by Git host, empty for ``None``.
+            SandboxGitHosts: The hosts of each Git host, empty for ``None``.
 
         Raises:
             SESandboxHostCatalogInvalidGitHosts: If the value is not a mapping of Git hosts to lists of host names.
         """
         if value is None:
-            return {}
+            return SandboxGitHosts()
+        if isinstance(value, SandboxGitHosts):
+            return value
         invalid = SESandboxHostCatalogInvalidGitHosts(
-            f"Invalid git_hosts: {value!r}.",  # noqa: E501
+            "Invalid git_hosts.",  # noqa: E501
             "Must be a mapping from each Git host to a list of non-empty host names.",
         )
-        if not isinstance(value, dict):
-            raise invalid
         known: List[str] = [host.value for host in GitHost]
-        git_hosts: Dict[GitHost, List[str]] = {}
-        for key, names in value.items():
-            if not isinstance(key, str) or key not in known or not isinstance(names, list):
-                raise invalid
-            hosts: List[str] = [name.strip().lower() if isinstance(name, str) else "" for name in names]
-            if not all(hosts):
-                raise invalid
-            git_hosts[GitHost(key)] = hosts
-        return git_hosts
+        if not isinstance(value, dict) or not all(
+            key in known and isinstance(names, list) for key, names in value.items()
+        ):
+            raise invalid
+        try:
+            return SandboxGitHosts.model_validate(value)
+        except SESandboxGitHostsInvalidHosts as error:
+            raise invalid from error
 
     ############################
     # Publicly Exposed Methods #
@@ -76,4 +79,4 @@ class SandboxHostCatalog(BaseModel):
         Returns:
             List[str]: A copy of its hosts, empty when the catalogue has none.
         """
-        return list(self.git_hosts.get(host, []))
+        return self.git_hosts.names(host)

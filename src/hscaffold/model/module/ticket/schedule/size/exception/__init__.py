@@ -5,6 +5,7 @@ from hscaffold.model.module.ticket.schedule.size.exception.size_calibration_exce
     SESizeCalibrationInvalidEstimateH,
     SESizeCalibrationInvalidMedianH,
     SESizeCalibrationInvalidRule,
+    SESizeCalibrationInvalidSize,
     SESizeCalibrationInvalidTickets,
 )
 
@@ -13,5 +14,6 @@ __all__ = [
     "SESizeCalibrationInvalidEstimateH",
     "SESizeCalibrationInvalidMedianH",
     "SESizeCalibrationInvalidRule",
+    "SESizeCalibrationInvalidSize",
     "SESizeCalibrationInvalidTickets",
 ]

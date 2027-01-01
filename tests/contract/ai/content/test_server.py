@@ -38,7 +38,7 @@ TEAM_FILES = {
 
 class TestPackServerContract:
     def _data(self, path: str, text: str) -> Dict[str, JsonValue]:
-        return table(KeyManagedFile().part(path, text.encode("utf-8")).data)
+        return table(KeyManagedFile().part(path, text.encode("utf-8")).model_dump()["data"])
 
     @pytest.mark.parametrize(("adapter_name", "path", "key"), MCP_FILES)
     def test_the_servers_are_merged_into_the_mcp_file_and_the_harness_keys_are_kept(

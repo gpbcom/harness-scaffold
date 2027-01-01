@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict
+from typing import Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.layer.item.exception import (
     SEPackItemInvalidFields,
     SEPackItemInvalidKey,
@@ -19,14 +21,14 @@ class PackItem(BaseModel):
 
     Attributes:
         key (str): The step name, agent kind or rule ID of the item.
-        fields (Dict[str, JsonValue]): The settings of the item.
+        fields (List[JsonEntry]): The settings of the item, dumped as name to value.
         origin (str): The name of the pack that set the item.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     key: str = Field(description="The step name, agent kind or rule ID of the item.")
-    fields: Dict[str, JsonValue] = Field(description="The settings of the item.")
+    fields: List[JsonEntry] = Field(description="The settings of the item.")
     origin: str = Field(description="The name of the pack that set the item.")
 
     ############################
@@ -51,22 +53,30 @@ class PackItem(BaseModel):
             raise SEPackItemInvalidKey(f"Invalid key: {value!r}.", "Must be a non-empty text.")
         return text
 
-    @field_validator("fields", mode="before")
-    def validate_fields(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``fields`` is a mapping with text keys.
+    @field_validator("fields", mode="before", json_schema_input_type=Dict[str, JsonValue])
+    def validate_fields(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Check that ``fields`` is a mapping with text keys or a list of entries, each key once.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: A copy of the mapping.
+            List[JsonEntry]: The entries, in the order given.
 
         Raises:
-            SEPackItemInvalidFields: If the value is no mapping with text keys.
+            SEPackItemInvalidFields: If the value is neither, or a key is given twice.
         """
-        if not isinstance(value, dict) or not all(isinstance(name, str) for name in value):
-            raise SEPackItemInvalidFields(f"Invalid fields: {value!r}.", "Must be a mapping with text keys.")
-        return dict(value)
+        refusal = SEPackItemInvalidFields(f"Invalid fields: {value!r}.", "Must be a mapping with text keys.")
+        items = [{"key": name, "value": item} for name, item in value.items()] if isinstance(value, dict) else value
+        if not isinstance(items, list):
+            raise refusal
+        try:
+            entries = [JsonEntry.model_validate(item) for item in items]
+        except (SEInvalidJsonEntryException, ValidationError) as error:
+            raise refusal from error
+        if len({entry.key for entry in entries}) != len(entries):
+            raise refusal
+        return entries
 
     @field_validator("origin", mode="before")
     def validate_origin(cls, value: JsonValue) -> str:
@@ -85,3 +95,15 @@ class PackItem(BaseModel):
         if not text:
             raise SEPackItemInvalidOrigin(f"Invalid origin: {value!r}.", "Must be a non-empty text.")
         return text
+
+    @field_serializer("fields")
+    def serialize_fields(self, value: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write ``fields`` back as the mapping of its entries.
+
+        Args:
+            value (List[JsonEntry]): The entries.
+
+        Returns:
+            Dict[str, JsonValue]: The mapping, in the order of the entries.
+        """
+        return {entry.key: entry.value for entry in value}

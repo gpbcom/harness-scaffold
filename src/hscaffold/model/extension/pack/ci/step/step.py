@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List
+from typing import Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.model.core.entry.text.exception import SEInvalidTextEntryException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.extension.pack.ci.step.exception import (
     SECiStepInvalidArguments,
     SECiStepInvalidName,
@@ -22,7 +24,7 @@ class CiStep(BaseModel):
     Attributes:
         name (str): The step's name.
         arguments (List[str]): The program and its arguments.
-        tool_versions (Dict[str, str]): The version of each tool the step needs.
+        tool_versions (List[TextEntry]): The version of each tool the step needs, dumped as tool to version.
         working_folder (str): The relative folder the step runs in.
     """
 
@@ -30,7 +32,7 @@ class CiStep(BaseModel):
 
     name: str = Field(description="The step's name.")
     arguments: List[str] = Field(description="The program and its arguments.")
-    tool_versions: Dict[str, str] = Field(default={}, description="The version of each tool the step needs.")
+    tool_versions: List[TextEntry] = Field(default=[], description="The version of each tool the step needs.")
     working_folder: str = Field(default=".", description="The relative folder the step runs in.")
 
     @field_validator("name", mode="before")
@@ -78,29 +80,54 @@ class CiStep(BaseModel):
         return [str(item).strip() for item in value]
 
     @field_validator("tool_versions", mode="before")
-    def validate_tool_versions(cls, value: JsonValue) -> Dict[str, str]:
-        """Check that the tool versions map non-empty names to non-empty versions.
+    def validate_tool_versions(cls, value: Union[JsonValue, List[TextEntry]]) -> List[TextEntry]:
+        """Read the tool versions from a mapping of tool to version or from a list of entries.
 
         Args:
-            value (JsonValue): The raw tool versions.
+            value (Union[JsonValue, List[TextEntry]]): The raw tool versions.
 
         Returns:
-            Dict[str, str]: The stripped tool versions, empty if None.
+            List[TextEntry]: The stripped tool versions in their order, empty if None.
 
         Raises:
-            SECiStepInvalidToolVersions: If the value is not such a mapping.
+            SECiStepInvalidToolVersions: If the value is no mapping or list, holds a blank name or version, or names
+                a tool twice.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            isinstance(key, str) and key.strip() and isinstance(item, str) and item.strip()
-            for key, item in value.items()
-        ):
-            raise SECiStepInvalidToolVersions(
-                f"Invalid tool_versions: a {type(value).__name__}.",
-                "Must map non-empty tool names to non-empty version strings.",
-            )
-        return {str(key).strip(): str(item).strip() for key, item in value.items()}
+            return []
+        refusal = SECiStepInvalidToolVersions(
+            f"Invalid tool_versions: a {type(value).__name__}.",  # noqa: E501
+            "Must map non-empty tool names to non-empty version strings.",
+        )
+        items: List[Union[JsonValue, TextEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": tool, "value": version} for tool, version in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            entries = [TextEntry.model_validate(item) for item in items]
+        except (SEInvalidTextEntryException, ValidationError) as error:
+            raise refusal from error
+        if not all(entry.key.strip() and entry.value.strip() for entry in entries):
+            raise refusal
+        versions = [TextEntry(key=entry.key.strip(), value=entry.value.strip()) for entry in entries]
+        if len({entry.key for entry in versions}) != len(versions):
+            raise refusal
+        return versions
+
+    @field_serializer("tool_versions")
+    def serialize_tool_versions(self, tool_versions: List[TextEntry]) -> Dict[str, str]:
+        """Write the tool versions back as the mapping of tool to version.
+
+        Args:
+            tool_versions (List[TextEntry]): The tool versions of the step.
+
+        Returns:
+            Dict[str, str]: The version of each tool, in the list's order.
+        """
+        return {entry.key: entry.value for entry in tool_versions}
 
     @field_validator("working_folder", mode="before")
     def validate_working_folder(cls, value: JsonValue) -> str:

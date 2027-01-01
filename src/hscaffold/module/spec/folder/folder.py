@@ -248,18 +248,19 @@ class SpecFolder(SpecFlow):
             texts[path] = renderer.render(entry.id, config).text
             self.logger.debug("Rendered %s.", path)
         report = OverrideFolder(self.root).merge_all(texts)
+        merged = {text.key: text.value for text in report.merged}
         files: List[Tuple[ManagedFile, bytes]] = []
         for entry in entries:
             path = f"{self.folder}/{entry.target}"
             source = f"{OverrideFolder.DEFAULT_FOLDER}/{path}"
             if path in report.applied and entry.kind == SpecTemplateKind.PAGE:
                 checker = self.screen if entry in screens else self.template
-                checker.check_sections(entry, self.icons.fill(report.merged[path]), source)
+                checker.check_sections(entry, self.icons.fill(merged[path]), source)
             override = source if path in report.applied else None
             managed = ManagedFile(
                 path=path, tool=self.TOOL, kind=ManagedFileKind.SKELETON, template=entry.id, override=override
             )
-            files.append((managed, self.icons.fill(report.merged[path]).encode("utf-8")))
+            files.append((managed, self.icons.fill(merged[path]).encode("utf-8")))
         files.sort(key=lambda item: item[0].path)
         kept = [orphan for orphan in report.orphans if orphan.startswith(f"{self.folder}/")]
         self.logger.info("Rendered %d files for %s.", len(files), self.folder)

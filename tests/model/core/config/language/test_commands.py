@@ -17,6 +17,7 @@ from hscaffold.model.core.config.language.command.exception import (
     SELanguageCommandConfigInvalidCommand,
     SELanguageCommandConfigInvalidWorkingFolder,
 )
+from hscaffold.model.core.config.language.command.set.set import LanguageCommandSet
 from hscaffold.model.core.config.language.config import LanguageConfig
 from hscaffold.model.core.config.language.enums import LanguageCommand
 from hscaffold.model.core.config.language.exception import SELanguageConfigInvalidCommands
@@ -61,9 +62,9 @@ class TestLanguageCommands:
             {"id": "go", "commands": {"lint": {"command": "go vet ./...", "working-folder": "src"}}}
         )
 
-        assert config.commands == {
-            LanguageCommand.LINT: LanguageCommandConfig(command="go vet ./...", working_folder="src")
-        }
+        assert config.commands == LanguageCommandSet(
+            lint=LanguageCommandConfig(command="go vet ./...", working_folder="src")
+        )
 
     def test_an_entry_without_commands_keeps_none(self) -> None:
         assert LanguageConfig(id="go").commands is None
@@ -73,14 +74,15 @@ class TestLanguageCommands:
         config = LanguageConfig.model_validate({"id": "go", "commands": {"test": {"command": "go test"}}})
 
         assert config.commands is not None
-        assert config.commands[LanguageCommand.TEST].working_folder == "."
+        command = config.commands.command_for(LanguageCommand.TEST)
+        assert command is not None
+        assert command.working_folder == "."
 
     @pytest.mark.parametrize("name", ["install", "format", "lint", "typecheck", "test"])
     def test_each_of_the_five_names_is_accepted(self, name: str) -> None:
         config = LanguageConfig.model_validate({"id": "go", "commands": {name: {"command": "go run"}}})
 
-        assert config.commands is not None
-        assert list(config.commands) == [LanguageCommand(name)]
+        assert config.commands == LanguageCommandSet.model_validate({name: {"command": "go run"}})
 
     @pytest.mark.parametrize(
         "commands",
@@ -125,10 +127,10 @@ class TestLanguageCommands:
     def test_the_commands_are_serialised_in_the_order_of_the_enum_with_plain_string_keys(self) -> None:
         config = LanguageConfig(
             id="go",
-            commands={
-                LanguageCommand.TEST: LanguageCommandConfig(command="go test ./..."),
-                LanguageCommand.LINT: LanguageCommandConfig(command="go vet ./..."),
-            },
+            commands=LanguageCommandSet(
+                test=LanguageCommandConfig(command="go test ./..."),
+                lint=LanguageCommandConfig(command="go vet ./..."),
+            ),
         )
 
         dumped = config.model_dump(mode="json")
@@ -148,7 +150,7 @@ class TestLanguageCommands:
         config = LanguageConfig(
             id="go",
             toolchain="modules",
-            commands={LanguageCommand.LINT: LanguageCommandConfig(command="go vet")},
+            commands=LanguageCommandSet(lint=LanguageCommandConfig(command="go vet")),
         )
 
         dumped = config.model_dump(mode="json")
@@ -167,7 +169,7 @@ class TestLanguageCommands:
     def test_a_round_trip_of_an_entry_with_commands(self) -> None:
         config = LanguageConfig(
             id="go",
-            commands={LanguageCommand.FORMAT: LanguageCommandConfig(command="gofmt -w .", working_folder="src")},
+            commands=LanguageCommandSet(format=LanguageCommandConfig(command="gofmt -w .", working_folder="src")),
         )
 
         assert LanguageConfig.model_validate(config.model_dump(mode="json")) == config
@@ -191,8 +193,10 @@ class TestLanguageCommands:
 
         first, second = config.languages
         assert first.commands is not None
-        assert list(first.commands) == [LanguageCommand.LINT, LanguageCommand.TEST]
-        assert first.commands[LanguageCommand.TEST].working_folder == "services/api"
+        assert first.commands == LanguageCommandSet(
+            lint=LanguageCommandConfig(command="go vet ./..."),
+            test=LanguageCommandConfig(command="go test ./...", working_folder="services/api"),
+        )
         assert second == LanguageConfig(id="python")
 
     def test_a_file_without_commands_is_written_as_today(self, tmp_path: Path) -> None:

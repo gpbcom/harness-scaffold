@@ -3,12 +3,23 @@ from __future__ import annotations
 # Standard library imports
 import re
 from datetime import date
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.spec.change.enums import SpecChangeState
 from hscaffold.model.module.spec.change.item.item import SpecChangeItem
 from hscaffold.model.module.spec.change.proposal.exception import (
@@ -35,7 +46,7 @@ class SpecChangeProposal(BaseModel):
         removed (List[str]): The IDs of the withdrawn pages.
         state (SpecChangeState): Where the proposal is in its lifecycle.
         merged_at (Optional[date]): The date of the merge, once merged.
-        base (Dict[str, str]): The digest of each page the proposal was written against, by ID.
+        base (List[TextEntry]): The digest of each page the proposal was written against, by ID.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
@@ -48,7 +59,7 @@ class SpecChangeProposal(BaseModel):
     removed: List[str] = Field(default_factory=list, description="The IDs of the withdrawn pages.")
     state: SpecChangeState = Field(default=SpecChangeState.OPEN, description="Where the proposal is in its lifecycle.")
     merged_at: Optional[date] = Field(default=None, description="The date of the merge, once merged.")
-    base: Dict[str, str] = Field(default_factory=dict, description="The digest of each page it was written against.")
+    base: List[TextEntry] = Field(default=[], description="The digest of each page it was written against.")
 
     ############################
     # Publicly Exposed Methods #
@@ -181,28 +192,53 @@ class SpecChangeProposal(BaseModel):
         )
 
     @field_validator("base", mode="before")
-    def validate_base(cls, value: JsonValue) -> Dict[str, str]:
-        """Check that ``base`` maps non-empty IDs to non-empty digests.
+    def validate_base(cls, value: Union[JsonValue, List[TextEntry]]) -> List[TextEntry]:
+        """Read ``base`` from a mapping of ID to digest or from a list, both non-empty.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[TextEntry]]): The raw input.
 
         Returns:
-            Dict[str, str]: The stripped mapping, empty for ``None``.
+            List[TextEntry]: The stripped entries, empty for ``None``.
 
         Raises:
-            SESpecChangeProposalInvalidBase: If the value is no such mapping.
+            SESpecChangeProposalInvalidBase: If the value is no such mapping or list, or an ID is given twice.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            isinstance(key, str) and key.strip() and isinstance(digest, str) and digest.strip()
-            for key, digest in value.items()
-        ):
-            raise SESpecChangeProposalInvalidBase(
-                f"Invalid base: {value!r}.", "Must map each ID to its digest, neither empty."
-            )
-        return {key.strip(): str(digest).strip() for key, digest in value.items()}
+            return []
+        refusal = SESpecChangeProposalInvalidBase(
+            f"Invalid base: {value!r}.", "Must map each ID to its digest, neither empty."
+        )
+        items: List[Union[JsonValue, TextEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": key, "value": digest} for key, digest in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        entries: Dict[str, TextEntry] = {}
+        for item in items:
+            try:
+                entry = TextEntry.model_validate(item)
+            except (SEInvalidModelException, ValidationError) as error:
+                raise refusal from error
+            key, digest = entry.key.strip(), entry.value.strip()
+            if not key or not digest or key in entries:
+                raise refusal
+            entries[key] = TextEntry(key=key, value=digest)
+        return list(entries.values())
+
+    @field_serializer("base")
+    def serialize_base(self, base: List[TextEntry]) -> Dict[str, str]:
+        """Write ``base`` back as the mapping of ID to digest.
+
+        Args:
+            base (List[TextEntry]): The digests, by ID.
+
+        Returns:
+            Dict[str, str]: The digest of each ID, in the list's order.
+        """
+        return {entry.key: entry.value for entry in base}
 
     @model_validator(mode="after")
     def validate_change(self) -> SpecChangeProposal:  # noqa: N804

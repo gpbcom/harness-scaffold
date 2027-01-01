@@ -4,6 +4,7 @@ from typing import Dict, List, Optional
 
 import pytest
 
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.qa.release.delta.delta import ReleaseDelta
 from hscaffold.model.module.qa.release.manifest.manifest import ReleaseManifest
 from hscaffold.module.qa.scenario.delta.delta import ReleaseDeltaBuilder
@@ -19,7 +20,7 @@ class TestReleaseDeltaBuilder:
             build="build-" + release,
             spec_checksum=TestReleaseDeltaBuilder.CHECKSUM,
             delivers=delivers,
-            later=later or {},
+            later=[TextEntry(key=key, value=value) for key, value in (later or {}).items()],
         )
 
     def _build(

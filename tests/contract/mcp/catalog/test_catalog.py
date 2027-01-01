@@ -56,8 +56,8 @@ class TestMcpCatalogContract:
 
         for tool in catalog.tools:
             assert tool.description.strip()
-            assert tool.input_schema["type"] == "object"
-            assert tool.input_schema["additionalProperties"] is False
+            assert tool.input_schema.type == "object"
+            assert tool.input_schema.additional_properties is False
         assert {tool.name: tool.output_model for tool in catalog.tools} == {
             "board-show": "BoardScreen",
             "ticket-status": "BoardTicketLine",

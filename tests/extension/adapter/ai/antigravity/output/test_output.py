@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.extension.adapter.ai.antigravity.output.output import AntigravityOutputReader
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 
@@ -34,11 +35,11 @@ class TestAntigravityOutputReader:
             }
         )
         output = AntigravityOutputReader().read(stdout, "", 0)
-        assert output == AgentOutput(text="Done.", result=None, tokens={"gemini-2.5-pro": 15})
+        assert output == AgentOutput(text="Done.", result=None, tokens=[CountEntry(key="gemini-2.5-pro", count=15)])
 
     def test_a_response_that_is_a_json_object_gives_the_result(self) -> None:
         stdout = _stdout(json.dumps({"verdict": "approved"}))
-        assert AntigravityOutputReader().read(stdout, "", 0).result == {"verdict": "approved"}
+        assert AntigravityOutputReader().read(stdout, "", 0).model_dump()["result"] == {"verdict": "approved"}
 
     def test_a_response_that_is_not_an_object_gives_no_result(self) -> None:
         assert AntigravityOutputReader().read(_stdout("[1, 2]"), "", 0).result is None
@@ -48,7 +49,7 @@ class TestAntigravityOutputReader:
 
     def test_several_models_each_give_their_total(self) -> None:
         stdout = _stdout(stats=_stats(a=3, b=4))
-        assert AntigravityOutputReader().read(stdout, "", 0).tokens == {"a": 3, "b": 4}
+        assert AntigravityOutputReader().read(stdout, "", 0).model_dump()["tokens"] == {"a": 3, "b": 4}
 
     def test_no_stats_gives_no_tokens(self) -> None:
         assert AntigravityOutputReader().read(_stdout(), "", 0).tokens is None
@@ -70,7 +71,7 @@ class TestAntigravityOutputReader:
     def test_only_an_int_total_is_counted(
         self, stats: Dict[str, JsonValue], expected: Optional[Dict[str, int]]
     ) -> None:
-        assert AntigravityOutputReader().read(_stdout(stats=stats), "", 0).tokens == expected
+        assert AntigravityOutputReader().read(_stdout(stats=stats), "", 0).model_dump()["tokens"] == expected
 
     @pytest.mark.parametrize("stdout", ["", "   ", "\n\t\n"], ids=["empty", "spaces", "newlines"])
     def test_output_lost_when_piped_is_a_failed_run(self, stdout: str, caplog: pytest.LogCaptureFixture) -> None:

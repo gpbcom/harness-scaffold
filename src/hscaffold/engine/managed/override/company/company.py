@@ -10,11 +10,13 @@ from typing import Dict, Iterable, List, Mapping, Optional, Tuple
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.engine.managed.override.enums import OverrideMode
 from hscaffold.model.engine.managed.override.layer.layer import OverrideLayer
 from hscaffold.model.engine.managed.override.override import Override
 from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.model.engine.managed.override.target.target import OverrideTarget
 
 
 class CompanyOverrideFolder(OverrideFolder):
@@ -155,4 +157,10 @@ class CompanyOverrideFolder(OverrideFolder):
         self.logger.info(
             "Merged overrides: %d applied, %d skipped, %d orphans.", len(applied), len(skipped), len(orphans)
         )
-        return OverrideReport(merged=merged, applied=applied, skipped=skipped, orphans=orphans, layers=layers)
+        return OverrideReport(
+            merged=[TextEntry(key=path, value=text) for path, text in merged.items()],
+            applied=applied,
+            skipped=[TextEntry(key=path, value=cause) for path, cause in skipped.items()],
+            orphans=orphans,
+            layers=[OverrideTarget(path=path, layers=found) for path, found in layers.items()],
+        )

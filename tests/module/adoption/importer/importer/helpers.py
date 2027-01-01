@@ -158,7 +158,8 @@ class ImportProject(CheckProject):
         import_map = ImportMapFile(self.root).read(source)
         page_id = import_map.page_of(source_id)
         assert page_id is not None, f"{source_id} was not imported"
-        return page_id, self.root / import_map.pages[page_id]
+        paths = {entry.key: entry.value for entry in import_map.pages}
+        return page_id, self.root / paths[page_id]
 
     def backed_up(self) -> List[Path]:
         """Return the files saved under the backups folder, sorted."""

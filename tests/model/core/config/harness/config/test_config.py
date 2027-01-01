@@ -42,6 +42,8 @@ from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPre
 from hscaffold.model.core.config.spec.config import SpecsConfig
 from hscaffold.model.core.config.spec.enums import SpecChangeFormat
 from hscaffold.model.core.config.team.config import TeamConfig
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 
 
 class TestHarnessConfig:
@@ -388,7 +390,7 @@ modules:
         config = HarnessConfig.model_validate(data)
 
         assert isinstance(config.specs, SpecsConfig)
-        assert config.specs.owners == {"src/billing": "F3"}
+        assert config.specs.owners == [TextEntry(key="src/billing", value="F3")]
 
     def test_a_none_specs_section_stays_none(self) -> None:
         data = self.minimal()
@@ -469,7 +471,7 @@ modules:
 
         assert isinstance(config.orchestrator, OrchestratorConfig)
         assert config.orchestrator.max_agents == 4
-        assert config.orchestrator.ci_roles == {"worker": ["Read", "Bash(git status)"]}
+        assert config.orchestrator.ci_roles == [ListEntry(key="worker", values=["Read", "Bash(git status)"])]
 
     def test_an_orchestrator_section_refusal_goes_through_unchanged(self) -> None:
         data = self.minimal()

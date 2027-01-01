@@ -149,7 +149,7 @@ def pipeline() -> str:
         "project-management": {"tool": "none"},
         "ai-tools": [{"id": "claude-code", "scope": "project"}],
     }
-    step = CiStep(name="check", arguments=["make", "test"], tool_versions={}, working_folder=".")
+    step = CiStep(name="check", arguments=["make", "test"], tool_versions=[], working_folder=".")
     packs = StandInPackSet([StepPack("python", [step])])
     files = PipelineRender(AdapterLookup(), packs).render(HarnessConfigFile().validate(data))
     return "\n".join(file.text for file in files)

@@ -15,6 +15,7 @@ from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.model.module.rule.enums import EnforcerKind, FindingKind
 from hscaffold.model.module.rule.finding.finding import RuleFinding
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.check.check import RuleCheck
@@ -30,10 +31,13 @@ class TestReport:
     @staticmethod
     def registry(rules: Dict[str, List[Tuple[EnforcerKind, str]]]) -> EnforcementRegistry:
         return EnforcementRegistry(
-            rules={
-                rule_id: [Enforcer(kind=kind, path=path, what="Proves it.") for kind, path in enforcers]
+            rules=[
+                RuleEnforcement(
+                    rule_id=rule_id,
+                    enforcers=[Enforcer(kind=kind, path=path, what="Proves it.") for kind, path in enforcers],
+                )
                 for rule_id, enforcers in rules.items()
-            }
+            ]
         )
 
     @staticmethod

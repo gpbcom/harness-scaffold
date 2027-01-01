@@ -153,7 +153,7 @@ class TestCursorAdapterLacks:
     def test_a_json_object_answer_is_the_result(self) -> None:
         output = CursorAdapter().read_output('{"verdict": "approved"}', "", 0)
 
-        assert output.result == {"verdict": "approved"}
+        assert output.model_dump()["result"] == {"verdict": "approved"}
 
     def test_a_non_zero_exit_code_is_refused(self) -> None:
         with pytest.raises(SEAdapterOutputUnreadable) as caught:

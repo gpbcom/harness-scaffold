@@ -110,10 +110,10 @@ class RunReportText:
             List[str]: The lines.
         """
         lines = ["Personas"]
-        for persona_id in sorted(verdict.persona_verdicts):
-            word = self.VERDICT_WORDS[verdict.persona_verdicts[persona_id]]
-            mark = " PROVISIONAL" if persona_id in verdict.provisional else ""
-            lines.append(f"  {persona_id}  {word}{mark}")
+        for entry in sorted(verdict.persona_verdicts, key=lambda item: item.persona_id):
+            word = self.VERDICT_WORDS[entry.verdict]
+            mark = " PROVISIONAL" if entry.persona_id in verdict.provisional else ""
+            lines.append(f"  {entry.persona_id}  {word}{mark}")
         self.logger.debug("Wrote %d personas.", len(lines) - 1)
         return lines
 
@@ -130,7 +130,7 @@ class RunReportText:
         """
         if summary is None:
             self.logger.debug("Counted %s from the verdict.", kind.value)
-            return sum(verdict.counts.get(kind, {}).values()), 0
+            return sum(entry.count for entry in verdict.counts.counts_for(kind)), 0
         new = 0
         seen = 0
         for entry in summary.entries:
@@ -255,10 +255,11 @@ class RunReportText:
         self.logger.debug("Wrote the cost section.")
         if not verdict.cost:
             return ["Cost by stage: not recorded"]
-        models = sorted({model for stage in verdict.cost.values() for model in stage})
+        stages = {group.key: {entry.key: entry.count for entry in group.counts} for group in verdict.cost}
+        models = sorted({model for stage in stages.values() for model in stage})
         lines = ["Cost by stage  tokens  " + "  ".join(models)]
-        for stage in sorted(verdict.cost):
-            tokens = verdict.cost[stage]
+        for stage in sorted(stages):
+            tokens = stages[stage]
             cells = [self.tokens(tokens[model]) if model in tokens else "-" for model in models]
             lines.append(f"  {stage}  {self.tokens(sum(tokens.values()))}  " + "  ".join(cells))
         return lines

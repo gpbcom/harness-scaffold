@@ -68,8 +68,9 @@ class AgentPackLayering(PackLayering[AgentPack]):
         Notes:
             - A kind or tools of the wrong type are left to the validation of the pack.
         """
-        kind = item.fields.get("kind")
-        tools = item.fields.get("tools")
+        fields = item.serialize_fields(item.fields)
+        kind = fields.get("kind")
+        tools = fields.get("tools")
         read_only_kinds = [member.value for member in AgentDefinition.READ_ONLY_KINDS]
         reading_tools = [member.value for member in AgentDefinition.READING_TOOLS]
         if kind in read_only_kinds and isinstance(tools, list) and any(tool not in reading_tools for tool in tools):
@@ -95,7 +96,13 @@ class AgentPackLayering(PackLayering[AgentPack]):
             List[PackItem]: One item for each definition, keyed by its kind, in pack order.
         """
         items = [
-            PackItem(key=definition.kind.value, fields=definition.model_dump(mode="json", by_alias=True), origin=origin)
+            PackItem.model_validate(
+                {
+                    "key": definition.kind.value,
+                    "fields": definition.model_dump(mode="json", by_alias=True),
+                    "origin": origin,
+                }
+            )
             for definition in pack.agents
         ]
         self.logger.debug("Split pack %s into %d agents.", origin, len(items))
@@ -132,7 +139,9 @@ class AgentPackLayering(PackLayering[AgentPack]):
         for item in items:
             self._check_reading_tools(item)
         try:
-            resolved = AgentPack.model_validate({"name": extension.name, "agents": [item.fields for item in items]})
+            resolved = AgentPack.model_validate(
+                {"name": extension.name, "agents": [item.serialize_fields(item.fields) for item in items]}
+            )
         except (SEInvalidModelException, ValidationError) as error:
             self.logger.error("Refused pack %s: %s.", extension.name, type(error).__name__)
             raise SEPackLayerChangeError(

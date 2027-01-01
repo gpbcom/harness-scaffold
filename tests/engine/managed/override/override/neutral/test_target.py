@@ -3,17 +3,24 @@ from __future__ import annotations
 # Standard library imports
 from pathlib import Path
 
+# Standard library imports
+from typing import Dict, List
+
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.entry.text.text import TextEntry
 from tests.engine.managed.override.override.helpers import TARGET, snapshot, write_override
 
 NEUTRAL = ("skill/release/SKILL.md", "agent/planner.md")
 
 
 class TestNeutralTargets:
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     def write_all(self, root: Path) -> None:
         for target in (*NEUTRAL, TARGET):
             write_override(root, target, b"mine\n")
@@ -59,9 +66,9 @@ class TestNeutralTargets:
         self.write_all(scope_root)
         before = snapshot(scope_root)
         report = override_folder.merge_all({TARGET: "plain\n"})
-        assert report.merged == {TARGET: "mine\n"}
+        assert self.texts(report.merged) == {TARGET: "mine\n"}
         assert report.applied == [TARGET]
-        assert report.skipped == {}
+        assert self.texts(report.skipped) == {}
         assert report.orphans == []
         assert snapshot(scope_root) == before
 

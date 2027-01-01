@@ -95,8 +95,12 @@ class TestProviderCatalogFile:
         assert catalog.provider == "acme"
         assert catalog.version == "1"
         assert catalog.reasoning_kind == ReasoningKind.EFFORT
-        assert catalog.tiers == self.TIERS["anthropic"] | {"strong": "big", "mid": "medium", "light": "small"}
-        assert catalog.reasoning == self.LEVELS["anthropic"]
+        assert catalog.model_dump()["tiers"] == self.TIERS["anthropic"] | {
+            "strong": "big",
+            "mid": "medium",
+            "light": "small",
+        }
+        assert catalog.model_dump()["reasoning"] == self.LEVELS["anthropic"]
         assert [entry.name for entry in catalog.models] == ["big", "medium", "small"]
 
     def test_not_known_figures_are_none(self, tmp_path: Path) -> None:
@@ -161,12 +165,13 @@ class TestProviderCatalogFile:
         assert catalog.provider == provider
         assert catalog.version == "1"
         assert catalog.reasoning_kind == self.KINDS[provider]
-        assert catalog.tiers == self.TIERS[provider]
-        assert catalog.reasoning == self.LEVELS[provider]
+        assert catalog.model_dump()["tiers"] == self.TIERS[provider]
+        assert catalog.model_dump()["reasoning"] == self.LEVELS[provider]
 
     def test_the_reasoning_levels_of_google_are_budgets(self) -> None:
         catalog = ProviderCatalogFile().read("google")
-        assert catalog.reasoning[ReasoningLevel.HIGH] == "24576"
+        assert catalog.reasoning is not None
+        assert catalog.reasoning.setting_for(ReasoningLevel.HIGH) == "24576"
 
     @pytest.mark.parametrize("provider", PACKAGED)
     def test_every_model_of_a_tier_has_an_entry(self, provider: str) -> None:

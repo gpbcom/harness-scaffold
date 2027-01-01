@@ -2,10 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List
+from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.model.core.file.enums import CommentStyle
@@ -17,6 +17,8 @@ from hscaffold.model.extension.pack.description.exception import (
     SEPackDescriptionInvalidName,
     SEPackDescriptionInvalidToolchains,
 )
+from hscaffold.model.extension.pack.description.style.exception import SEInvalidExtensionCommentStyleException
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 
 
 class PackDescription(BaseModel):
@@ -30,7 +32,8 @@ class PackDescription(BaseModel):
         extensions (List[str]): The file extensions of the language, each starting with a dot.
         interface_version (str): The version of the language pack interface the pack implements.
         toolchains (List[str]): The toolchains the pack supports, in kebab-case.
-        comment_styles (Dict[str, CommentStyle]): The comment style of each file type of the language, by extension.
+        comment_styles (List[ExtensionCommentStyle]): The comment style of each file type of the language, dumped as
+            extension to style.
 
     Notes:
         - An extension with no comment style is read as one whose comments start with ``#``.
@@ -46,8 +49,8 @@ class PackDescription(BaseModel):
     extensions: List[str] = Field(description="The file extensions of the language, each starting with a dot.")
     interface_version: str = Field(description="The version of the language pack interface the pack implements.")
     toolchains: List[str] = Field(default=["default"], description="The toolchains the pack supports, in kebab-case.")
-    comment_styles: Dict[str, CommentStyle] = Field(
-        default={}, description="The comment style of each file type of the language, by extension."
+    comment_styles: List[ExtensionCommentStyle] = Field(
+        default=[], description="The comment style of each file type of the language, by extension."
     )
 
     @field_validator("id", mode="before")
@@ -179,37 +182,64 @@ class PackDescription(BaseModel):
         return toolchains
 
     @field_validator("comment_styles", mode="before")
-    def validate_comment_styles(cls, value: JsonValue) -> Dict[str, CommentStyle]:
-        """Check that the comment styles are a mapping of lower-case extensions to styles.
+    def validate_comment_styles(
+        cls, value: Union[JsonValue, List[ExtensionCommentStyle]]
+    ) -> List[ExtensionCommentStyle]:
+        """Read the comment styles from a mapping of extension to style or from a list of entries.
 
         Args:
-            value (JsonValue): The raw comment styles.
+            value (Union[JsonValue, List[ExtensionCommentStyle]]): The raw comment styles.
 
         Returns:
-            Dict[str, CommentStyle]: The styles by stripped extension, empty if none is given.
+            List[ExtensionCommentStyle]: The styles with stripped extensions, empty if none is given.
 
         Raises:
-            SEPackDescriptionInvalidCommentStyles: If a key is no lower-case extension or a value is no comment style.
+            SEPackDescriptionInvalidCommentStyles: If the value is no mapping or list, an extension is no lower-case
+                extension or is given twice, or a style is no comment style.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict):
+            return []
+        items: List[Union[JsonValue, ExtensionCommentStyle]] = []
+        if isinstance(value, dict):
+            items.extend({"extension": extension, "style": style} for extension, style in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
             raise SEPackDescriptionInvalidCommentStyles(
                 f"Invalid comment_styles: {value!r}.",
                 "Must be a mapping of extensions to comment styles.",
             )
-        styles: Dict[str, CommentStyle] = {}
-        for extension, style in value.items():
-            name = extension.strip() if isinstance(extension, str) else ""
+        try:
+            entries = [ExtensionCommentStyle.model_validate(item) for item in items]
+        except (SEInvalidExtensionCommentStyleException, ValidationError) as error:
+            raise SEPackDescriptionInvalidCommentStyles(
+                f"Invalid comment_styles: {value!r}.",
+                f"Must hold only extensions with these styles: {', '.join(CommentStyle)}.",
+            ) from error
+        styles: List[ExtensionCommentStyle] = []
+        for entry in entries:
+            name = entry.extension.strip()
             if not name.startswith(".") or len(name) < 2 or name != name.lower():
                 raise SEPackDescriptionInvalidCommentStyles(
                     f"Invalid comment_styles: {value!r}.",
                     "Must hold only lower-case extensions starting with a dot, such as '.py'.",
                 )
-            if not isinstance(style, str) or style not in list(CommentStyle):
+            if any(style.extension == name for style in styles):
                 raise SEPackDescriptionInvalidCommentStyles(
                     f"Invalid comment_styles: {value!r}.",
-                    f"Must hold only these styles: {', '.join(CommentStyle)}.",
+                    "Must hold each extension once.",
                 )
-            styles[name] = CommentStyle(style)
+            styles.append(ExtensionCommentStyle(extension=name, style=entry.style))
         return styles
+
+    @field_serializer("comment_styles")
+    def serialize_comment_styles(self, comment_styles: List[ExtensionCommentStyle]) -> Dict[str, CommentStyle]:
+        """Write the comment styles back as the mapping of extension to style.
+
+        Args:
+            comment_styles (List[ExtensionCommentStyle]): The comment styles of the pack.
+
+        Returns:
+            Dict[str, CommentStyle]: The style of each extension, in the list's order.
+        """
+        return {entry.extension: entry.style for entry in comment_styles}

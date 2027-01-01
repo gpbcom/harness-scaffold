@@ -12,6 +12,7 @@ from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.model.module.ticket.timing.call.exception import SEInvalidAgentCallException
 from hscaffold.model.module.ticket.timing.total.total import AgentTotal
@@ -122,11 +123,11 @@ class TicketTimings:
             "Fix the row or remove it, then record the call again.",
         )
 
-    def _cell(self, tokens: Optional[Dict[str, int]]) -> str:
+    def _cell(self, tokens: Optional[List[CountEntry]]) -> str:
         """Write a tokens cell.
 
         Args:
-            tokens (Optional[Dict[str, int]]): The tokens per model, or ``None`` when not known.
+            tokens (Optional[List[CountEntry]]): The tokens per model, or ``None`` when not known.
 
         Returns:
             str: ``not known``, ``0`` or the models sorted by name.
@@ -137,7 +138,7 @@ class TicketTimings:
         if not tokens:
             self.logger.debug("The call used no token.")
             return "0"
-        return ", ".join(f"{name}: {tokens[name]}" for name in sorted(tokens))
+        return ", ".join(f"{entry.key}: {entry.count}" for entry in sorted(tokens, key=attrgetter("key")))
 
     def _tokens(self, cell: str) -> Optional[Dict[str, int]]:
         """Read a tokens cell.
@@ -255,8 +256,8 @@ class TicketTimings:
                 if call.tokens is None or tokens is None:
                     tokens = None
                     continue
-                for model, count in call.tokens.items():
-                    tokens[model] = tokens.get(model, 0) + count
+                for entry in call.tokens:
+                    tokens[entry.key] = tokens.get(entry.key, 0) + entry.count
             found.append(
                 AgentTotal.model_validate(
                     {

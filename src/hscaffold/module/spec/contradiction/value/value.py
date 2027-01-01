@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.module.spec.contradiction.enums import ContradictionValueKind
 from hscaffold.model.module.spec.contradiction.value.value import StatementValue
 from hscaffold.model.module.spec.contradiction.vocabulary.vocabulary import ContradictionVocabulary
@@ -80,19 +81,19 @@ class StatementValues:
     # Internal Helpers Methods #
     ############################
 
-    def _spellings(self, vocabulary: Dict[str, List[str]]) -> Dict[str, str]:
+    def _spellings(self, vocabulary: List[ListEntry]) -> Dict[str, str]:
         """Give the key of each spelling.
 
         Args:
-            vocabulary (Dict[str, List[str]]): The spellings by key.
+            vocabulary (List[ListEntry]): The spellings of each key.
 
         Returns:
             Dict[str, str]: The key by spelling.
         """
         keys: Dict[str, str] = {}
-        for key, spellings in vocabulary.items():
-            for spelling in spellings:
-                keys[spelling] = key
+        for entry in vocabulary:
+            for spelling in entry.values:
+                keys[spelling] = entry.key
         self.logger.debug("Listed %d spellings.", len(keys))
         return keys
 

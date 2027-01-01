@@ -89,7 +89,7 @@ class TestHarnessConfigFileRoutingTool:
         text = self.a_text(["claude-code", "codex"], self.a_routing(routes))
         config = HarnessConfigFile().load(self.a_file(tmp_path / "harness.yaml", text))
         assert config.orchestrator is not None
-        assert config.orchestrator.routing == routes
+        assert {entry.key: entry.value for entry in config.orchestrator.routing or []} == routes
 
     @pytest.mark.parametrize("tools", [["claude-code", "codex"], []])
     @pytest.mark.parametrize("orchestrator", ["", "orchestrator:\n  max-agents: 4\n"])

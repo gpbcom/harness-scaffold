@@ -86,7 +86,7 @@ class TestTypeScriptPackOperations:
         steps = TypeScriptPack().ci_steps(self._config())
         assert steps
         for step in steps:
-            assert step.tool_versions == {"node": "22", "pnpm": "10"}
+            assert step.model_dump()["tool_versions"] == {"node": "22", "pnpm": "10"}
 
     def test_the_skeleton_is_the_default_toolchain_skeleton(self) -> None:
         pack = TypeScriptPack()

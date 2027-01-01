@@ -4,12 +4,13 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from re import fullmatch
 from sys import float_info
-from typing import ClassVar, Dict, Optional, Union
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_serializer, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.journal.call.enums import CallStatus
 from hscaffold.model.engine.orchestrator.run.journal.call.exception import (
     SECallRecordEndedBeforeStarted,
@@ -68,7 +69,7 @@ class CallRecord(BaseModel):
         waited_s (float): The time waited for the credit share, in seconds.
         status (CallStatus): How the call ended.
         error (Optional[str]): The type name of the error, never its message.
-        tokens (Optional[Dict[str, int]]): The tokens per model, ``None`` when not known.
+        tokens (Optional[List[CountEntry]]): The tokens, one entry per model name, ``None`` when not known.
         cost (Optional[float]): The cost in US dollars, ``None`` when not known.
     """
 
@@ -104,7 +105,7 @@ class CallRecord(BaseModel):
     waited_s: float = Field(description="The time waited for the credit share, in seconds.")
     status: CallStatus = Field(description="How the call ended.")
     error: Optional[str] = Field(default=None, description="The type name of the error, never its message.")
-    tokens: Optional[Dict[str, int]] = Field(default=None, description="The tokens per model, None when not known.")
+    tokens: Optional[List[CountEntry]] = Field(default=None, description="The tokens per model, None when not known.")
     cost: Optional[float] = Field(default=None, description="The cost in US dollars, None when not known.")
 
     @field_validator("call", mode="before")
@@ -404,14 +405,15 @@ class CallRecord(BaseModel):
         return value
 
     @field_validator("tokens", mode="before")
-    def validate_tokens(cls, value: JsonValue) -> Optional[Dict[str, int]]:
+    def validate_tokens(cls, value: Optional[Union[JsonValue, List[CountEntry]]]) -> Optional[List[CountEntry]]:
         """Check ``tokens`` as ``CallUsage`` does.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Optional[Union[JsonValue, List[CountEntry]]]): A mapping of model names to counts, or a list of
+                entries or of their mappings.
 
         Returns:
-            Optional[Dict[str, int]]: The tokens per model, or ``None`` when not known.
+            Optional[List[CountEntry]]: One entry per model name, or ``None`` when not known.
 
         Raises:
             SECallRecordInvalidTokens: If ``CallUsage`` refuses the value.
@@ -462,15 +464,27 @@ class CallRecord(BaseModel):
     # Publicly Exposed Methods #
     ############################
 
-    @field_serializer("tokens", "cost")
-    def serialize_unknown(self, value: Union[Dict[str, int], float, None]) -> Union[Dict[str, int], float, str]:
-        """Write ``NOT_KNOWN`` for tokens or a cost that are not known.
+    @field_serializer("tokens")
+    def serialize_tokens(self, value: Optional[List[CountEntry]]) -> Union[Dict[str, int], str]:
+        """Write the tokens as the mapping of model names to counts, or ``NOT_KNOWN`` when not known.
 
         Args:
-            value (Union[Dict[str, int], float, None]): The tokens or the cost.
+            value (Optional[List[CountEntry]]): The entries.
 
         Returns:
-            Union[Dict[str, int], float, str]: The value, or ``NOT_KNOWN`` for ``None``.
+            Union[Dict[str, int], str]: The tokens per model in the order of the entries, or ``NOT_KNOWN`` for ``None``.
+        """
+        return self.NOT_KNOWN if value is None else {entry.key: entry.count for entry in value}
+
+    @field_serializer("cost")
+    def serialize_cost(self, value: Optional[float]) -> Union[float, str]:
+        """Write ``NOT_KNOWN`` for a cost that is not known.
+
+        Args:
+            value (Optional[float]): The cost.
+
+        Returns:
+            Union[float, str]: The cost, or ``NOT_KNOWN`` for ``None``.
         """
         return self.NOT_KNOWN if value is None else value
 

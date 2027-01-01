@@ -386,7 +386,7 @@ class McpServerCheck(TerminalView[McpServer]):
         Returns:
             List[McpFinding]: One finding per value, named and never quoted.
         """
-        values = [*server.env.items(), *server.headers.items()]
+        values = [(entry.key, entry.value) for entry in [*server.env, *server.headers]]
         values.extend((f"args[{number}]", argument) for number, argument in enumerate(server.args))
         subjects = [name for name, value in values if self._secret(value)]
         self.logger.debug("%s holds %d literal credentials.", server.name, len(subjects))
@@ -498,7 +498,9 @@ class McpServerCheck(TerminalView[McpServer]):
         except (SESettingsFileUnparsable, SEInvalidSettingsPartException, ValidationError) as error:
             self.logger.error("Cannot parse %s: %s.", path, type(error).__name__)
             raise self._unparsable(path, "the file cannot be parsed.") from error
-        entries = part.data.get(spec.servers, {})
+        entries = part.value(spec.servers)
+        if entries is None:
+            entries = {}
         if not isinstance(entries, dict):
             self.logger.error("The servers of %s are no mapping.", path)
             raise self._unparsable(path, f"{spec.servers} is not a mapping.")

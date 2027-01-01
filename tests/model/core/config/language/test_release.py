@@ -6,8 +6,8 @@ import pytest
 # First-party imports
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
 from hscaffold.model.core.config.language.command.config import LanguageCommandConfig
+from hscaffold.model.core.config.language.command.set.set import LanguageCommandSet
 from hscaffold.model.core.config.language.config import LanguageConfig
-from hscaffold.model.core.config.language.enums import LanguageCommand
 from hscaffold.model.core.config.language.release.config import LanguageReleaseConfig
 from hscaffold.model.core.config.language.release.exception import SELanguageReleaseConfigInvalidPublish
 
@@ -24,7 +24,7 @@ class TestLanguageConfigRelease:
         config = LanguageConfig(
             id="go",
             toolchain="modules",
-            commands={LanguageCommand.LINT: LanguageCommandConfig(command="go vet")},
+            commands=LanguageCommandSet(lint=LanguageCommandConfig(command="go vet")),
         )
 
         assert config.model_dump(mode="json") == {

@@ -92,7 +92,7 @@ class FakeAiToolAdapter(AiToolAdapter):
         tools = [tool.value for tool in request.tools]
         return HeadlessCommand(
             arguments=[executable, "--model", model, "--tools", ",".join(tools)],
-            environment={},
+            environment=[],
             working_folder=request.worktree,
             stdin_text=request.prompt,
         )

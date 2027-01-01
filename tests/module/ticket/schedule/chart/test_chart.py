@@ -8,7 +8,10 @@ from typing import ClassVar, Dict, List, Optional
 import pytest
 from pydantic import JsonValue, TypeAdapter
 
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.plan.plan import RoadmapPlan
 from hscaffold.model.module.ticket.schedule.timeline.timeline import ScenarioSchedule
@@ -38,8 +41,8 @@ class TestGanttChart:
             name=name,
             lanes=lanes,
             review_factor=factor,
-            starts_h={ident: pair[0] for ident, pair in hours.items()},
-            ends_h={ident: pair[1] for ident, pair in hours.items()},
+            starts_h=[HourEntry(key=ident, hours_h=pair[0]) for ident, pair in hours.items()],
+            ends_h=[HourEntry(key=ident, hours_h=pair[1]) for ident, pair in hours.items()],
         )
 
     def _plan(
@@ -83,15 +86,19 @@ class TestGanttChart:
             software=["T1.04", "T1.01", "T1.02"],
             field=["T1.03"],
             critical=path,
-            areas={
-                "T0.01": ["core"],
-                "T1.01": ["core", "engine"],
-                "T1.02": ["engine"],
-                "T1.03": [],
-                "T1.04": ["docs"],
-            },
-            ranks_h={ident: 8.6 for ident in path[:1]},
-            waves={"T1.04": 1, "T1.01": 1, "T1.02": 2},
+            areas=[
+                ListEntry(key="T0.01", values=["core"]),
+                ListEntry(key="T1.01", values=["core", "engine"]),
+                ListEntry(key="T1.02", values=["engine"]),
+                ListEntry(key="T1.03", values=[]),
+                ListEntry(key="T1.04", values=["docs"]),
+            ],
+            ranks_h=[HourEntry(key=ident, hours_h=8.6) for ident in path[:1]],
+            waves=[
+                CountEntry(key="T1.04", count=1),
+                CountEntry(key="T1.01", count=1),
+                CountEntry(key="T1.02", count=2),
+            ],
             schedules=[
                 self._schedule(
                     "one-lane",

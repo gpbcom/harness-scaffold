@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import json
 from datetime import UTC, datetime, timedelta, timezone
-from typing import Dict, Type
+from typing import Dict, List, Type, Union
 
 # Third-party imports
 import pytest
@@ -11,6 +11,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.journal.call.call import CallRecord
 from hscaffold.model.engine.orchestrator.run.journal.call.enums import CallStatus
 from hscaffold.model.engine.orchestrator.run.journal.call.exception import (
@@ -138,7 +139,7 @@ class TestCallRecord:
         assert record.waited_s == 3.0
         assert record.status is CallStatus.DONE
         assert record.error == "TimeoutError"
-        assert record.tokens == {"opus": 1200, "haiku": 0}
+        assert record.tokens == [CountEntry(key="opus", count=1200), CountEntry(key="haiku", count=0)]
         assert type(record.cost) is float
         assert record.cost == 2.0
 
@@ -294,6 +295,79 @@ class TestCallRecord:
 
         with pytest.raises(SECallRecordEndedBeforeStarted):
             CallRecord.model_validate(data)
+
+    def test_the_mapping_of_a_journal_line_is_read_into_entries_in_its_order(self) -> None:
+        line = json.dumps(full_data())
+
+        record = CallRecord.model_validate_json(line)
+
+        assert record.tokens == [CountEntry(key="opus", count=1200), CountEntry(key="haiku", count=0)]
+
+    @pytest.mark.parametrize(
+        "tokens",
+        [
+            [CountEntry(key="opus", count=1200), CountEntry(key="haiku", count=0)],
+            [{"key": "opus", "count": 1200}, {"key": "haiku", "count": 0}],
+            {" opus ": 1200, "haiku": 0},
+        ],
+    )
+    def test_tokens_in_every_shape_are_the_same_entries(self, tokens: Union[JsonValue, List[CountEntry]]) -> None:
+        data = full_data()
+
+        record = CallRecord.model_validate({**data, "tokens": tokens})
+
+        assert record == CallRecord.model_validate(data)
+        assert record.tokens == [CountEntry(key="opus", count=1200), CountEntry(key="haiku", count=0)]
+
+    def test_an_empty_mapping_of_tokens_is_known_and_holds_no_entry(self) -> None:
+        record = CallRecord.model_validate({**full_data(), "tokens": {}})
+
+        assert record.tokens == []
+        assert record.model_dump()["tokens"] == {}
+
+    def test_the_tokens_are_dumped_as_the_mapping_they_were_read_from(self) -> None:
+        record = CallRecord.model_validate(full_data())
+
+        for dumped in (record.model_dump(), record.model_dump(mode="json", by_alias=True)):
+            assert dumped["tokens"] == {"opus": 1200, "haiku": 0}
+            assert list(dumped["tokens"]) == ["opus", "haiku"]
+
+    def test_the_journal_line_is_unchanged(self) -> None:
+        line = (
+            f'{{"call":"{CALL}","kind":"planner","task":"plan","ticket":"T9.19","command":"ticket-plan",'
+            '"tool":"claude-code","provider":"anthropic","model":"opus","reasoning":"high",'
+            '"started":"2026-01-02T03:04:05Z","ended":"2026-01-02T03:06:05Z","attempts":1,"waited-s":0.5,'
+            '"status":"done","error":"TimeoutError","tokens":{"opus":1200,"haiku":0},"cost":0.25}'
+        )
+
+        assert CallRecord.model_validate_json(line).line() == line
+
+    @pytest.mark.parametrize(
+        "tokens",
+        [
+            {"opus": 1, " opus ": 2},
+            [CountEntry(key="opus", count=1), CountEntry(key="opus", count=2)],
+            [{"key": "opus", "count": 1}, {"key": "opus", "count": 2}],
+            {"": 1},
+            {"   ": 1},
+            [{"key": "", "count": 1}],
+            {"opus": True},
+            [{"key": "opus", "count": True}],
+            {"opus": -1},
+            [{"key": "opus", "count": -1}],
+        ],
+    )
+    def test_tokens_that_break_a_rule_are_refused_with_the_field_s_exception(
+        self, tokens: Union[JsonValue, List[CountEntry]]
+    ) -> None:
+        with pytest.raises(SECallRecordInvalidTokens):
+            CallRecord.model_validate({**full_data(), "tokens": tokens})
+
+    def test_tokens_that_are_not_known_stay_none(self) -> None:
+        record = CallRecord.model_validate({**full_data(), "tokens": None})
+
+        assert record.tokens is None
+        assert CallRecord.model_validate_json(record.line()).tokens is None
 
     def test_the_line_has_exactly_the_keys_of_the_journal_in_kebab_case(self) -> None:
         written = json.loads(CallRecord.model_validate(full_data()).line())

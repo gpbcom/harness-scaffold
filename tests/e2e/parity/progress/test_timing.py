@@ -89,7 +89,7 @@ class TestTimingParity:
 
         assert recorded == [True, True, False]
         (total,) = timings.totals(timings.calls())
-        assert (total.calls, total.duration_s, total.tokens) == (2, 90, {"model-a": 105, "model-b": 7})
+        assert (total.calls, total.duration_s, total.model_dump()["tokens"]) == (2, 90, {"model-a": 105, "model-b": 7})
         assert "## Timings" in (tmp_path / "PROGRESS.md").read_text(encoding="utf-8")
 
     def test_tokens_that_are_not_known_are_never_estimated(self, tmp_path: Path) -> None:

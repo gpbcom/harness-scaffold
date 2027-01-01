@@ -23,9 +23,11 @@ class TestLayerApplication:
     @staticmethod
     def a_base() -> List[PackItem]:
         return [
-            PackItem(key="plan", fields={"tier": "large", "instructions": "Plan the work."}, origin="default"),
-            PackItem(key="build", fields={"tier": "medium", "rounds": 2}, origin="default"),
-            PackItem(key="review", fields={"tier": "large"}, origin="default"),
+            PackItem.model_validate(
+                {"key": "plan", "fields": {"tier": "large", "instructions": "Plan the work."}, "origin": "default"}
+            ),
+            PackItem.model_validate({"key": "build", "fields": {"tier": "medium", "rounds": 2}, "origin": "default"}),
+            PackItem.model_validate({"key": "review", "fields": {"tier": "large"}, "origin": "default"}),
         ]
 
     @staticmethod
@@ -57,7 +59,9 @@ class TestLayerApplication:
         after: Optional[str] = None,
     ) -> LayerChange:
         reason = "not needed here" if operation == LayerOperation.OFF else None
-        return LayerChange(operation=operation, key=key, after=after, fields=fields or {}, reason=reason)
+        return LayerChange.model_validate(
+            {"operation": operation, "key": key, "after": after, "fields": fields or {}, "reason": reason}
+        )
 
     def apply(self, *changes: LayerChange) -> List[PackItem]:
         return LayerApplication().apply(self.a_base(), self.an_extension(*changes), self.a_policy())
@@ -68,7 +72,7 @@ class TestLayerApplication:
     def test_an_added_item_goes_to_the_end_when_no_after_is_given(self) -> None:
         items = self.apply(self.a_change(LayerOperation.ADD, "audit", {"tier": "small"}))
         assert [item.key for item in items] == ["plan", "build", "review", "audit"]
-        assert items[-1] == PackItem(key="audit", fields={"tier": "small"}, origin="team")
+        assert items[-1] == PackItem.model_validate({"key": "audit", "fields": {"tier": "small"}, "origin": "team"})
 
     def test_an_added_item_follows_the_item_named_after(self) -> None:
         items = self.apply(self.a_change(LayerOperation.ADD, "audit", {"tier": "small"}, after="plan"))
@@ -83,19 +87,23 @@ class TestLayerApplication:
 
     def test_a_replaced_item_holds_only_the_new_fields(self) -> None:
         items = self.apply(self.a_change(LayerOperation.REPLACE, "build", {"tier": "small"}))
-        assert items[1] == PackItem(key="build", fields={"tier": "small"}, origin="team")
+        assert items[1] == PackItem.model_validate({"key": "build", "fields": {"tier": "small"}, "origin": "team"})
 
     def test_a_changed_item_keeps_the_fields_the_change_leaves_out(self) -> None:
         items = self.apply(self.a_change(LayerOperation.CHANGE, "build", {"tier": "small", "lenses": 3}))
-        assert items[1] == PackItem(key="build", fields={"tier": "small", "rounds": 2, "lenses": 3}, origin="team")
+        assert items[1] == PackItem.model_validate(
+            {"key": "build", "fields": {"tier": "small", "rounds": 2, "lenses": 3}, "origin": "team"}
+        )
 
     def test_appended_text_follows_the_text_of_the_base_after_a_blank_line(self) -> None:
         items = self.apply(self.a_change(LayerOperation.APPEND, "plan", {"instructions": "Name the risks."}))
         assert LayerApplication.APPEND_SEPARATOR == "\n\n"
-        assert items[0] == PackItem(
-            key="plan",
-            fields={"tier": "large", "instructions": "Plan the work.\n\nName the risks."},
-            origin="team",
+        assert items[0] == PackItem.model_validate(
+            {
+                "key": "plan",
+                "fields": {"tier": "large", "instructions": "Plan the work.\n\nName the risks."},
+                "origin": "team",
+            }
         )
 
     @pytest.mark.parametrize("operation", [LayerOperation.REMOVE, LayerOperation.OFF])
@@ -156,7 +164,7 @@ class TestLayerApplication:
     def test_a_field_among_the_settings_of_the_policy_can_be_changed(self) -> None:
         extension = self.an_extension(self.a_change(LayerOperation.CHANGE, "build", {"rounds": 3}))
         items = LayerApplication().apply(self.a_base(), extension, self.a_policy(settings=["tier", "rounds"]))
-        assert items[1].fields == {"tier": "medium", "rounds": 3}
+        assert items[1].serialize_fields(items[1].fields) == {"tier": "medium", "rounds": 3}
 
     @pytest.mark.parametrize(
         ("key", "field"),

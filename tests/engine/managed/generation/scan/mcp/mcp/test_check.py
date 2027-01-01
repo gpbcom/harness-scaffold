@@ -11,6 +11,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.engine.managed.generation.scan.mcp.mcp import McpServerCheck
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.managed.safety.mcp.enums import McpFindingKind
 from hscaffold.model.engine.managed.safety.mcp.finding.finding import McpFinding
 from hscaffold.model.engine.managed.safety.mcp.server.server import McpServer
@@ -148,7 +149,7 @@ class TestMcpServerCheck:
             path=".mcp.json",
             command="npx",
             args=["notes"],
-            env={"B_KEY": TOKEN, "A_KEY": TOKEN},
+            env=[TextEntry(key="B_KEY", value=TOKEN), TextEntry(key="A_KEY", value=TOKEN)],
             fetches_external=True,
         )
 

@@ -5,7 +5,10 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.merge.merge import MergedTickets
 from hscaffold.model.module.ticket.schedule.plan.plan import RoadmapPlan
@@ -78,7 +81,7 @@ class ParallelPlanBuilder:
         Raises:
             SETicketScheduleRoadmapError: When the two name different tickets.
         """
-        differing = sorted(set(graph.tickets) ^ {row.id for row in rows}, key=self._id_key)
+        differing = sorted({node.id for node in graph.tickets} ^ {row.id for row in rows}, key=self._id_key)
         self.logger.debug("The graph and the phase pages differ on %d tickets.", len(differing))
         if differing:
             self.logger.error("The graph and the phase pages differ on %d tickets.", len(differing))
@@ -127,10 +130,13 @@ class ParallelPlanBuilder:
         Returns:
             Dict[str, float]: Its agent and review hours plus the largest rank of the tickets after it, by ticket.
         """
+        sizes = {node.id: node.size for node in graph.tickets}
+        agent_h = {entry.key: entry.hours_h for entry in graph.hours.agent}
+        human_h = {entry.key: entry.hours_h for entry in graph.hours.human}
         ranks: Dict[str, float] = {}
         for ticket in reversed(ordered):
-            size = graph.tickets[ticket].size
-            own = graph.hours.agent[size] + graph.hours.human[size]
+            size = sizes[ticket]
+            own = agent_h[size] + human_h[size]
             ranks[ticket] = own + max((ranks[later] for later in after[ticket]), default=0.0)
         self.logger.debug("Ranked %d tickets.", len(ranks))
         return ranks
@@ -184,11 +190,12 @@ class ParallelPlanBuilder:
                 prerequisites of the tickets left to build form a cycle.
         """
         self._check_ids(graph, rows)
-        tickets = sorted(graph.tickets, key=self._id_key)
+        nodes = {node.id: node for node in graph.tickets}
+        tickets = sorted(nodes, key=self._id_key)
         done = [ticket for ticket in tickets if ticket in set(merged.tickets)]
-        field = [ticket for ticket in tickets if ticket not in done and graph.tickets[ticket].field is not None]
+        field = [ticket for ticket in tickets if ticket not in done and nodes[ticket].field is not None]
         left = [ticket for ticket in tickets if ticket not in done and ticket not in field]
-        deps = {ticket: [dep for dep in graph.tickets[ticket].deps if dep in left] for ticket in left}
+        deps = {ticket: [dep for dep in nodes[ticket].deps if dep in left] for ticket in left}
         after = {ticket: [later for later in left if ticket in deps[later]] for ticket in left}
         ordered = self._order(left, deps)
         ranks = self._ranks(graph, ordered, after)
@@ -196,9 +203,11 @@ class ParallelPlanBuilder:
         waves: Dict[str, int] = {}
         for ticket in ordered:
             waves[ticket] = 1 + max((waves[dep] for dep in deps[ticket]), default=0)
-        areas = {ticket: self.areas.areas(graph.tickets[ticket].area) for ticket in tickets}
-        agent_h = {ticket: graph.hours.agent[graph.tickets[ticket].size] for ticket in software}
-        review_h = {ticket: graph.hours.human[graph.tickets[ticket].size] for ticket in software}
+        areas = {ticket: self.areas.areas(nodes[ticket].area) for ticket in tickets}
+        size_agent_h = {entry.key: entry.hours_h for entry in graph.hours.agent}
+        size_human_h = {entry.key: entry.hours_h for entry in graph.hours.human}
+        agent_h = {ticket: size_agent_h[nodes[ticket].size] for ticket in software}
+        review_h = {ticket: size_human_h[nodes[ticket].size] for ticket in software}
         unlocked = GraphScenario(name="unlocked", lanes=self.settings.unlocked_lanes, review_factor=1.0)
         ordered_rows = sorted(rows, key=lambda row: self._id_key(row.id))
         plan = RoadmapPlan(
@@ -210,9 +219,9 @@ class ParallelPlanBuilder:
             software=software,
             field=field,
             critical=self._critical(software, after),
-            areas=areas,
-            ranks_h=ranks,
-            waves=waves,
+            areas=[ListEntry(key=ticket, values=found) for ticket, found in areas.items()],
+            ranks_h=[HourEntry(key=ticket, hours_h=rank) for ticket, rank in ranks.items()],
+            waves=[CountEntry(key=ticket, count=wave) for ticket, wave in waves.items()],
             schedules=[
                 self.lanes.simulate(software, deps, areas, agent_h, review_h, scenario) for scenario in graph.lanes
             ],

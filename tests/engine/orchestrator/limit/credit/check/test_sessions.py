@@ -11,6 +11,7 @@ from typing import ClassVar, List
 from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
 from hscaffold.model.engine.orchestrator.limit.credit.budget.budget import CreditBudget
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.limit.credit.policy.provider.provider import ProviderBudget
 from hscaffold.model.engine.orchestrator.limit.credit.share.share import CreditShare
 from hscaffold.model.engine.orchestrator.limit.credit.wait.enums import CreditWaitReason
 from hscaffold.model.engine.orchestrator.limit.credit.wait.wait import CreditWait
@@ -80,7 +81,11 @@ print(json.dumps({"failed": state["failed"], "done": state["done"], "granted-at"
         return subprocess.Popen([sys.executable, "-c", self.RUN_SCRIPT, arguments], stdout=subprocess.PIPE, text=True)
 
     def _policy(self) -> CreditPolicy:
-        return CreditPolicy(budgets={"stand-in": CreditBudget.model_validate({"requests-per-minute": 30})})
+        return CreditPolicy(
+            budgets=[
+                ProviderBudget(provider="stand-in", budget=CreditBudget.model_validate({"requests-per-minute": 30}))
+            ]
+        )
 
     def test_two_runs_sharing_one_credit_check_are_never_refused_by_the_provider(self, tmp_path: Path) -> None:
         provider = StandInProvider(rate_per_minute=30)

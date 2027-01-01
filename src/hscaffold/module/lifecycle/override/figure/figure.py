@@ -133,7 +133,9 @@ class OverrideFigures:
         ]
         facts = [self.facts.ticket(journal.ticket, False) for journal in journals]
         tokens = [
-            sum(sum(models.values()) for models in item.tokens.values()) for item in facts if item.tokens is not None
+            sum(entry.count for group in item.tokens for entry in group.counts)
+            for item in facts
+            if item.tokens is not None
         ]
         costs = [item.cost for item in facts if item.cost is not None]
         self.logger.debug("Measured a side of %d tickets.", len(facts))

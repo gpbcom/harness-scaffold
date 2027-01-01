@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Dict, List, Type, Union
 
 import pytest
@@ -7,6 +8,7 @@ from pydantic import ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.engine.orchestrator.pack.file.file import WorkflowPackFile
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
 from hscaffold.model.module.lifecycle.workflow.resolved.exception import (
     SEInvalidResolvedWorkflowPackException,
@@ -40,7 +42,7 @@ class TestResolvedWorkflowPack:
         resolved = ResolvedWorkflowPack.model_validate({**values, "chain": chain, "origins": origins})
         assert resolved.pack == pack
         assert resolved.chain == chain
-        assert resolved.origins == origins
+        assert resolved.origins == [TextEntry(key=step, value=name) for step, name in origins.items()]
 
     @pytest.mark.parametrize(
         ("field", "exception"),
@@ -109,6 +111,44 @@ class TestResolvedWorkflowPack:
     def test_round_trip(self, values: Values) -> None:
         resolved = ResolvedWorkflowPack.model_validate(values)
         assert ResolvedWorkflowPack.model_validate(resolved.model_dump()) == resolved
+        assert ResolvedWorkflowPack.model_validate_json(resolved.model_dump_json()) == resolved
+
+    def test_origins_are_written_as_the_mapping_in_their_order(self, pack: WorkflowPack, values: Values) -> None:
+        origins = {step.name: "default" for step in reversed(pack.steps)}
+        resolved = ResolvedWorkflowPack.model_validate({**values, "origins": origins})
+
+        dumped = resolved.model_dump(mode="json", by_alias=True)
+
+        assert list(dumped["origins"].items()) == list(origins.items())
+        assert list(resolved.model_dump()["origins"].items()) == list(origins.items())
+        assert f'"origins":{json.dumps(origins, separators=(",", ":"))}' in resolved.model_dump_json()
+
+    def test_the_pack_names_of_a_mapping_are_stripped(self, pack: WorkflowPack, values: Values) -> None:
+        origins = {step.name: "  default\n" for step in pack.steps}
+        resolved = ResolvedWorkflowPack.model_validate({**values, "origins": origins})
+        assert resolved.origins == [TextEntry(key=step.name, value="default") for step in pack.steps]
+
+    @pytest.mark.parametrize("as_mappings", [False, True])
+    def test_origins_are_read_from_entries_and_stripped(
+        self, pack: WorkflowPack, values: Values, as_mappings: bool
+    ) -> None:
+        entries = [TextEntry(key=step.name, value=" default ") for step in pack.steps]
+        origins = [entry.model_dump() for entry in entries] if as_mappings else entries
+        resolved = ResolvedWorkflowPack.model_validate({**values, "origins": origins})
+        assert resolved.origins == [TextEntry(key=step.name, value="default") for step in pack.steps]
+
+    @pytest.mark.parametrize("name", ["", "   "])
+    def test_an_empty_pack_name_is_refused(self, pack: WorkflowPack, values: Values, name: str) -> None:
+        mapping = {step.name: name for step in pack.steps}
+        entries = [TextEntry(key=step.name, value=name) for step in pack.steps]
+        for origins in (mapping, entries):
+            with pytest.raises(SEResolvedWorkflowPackInvalidOrigins):
+                ResolvedWorkflowPack.model_validate({**values, "origins": origins})
+
+    def test_a_step_given_twice_is_refused(self, pack: WorkflowPack, values: Values) -> None:
+        origins = [TextEntry(key=step.name, value="default") for step in pack.steps]
+        with pytest.raises(SEResolvedWorkflowPackInvalidOrigins):
+            ResolvedWorkflowPack.model_validate({**values, "origins": [*origins, origins[0]]})
 
     def test_the_model_is_frozen(self, values: Values) -> None:
         resolved = ResolvedWorkflowPack.model_validate(values)

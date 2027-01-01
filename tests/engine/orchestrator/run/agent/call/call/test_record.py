@@ -14,6 +14,7 @@ from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.worktree.scratch.exception import SEScratchFolderOutsideError
 from hscaffold.model.engine.orchestrator.run.journal.call.enums import CallStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 from tests.engine.orchestrator.run.agent.call.call.conftest import RecordingAiToolAdapter
 from tests.engine.orchestrator.run.agent.call.verdict.stand_in_verdict import StandInVerdict
 
@@ -146,14 +147,14 @@ class TestRecord:
         journal_of: Callable[[Path], CallJournal],
         project: Path,
     ) -> None:
-        adapter.reported_tokens = tokens
+        adapter.reported_tokens = AgentOutput.model_validate({"tokens": tokens}).tokens
         adapter.reported_cost_usd = cost_usd
         call = call_of(script_of(self.REFUSED, self.DONE))
 
         asyncio.run(call.execute())
 
         (line,) = journal_of(project).read()
-        assert line.tokens == summed
+        assert line.tokens == AgentOutput.model_validate({"tokens": summed}).tokens
         assert line.cost == cost
         assert ('"cost":"not-known"' in line.line()) is (cost is None)
         assert ('"tokens":"not-known"' in line.line()) is (summed is None)

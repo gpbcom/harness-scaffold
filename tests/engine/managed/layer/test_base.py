@@ -22,7 +22,7 @@ class TestPackLayering:
         return PackExtension(name=name, version="1", engine=">=0.1", extends=extends, changes=list(changes))
 
     def _change(self, key: str, text: str) -> LayerChange:
-        return LayerChange(operation=LayerOperation.CHANGE, key=key, fields={"text": text})
+        return LayerChange.model_validate({"operation": LayerOperation.CHANGE, "key": key, "fields": {"text": text}})
 
     def _texts(self) -> Tuple[str, Dict[str, str]]:
         return "base", {"first": "one", "second": "two"}
@@ -46,13 +46,15 @@ class TestPackLayering:
 
     def test_extensions_apply_in_order_from_the_deepest_up_and_name_who_set_each_item(self) -> None:
         layering = StandInLayering()
-        added = LayerChange(operation=LayerOperation.ADD, key="third", fields={"text": "three"})
+        added = LayerChange.model_validate(
+            {"operation": LayerOperation.ADD, "key": "third", "fields": {"text": "three"}}
+        )
         company = self._extension("company", self._change("first", "company one"), added)
         team = self._extension("team", self._change("first", "team one"))
 
         items = layering.layered(layering.items(self._texts(), "base"), [company, team])
 
-        assert [(item.key, item.fields["text"], item.origin) for item in items] == [
+        assert [(item.key, item.serialize_fields(item.fields)["text"], item.origin) for item in items] == [
             ("first", "team one", "team"),
             ("second", "two", "base"),
             ("third", "three", "company"),
@@ -87,7 +89,7 @@ class TestPackLayering:
         merge = StandInLayering().merge(self._texts(), extension, offered, "base")
 
         assert merge.clean
-        assert [(item.key, item.fields["text"], item.origin) for item in merge.items] == [
+        assert [(item.key, item.serialize_fields(item.fields)["text"], item.origin) for item in merge.items] == [
             ("first", "team one", "team"),
             ("second", "new two", "base"),
         ]
@@ -99,7 +101,7 @@ class TestPackLayering:
         merge = StandInLayering().merge(self._texts(), extension, offered, "base")
 
         assert [(overlap.key, overlap.setting) for overlap in merge.overlaps] == [("first", "text")]
-        assert merge.items[0].fields["text"] == "team one"
+        assert merge.items[0].serialize_fields(merge.items[0].fields)["text"] == "team one"
 
     def test_a_merge_applies_the_policy_of_the_offered_base(self) -> None:
         offered = ("base", {"first": "control of the new base", "second": "two"})

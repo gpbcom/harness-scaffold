@@ -44,7 +44,7 @@ class TestMcpCatalogSection:
         assert isinstance(catalog, McpCatalog)
         assert [tool.name for tool in catalog.tools] == ["board-show", "doctor"]
         assert catalog.tools[0].operation is McpOperation.BOARD_SHOW
-        assert catalog.tools[0].input_schema == {"type": "object"}
+        assert catalog.tools[0].input_schema.model_dump(by_alias=True) == {"type": "object"}
         assert catalog.tools[0].output_model == "BoardScreen"
         assert catalog.tools[0].untrusted == ["phases.*.title"]
 

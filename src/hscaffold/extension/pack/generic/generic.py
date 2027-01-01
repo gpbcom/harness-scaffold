@@ -11,12 +11,15 @@ from hscaffold.extension.pack.generic.proposal.proposal import CommandProposer
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.language.command.config import LanguageCommandConfig
+from hscaffold.model.core.config.language.command.set.set import LanguageCommandSet
 from hscaffold.model.core.config.language.config import LanguageConfig
+from hscaffold.model.core.config.language.enums import LanguageCommand
 from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
 from hscaffold.model.extension.pack.lack.lack import PackLack
@@ -93,7 +96,9 @@ class GenericPack(LanguagePack):
         if self.declared is None or self.declared.commands is None:
             self.logger.debug("The generic pack declares no command.")
             return {}
-        return {name.value: command for name, command in self.declared.commands.items()}
+        commands = self.declared.commands
+        found = {name.value: commands.command_for(name) for name in LanguageCommand}
+        return {name: command for name, command in found.items() if command is not None}
 
     def _commands_of(self, names: Sequence[str]) -> List[ToolchainCommand]:
         """Build the declared commands among some names, in the order of ``COMMAND_NAMES``.
@@ -150,10 +155,13 @@ class GenericPack(LanguagePack):
             extensions=list(self.EXTENSIONS),
             interface_version=LanguagePack.INTERFACE_VERSION,
             toolchains=[self.TOOLCHAIN],
-            comment_styles={
-                extension: CommentStyle.HASH if extension in self.HASH_EXTENSIONS else CommentStyle.SLASH
+            comment_styles=[
+                ExtensionCommentStyle(
+                    extension=extension,
+                    style=CommentStyle.HASH if extension in self.HASH_EXTENSIONS else CommentStyle.SLASH,
+                )
                 for extension in self.EXTENSIONS
-            },
+            ],
         )
 
     def configured(self, config: HarnessConfig) -> LanguagePack:
@@ -235,7 +243,7 @@ class GenericPack(LanguagePack):
             self.logger.debug("No confirmed proposal, the entry is bare.")
             return LanguageConfig(id=self.ID)
         self.logger.info("Built an entry of %d commands.", len(commands))
-        return LanguageConfig.model_validate({"id": self.ID, "commands": commands})
+        return LanguageConfig(id=self.ID, commands=LanguageCommandSet.model_validate(commands))
 
     def skeleton(self, config: HarnessConfig, folders: Sequence[str]) -> List[SkeletonFile]:
         """List the files of the project skeleton.

@@ -289,6 +289,18 @@ class HarnessConfigFile:
                 "Check that the folder exists and that you may write to it.",
             ) from error
 
+    def _settings_of(self, company: CompanyConfig) -> Dict[str, JsonValue]:
+        """Build the mapping of the settings of a company level.
+
+        Args:
+            company (CompanyConfig): The company configuration.
+
+        Returns:
+            Dict[str, JsonValue]: The value of each setting, keyed by its name, in the entries' order.
+        """
+        self.logger.debug("Reading %d settings of the company level.", len(company.settings))
+        return {entry.key: entry.value for entry in company.settings}
+
     def _check_routing(self, config: HarnessConfig) -> None:
         """Check that each tool of the orchestrator's routing is one of the AI tools.
 
@@ -305,7 +317,7 @@ class HarnessConfigFile:
         if config.orchestrator is None or config.orchestrator.routing is None:
             return
         ids = [entry.id.value for entry in config.ai_tools]
-        for tool in config.orchestrator.routing.values():
+        for tool in [entry.value for entry in config.orchestrator.routing]:
             if tool not in ids:
                 names = ", ".join(ids) or "none"
                 self.logger.error("Invalid harness configuration at orchestrator.routing.")
@@ -511,7 +523,8 @@ class HarnessConfigFile:
         if company is None:
             self.logger.debug("Resolving without a company level.")
             return self.validate(data)
-        found = self._find_credential(company.settings, "")
+        settings = self._settings_of(company)
+        found = self._find_credential(settings, "")
         if found:
             self.logger.error("Refused the credential key %s of the company level.", found)
             raise SECompanyLevelCredentialError(
@@ -522,7 +535,7 @@ class HarnessConfigFile:
             self.logger.debug("The project's data is no mapping, so nothing is merged.")
             return self.validate(data)
         self._refuse_locked(data, "", company)
-        return self.validate(self._overlay(company.settings, data))
+        return self.validate(self._overlay(settings, data))
 
     def dump(self, config: HarnessSection) -> str:
         """Render a model as YAML text.

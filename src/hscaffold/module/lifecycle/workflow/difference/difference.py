@@ -10,7 +10,9 @@ from hscaffold.engine.orchestrator.pack.file.file import WorkflowPackFile
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
 from hscaffold.model.engine.orchestrator.pack.step.step import WorkflowStep
+from hscaffold.model.extension.catalog.enums import ReasoningLevel
 from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
+from hscaffold.model.extension.catalog.provider.reasoning.reasoning import ProviderReasoning
 from hscaffold.model.extension.registry.source.enums import PackKind
 
 
@@ -66,6 +68,18 @@ class PackDifference:
             str: The setting as written in a line.
         """
         return "none" if value is None else str(value)
+
+    def _setting(self, reasoning: Optional[ProviderReasoning], level: ReasoningLevel) -> Optional[str]:
+        """Give a provider's setting of a reasoning level.
+
+        Args:
+            reasoning (Optional[ProviderReasoning]): The settings of the provider, ``None`` when it has none.
+            level (ReasoningLevel): The level wanted.
+
+        Returns:
+            Optional[str]: The setting, or ``None`` when the provider has no settings.
+        """
+        return reasoning.setting_for(level) if reasoning else None
 
     def _settings(self, before: WorkflowStep, after: WorkflowStep) -> List[str]:
         """Write the lines of the settings that differ between the two versions of one step.
@@ -181,14 +195,16 @@ class PackDifference:
         old = {entry.name: entry for entry in before.models}
         new = {entry.name: entry for entry in after.models}
         both = [(old[name], new[name]) for name in new if name in old]
-        tiers = set(before.tiers) | set(after.tiers)
-        levels = set(before.reasoning) | set(after.reasoning)
+        old_models, new_models = before.tiers.model_dump(), after.tiers.model_dump()
         lines = self._counted(
             [
-                ("models", sum(before.tiers.get(tier) != after.tiers.get(tier) for tier in tiers), "changed"),
+                ("models", sum(old_models[key] != new_models[key] for key in old_models), "changed"),
                 (
                     "reasoning",
-                    sum(before.reasoning.get(level) != after.reasoning.get(level) for level in levels),
+                    sum(
+                        self._setting(before.reasoning, level) != self._setting(after.reasoning, level)
+                        for level in ReasoningLevel
+                    ),
                     "changed",
                 ),
                 ("entries", len(set(new) - set(old)), "added"),

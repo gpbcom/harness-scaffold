@@ -17,6 +17,7 @@ from hscaffold.core.config.company.exception import (
     SECompanyLevelUnreadableError,
     SECompanyLevelUnsignedError,
 )
+from hscaffold.model.core.entry.value.value import JsonEntry
 from tests.core.config.company.conftest import CompanyProject
 
 
@@ -28,7 +29,7 @@ class TestCompanyLevelFile:
         settings: Dict[str, JsonValue] = {"orchestrator": {"max-agents": 6}}
         company_project.install({**settings, "locked": ["orchestrator.max-agents"]}, overrides=True)
         company = CompanyLevelFile(company_project.root).read(company_project.reference)
-        assert company.settings == settings
+        assert company.settings == [JsonEntry(key="orchestrator", value={"max-agents": 6})]
         assert company.locked == ["orchestrator.max-agents"]
         assert company.source == company_project.source
         assert company.name == "acme"
@@ -40,7 +41,7 @@ class TestCompanyLevelFile:
         company_project.write_raw(b"")
         company_project.write_lock()
         company = CompanyLevelFile(company_project.root).read(company_project.reference)
-        assert company.settings == {}
+        assert company.settings == []
         assert company.locked == []
         assert company.overrides is None
 
@@ -118,7 +119,7 @@ class TestCompanyLevelFile:
         (folder / "harness.yaml").write_text("specs: {}\nlocked:\n- specs\n", encoding="utf-8")
         source = f"{CompanyProject.URL}@{CompanyProject.VERSION}"
         company = CompanyLevelFile(tmp_path).parse(folder, source, "acme")
-        assert company.settings == {"specs": {}}
+        assert company.settings == [JsonEntry(key="specs", value={})]
         assert company.locked == ["specs"]
         assert company.source == source
         assert company.name == "acme"

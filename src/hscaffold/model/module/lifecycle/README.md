@@ -47,7 +47,7 @@ rule asks:
 | [`own/clash/`](own/clash/) | `NameClash`, `ClashChoice` | A team file that takes the name of a harness file, and the person's choice of override, rename or replace (BR-F2-07) |
 | [`preview/`](preview/) | `ChangePreview` | The list of changes of one scope, shown before anything is written |
 | [`doctor/check/`](doctor/check/) | `DoctorCheck`, `CheckSection`, `CheckStatus` | One line of the doctor report, with its section, its status and its fix |
-| [`doctor/diagnostic/`](doctor/diagnostic/) | `Diagnostic` | The facts of one doctor run, with its exit code |
+| [`doctor/diagnostic/`](doctor/diagnostic/) | `Diagnostic`, `DiagnosticManifests` | The facts of one doctor run, with its exit code, and the manifest of each scope the run read |
 | [`root/`](root/) | `ScopeRoots` | The folders of the project scope and of the global scope |
 | [`approval/change/`](approval/change/) | `RequiredChange`, `ChangeCaller` | One file a rule or a pack calls for, with its content, its summary and its caller |
 | [`approval/change/set/`](approval/change/set/) | `RequiredChangeSet` | The files a rule or a pack calls for, previewed and approved as one change set |
@@ -251,7 +251,7 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 | `DoctorCheck` | `subject`, `detail` | `str` | required | Stripped, non-empty |
 | `DoctorCheck` | `fix` | `Optional[str]` | `None` | Stripped, non-empty when given |
 | `Diagnostic` | `engine_version` | `str` | required | Stripped, non-empty |
-| `Diagnostic` | `manifests` | `Dict[str, str]` | `{}` | Keys `project` or `global` only, values non-empty paths |
+| `Diagnostic` | `manifests` | `List[DiagnosticManifests]` | `[]` | Entries with a `project` or `global` scope only, each with a non-empty path, never a dictionary |
 | `Diagnostic` | `checks` | `List[DoctorCheck]` | `[]` | Checks or mappings, in the order given |
 | `Diagnostic` | `usage_error`, `usage_fix` | `Optional[str]` | `None` | Stripped, non-empty when given |
 | `ScopeRoots` | `project`, `home` | `Path` | required | A path or a non-empty string |

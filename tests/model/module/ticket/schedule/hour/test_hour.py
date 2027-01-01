@@ -10,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.ticket.schedule.calibration.calibration import Calibration
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.hour.exception import (
     SEGraphHoursInvalidAgent,
     SEGraphHoursInvalidCalibration,
@@ -49,8 +50,8 @@ class TestGraphHours:
             {"agent": {" S ": 0, "M": 1}, "human": {"S": 0.5, "M": 2}, "per_day": 6, "calibration": self._calibration()}
         )
 
-        assert hours.agent == {"S": 0.0, "M": 1.0}
-        assert hours.human == {"S": 0.5, "M": 2.0}
+        assert hours.agent == [HourEntry(key="S", hours_h=0.0), HourEntry(key="M", hours_h=1.0)]
+        assert hours.human == [HourEntry(key="S", hours_h=0.5), HourEntry(key="M", hours_h=2.0)]
         assert hours.per_day_h == 6.0
         assert hours.calibration == Calibration.model_validate(self._calibration())
 
@@ -136,3 +137,43 @@ class TestGraphHours:
     def test_every_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidGraphHoursException)
         assert issubclass(SEInvalidGraphHoursException, SEInvalidModelException)
+
+    def test_the_mapping_and_the_list_of_entries_give_equal_models(self) -> None:
+        mapping = GraphHours.model_validate(self._data())
+
+        models = GraphHours.model_validate(
+            {
+                **self._data(),
+                "agent": [HourEntry(key="S", hours_h=0.28), HourEntry(key="M", hours_h=0.57)],
+                "human": [{"key": "S", "hours_h": 0.3}, {"key": "M", "hours_h": 0.5}],
+            }
+        )
+
+        assert models == mapping
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("agent", {"S": 1.0, " S ": 2.0}, SEGraphHoursInvalidAgent),
+            ("agent", [HourEntry(key="S", hours_h=1), HourEntry(key="S", hours_h=2)], SEGraphHoursInvalidAgent),
+            ("human", {"S": 1.0, " S ": 2.0}, SEGraphHoursInvalidHuman),
+            ("human", [HourEntry(key="S", hours_h=1), HourEntry(key="S", hours_h=2)], SEGraphHoursInvalidHuman),
+        ],
+        ids=["agent-mapping", "agent-list", "human-mapping", "human-list"],
+    )
+    def test_a_size_given_twice_is_refused(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
+        data = self._data()
+        data[field] = value
+
+        with pytest.raises(exception):
+            GraphHours.model_validate(data)
+
+    def test_the_dumps_write_the_mappings_of_before(self) -> None:
+        hours = GraphHours.model_validate(self._data())
+        expected = {"agent": {"S": 0.28, "M": 0.57}, "human": {"S": 0.3, "M": 0.5}}
+
+        assert hours.model_dump(include={"agent", "human"}) == expected
+        assert hours.model_dump(mode="json", by_alias=True, include={"agent", "human"}) == expected
+        assert hours.model_dump_json(by_alias=True, include={"agent", "human"}) == (
+            '{"agent":{"S":0.28,"M":0.57},"human":{"S":0.3,"M":0.5}}'
+        )

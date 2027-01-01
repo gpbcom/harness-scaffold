@@ -18,11 +18,13 @@ from hscaffold.extension.pack.python.linter.linter import PythonLinter
 from hscaffold.extension.pack.python.recognition.recogniser import PythonRecogniser
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.release.enums import ArtefactKind
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.code.model.model import CodeModel
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import (
     SELanguagePackTargetOutsideError,
@@ -184,7 +186,10 @@ class PythonPack(LanguagePack):
             extensions=list(self.EXTENSIONS),
             interface_version=LanguagePack.INTERFACE_VERSION,
             toolchains=list(self.TOOLCHAINS),
-            comment_styles=dict(self.COMMENT_STYLES),
+            comment_styles=[
+                ExtensionCommentStyle(extension=extension, style=style)
+                for extension, style in self.COMMENT_STYLES.items()
+            ],
         )
 
     def tree_languages(self) -> List[TreeLanguage]:
@@ -345,7 +350,9 @@ class PythonPack(LanguagePack):
             CiStep(
                 name=command.name,
                 arguments=command.arguments,
-                tool_versions=self.TOOL_VERSIONS[toolchain],
+                tool_versions=[
+                    TextEntry(key=tool, value=pinned) for tool, pinned in self.TOOL_VERSIONS[toolchain].items()
+                ],
                 working_folder=RelativePath.ROOT,
             )
             for command in self.commands(toolchain)

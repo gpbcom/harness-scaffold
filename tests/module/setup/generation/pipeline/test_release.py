@@ -11,6 +11,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.module.setup.generation.raw.file.file import RawFile
@@ -41,13 +42,27 @@ class TestPipelineRelease:
         )
 
     def _tool_packs(self) -> Sequence[LanguagePack]:
-        uv = CiStep(name="sync", arguments=["uv", "sync"], tool_versions={"uv": "0.8"}, working_folder=".")
-        pnpm = CiStep(name="build", arguments=["pnpm", "build"], tool_versions={"pnpm": "10"}, working_folder=".")
+        uv = CiStep(
+            name="sync", arguments=["uv", "sync"], tool_versions=[TextEntry(key="uv", value="0.8")], working_folder="."
+        )
+        pnpm = CiStep(
+            name="build",
+            arguments=["pnpm", "build"],
+            tool_versions=[TextEntry(key="pnpm", value="10")],
+            working_folder=".",
+        )
         return [StepPack("alpha", [uv]), StepPack("beta", [pnpm])]
 
     def _node_packs(self, with_uv: bool) -> Sequence[LanguagePack]:
-        pnpm = CiStep(name="build", arguments=["pnpm", "build"], tool_versions={"pnpm": "10"}, working_folder=".")
-        uv = CiStep(name="sync", arguments=["uv", "sync"], tool_versions={"uv": "0.8"}, working_folder=".")
+        pnpm = CiStep(
+            name="build",
+            arguments=["pnpm", "build"],
+            tool_versions=[TextEntry(key="pnpm", value="10")],
+            working_folder=".",
+        )
+        uv = CiStep(
+            name="sync", arguments=["uv", "sync"], tool_versions=[TextEntry(key="uv", value="0.8")], working_folder="."
+        )
         return [StepPack("alpha", [uv, pnpm] if with_uv else [pnpm])]
 
     def _tool_lines(self, host: str, packs_list: Optional[Sequence[LanguagePack]] = None) -> List[str]:
@@ -58,7 +73,7 @@ class TestPipelineRelease:
         return text[text.index(marker) :].splitlines()
 
     def _packs(self) -> Sequence[LanguagePack]:
-        step = CiStep(name="check", arguments=["make", "test"], tool_versions={}, working_folder=".")
+        step = CiStep(name="check", arguments=["make", "test"], tool_versions=[], working_folder=".")
         return [StepPack("alpha", [step]), StepPack("beta", [step])]
 
     def _render(self, host: str) -> List[RawFile]:

@@ -10,6 +10,7 @@ from pydantic import BaseModel, JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.model.module.adoption.report.count.count import ReportCount
 from hscaffold.model.module.adoption.report.doctor.doctor import ReportDoctor
@@ -135,7 +136,9 @@ class TestAdoptionReport:
             outcome=ReportOutcome.FAILED,
             scan=ReportScan(),
             rules=[a_rule()],
-            counts=ReportCount(by_status={"confirmed": 1}, by_origin={"instruction": 1}),
+            counts=ReportCount(
+                by_status=[CountEntry(key="confirmed", count=1)], by_origin=[CountEntry(key="instruction", count=1)]
+            ),
             unenforced=["AR-04"],
             not_read=[a_gap()],
             backups=[backup],

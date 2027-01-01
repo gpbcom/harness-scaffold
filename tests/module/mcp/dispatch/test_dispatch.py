@@ -55,9 +55,9 @@ class TestMcpDispatch:
         assert [description.name for description in descriptions] == ["ticket-status", "progress-report"]
         first = descriptions[0]
         assert first.description == "Reads ticket-status."
-        assert first.input_schema == SCHEMA
+        assert first.input_schema.model_dump(by_alias=True) == SCHEMA
         assert first.output_model == "TicketProgress"
-        assert first.output_schema == McpAnswer.model_json_schema(by_alias=True)
+        assert first.output_schema.model_dump(by_alias=True) == McpAnswer.model_json_schema(by_alias=True)
 
     @pytest.mark.parametrize(
         "entry",
@@ -112,6 +112,7 @@ class TestMcpDispatch:
         assert answer.tool == "progress-report"
         assert [text.path for text in answer.untrusted] == ["events.0", "events.1", "follow-ups.0"]
         assert answer.untrusted[0].text == "Wave 1 started."
-        assert answer.result["ticket"] == "T1.02"
-        assert answer.result["events"] == [None, None]
-        assert answer.result["follow-ups"] == [None]
+        result = {entry.key: entry.value for entry in answer.result}
+        assert result["ticket"] == "T1.02"
+        assert result["events"] == [None, None]
+        assert result["follow-ups"] == [None]

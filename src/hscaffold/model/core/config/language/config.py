@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_vali
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.language.command.config import LanguageCommandConfig
+from hscaffold.model.core.config.language.command.set.set import LanguageCommandSet
 from hscaffold.model.core.config.language.enums import LanguageCommand
 from hscaffold.model.core.config.language.exception import (
     SELanguageConfigInvalidCommands,
@@ -26,7 +27,7 @@ class LanguageConfig(HarnessSection):
         SECTION (ClassVar[str]): The dotted path of the section, ``languages``.
         id (str): The id of the language pack.
         toolchain (Optional[str]): The toolchain of the pack, or ``None`` for the pack's default.
-        commands (Optional[Dict[LanguageCommand, LanguageCommandConfig]]): The commands the entry sets, or ``None``.
+        commands (Optional[LanguageCommandSet]): The commands the entry sets, or ``None``.
         release (Optional[LanguageReleaseConfig]): The release commands the entry sets, or ``None``.
 
     Notes:
@@ -37,9 +38,7 @@ class LanguageConfig(HarnessSection):
 
     id: str = Field(description="The id of the language pack.")
     toolchain: Optional[str] = Field(default=None, description="The toolchain of the pack, or none for its default.")
-    commands: Optional[Dict[LanguageCommand, LanguageCommandConfig]] = Field(
-        default=None, description="The commands the entry sets, by name."
-    )
+    commands: Optional[LanguageCommandSet] = Field(default=None, description="The commands the entry sets, by name.")
     release: Optional[LanguageReleaseConfig] = Field(default=None, description="The release commands of the entry.")
 
     @field_validator("id", mode="before")
@@ -85,28 +84,35 @@ class LanguageConfig(HarnessSection):
         )
 
     @field_validator("commands", mode="before")
-    def validate_commands(cls, value: JsonValue) -> JsonValue:
-        """Check that the commands are a non-empty mapping of the five command names.
+    def validate_commands(cls, value: Union[JsonValue, LanguageCommandSet]) -> Union[JsonValue, LanguageCommandSet]:
+        """Check that the commands are a command set or a non-empty mapping of the five command names.
 
         Args:
-            value (JsonValue): The raw commands.
+            value (Union[JsonValue, LanguageCommandSet]): The raw commands, or their model.
 
         Returns:
-            JsonValue: ``None``, or the mapping with its keys as ``LanguageCommand``.
+            Union[JsonValue, LanguageCommandSet]: The value, unchanged.
 
         Raises:
-            SELanguageConfigInvalidCommands: If the value is not a non-empty mapping, or a key is not a command name.
+            SELanguageConfigInvalidCommands: If the value sets no command, is no mapping, has a key that is not a
+                command name, or gives a command that is neither a mapping nor a command.
         """
         if value is None:
             return None
         names = ", ".join(member.value for member in LanguageCommand)
         action = f"Give a mapping from one or more of {names} to a command."
+        if isinstance(value, LanguageCommandSet):
+            if all(value.command_for(member) is None for member in LanguageCommand):
+                raise SELanguageConfigInvalidCommands("Invalid languages.commands: no command is set.", action)
+            return value
         if not isinstance(value, dict) or not value:
             raise SELanguageConfigInvalidCommands("Invalid languages.commands: not a mapping of commands.", action)
         known = {member.value for member in LanguageCommand}
         if any(not isinstance(key, str) or key not in known for key in value):
             raise SELanguageConfigInvalidCommands("Invalid languages.commands: an unknown command name.", action)
-        return {LanguageCommand(key): item for key, item in value.items()}
+        if any(not isinstance(item, (dict, LanguageCommandConfig)) for item in value.values()):
+            raise SELanguageConfigInvalidCommands("Invalid languages.commands: a command is not a mapping.", action)
+        return value
 
     @field_validator("release", mode="before")
     def validate_release(cls, value: JsonValue) -> Union[JsonValue, LanguageReleaseConfig]:
@@ -136,11 +142,7 @@ class LanguageConfig(HarnessSection):
         if self.toolchain is not None:
             written["toolchain"] = self.toolchain
         if self.commands is not None:
-            written["commands"] = {
-                member.value: self.commands[member].model_dump(mode="json")
-                for member in LanguageCommand
-                if member in self.commands
-            }
+            written["commands"] = self.commands.model_dump(mode="json")
         if self.release is not None:
             written["release"] = self.release.model_dump(mode="json", exclude_none=True)
         return written

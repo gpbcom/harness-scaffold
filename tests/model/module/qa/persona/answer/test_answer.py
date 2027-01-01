@@ -14,6 +14,7 @@ from hscaffold.model.module.qa.persona.answer.exception import (
     SEPersonaAnswerInvalidDenied,
     SEPersonaAnswerInvalidPersonas,
 )
+from hscaffold.model.module.qa.persona.answer.record.record import PersonaRecord
 
 
 class TestPersonaAnswer:
@@ -25,15 +26,18 @@ class TestPersonaAnswer:
             PersonaAnswer.model_validate({})
 
     def test_full_valid_construction(self) -> None:
-        records: List[Dict[str, JsonValue]] = [{"name": "Ada", "age": 36}, {"name": "Grace", "traits": ["patient"]}]
+        records: List[Dict[str, JsonValue]] = [
+            {"id": "ada", "spec-name": "Ada"},
+            {"id": "grace", "habits": ["patient"]},
+        ]
         answer = PersonaAnswer.model_validate(
             {"personas": tuple(records), "denied": (" /etc/shadow ", "", "   ", "secret/key.pem")}
         )
-        assert answer.personas == records
+        assert answer.personas == [PersonaRecord.model_validate(record) for record in records]
         assert answer.denied == ["/etc/shadow", "secret/key.pem"]
 
     def test_none_becomes_the_default(self) -> None:
-        answer = PersonaAnswer.model_validate({"personas": [{"name": "Ada"}], "denied": None})
+        answer = PersonaAnswer.model_validate({"personas": [{"id": "ada"}], "denied": None})
         assert answer.denied == []
 
     @pytest.mark.parametrize(
@@ -62,7 +66,7 @@ class TestPersonaAnswer:
             PersonaAnswer.model_validate({"personas": [], "token": "secret"})
 
     def test_round_trip(self) -> None:
-        answer = PersonaAnswer.model_validate({"personas": [{"name": "Ada"}], "denied": ["secret/key.pem"]})
+        answer = PersonaAnswer.model_validate({"personas": [{"spec-name": "Ada"}], "denied": ["secret/key.pem"]})
         dumped = answer.model_dump(mode="json")
-        assert dumped == {"personas": [{"name": "Ada"}], "denied": ["secret/key.pem"]}
+        assert dumped == {"personas": [{"spec-name": "Ada"}], "denied": ["secret/key.pem"]}
         assert PersonaAnswer.model_validate(dumped) == answer

@@ -21,6 +21,7 @@ from hscaffold.model.core.config.orchestrator.throttle.config import Orchestrato
 from hscaffold.model.engine.orchestrator.limit.credit.budget.budget import CreditBudget
 from hscaffold.model.engine.orchestrator.limit.credit.grant.grant import CreditGrant
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.limit.credit.policy.provider.provider import ProviderBudget
 from hscaffold.model.engine.orchestrator.limit.credit.share.share import CreditShare
 from hscaffold.model.engine.orchestrator.limit.credit.wait.enums import CreditWaitReason
 from hscaffold.model.engine.orchestrator.limit.credit.wait.wait import CreditWait
@@ -48,7 +49,11 @@ CreditCheck(policy, folder=Path(sys.argv[1])).try_take("anthropic", "ended", sha
 
     def a_check(self, folder: Path, requests: int, moment: List[datetime]) -> CreditCheck:
         budget = CreditBudget.model_validate({"requests-per-minute": requests})
-        return CreditCheck(CreditPolicy(budgets={"anthropic": budget}), folder=folder, clock=lambda: moment[0])
+        return CreditCheck(
+            CreditPolicy(budgets=[ProviderBudget(provider="anthropic", budget=budget)]),
+            folder=folder,
+            clock=lambda: moment[0],
+        )
 
     def test_two_sessions_share_the_cap_on_agents(self, tmp_path: Path) -> None:
         """Proves the parity rows of ``TKT-35`` and ``.claude/hooks/throttle.py``."""

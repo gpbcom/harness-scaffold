@@ -7,6 +7,7 @@ import pytest
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.typescript.toolchain.toolchain import TypeScriptToolchain
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
@@ -130,9 +131,8 @@ class TestTypeScriptToolchain:
             ("playwright-browsers", ["pnpm", "exec", "playwright", "install", "--with-deps", "chromium"]),
             ("e2e", ["pnpm", "exec", "playwright", "test"]),
         ]
-        expected = [
-            CiStep(name=n, arguments=a, tool_versions={"node": "22", "pnpm": "10"}, working_folder=".") for n, a in rows
-        ]
+        versions = [TextEntry(key="node", value="22"), TextEntry(key="pnpm", value="10")]
+        expected = [CiStep(name=n, arguments=a, tool_versions=versions, working_folder=".") for n, a in rows]
         assert TypeScriptToolchain().steps_of(config()) == expected
 
     def test_two_calls_on_the_same_input_give_equal_answers(self) -> None:

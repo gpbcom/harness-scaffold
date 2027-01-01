@@ -20,6 +20,7 @@ from hscaffold.model.module.board.watch.catalog.exception import (
     SEBoardWatchCatalogMissingReason,
     SEInvalidBoardWatchCatalogException,
 )
+from hscaffold.model.module.board.watch.catalog.reason.reason import WatchReasonTexts
 
 LIST_FIELDS = [
     ("protected-paths", SEBoardWatchCatalogInvalidProtectedPaths),
@@ -62,7 +63,7 @@ class TestBoardWatchCatalog:
         assert catalog.protected_paths == [".github/*", "docs/harness/*"]
         assert catalog.protected_names == ["CLAUDE.md"]
         assert catalog.reserved_words == ["merge", "deploy"]
-        assert set(catalog.reasons) == set(WatchReason)
+        assert catalog.reasons == WatchReasonTexts.model_validate(sentences())
 
     def test_the_fields_are_also_taken_by_their_python_names(self) -> None:
         data = {name.replace("-", "_"): value for name, value in a_catalog().items()}
@@ -92,6 +93,16 @@ class TestBoardWatchCatalog:
     ) -> None:
         with pytest.raises(exception):
             BoardWatchCatalog.model_validate({**a_catalog(), field: value})
+
+    def test_a_watch_reason_texts_instance_is_taken(self) -> None:
+        texts = WatchReasonTexts.model_validate(sentences())
+        catalog = BoardWatchCatalog.model_validate({**a_catalog(), "reasons": texts})
+        assert catalog == BoardWatchCatalog.model_validate(a_catalog())
+
+    def test_the_sentences_are_stored_stripped(self) -> None:
+        reasons = {**sentences(), "draft": "  It is a draft.  "}
+        catalog = BoardWatchCatalog.model_validate(a_catalog(reasons=reasons))
+        assert catalog.reason(WatchReason.DRAFT) == "It is a draft."
 
     @pytest.mark.parametrize("value", ["draft", 5, True, ["draft"]])
     def test_reasons_that_are_no_mapping_are_refused(self, value: JsonValue) -> None:
@@ -124,6 +135,16 @@ class TestBoardWatchCatalog:
         dumped = catalog.model_dump(by_alias=True, mode="json")
         assert set(dumped) == set(a_catalog())
         assert BoardWatchCatalog.model_validate(dumped) == catalog
+
+    def test_a_dump_gives_back_the_mapping_it_was_read_from(self) -> None:
+        catalog = BoardWatchCatalog.model_validate(a_catalog())
+        assert catalog.model_dump(mode="json", by_alias=True) == a_catalog()
+
+    def test_a_dump_writes_the_reasons_in_the_order_of_watch_reason(self) -> None:
+        reasons = dict(reversed(list(sentences().items())))
+        catalog = BoardWatchCatalog.model_validate(a_catalog(reasons=reasons))
+        dumped = catalog.model_dump(mode="json", by_alias=True)
+        assert list(dumped["reasons"]) == [reason.value for reason in WatchReason]
 
     @pytest.mark.parametrize("key", list(WatchReason))
     def test_the_sentence_of_a_reason_is_given(self, key: WatchReason) -> None:

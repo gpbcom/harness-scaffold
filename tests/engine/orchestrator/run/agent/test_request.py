@@ -25,6 +25,7 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.catalog.entry.entry import ModelEntry
 from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
+from hscaffold.model.extension.catalog.provider.tier.tier import ProviderTiers
 from tests.engine.orchestrator.run.agent.stand_in_catalog_tool import StandInCatalogToolAdapter
 
 READ_ONLY = [AgentTool.READ, AgentTool.SEARCH]
@@ -79,7 +80,7 @@ TURN_LIMITS = {AgentTier.STRONG: 40, AgentTier.MID: 25, AgentTier.LIGHT: 10}
 CATALOG = ProviderCatalog(
     provider="stand-in",
     version="1",
-    tiers=dict(TIER_MODELS),
+    tiers=ProviderTiers.model_validate({tier.value: model for tier, model in TIER_MODELS.items()}),
     models=[ModelEntry(name=TIER_MODELS[tier], turn_limit=TURN_LIMITS[tier]) for tier in AgentTier],
 )
 
@@ -111,7 +112,7 @@ class TestAgentRunRequestBuilder:
     def test_the_shipped_catalogue_has_an_entry_for_every_agent_kind(self) -> None:
         catalog = AgentRunRequestBuilder().kind_catalog()
         assert isinstance(catalog, AgentKindCatalog)
-        assert set(catalog.kinds) == set(AgentKind)
+        assert set(catalog.kinds.listed()) == set(AgentKind)
 
     def test_a_custom_section_changes_the_tier_and_the_tools(self, tmp_path: Path) -> None:
         kinds = shipped_entries()

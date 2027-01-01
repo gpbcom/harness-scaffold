@@ -64,7 +64,8 @@ class LanguagePackContract:
         """Check that each extension and each type of file of the skeleton has a comment style."""
         description = pack.describe()
         general = AppConfigFile().section("comment-styles")
-        known = {**(general if isinstance(general, dict) else {}), **description.comment_styles}
+        styles = {entry.extension: entry.style for entry in description.comment_styles}
+        known = {**(general if isinstance(general, dict) else {}), **styles}
         written = [PurePosixPath(file.target_path).suffix.lower() for file in pack.skeleton(config, ["."])]
         missing = sorted({suffix for suffix in [*description.extensions, *written] if suffix and suffix not in known})
         self._require(type(pack), not missing, f"describe() gives no comment style for {', '.join(missing)}.")

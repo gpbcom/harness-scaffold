@@ -44,7 +44,7 @@ def a_change(
     fields: Optional[Dict[str, JsonValue]] = None,
     reason: Optional[str] = None,
 ) -> LayerChange:
-    return LayerChange(operation=operation, key=key, fields=fields or {}, reason=reason)
+    return LayerChange.model_validate({"operation": operation, "key": key, "fields": fields or {}, "reason": reason})
 
 
 def an_extension(changes: List[LayerChange], name: str = "team", extends: str = "base@>=1,<2") -> PackExtension:
@@ -66,7 +66,7 @@ class TestRulePackLayering:
         items = RulePackLayering().items(base, "base")
 
         assert [item.key for item in items] == ["RULE-1", "RULE-2"]
-        assert [item.fields for item in items] == [fields_of(rule) for rule in base]
+        assert [item.serialize_fields(item.fields) for item in items] == [fields_of(rule) for rule in base]
         assert [item.origin for item in items] == ["base", "base"]
 
     def test_the_policy_allows_its_operations_and_protects_no_rule(self) -> None:
@@ -198,7 +198,10 @@ class TestRulePackLayering:
 
         merge = RulePackLayering().merge(a_base(), extension, offered, "base")
 
-        assert [item.fields for item in merge.items] == [fields_of(ours), fields_of(a_rule("RULE-2"))]
+        assert [item.serialize_fields(item.fields) for item in merge.items] == [
+            fields_of(ours),
+            fields_of(a_rule("RULE-2")),
+        ]
 
     def test_changes_of_two_different_rules_both_survive_a_merge(self) -> None:
         ours = a_rule("RULE-1", "Ours.")
@@ -208,4 +211,4 @@ class TestRulePackLayering:
         merge = RulePackLayering().merge(a_base(), extension, [a_rule("RULE-1"), theirs], "base")
 
         assert merge.clean
-        assert [item.fields for item in merge.items] == [fields_of(ours), fields_of(theirs)]
+        assert [item.serialize_fields(item.fields) for item in merge.items] == [fields_of(ours), fields_of(theirs)]

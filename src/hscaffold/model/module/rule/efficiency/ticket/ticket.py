@@ -3,12 +3,15 @@ from __future__ import annotations
 # Standard library imports
 import re
 import sys
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.group.group import CountGroup
 from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SETicketFactsInvalidAgentTimeS,
     SETicketFactsInvalidCalls,
@@ -34,7 +37,7 @@ class TicketFacts(BaseModel):
         done (bool): Whether the ticket is done.
         calls (int): The number of API calls.
         agent_time_s (Optional[int]): The agents' time in whole seconds, ``None`` meaning not known.
-        tokens (Optional[Dict[str, Dict[str, int]]]): The tokens by agent kind then model, ``None`` meaning not known.
+        tokens (Optional[List[CountGroup]]): The tokens of each agent kind by model, ``None`` meaning not known.
         events (List[str]): The event texts of the ticket's ``PROGRESS.md``.
         pull_request_open_s (Optional[int]): The seconds its pull request was open, ``None`` meaning not known.
         untrusted_runs (int): The runs that reported an untrusted text that asked for an action.
@@ -58,9 +61,7 @@ class TicketFacts(BaseModel):
     done: bool = Field(description="Whether the ticket is done.")
     calls: int = Field(default=0, description="The number of API calls.")
     agent_time_s: Optional[int] = Field(default=None, description="The agents' time in whole seconds.")
-    tokens: Optional[Dict[str, Dict[str, int]]] = Field(
-        default=None, description="The tokens by agent kind then model."
-    )
+    tokens: Optional[List[CountGroup]] = Field(default=None, description="The tokens by agent kind then model.")
     events: List[str] = Field(default_factory=list, description="The event texts of the ticket's PROGRESS.md.")
     pull_request_open_s: Optional[int] = Field(
         default=None, description="The seconds the ticket's pull request was open."
@@ -152,34 +153,59 @@ class TicketFacts(BaseModel):
         return value
 
     @field_validator("tokens", mode="before")
-    def validate_tokens(cls, value: JsonValue) -> Optional[Dict[str, Dict[str, int]]]:
-        """Check that ``tokens`` maps agent kinds to models to counts, ``None`` staying ``None``.
+    def validate_tokens(cls, value: Union[JsonValue, List[CountGroup]]) -> Optional[List[CountGroup]]:
+        """Read ``tokens`` from a mapping of agent kind to model counts or from a list, ``None`` staying ``None``.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[CountGroup]]): The raw input.
 
         Returns:
-            Optional[Dict[str, Dict[str, int]]]: The tokens, with stripped keys.
+            Optional[List[CountGroup]]: The tokens of each agent kind, with stripped keys.
 
         Raises:
-            SETicketFactsInvalidTokens: If a key is empty or a count is no integer of at least 0.
+            SETicketFactsInvalidTokens: If a key is empty or given twice, or a count is no integer of at least 0.
         """
         if value is None:
             return None
-        message = "Must map each agent kind to each model to an integer of at least 0."
-        if not isinstance(value, dict):
-            raise SETicketFactsInvalidTokens(f"Invalid tokens: {value!r}.", message)
-        result: Dict[str, Dict[str, int]] = {}
-        for kind, models in value.items():
-            if not kind.strip() or not isinstance(models, dict):
-                raise SETicketFactsInvalidTokens(f"Invalid tokens: {value!r}.", message)
-            counts: Dict[str, int] = {}
-            for model, count in models.items():
-                if not model.strip() or isinstance(count, bool) or not isinstance(count, int) or count < 0:
-                    raise SETicketFactsInvalidTokens(f"Invalid tokens: {value!r}.", message)
-                counts[model.strip()] = count
-            result[kind.strip()] = counts
-        return result
+        refusal = SETicketFactsInvalidTokens(
+            f"Invalid tokens: {value!r}.", "Must map each agent kind to each model to an integer of at least 0."
+        )
+        items: List[Union[JsonValue, CountGroup]] = []
+        if isinstance(value, dict):
+            if any(not isinstance(models, dict) for models in value.values()):
+                raise refusal
+            items.extend({"key": kind, "counts": models} for kind, models in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        groups: Dict[str, CountGroup] = {}
+        for item in items:
+            try:
+                group = CountGroup.model_validate(item)
+                kind = group.key.strip()
+                counts = [CountEntry(key=entry.key.strip(), count=entry.count) for entry in group.counts]
+                rebuilt = CountGroup(key=kind, counts=counts)
+            except (SEInvalidModelException, ValidationError) as error:
+                raise refusal from error
+            if kind in groups:
+                raise refusal
+            groups[kind] = rebuilt
+        return list(groups.values())
+
+    @field_serializer("tokens")
+    def serialize_tokens(self, tokens: Optional[List[CountGroup]]) -> Optional[Dict[str, Dict[str, int]]]:
+        """Write ``tokens`` back as the mapping of agent kind to model counts.
+
+        Args:
+            tokens (Optional[List[CountGroup]]): The tokens of each agent kind.
+
+        Returns:
+            Optional[Dict[str, Dict[str, int]]]: The counts by agent kind then model, or ``None``.
+        """
+        if tokens is None:
+            return None
+        return {group.key: {entry.key: entry.count for entry in group.counts} for group in tokens}
 
     @field_validator("events", mode="before")
     def validate_events(cls, value: JsonValue) -> List[str]:

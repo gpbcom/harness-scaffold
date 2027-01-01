@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.layer.base.base import PackBase
 from hscaffold.model.engine.managed.layer.base.exception import SEInvalidPackBaseException
 from hscaffold.model.engine.managed.layer.change.change import LayerChange
@@ -170,9 +171,9 @@ class TestPackExtension:
         kept = extension.without("build", "tier")
 
         assert kept.changes[0].key == "build"
-        assert kept.changes[0].fields == {"rounds": 2}
+        assert kept.changes[0].fields == [JsonEntry(key="rounds", value=2)]
         assert kept.changes[1:] == extension.changes[1:]
-        assert extension.changes[0].fields == {"tier": "low", "rounds": 2}
+        assert extension.changes[0].fields == [JsonEntry(key="tier", value="low"), JsonEntry(key="rounds", value=2)]
 
     @pytest.mark.parametrize(("key", "setting"), [("planner", "instructions"), ("build", "rounds")])
     def test_without_drops_a_change_once_no_field_is_left(self, key: str, setting: str) -> None:

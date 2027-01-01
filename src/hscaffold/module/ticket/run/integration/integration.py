@@ -23,6 +23,7 @@ from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.integration.forward.forward import ForwardedChange
@@ -176,17 +177,17 @@ class TicketIntegration:
             self.recorder.save(journal.model_copy(update={"own_files": [*journal.own_files, path]}))
         self.logger.debug("The file %s is one of %s.", path, task_id)
 
-    def _append(self, appended: Dict[str, List[str]]) -> None:
+    def _append(self, appended: List[ListEntry]) -> None:
         """Add the appended files to the ownership, the journal and the events.
 
         Args:
-            appended (Dict[str, List[str]]): The new files of each task.
+            appended (List[ListEntry]): The new files of each task.
 
         Raises:
             SETicketRunConflictUnresolved: When the plan holds no task of an appended file.
             SETicketRunDocumentClaimed: When a task would be given a document of the ticket.
         """
-        for task_id, paths in appended.items():
+        for task_id, paths in ((entry.key, entry.values) for entry in appended):
             self.documents.check(self._task(task_id), paths)
             for path in paths:
                 self._own(task_id, path)
@@ -373,7 +374,7 @@ class TicketIntegration:
             self.forwarded.append(change)
             self.progress.add_event(self.FORWARD_EVENT.format(task=change.task, path=change.file, owner=change.owner))
             self.logger.info("Forwarded the change of %s to %s to %s.", change.task, change.file, change.owner)
-        for task_id, files in result.refused.items():
+        for task_id, files in ((entry.key, entry.values) for entry in result.refused):
             refused[task_id] = HandoffRefusal(task=task_id, files=files)
             await self.handoffs.remove(task_id)
             self.logger.warning("Refused the hand-off of %s, it breaks the ownership rules.", task_id)
@@ -460,7 +461,8 @@ class TicketIntegration:
                 break
             self.logger.warning("The patch of %s conflicts, the integrator runs.", result.conflict_task)
             aside = [change.file for change in result.forwarded if change.task == result.conflict_task]
-            await self._resolve(result.conflict_task, result.conflict_owners, aside)
+            owners = {entry.key: entry.value for entry in result.conflict_owners}
+            await self._resolve(result.conflict_task, owners, aside)
             pending = list(result.pending)
         self.logger.info("Integrated %d tasks, %d refused.", len(task_ids) - len(refused), len(refused))
         return list(refused.values())

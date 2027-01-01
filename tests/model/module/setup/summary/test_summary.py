@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.setup.summary.clash.clash import SummaryClash
 from hscaffold.model.module.setup.summary.enums import SummaryGroupKind, SummaryStep
 from hscaffold.model.module.setup.summary.exception import (
@@ -35,7 +36,7 @@ def a_clash() -> SummaryClash:
 class TestSetupSummary:
     def test_defaults(self) -> None:
         summary = SetupSummary(folder="demo")
-        assert summary.answers == {}
+        assert summary.answers == []
         assert summary.groups == []
         assert summary.clashes == []
         assert summary.skipped == []
@@ -44,14 +45,17 @@ class TestSetupSummary:
     def test_full_valid_construction(self) -> None:
         summary = SetupSummary(
             folder=" demo ",
-            answers={"project": "demo", "languages": "python"},
+            answers=[TextEntry(key="project", value="demo"), TextEntry(key="languages", value="python")],
             groups=[a_group("a", ["x.md"])],
             clashes=[a_clash()],
             skipped=["docs/a.md"],
             warnings=["Careful."],
         )
         assert summary.folder == "demo"
-        assert list(summary.answers) == ["project", "languages"]
+        assert summary.answers == [
+            TextEntry(key="project", value="demo"),
+            TextEntry(key="languages", value="python"),
+        ]
         assert len(summary.groups) == 1
         assert summary.clashes == [a_clash()]
         assert summary.skipped == ["docs/a.md"]
@@ -61,7 +65,7 @@ class TestSetupSummary:
         summary = SetupSummary.model_validate(
             {"folder": "demo", "answers": None, "groups": None, "clashes": None, "skipped": None, "warnings": None}
         )
-        assert summary.answers == {}
+        assert summary.answers == []
         assert summary.groups == []
         assert summary.clashes == []
         assert summary.skipped == []
@@ -76,6 +80,16 @@ class TestSetupSummary:
             ("answers", {"": "x"}, SESetupSummaryInvalidAnswers),
             ("answers", {"project": ""}, SESetupSummaryInvalidAnswers),
             ("answers", ["project"], SESetupSummaryInvalidAnswers),
+            ("answers", "project", SESetupSummaryInvalidAnswers),
+            ("answers", 5, SESetupSummaryInvalidAnswers),
+            ("answers", {"project": 5}, SESetupSummaryInvalidAnswers),
+            ("answers", [{"key": "", "value": "x"}], SESetupSummaryInvalidAnswers),
+            ("answers", [{"key": "project", "value": ""}], SESetupSummaryInvalidAnswers),
+            (
+                "answers",
+                [{"key": "project", "value": "a"}, {"key": "project", "value": "b"}],
+                SESetupSummaryInvalidAnswers,
+            ),
             ("groups", "group", SESetupSummaryInvalidGroups),
             ("groups", {"kind": "module"}, SESetupSummaryInvalidGroups),
             ("clashes", "clash", SESetupSummaryInvalidClashes),
@@ -108,7 +122,7 @@ class TestSetupSummary:
     def test_round_trip(self) -> None:
         summary = SetupSummary(
             folder="demo",
-            answers={"project": "demo"},
+            answers=[TextEntry(key="project", value="demo")],
             groups=[a_group("a", ["x.md", "docs/y.md"])],
             clashes=[a_clash()],
             skipped=["z.md"],
@@ -118,8 +132,37 @@ class TestSetupSummary:
         assert SetupSummary.model_validate_json(summary.model_dump_json()) == summary
 
     def test_the_answers_keep_the_file_order(self) -> None:
-        summary = SetupSummary(folder="demo", answers={"project": "a", "git": "b", "languages": "c"})
-        assert list(summary.answers) == ["project", "git", "languages"]
+        summary = SetupSummary.model_validate(
+            {"folder": "demo", "answers": {"project": "a", "git": "b", "languages": "c"}}
+        )
+        assert [entry.key for entry in summary.answers] == ["project", "git", "languages"]
+        assert list(summary.model_dump()["answers"]) == ["project", "git", "languages"]
+
+    @pytest.mark.parametrize(
+        "answers",
+        [
+            [TextEntry(key="project", value="demo"), TextEntry(key="git", value="github")],
+            [{"key": "project", "value": "demo"}, {"key": "git", "value": "github"}],
+        ],
+    )
+    def test_answers_are_accepted_as_a_list_of_entries(self, answers: List[JsonValue]) -> None:
+        summary = SetupSummary.model_validate({"folder": "demo", "answers": answers})
+
+        assert summary == SetupSummary(
+            folder="demo", answers=[TextEntry(key="project", value="demo"), TextEntry(key="git", value="github")]
+        )
+
+    def test_the_answers_are_dumped_as_the_mapping_of_the_file(self) -> None:
+        summary = SetupSummary(
+            folder="demo", answers=[TextEntry(key="project", value="demo"), TextEntry(key="git", value="b")]
+        )
+
+        assert summary.model_dump()["answers"] == {"project": "demo", "git": "b"}
+        assert summary.model_dump(mode="json", by_alias=True)["answers"] == {"project": "demo", "git": "b"}
+        assert summary.model_dump_json() == (
+            '{"folder":"demo","answers":{"project":"demo","git":"b"},'
+            '"groups":[],"clashes":[],"skipped":[],"warnings":[]}'
+        )
 
     def test_file_count_sums_the_paths_of_every_group(self) -> None:
         summary = SetupSummary(folder="demo", groups=[a_group("a", ["x.md", "y.md"]), a_group("b", ["z.md"])])

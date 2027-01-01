@@ -1,12 +1,23 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.layer.change.exception import (
     SELayerChangeInvalidAfter,
     SELayerChangeInvalidFields,
@@ -24,7 +35,8 @@ class LayerChange(BaseModel):
         operation (LayerOperation): What the change does.
         key (str): The step name, agent kind or rule ID changed.
         after (Optional[str]): For ``add``, the key the new item follows, ``None`` for the end.
-        fields (Dict[str, JsonValue]): The fields written by ``add``, ``replace``, ``change`` and ``append``.
+        fields (List[JsonEntry]): The fields written by ``add``, ``replace``, ``change`` and ``append``, dumped as
+            name to value.
         reason (Optional[str]): For ``off``, why the item is switched off.
     """
 
@@ -33,7 +45,7 @@ class LayerChange(BaseModel):
     operation: LayerOperation = Field(description="What the change does.")
     key: str = Field(description="The step name, agent kind or rule ID changed.")
     after: Optional[str] = Field(default=None, description="For add, the key the new item follows, or none.")
-    fields: Dict[str, JsonValue] = Field(default_factory=dict, description="The fields the change writes.")
+    fields: List[JsonEntry] = Field(default_factory=list, description="The fields the change writes.")
     reason: Optional[str] = Field(default=None, description="For off, why the item is switched off.")
 
     ############################
@@ -98,24 +110,32 @@ class LayerChange(BaseModel):
             raise SELayerChangeInvalidAfter(f"Invalid after: {value!r}.", "Must be a non-empty text.")
         return text
 
-    @field_validator("fields", mode="before")
-    def validate_fields(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``fields`` is a mapping with text keys.
+    @field_validator("fields", mode="before", json_schema_input_type=Dict[str, JsonValue])
+    def validate_fields(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Check that ``fields`` is a mapping with text keys or a list of entries, each key once.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The mapping, empty for ``None``.
+            List[JsonEntry]: The entries, in the order given, empty for ``None``.
 
         Raises:
-            SELayerChangeInvalidFields: If the value is no mapping with text keys.
+            SELayerChangeInvalidFields: If the value is neither, or a key is given twice.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(isinstance(name, str) for name in value):
-            raise SELayerChangeInvalidFields(f"Invalid fields: {value!r}.", "Must be a mapping with text keys.")
-        return dict(value)
+            return []
+        refusal = SELayerChangeInvalidFields(f"Invalid fields: {value!r}.", "Must be a mapping with text keys.")
+        items = [{"key": name, "value": item} for name, item in value.items()] if isinstance(value, dict) else value
+        if not isinstance(items, list):
+            raise refusal
+        try:
+            entries = [JsonEntry.model_validate(item) for item in items]
+        except (SEInvalidJsonEntryException, ValidationError) as error:
+            raise refusal from error
+        if len({entry.key for entry in entries}) != len(entries):
+            raise refusal
+        return entries
 
     @field_validator("reason", mode="before")
     def validate_reason(cls, value: JsonValue) -> Optional[str]:
@@ -137,6 +157,18 @@ class LayerChange(BaseModel):
             raise SELayerChangeInvalidReason(f"Invalid reason: {value!r}.", "Must be a non-empty text.")
         return text
 
+    @field_serializer("fields")
+    def serialize_fields(self, value: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write ``fields`` back as the mapping of its entries.
+
+        Args:
+            value (List[JsonEntry]): The entries.
+
+        Returns:
+            Dict[str, JsonValue]: The mapping, in the order of the entries.
+        """
+        return {entry.key: entry.value for entry in value}
+
     @model_validator(mode="after")
     def validate_rules(self) -> LayerChange:  # noqa: N804
         """Check that ``after``, ``fields`` and ``reason`` suit the operation.
@@ -155,12 +187,14 @@ class LayerChange(BaseModel):
             case LayerOperation.REMOVE | LayerOperation.OFF:
                 if self.fields:
                     raise SELayerChangeInvalidFields(
-                        f"Invalid fields: {self.fields!r}.", f"Must be empty for {self.operation.value}."
+                        f"Invalid fields: {self.serialize_fields(self.fields)!r}.",  # noqa: E501
+                        f"Must be empty for {self.operation.value}.",
                     )
             case LayerOperation.ADD | LayerOperation.APPEND | LayerOperation.CHANGE | LayerOperation.REPLACE:
                 if not self.fields:
                     raise SELayerChangeInvalidFields(
-                        f"Invalid fields: {self.fields!r}.", f"Must not be empty for {self.operation.value}."
+                        f"Invalid fields: {self.serialize_fields(self.fields)!r}.",  # noqa: E501
+                        f"Must not be empty for {self.operation.value}.",
                     )
         if (self.reason is None) is (self.operation is LayerOperation.OFF):
             raise SELayerChangeInvalidReason(

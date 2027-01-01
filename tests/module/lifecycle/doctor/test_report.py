@@ -10,6 +10,7 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
+from hscaffold.model.module.lifecycle.doctor.diagnostic.manifest.manifest import DiagnosticManifests
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.doctor import Doctor
 from tests.module.lifecycle.tty import TtyProbe
@@ -107,14 +108,18 @@ class TestReport:
         )
 
     def test_a_listed_scope_prints_its_manifest_even_without_a_check(self) -> None:
-        output = _print(Diagnostic(engine_version="1", manifests={"project": ".hscaffold/manifest.json"}))
+        output = _print(
+            Diagnostic(engine_version="1", manifests=DiagnosticManifests(project=".hscaffold/manifest.json"))
+        )
         assert "Project scope (.)" in output
         assert "  manifest .hscaffold/manifest.json" in output
         assert "Global scope (~)" not in output
 
     @pytest.mark.parametrize("section", [CheckSection.DRIFT, CheckSection.BOTH_SCOPES])
     def test_a_section_without_checks_is_not_printed(self, section: CheckSection) -> None:
-        output = _print(Diagnostic(engine_version="1", manifests={"project": ".hscaffold/manifest.json"}))
+        output = _print(
+            Diagnostic(engine_version="1", manifests=DiagnosticManifests(project=".hscaffold/manifest.json"))
+        )
         assert Doctor.SECTION_TITLES[section] not in output
 
     def test_a_usage_error_is_a_failed_line_then_its_fix_as_the_next_step(self) -> None:

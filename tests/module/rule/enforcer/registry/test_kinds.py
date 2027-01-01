@@ -7,6 +7,7 @@ from typing import Dict, List
 from pydantic import JsonValue
 
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 
@@ -14,7 +15,8 @@ from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 class TestRegistryKinds:
     @staticmethod
     def registry(enforcers: List[Dict[str, JsonValue]]) -> EnforcementRegistry:
-        return EnforcementRegistry(rules={"RULE-1": [Enforcer.model_validate(item) for item in enforcers]})
+        parsed = [Enforcer.model_validate(item) for item in enforcers]
+        return EnforcementRegistry(rules=[RuleEnforcement(rule_id="RULE-1", enforcers=parsed)])
 
     @staticmethod
     def items(text: str) -> List[Dict[str, JsonValue]]:
@@ -84,36 +86,39 @@ class TestRegistryKinds:
 
     def test_a_saved_registry_with_a_command_a_pattern_and_a_test_command_loads_equal(self, tmp_path: Path) -> None:
         registry = EnforcementRegistry(
-            rules={
-                "RULE-1": [
-                    Enforcer.model_validate(
-                        {
-                            "kind": "command",
-                            "what": "Lint.",
-                            "command": {
-                                "line": "ruff check {file}",
-                                "output": "line",
-                                "file-pattern": "^(?P<file>.+):",
-                            },
-                        }
-                    ),
-                    Enforcer.model_validate(
-                        {
-                            "kind": "pattern",
-                            "what": "No print.",
-                            "pattern": {"expression": "print\\(", "target": "path"},
-                        }
-                    ),
-                    Enforcer.model_validate(
-                        {
-                            "kind": "test",
-                            "path": "tests/a.py",
-                            "what": "a is checked",
-                            "command": {"line": "pytest {file}", "output": "json", "file-key": "path"},
-                        }
-                    ),
-                ]
-            }
+            rules=[
+                RuleEnforcement(
+                    rule_id="RULE-1",
+                    enforcers=[
+                        Enforcer.model_validate(
+                            {
+                                "kind": "command",
+                                "what": "Lint.",
+                                "command": {
+                                    "line": "ruff check {file}",
+                                    "output": "line",
+                                    "file-pattern": "^(?P<file>.+):",
+                                },
+                            }
+                        ),
+                        Enforcer.model_validate(
+                            {
+                                "kind": "pattern",
+                                "what": "No print.",
+                                "pattern": {"expression": "print\\(", "target": "path"},
+                            }
+                        ),
+                        Enforcer.model_validate(
+                            {
+                                "kind": "test",
+                                "path": "tests/a.py",
+                                "what": "a is checked",
+                                "command": {"line": "pytest {file}", "output": "json", "file-key": "path"},
+                            }
+                        ),
+                    ],
+                )
+            ]
         )
         file = EnforcementRegistryFile()
         path = tmp_path / "enforcement.json"

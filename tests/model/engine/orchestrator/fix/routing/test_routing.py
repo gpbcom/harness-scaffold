@@ -6,7 +6,7 @@ from typing import Dict, List, Type, Union
 
 # Third-party imports
 import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.model.engine.orchestrator.fix.blocker.blocker import FixBlocker
@@ -16,6 +16,7 @@ from hscaffold.model.engine.orchestrator.fix.routing.exception import (
     SEFixRoutingInvalidRoutes,
     SEInvalidFixRoutingException,
 )
+from hscaffold.model.engine.orchestrator.fix.routing.route.route import FixRoute
 from hscaffold.model.engine.orchestrator.fix.routing.routing import FixRouting
 
 
@@ -35,17 +36,19 @@ class TestFixRouting:
     def test_defaults(self) -> None:
         routing = FixRouting()
 
-        assert routing.routes == {}
-        assert routing.kept == {}
+        assert routing.routes == []
+        assert routing.kept == []
         assert routing.assumptions == []
         assert FixRouting.TASK_PATTERN == r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
 
     def test_full_valid_construction(self) -> None:
         routing = FixRouting.model_validate(valid_fields())
 
-        assert isinstance(routing.routes["K01"][0], FixBlocker)
-        assert routing.routes["K01"][0].file == "src/a.py"
-        assert routing.kept["K02"][0].file == "src/b.py"
+        assert [route.task_id for route in routing.routes] == ["K01"]
+        assert isinstance(routing.routes[0].blockers[0], FixBlocker)
+        assert routing.routes[0].blockers[0].file == "src/a.py"
+        assert [route.task_id for route in routing.kept] == ["K02"]
+        assert routing.kept[0].blockers[0].file == "src/b.py"
         assert routing.assumptions == ["No task owns docs/x.md."]
 
     def test_full_construction_strips_the_assumptions(self) -> None:
@@ -57,7 +60,7 @@ class TestFixRouting:
     def test_none_becomes_the_default(self, field: str) -> None:
         routing = FixRouting.model_validate({field: None})
 
-        assert getattr(routing, field) == ({} if field != "assumptions" else [])
+        assert getattr(routing, field) == []
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -84,17 +87,18 @@ class TestFixRouting:
             ("assumptions", [5], SEFixRoutingInvalidAssumptions),
             ("assumptions", [True], SEFixRoutingInvalidAssumptions),
             ("assumptions", True, SEFixRoutingInvalidAssumptions),
+            ("routes", [{"task_id": "K 01", "blockers": []}], SEFixRoutingInvalidRoutes),
+            ("routes", [{"task_id": "K01", "blockers": [a_blocker_dict(None)]}], SEFixRoutingInvalidRoutes),
+            ("routes", [{"task_id": "K01"}, {"task_id": "K01"}], SEFixRoutingInvalidRoutes),
+            ("kept", [{"task_id": "K 02", "blockers": []}], SEFixRoutingInvalidKept),
+            ("kept", [{"task_id": "K02", "blockers": [a_blocker_dict(None)]}], SEFixRoutingInvalidKept),
+            ("kept", [{"task_id": "K02"}, {"task_id": "K02"}], SEFixRoutingInvalidKept),
         ],
     )
     def test_rejects_bad_values(
         self,
         field: str,
-        value: Union[
-            Dict[str, Union[Dict[str, Union[str, int, None]], List[Union[str, Dict[str, Union[str, int, None]]]]]],
-            List[Union[str, int, bool]],
-            str,
-            bool,
-        ],
+        value: JsonValue,
         exception: Type[SEInvalidFixRoutingException],
     ) -> None:
         with pytest.raises(exception):
@@ -121,9 +125,30 @@ class TestFixRouting:
     def test_blockers_given_as_models_are_accepted(self) -> None:
         blocker = FixBlocker.model_validate(a_blocker_dict())
 
-        routing = FixRouting(routes={"K01": [blocker]})
+        routing = FixRouting.model_validate({"routes": {"K01": [blocker]}})
 
-        assert routing.routes["K01"] == [blocker]
+        assert routing.routes == [FixRoute(task_id="K01", blockers=[blocker])]
+
+    @pytest.mark.parametrize("field", ["routes", "kept"])
+    @pytest.mark.parametrize("as_mappings", [False, True])
+    def test_a_list_of_routes_is_taken_in_its_order(self, field: str, as_mappings: bool) -> None:
+        blocker = FixBlocker.model_validate(a_blocker_dict())
+        routes = [FixRoute(task_id="K02", blockers=[blocker]), FixRoute(task_id="K01", blockers=[blocker])]
+        value = [route.model_dump() for route in routes] if as_mappings else routes
+
+        routing = FixRouting.model_validate({field: value})
+
+        assert getattr(routing, field) == routes
+
+    def test_every_dump_writes_the_mappings_of_before_in_their_order(self) -> None:
+        blocker = {"source": "review", "check": None, "file": "src/a.py", "line": 3, "text": "A problem."}
+        written = {"routes": {"K02": [blocker], "K01": []}, "kept": {"K03": [blocker]}, "assumptions": ["One."]}
+
+        routing = FixRouting.model_validate(written)
+
+        assert routing.model_dump() == written
+        assert routing.model_dump(mode="json", by_alias=True) == written
+        assert routing.model_dump_json() == json.dumps(written, separators=(",", ":"))
 
     def test_a_default_routing_is_empty(self) -> None:
         assert FixRouting().empty is True

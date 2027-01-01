@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Mapping
+from typing import List, Mapping
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -11,6 +11,7 @@ from hscaffold.model.module.qa.persona.answer.exception import (
     SEPersonaAnswerInvalidDenied,
     SEPersonaAnswerInvalidPersonas,
 )
+from hscaffold.model.module.qa.persona.answer.record.record import PersonaRecord
 
 
 class PersonaAnswer(BaseModel):
@@ -18,13 +19,13 @@ class PersonaAnswer(BaseModel):
 
     Attributes:
         model_config (ConfigDict): Forbids extra keys and freezes the model.
-        personas (List[Dict[str, JsonValue]]): The persona records the agent drew, validated later by PersonaRoster.
+        personas (List[PersonaRecord]): The persona records the agent drew, validated later by PersonaRoster.
         denied (List[str]): The paths of every read that was refused.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
-    personas: List[Dict[str, JsonValue]] = Field(
+    personas: List[PersonaRecord] = Field(
         description="The persona records the agent drew, validated later by PersonaRoster."
     )
     denied: List[str] = Field(default=[], description="The paths of every read that was refused.")
@@ -35,7 +36,7 @@ class PersonaAnswer(BaseModel):
 
     @field_validator("personas", mode="before")
     def validate_personas(cls, value: JsonValue) -> JsonValue:
-        """Check that ``personas`` is a list of mappings.
+        """Check that ``personas`` is a list of mappings or records.
 
         Args:
             value (JsonValue): The raw input.
@@ -44,9 +45,11 @@ class PersonaAnswer(BaseModel):
             JsonValue: The records, as a list.
 
         Raises:
-            SEPersonaAnswerInvalidPersonas: If the value is not a list of mappings.
+            SEPersonaAnswerInvalidPersonas: If the value is not a list of mappings or records.
         """
-        if not isinstance(value, (list, tuple)) or not all(isinstance(item, Mapping) for item in value):
+        if not isinstance(value, (list, tuple)) or not all(
+            isinstance(item, (Mapping, PersonaRecord)) for item in value
+        ):
             raise SEPersonaAnswerInvalidPersonas(f"Invalid personas: {value!r}.", "Must be a list of mappings.")
         return list(value)
 

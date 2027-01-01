@@ -32,6 +32,9 @@ class TestUntrusted:
     }
     COMMENT_KEYS: ClassVar[Tuple[str, ...]] = ("body", "comment", "comments")
 
+    def _result(self, answer: McpAnswer) -> Dict[str, JsonValue]:
+        return {entry.key: entry.value for entry in answer.result}
+
     def _at(self, result: Dict[str, JsonValue], path: str) -> JsonValue:
         value: JsonValue = result
         for key in path.split("."):
@@ -79,8 +82,8 @@ class TestUntrusted:
         untrusted = {entry.path: entry.text for entry in answer.untrusted}
         for path, name in paths.items():
             assert untrusted[path] == outside_texts[name]
-            assert self._at(answer.result, path) is None
-        assert [text for text in outside_texts.values() if text in json.dumps(answer.result)] == []
+            assert self._at(self._result(answer), path) is None
+        assert [text for text in outside_texts.values() if text in json.dumps(self._result(answer))] == []
 
     def test_every_answer_restores_to_its_output_model(
         self, client: McpStdioClient, tool_calls: List[Tuple[str, Dict[str, JsonValue]]]

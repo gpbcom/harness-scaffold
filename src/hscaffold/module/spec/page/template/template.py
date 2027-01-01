@@ -338,7 +338,8 @@ class SpecPageTemplate:
         shipped = TemplateRenderer(self.templates()).render(entry.id, config).text
         path = f"{specs_folder}/{self.TEMPLATES_FOLDER}/{entry.id}.md"
         report = OverrideFolder(root).merge_all({path: shipped})
-        merged = self.icons.fill(report.merged[path])
+        texts = {merge.key: merge.value for merge in report.merged}
+        merged = self.icons.fill(texts[path])
         if path in report.applied:
             self.check_sections(entry, merged, f"{OverrideFolder.DEFAULT_FOLDER}/{path}")
             self.logger.info("Using the override of the template %s.", entry.id)

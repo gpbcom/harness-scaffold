@@ -9,7 +9,10 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.qa.enums import FindingKind, PersonaVerdict, ReleaseStatus
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.exception import (
     SEInvalidVerdictException,
     SEVerdictInvalidCounts,
@@ -58,14 +61,22 @@ class TestVerdictModel:
     def test_full_valid_construction(self) -> None:
         model = VerdictModel(
             run_id=RUN_ID,
-            persona_verdicts={"buyer": PersonaVerdict.USABLE_WITH_WORKAROUNDS, "clerk": PersonaVerdict.USABLE},
+            persona_verdicts=[
+                PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE_WITH_WORKAROUNDS),
+                PersonaVerdictEntry(persona_id="clerk", verdict=PersonaVerdict.USABLE),
+            ],
             release_status=ReleaseStatus.PASS_WITH_FINDINGS,
-            counts={FindingKind.BUG: {"S2": 1}, FindingKind.AMBIGUITY: {"unrated": 2}},
+            counts=FindingCounts(bug=[CountEntry(key="S2", count=1)], ambiguity=[CountEntry(key="unrated", count=2)]),
         )
         assert model.run_id == RUN_ID
-        assert model.persona_verdicts["buyer"] is PersonaVerdict.USABLE_WITH_WORKAROUNDS
+        assert model.persona_verdicts == [
+            PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE_WITH_WORKAROUNDS),
+            PersonaVerdictEntry(persona_id="clerk", verdict=PersonaVerdict.USABLE),
+        ]
         assert model.release_status is ReleaseStatus.PASS_WITH_FINDINGS
-        assert model.counts[FindingKind.BUG] == {"S2": 1}
+        assert model.counts.counts_for(FindingKind.BUG) == [CountEntry(key="S2", count=1)]
+        assert model.counts.counts_for(FindingKind.AMBIGUITY) == [CountEntry(key="unrated", count=2)]
+        assert model.counts.counts_for(FindingKind.TEST_DEFECT) == []
 
     def test_none_becomes_the_default(self) -> None:
         with pytest.raises(SEVerdictInvalidCounts):
@@ -84,7 +95,14 @@ class TestVerdictModel:
             ("run-id", "1.4-7c21e0a94b1f-a01", SEVerdictInvalidRunId),
             ("run-id", "1.4 -7c21e0a94b1f-a1", SEVerdictInvalidRunId),
             ("persona-verdicts", None, SEVerdictInvalidPersonaVerdicts),
-            ("persona-verdicts", [], SEVerdictInvalidPersonaVerdicts),
+            ("persona-verdicts", ["buyer"], SEVerdictInvalidPersonaVerdicts),
+            ("persona-verdicts", [{"persona-id": "buyer"}], SEVerdictInvalidPersonaVerdicts),
+            ("persona-verdicts", [{"persona-id": "Buyer", "verdict": "usable"}], SEVerdictInvalidPersonaVerdicts),
+            (
+                "persona-verdicts",
+                [{"persona-id": "buyer", "verdict": "usable"}, {"persona-id": "buyer", "verdict": "not-usable"}],
+                SEVerdictInvalidPersonaVerdicts,
+            ),
             ("persona-verdicts", {"Buyer": "usable"}, SEVerdictInvalidPersonaVerdicts),
             ("persona-verdicts", {"": "usable"}, SEVerdictInvalidPersonaVerdicts),
             ("persona-verdicts", {"buyer": "great"}, SEVerdictInvalidPersonaVerdicts),
@@ -109,6 +127,35 @@ class TestVerdictModel:
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
         with pytest.raises(exception):
             a_model({field: bad})
+
+    @pytest.mark.parametrize(
+        "personas",
+        [
+            {"buyer": "usable"},
+            [PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE)],
+            [{"persona-id": "buyer", "verdict": "usable"}],
+        ],
+    )
+    def test_persona_verdicts_are_read_from_a_mapping_or_from_entries(self, personas: JsonValue) -> None:
+        model = VerdictModel.model_validate(
+            {"run-id": RUN_ID, "persona-verdicts": personas, "release-status": "pass", "counts": {}}
+        )
+        assert model.persona_verdicts == [PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE)]
+
+    @pytest.mark.parametrize(
+        "counts", [{"bug": {"S2": 1}}, FindingCounts(bug=[CountEntry(key="S2", count=1)])], ids=["mapping", "model"]
+    )
+    def test_counts_are_read_from_a_mapping_or_from_the_model(self, counts: JsonValue) -> None:
+        model = VerdictModel.model_validate(
+            {"run-id": RUN_ID, "persona-verdicts": {}, "release-status": "pass", "counts": counts}
+        )
+        assert model.counts == FindingCounts(bug=[CountEntry(key="S2", count=1)])
+
+    def test_the_maps_are_dumped_as_mappings_with_absent_kinds_left_out(self) -> None:
+        model = a_model({"persona-verdicts": {"clerk": "usable", "buyer": "usable"}, "counts": {"bug": {"S3": 1}}})
+        dumped = model.model_dump(mode="json", by_alias=True)
+        assert list(dumped["persona-verdicts"].items()) == [("clerk", "usable"), ("buyer", "usable")]
+        assert dumped["counts"] == {"bug": {"S3": 1}}
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):
@@ -137,7 +184,8 @@ class TestVerdictModel:
         ],
     )
     def test_counts_accept_the_inner_keys_of_their_kind(self, kind: str, inner: str) -> None:
-        assert a_model({"counts": {kind: {inner: 0}}}).counts[FindingKind(kind)] == {inner: 0}
+        counts = a_model({"counts": {kind: {inner: 0}}}).counts
+        assert counts.counts_for(FindingKind(kind)) == [CountEntry(key=inner, count=0)]
 
     @pytest.mark.parametrize(
         ("status", "personas", "counts", "accepted"),

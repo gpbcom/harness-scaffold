@@ -146,7 +146,7 @@ class PackServerRender:
         if not servers:
             self.logger.debug("No pack server is written to %s.", path)
             return text
-        data = dict(self.key_files.part(path, text.encode("utf-8")).data)
+        data = self.key_files.part(path, text.encode("utf-8")).model_dump()["data"]
         current = data.get(spec.servers)
         entries: Dict[str, JsonValue] = dict(current) if isinstance(current, dict) else {}
         for _, server in servers:

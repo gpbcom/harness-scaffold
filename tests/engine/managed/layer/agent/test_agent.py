@@ -58,7 +58,9 @@ class TestAgentPackLayering:
         fields: Optional[Dict[str, JsonValue]] = None,
         reason: Optional[str] = None,
     ) -> LayerChange:
-        return LayerChange(operation=operation, key=key, fields=fields or {}, reason=reason)
+        return LayerChange.model_validate(
+            {"operation": operation, "key": key, "fields": fields or {}, "reason": reason}
+        )
 
     def extension(self, changes: List[LayerChange], name: str = "team") -> PackExtension:
         return PackExtension(
@@ -83,7 +85,7 @@ class TestAgentPackLayering:
         items = AgentPackLayering().items(base, "default")
 
         assert [item.key for item in items] == [agent.kind.value for agent in base.agents]
-        assert [item.fields for item in items] == [
+        assert [item.serialize_fields(item.fields) for item in items] == [
             agent.model_dump(mode="json", by_alias=True) for agent in base.agents
         ]
         assert {item.origin for item in items} == {"default"}
@@ -206,8 +208,8 @@ class TestAgentPackLayering:
 
         implementer = next(item for item in merge.items if item.key == "implementer")
         assert merge.clean
-        assert implementer.fields["tier"] == "light"
-        assert implementer.fields["handoff"] == "The change and its checks."
+        assert implementer.serialize_fields(implementer.fields)["tier"] == "light"
+        assert implementer.serialize_fields(implementer.fields)["handoff"] == "The change and its checks."
 
     @pytest.mark.parametrize(
         ("operation", "setting", "value", "offered_value"),

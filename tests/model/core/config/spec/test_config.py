@@ -20,6 +20,7 @@ from hscaffold.model.core.config.spec.exception import (
     SESpecsConfigInvalidRetro,
 )
 from hscaffold.model.core.config.spec.retro.config import SpecsRetroConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 
 
 class TestSpecsConfig:
@@ -36,7 +37,7 @@ change-format: delta
     def test_defaults(self) -> None:
         config = SpecsConfig.model_validate({})
 
-        assert config.owners == {}
+        assert config.owners == []
         assert config.retro == SpecsRetroConfig()
         assert config.change_format is SpecChangeFormat.IN_PLACE
         assert SpecsConfig.SECTION == "specs"
@@ -44,7 +45,10 @@ change-format: delta
     def test_full_valid_construction(self) -> None:
         config = SpecsConfig.model_validate(yaml.safe_load(self.FULL_YAML))
 
-        assert config.owners == {"src/billing": "F3", "src/hscaffold/core": "T07"}
+        assert config.owners == [
+            TextEntry(key="src/billing", value="F3"),
+            TextEntry(key="src/hscaffold/core", value="T07"),
+        ]
         assert config.retro == SpecsRetroConfig.model_validate({"folder": "docs/retro", "gate": False})
         assert config.change_format is SpecChangeFormat.DELTA
 
@@ -71,6 +75,11 @@ change-format: delta
             ("owners", {"src": 3}, SESpecsConfigInvalidOwners),
             ("owners", {"src": ""}, SESpecsConfigInvalidOwners),
             ("owners", {"src": None}, SESpecsConfigInvalidOwners),
+            ("owners", {"src/billing": "F1", "src/billing/": "F2"}, SESpecsConfigInvalidOwners),
+            ("owners", [{"key": "src", "value": "F1"}, {"key": "src", "value": "F2"}], SESpecsConfigInvalidOwners),
+            ("owners", [{"key": "src", "value": "F1"}, {"key": "src/", "value": "F2"}], SESpecsConfigInvalidOwners),
+            ("owners", [{"key": "/src", "value": "F1"}], SESpecsConfigInvalidOwners),
+            ("owners", [{"key": "src", "value": "X3"}], SESpecsConfigInvalidOwners),
             ("change-format", "patch", SESpecsConfigInvalidChangeFormat),
             ("change-format", "", SESpecsConfigInvalidChangeFormat),
             ("change-format", "   ", SESpecsConfigInvalidChangeFormat),
@@ -105,20 +114,35 @@ change-format: delta
 
         assert set(dumped) == {"owners", "retro", "change-format"}
         assert dumped["change-format"] == "delta"
+        assert dumped["owners"] == {"src/billing": "F3", "src/hscaffold/core": "T07"}
         assert SpecsConfig.model_validate(dumped) == config
         assert SpecsConfig.model_validate(config) == config
+
+    def test_the_owners_of_harness_yaml_are_read_and_written_back_exactly(self) -> None:
+        section = yaml.safe_load(self.FULL_YAML)
+
+        dumped = SpecsConfig.model_validate(section).model_dump(mode="json", by_alias=True, exclude_unset=True)
+
+        assert yaml.safe_dump(dumped["owners"], sort_keys=False) == yaml.safe_dump(section["owners"], sort_keys=False)
+
+    def test_entries_and_their_mappings_are_accepted_as_the_owners(self) -> None:
+        config = SpecsConfig.model_validate(
+            {"owners": [TextEntry(key="src/billing", value="F3"), {"key": "src/core", "value": "T07"}]}
+        )
+
+        assert config.model_dump(mode="json", by_alias=True)["owners"] == {"src/billing": "F3", "src/core": "T07"}
 
     @pytest.mark.parametrize(("folder", "expected"), [("src\\billing", "src/billing"), ("src/billing/", "src/billing")])
     def test_a_folder_is_normalised(self, folder: str, expected: str) -> None:
         config = SpecsConfig.model_validate({"owners": {folder: "F2"}})
 
-        assert config.owners == {expected: "F2"}
+        assert config.owners == [TextEntry(key=expected, value="F2")]
 
     @pytest.mark.parametrize("owner", ["F1", "F12", "T01", "T99"])
     def test_a_feature_or_technical_owner_is_accepted(self, owner: str) -> None:
         owners: Dict[str, str] = {"src": owner}
 
-        assert SpecsConfig.model_validate({"owners": owners}).owners == owners
+        assert SpecsConfig.model_validate({"owners": owners}).owners == [TextEntry(key="src", value=owner)]
 
     def test_the_owner_pattern_is_a_class_constant(self) -> None:
         assert SpecsConfig.OWNER_PATTERN.pattern == r"^(F[1-9][0-9]*|T[0-9]{2})$"

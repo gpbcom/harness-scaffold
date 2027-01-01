@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional, Type
+import json
+from typing import Dict, List, Optional, Tuple, Type
 
 # Third-party imports
 import pytest
+import yaml
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
@@ -29,6 +31,8 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidWorkflow,
 )
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.limit.credit.budget.exception import (
     SECreditBudgetInvalidRequestsPerMinute,
 )
@@ -37,6 +41,19 @@ from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import Credi
 
 
 class TestOrchestratorConfig:
+    SECTION_YAML = """
+max-agents: 4
+ci-roles:
+  reviewer:
+  - Read
+  author:
+  - Edit
+  - Bash(git status)
+routing:
+  reviewer: codex
+  implementer: claude-code
+"""
+
     def test_defaults(self) -> None:
         config = OrchestratorConfig()
         assert config.max_agents == 8
@@ -44,6 +61,7 @@ class TestOrchestratorConfig:
         assert config.max_memory_percent == 80
         assert config.report_interval_s == 120
         assert config.ci_roles is None
+        assert config.routing is None
         assert config.credit is None
         assert OrchestratorConfig.SECTION == "orchestrator"
 
@@ -62,7 +80,7 @@ class TestOrchestratorConfig:
         assert config.max_cpu_percent == 50
         assert config.max_memory_percent == 60
         assert config.report_interval_s == 30
-        assert config.ci_roles == {"worker": ["Read"]}
+        assert config.ci_roles == [ListEntry(key="worker", values=["Read"])]
         assert config.credit is not None
         budget = config.credit.budget_for("claude")
         assert budget is not None
@@ -105,6 +123,21 @@ class TestOrchestratorConfig:
             ("ci-roles", ["worker"], SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", "worker", SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", {}, SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", [], SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", [{"key": "Worker", "values": ["Read"]}], SEOrchestratorConfigInvalidCiRoles),
+            ("ci-roles", [{"key": "worker", "values": []}], SEOrchestratorConfigInvalidCiRoles),
+            (
+                "ci-roles",
+                [{"key": "worker", "values": ["Read"]}, {"key": "worker", "values": ["Edit"]}],
+                SEOrchestratorConfigInvalidCiRoles,
+            ),
+            (
+                "routing",
+                [{"key": "reviewer", "value": "codex"}, {"key": "reviewer", "value": "claude-code"}],
+                SEOrchestratorConfigInvalidRouting,
+            ),
+            ("routing", [{"key": "boss", "value": "codex"}], SEOrchestratorConfigInvalidRouting),
+            ("routing", [{"key": "reviewer", "value": "Claude Code"}], SEOrchestratorConfigInvalidRouting),
             ("ci-roles", {"": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", {"  ": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
             ("ci-roles", {"Worker": ["Read"]}, SEOrchestratorConfigInvalidCiRoles),
@@ -157,7 +190,7 @@ class TestOrchestratorConfig:
         config = OrchestratorConfig.model_validate(data)
 
         assert config.ci_roles is not None
-        assert list(config.ci_roles) == ["reviewer", "author", "a1-b2"]
+        assert [entry.key for entry in config.ci_roles] == ["reviewer", "author", "a1-b2"]
 
     @pytest.mark.parametrize(
         "tools",
@@ -166,8 +199,7 @@ class TestOrchestratorConfig:
     def test_a_tool_is_a_name_or_a_name_with_a_command_prefix(self, tools: List[str]) -> None:
         config = OrchestratorConfig.model_validate({"ci-roles": {"worker": tools}})
 
-        assert config.ci_roles is not None
-        assert config.ci_roles["worker"] == [tool.strip() for tool in tools]
+        assert config.ci_roles == [ListEntry(key="worker", values=[tool.strip() for tool in tools])]
 
     def test_ci_roles_survive_a_round_trip_through_the_alias(self) -> None:
         config = OrchestratorConfig.model_validate({"ci-roles": {"worker": ["Read", "Bash(git status)"]}})
@@ -177,10 +209,42 @@ class TestOrchestratorConfig:
         assert dumped["ci-roles"] == {"worker": ["Read", "Bash(git status)"]}
         assert OrchestratorConfig.model_validate(dumped) == config
 
-    def test_ci_roles_are_typed_as_an_optional_mapping(self) -> None:
-        annotation = OrchestratorConfig.model_fields["ci_roles"].annotation
+    @pytest.mark.parametrize(
+        ("field", "annotation"), [("ci_roles", Optional[List[ListEntry]]), ("routing", Optional[List[TextEntry]])]
+    )
+    def test_ci_roles_and_routing_are_typed_as_optional_entry_lists(self, field: str, annotation: type) -> None:
+        assert OrchestratorConfig.model_fields[field].annotation == annotation
 
-        assert annotation == Optional[Dict[str, List[str]]]
+    def test_entries_and_their_mappings_are_accepted_as_ci_roles_and_routing(self) -> None:
+        config = OrchestratorConfig.model_validate(
+            {
+                "ci-roles": [ListEntry(key="reviewer", values=["Read"]), {"key": "author", "values": ["Edit"]}],
+                "routing": [TextEntry(key="reviewer", value="codex"), {"key": "implementer", "value": "claude-code"}],
+            }
+        )
+
+        dumped = config.model_dump(mode="json", by_alias=True)
+
+        assert dumped["ci-roles"] == {"reviewer": ["Read"], "author": ["Edit"]}
+        assert dumped["routing"] == {"reviewer": "codex", "implementer": "claude-code"}
+
+    @pytest.mark.parametrize("keys", [("ci-roles", "routing"), ("ci-roles",), ("routing",), ()])
+    def test_a_section_of_harness_yaml_is_read_and_written_back_exactly(self, keys: Tuple[str, ...]) -> None:
+        full = yaml.safe_load(self.SECTION_YAML)
+        section = {key: item for key, item in full.items() if key in keys or key == "max-agents"}
+
+        config = OrchestratorConfig.model_validate(section)
+        dumped = config.model_dump(mode="json", by_alias=True, exclude_unset=True)
+
+        assert yaml.safe_dump(dumped, sort_keys=False) == yaml.safe_dump(section, sort_keys=False)
+        assert json.loads(config.model_dump_json(by_alias=True, exclude_unset=True)) == section
+        assert OrchestratorConfig.model_validate(dumped) == config
+
+    def test_an_absent_ci_roles_and_routing_are_dumped_as_before(self) -> None:
+        dumped = OrchestratorConfig().model_dump()
+
+        assert dumped["ci-roles"] is None
+        assert "routing" not in dumped
 
     @pytest.mark.parametrize(
         "error",
@@ -219,11 +283,14 @@ class TestOrchestratorConfig:
     @pytest.mark.parametrize(
         ("value", "routing"),
         [
-            ({"reviewer": "codex", "implementer": "claude-code"}, {"reviewer": "codex", "implementer": "claude-code"}),
-            ({"test-writer": "  codex  "}, {"test-writer": "codex"}),
+            (
+                {"reviewer": "codex", "implementer": "claude-code"},
+                [TextEntry(key="reviewer", value="codex"), TextEntry(key="implementer", value="claude-code")],
+            ),
+            ({"test-writer": "  codex  "}, [TextEntry(key="test-writer", value="codex")]),
         ],
     )
-    def test_a_routing_of_agent_kinds_to_tools_is_kept(self, value: JsonValue, routing: Dict[str, str]) -> None:
+    def test_a_routing_of_agent_kinds_to_tools_is_kept(self, value: JsonValue, routing: List[TextEntry]) -> None:
         config = OrchestratorConfig.model_validate({"routing": value})
 
         assert config.routing == routing
@@ -358,6 +425,7 @@ class TestOrchestratorConfig:
         [
             {},
             {"budgets": {}},
+            {"budgets": []},
             {"budgets": {"claude": {"requests-per-minute": 10, "tokens-per-minute": 1000}}},
             {"budgets": {"claude": {"requests-per-minute": 10}, "open-ai": {"tokens-per-minute": 1000}}},
         ],
@@ -378,7 +446,7 @@ class TestOrchestratorConfig:
         ("value", "cause"),
         [
             ({"colour": 1}, ValidationError),
-            ({"budgets": []}, SECreditPolicyInvalidBudgets),
+            ({"budgets": "claude"}, SECreditPolicyInvalidBudgets),
             ({"budgets": {"Claude": {}}}, SECreditPolicyInvalidBudgets),
             ({"budgets": {"claude": 3}}, SEHarnessConfigInvalidSection),
             ({"budgets": {"claude": {"requests-per-minute": 0}}}, SECreditBudgetInvalidRequestsPerMinute),

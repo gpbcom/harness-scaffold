@@ -192,7 +192,7 @@ class AgentRun(AsyncRunnable):
             AgentStatus: The status it holds, ``AgentStatus.DONE`` when it holds none.
         """
         if output.result is not None:
-            raw = output.result.get(self.STATUS_KEY)
+            raw = next((entry.value for entry in output.result if entry.key == self.STATUS_KEY), None)
             if isinstance(raw, str) and raw in {status.value for status in AgentStatus}:
                 return AgentStatus(raw)
         self.logger.debug("The answer holds no status, so the run is done.")
@@ -277,7 +277,7 @@ class AgentRun(AsyncRunnable):
               by ``asyncio``.
         """
         environment = dict(os.environ)
-        environment.update(command.environment)
+        environment.update({variable.name: variable.value for variable in command.environment})
         self.scratch.apply(environment)
         self.logger.debug("Starting the agent of %s in %s.", self.request.task_id, command.working_folder)
         try:

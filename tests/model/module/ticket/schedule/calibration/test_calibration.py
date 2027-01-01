@@ -22,6 +22,7 @@ from hscaffold.model.module.ticket.schedule.calibration.exception import (
     SECalibrationInvalidTickets,
     SEInvalidCalibrationException,
 )
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.size.enums import CalibrationRule
 from hscaffold.model.module.ticket.schedule.size.size import SizeCalibration
 
@@ -41,7 +42,7 @@ class TestCalibration:
     def test_defaults(self) -> None:
         calibration = Calibration.model_validate(valid_data())
 
-        assert calibration.agent == {}
+        assert calibration.agent == []
         for name in ("phase", "tickets", "measured_h", "estimated_h", "ratio", "sizes"):
             assert Calibration.model_fields[name].is_required(), name
 
@@ -52,8 +53,8 @@ class TestCalibration:
             measured_h=0,
             estimated_h=3,
             ratio=1,
-            sizes={" S ": SizeCalibration(tickets=2, estimate_h=0.4, rule=CalibrationRule.RATIO)},
-            agent={" S ": 1, "M": 0.57},
+            sizes=[SizeCalibration(size=" S ", tickets=2, estimate_h=0.4, rule=CalibrationRule.RATIO)],
+            agent=[HourEntry(key=" S ", hours_h=1), HourEntry(key="M", hours_h=0.57)],
         )
 
         assert calibration.phase == "P12"
@@ -61,14 +62,13 @@ class TestCalibration:
         assert calibration.measured_h == 0.0
         assert calibration.estimated_h == 3.0
         assert calibration.ratio == 1.0
-        assert list(calibration.sizes) == ["S"]
-        assert calibration.sizes["S"].rule is CalibrationRule.RATIO
-        assert calibration.agent == {"S": 1.0, "M": 0.57}
+        assert calibration.sizes == [SizeCalibration(size="S", tickets=2, estimate_h=0.4, rule=CalibrationRule.RATIO)]
+        assert calibration.agent == [HourEntry(key="S", hours_h=1.0), HourEntry(key="M", hours_h=0.57)]
 
     def test_none_becomes_the_default(self) -> None:
         calibration = Calibration.model_validate({**valid_data(), "agent": None})
 
-        assert calibration.agent == {}
+        assert calibration.agent == []
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -98,12 +98,12 @@ class TestCalibration:
             ("ratio", "0.7", SECalibrationInvalidRatio),
             ("ratio", None, SECalibrationInvalidRatio),
             ("sizes", "S", SECalibrationInvalidSizes),
-            ("sizes", [], SECalibrationInvalidSizes),
+            ("sizes", [5], SECalibrationInvalidSizes),
             ("sizes", None, SECalibrationInvalidSizes),
             ("sizes", {"": {"tickets": 1, "estimate_h": 1, "rule": "ratio"}}, SECalibrationInvalidSizes),
             ("sizes", {"  ": {"tickets": 1, "estimate_h": 1, "rule": "ratio"}}, SECalibrationInvalidSizes),
             ("agent", "S", SECalibrationInvalidAgent),
-            ("agent", [], SECalibrationInvalidAgent),
+            ("agent", [5], SECalibrationInvalidAgent),
             ("agent", {"": 1}, SECalibrationInvalidAgent),
             ("agent", {"  ": 1}, SECalibrationInvalidAgent),
             ("agent", {"S": -1}, SECalibrationInvalidAgent),
@@ -156,3 +156,86 @@ class TestCalibration:
     def test_every_field_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidCalibrationException)
         assert issubclass(SEInvalidCalibrationException, SEInvalidModelException)
+
+    def test_the_mapping_and_the_list_of_entries_give_equal_models(self) -> None:
+        mapping = Calibration.model_validate({**valid_data(), "agent": {"S": 1, "M": 0.57}})
+
+        models = Calibration.model_validate(
+            {
+                **valid_data(),
+                "sizes": [
+                    SizeCalibration(size="M", tickets=19, estimate_h=0.8, median_h=0.57, rule=CalibrationRule.MEDIAN)
+                ],
+                "agent": [HourEntry(key="S", hours_h=1.0), HourEntry(key="M", hours_h=0.57)],
+            }
+        )
+        mappings = Calibration.model_validate(
+            {
+                **valid_data(),
+                "sizes": [{"size": "M", "tickets": 19, "estimate_h": 0.8, "median_h": 0.57, "rule": "median"}],
+                "agent": [{"key": "S", "hours_h": 1.0}, {"key": "M", "hours_h": 0.57}],
+            }
+        )
+
+        assert models == mapping
+        assert mappings == mapping
+
+    def test_an_empty_mapping_and_an_empty_list_of_sizes_are_the_same(self) -> None:
+        listed = Calibration.model_validate({**valid_data(), "sizes": []})
+
+        assert listed == Calibration.model_validate({**valid_data(), "sizes": {}})
+        assert listed.sizes == []
+
+    @pytest.mark.parametrize(
+        "sizes",
+        [
+            {
+                "M": {"tickets": 1, "estimate_h": 1, "rule": "ratio"},
+                " M ": {"tickets": 1, "estimate_h": 1, "rule": "ratio"},
+            },
+            [
+                SizeCalibration(size="M", tickets=1, estimate_h=1, rule=CalibrationRule.RATIO),
+                SizeCalibration(size="M", tickets=2, estimate_h=1, rule=CalibrationRule.RATIO),
+            ],
+        ],
+        ids=["mapping", "list"],
+    )
+    def test_a_size_given_twice_is_refused(self, sizes: JsonValue) -> None:
+        with pytest.raises(SECalibrationInvalidSizes):
+            Calibration.model_validate({**valid_data(), "sizes": sizes})
+
+    @pytest.mark.parametrize(
+        "agent",
+        [{"S": 1, " S ": 2}, [HourEntry(key="S", hours_h=1), HourEntry(key="S", hours_h=2)]],
+        ids=["mapping", "list"],
+    )
+    def test_an_agent_size_given_twice_is_refused(self, agent: JsonValue) -> None:
+        with pytest.raises(SECalibrationInvalidAgent):
+            Calibration.model_validate({**valid_data(), "agent": agent})
+
+    def test_the_dumps_write_the_mappings_of_before(self) -> None:
+        calibration = Calibration.model_validate(
+            {
+                **valid_data(),
+                "sizes": {
+                    "M": {"tickets": 19, "estimate_h": 0.8, "median_h": 0.57, "rule": "median"},
+                    "L": {"tickets": 2, "estimate_h": 2, "rule": "ratio"},
+                },
+                "agent": {"M": 0.57, "L": 2},
+            }
+        )
+        expected = {
+            "sizes": {
+                "M": {"tickets": 19, "estimate_h": 0.8, "median_h": 0.57, "rule": "median"},
+                "L": {"tickets": 2, "estimate_h": 2.0, "median_h": None, "rule": "ratio"},
+            },
+            "agent": {"M": 0.57, "L": 2.0},
+        }
+
+        assert calibration.model_dump(include={"sizes", "agent"}) == expected
+        assert calibration.model_dump(mode="json", by_alias=True, include={"sizes", "agent"}) == expected
+        assert calibration.model_dump_json(by_alias=True, include={"sizes", "agent"}) == (
+            '{"sizes":{"M":{"tickets":19,"estimate_h":0.8,"median_h":0.57,"rule":"median"},'
+            '"L":{"tickets":2,"estimate_h":2.0,"median_h":null,"rule":"ratio"}},'
+            '"agent":{"M":0.57,"L":2.0}}'
+        )

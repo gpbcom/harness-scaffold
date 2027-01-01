@@ -206,7 +206,8 @@ class CatalogFile(InterviewFile[Catalog]):
         """
         data: Dict[str, JsonValue] = topic.model_dump(mode="json")
         questions: List[Dict[str, JsonValue]] = [question.model_dump(mode="json") for question in topic.questions]
-        for question_id, options in fragment.options.items():
+        for entry in fragment.options:
+            question_id, options = entry.question_id, entry.options
             target = next((question for question in questions if question["id"] == question_id), None)
             if target is None:
                 self.logger.error("The topic %s has no question %s.", topic.id, question_id)

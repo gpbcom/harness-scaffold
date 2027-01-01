@@ -185,7 +185,8 @@ class AdoptionReportFile:
         doctor = report.doctor
         lines += self._section("Rules", [self._rule(rule) for rule in report.rules])
         lines += self._section(
-            "By source", [f"{origin}: {count}" for origin, count in sorted(report.counts.by_origin.items())]
+            "By source",
+            [f"{entry.key}: {entry.count}" for entry in sorted(report.counts.by_origin, key=lambda item: item.key)],
         )
         lines += self._section(
             "Unenforced", [f"{identifier} {statements.get(identifier, '')}".strip() for identifier in report.unenforced]

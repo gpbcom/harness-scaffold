@@ -24,6 +24,10 @@ class SEGraphTicketInvalidField(SEInvalidGraphTicketException):
     """Exception raised when an invalid ``field`` is provided."""
 
 
+class SEGraphTicketInvalidId(SEInvalidGraphTicketException):
+    """Exception raised when an invalid ``id`` is provided."""
+
+
 class SEGraphTicketInvalidSize(SEInvalidGraphTicketException):
     """Exception raised when an invalid ``size`` is provided."""
 

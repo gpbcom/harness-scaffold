@@ -162,7 +162,7 @@ class ScenarioCompileRun(AsyncRunnable):
             for source in (rule.positive, rule.negative):
                 if source is None:
                     continue
-                data: Dict[str, JsonValue] = dict(source)
+                data: Dict[str, JsonValue] = {entry.key: entry.value for entry in source}
                 data["id"] = self.ID_FORMAT.format(
                     release=self.current.release, spec_id=spec_id, number=len(mappings) + 1
                 )

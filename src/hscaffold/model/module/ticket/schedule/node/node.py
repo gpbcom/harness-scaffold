@@ -13,6 +13,7 @@ from hscaffold.model.module.ticket.schedule.node.exception import (
     SEGraphTicketInvalidDeps,
     SEGraphTicketInvalidExternal,
     SEGraphTicketInvalidField,
+    SEGraphTicketInvalidId,
     SEGraphTicketInvalidSize,
     SEGraphTicketInvalidSprint,
 )
@@ -25,6 +26,7 @@ class GraphTicket(BaseModel):
     Attributes:
         model_config (ConfigDict): Forbids extra keys, freezes the model and validates the defaults.
         ID_PATTERN (ClassVar[str]): The shape of a ticket ID, as ``T0.01``.
+        id (str): Its ticket ID.
         deps (List[str]): The tickets it needs.
         external (List[str]): The external items it needs.
         area (str): The folders and files it changes.
@@ -37,6 +39,7 @@ class GraphTicket(BaseModel):
 
     ID_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
 
+    id: str = Field(description="Its ticket ID, as T0.01.")
     deps: List[str] = Field(default=[], description="The tickets it needs.")
     external: List[str] = Field(default=[], description="The external items it needs.")
     area: str = Field(default="", description="The folders and files it changes.")
@@ -47,6 +50,27 @@ class GraphTicket(BaseModel):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    @field_validator("id", mode="before")
+    def validate_id(cls, value: JsonValue) -> str:
+        """Check that ``id`` is a ticket ID and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            str: The stripped ID.
+
+        Raises:
+            SEGraphTicketInvalidId: If the value does not match ``ID_PATTERN``.
+        """
+        text = value.strip() if isinstance(value, str) else ""
+        if not re.fullmatch(cls.ID_PATTERN, text, re.ASCII):
+            raise SEGraphTicketInvalidId(
+                f"Invalid id: {value!r}.",  # noqa: E501
+                "Must be a ticket ID, as T0.01.",
+            )
+        return text
 
     @field_validator("deps", mode="before")
     def validate_deps(cls, value: JsonValue) -> List[str]:

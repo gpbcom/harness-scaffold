@@ -110,7 +110,7 @@ class TestPythonPackOtherOperations:
     ) -> None:
         steps = PythonPack().ci_steps(self._config_with(languages))
         assert steps
-        assert all(step.tool_versions == PythonPack.TOOL_VERSIONS[toolchain] for step in steps)
+        assert all(step.model_dump()["tool_versions"] == PythonPack.TOOL_VERSIONS[toolchain] for step in steps)
 
     def test_the_tool_versions_are_those_of_the_interface(self) -> None:
         assert PythonPack.TOOL_VERSIONS == {

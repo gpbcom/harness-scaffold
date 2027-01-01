@@ -43,7 +43,7 @@ class TestAutomergeJobRender:
         return AutomergeJobRender().jobs(self._config(host, label), self._parts(host), ["zulu-one", "zulu-two"])
 
     def _render(self, host: str) -> str:
-        step = CiStep(name="check", arguments=["make", "test"], tool_versions={}, working_folder=".")
+        step = CiStep(name="check", arguments=["make", "test"], tool_versions=[], working_folder=".")
         render = PipelineRender(AdapterLookup(), StandInPackSet([StepPack("alpha", [step])]))
         files = render.render(self._config(host))
         assert len(files) == 1

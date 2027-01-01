@@ -63,7 +63,7 @@ class TestGeminiAdapterHeadless:
             "--allowed-tools",
             "read_file,read_many_files,list_directory,glob,search_file_content",
         ]
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == request.worktree
         assert command.stdin_text == ""
 
@@ -114,7 +114,7 @@ class TestGeminiAdapterHeadless:
         command = adapter.headless_command(a_request(tmp_path, AgentTier.MID, tools))
 
         assert command.arguments[command.arguments.index("--allowed-tools") + 1] == expected
-        assert command.environment == {}
+        assert command.environment == []
 
     def test_empty_tools_leave_the_allowed_tools_option_out(self, stand_in_executable: str, tmp_path: Path) -> None:
         adapter = GeminiAdapter(executable=stand_in_executable)
@@ -158,7 +158,7 @@ class TestGeminiAdapterHeadless:
         output = GeminiAdapter().read_output(stdout, "", 0)
 
         assert output.text == "Done."
-        assert output.tokens == {"gemini-2.5-flash": 7}
+        assert output.model_dump()["tokens"] == {"gemini-2.5-flash": 7}
 
     def test_a_malformed_output_is_unreadable(self) -> None:
         with pytest.raises(SEAdapterOutputUnreadable) as raised:

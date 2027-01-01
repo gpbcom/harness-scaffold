@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from re import fullmatch
-from typing import ClassVar, Dict, List, Union
+from typing import ClassVar, List, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -17,6 +17,8 @@ from hscaffold.model.module.mcp.catalog.entry.exception import (
     SEMcpToolEntryInvalidOutputModel,
     SEMcpToolEntryInvalidUntrusted,
 )
+from hscaffold.model.module.mcp.schema.exception import SEInvalidMcpJsonSchemaException
+from hscaffold.model.module.mcp.schema.schema import McpJsonSchema
 
 
 class McpToolEntry(BaseModel):
@@ -29,7 +31,7 @@ class McpToolEntry(BaseModel):
         name (str): The name of the tool.
         description (str): What the tool reads.
         operation (McpOperation): The read operation the tool calls.
-        input_schema (Dict[str, JsonValue]): The JSON Schema of the arguments, alias ``input-schema``.
+        input_schema (McpJsonSchema): The JSON Schema of the arguments, alias ``input-schema``.
         output_model (str): The class name of the answer's model, alias ``output-model``.
         untrusted (List[str]): The dotted paths of the answer that hold untrusted text.
     """
@@ -43,7 +45,7 @@ class McpToolEntry(BaseModel):
     name: str = Field(description="The name of the tool, in kebab case.")
     description: str = Field(description="What the tool reads.")
     operation: McpOperation = Field(description="The read operation the tool calls.")
-    input_schema: Dict[str, JsonValue] = Field(
+    input_schema: McpJsonSchema = Field(
         alias="input-schema", description="The JSON Schema object of the tool's arguments."
     )
     output_model: str = Field(alias="output-model", description="The class name of the answer's model.")
@@ -117,24 +119,36 @@ class McpToolEntry(BaseModel):
         return McpOperation(value)
 
     @field_validator("input_schema", mode="before")
-    def validate_input_schema(cls, value: JsonValue) -> Dict[str, JsonValue]:
+    def validate_input_schema(cls, value: Union[JsonValue, McpJsonSchema]) -> McpJsonSchema:
         """Check that ``input_schema`` is a JSON Schema of an object.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, McpJsonSchema]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The schema.
+            McpJsonSchema: The schema.
 
         Raises:
-            SEMcpToolEntryInvalidInputSchema: If the value is no dict whose ``type`` is ``object``.
+            SEMcpToolEntryInvalidInputSchema: If the value is no JSON Schema whose ``type`` is ``object``.
         """
-        if not isinstance(value, dict) or value.get("type") != "object":
+        if not isinstance(value, (McpJsonSchema, dict)):
             raise SEMcpToolEntryInvalidInputSchema(
                 f"Invalid input schema: {value!r}.",  # noqa: E501
                 "Must be a JSON Schema whose type is object.",
             )
-        return value
+        try:
+            schema = McpJsonSchema.model_validate(value)
+        except SEInvalidMcpJsonSchemaException as error:
+            raise SEMcpToolEntryInvalidInputSchema(
+                f"Invalid input schema: {value!r}.",  # noqa: E501
+                "Must be a JSON Schema of the keys the engine knows.",
+            ) from error
+        if schema.type != "object":
+            raise SEMcpToolEntryInvalidInputSchema(
+                f"Invalid input schema: {value!r}.",  # noqa: E501
+                "Must be a JSON Schema whose type is object.",
+            )
+        return schema
 
     @field_validator("output_model", mode="before")
     def validate_output_model(cls, value: JsonValue) -> str:

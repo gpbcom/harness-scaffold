@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Type, Union
 
 # Third-party imports
 import pytest
@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.layer.change.change import LayerChange
 from hscaffold.model.engine.managed.layer.change.exception import (
     SEInvalidLayerChangeException,
@@ -26,7 +27,7 @@ class TestLayerChange:
         change = LayerChange(operation=LayerOperation.REMOVE, key="review")
 
         assert change.after is None
-        assert change.fields == {}
+        assert change.fields == []
         assert change.reason is None
 
     def test_full_valid_construction(self) -> None:
@@ -37,7 +38,7 @@ class TestLayerChange:
         assert change.operation is LayerOperation.ADD
         assert change.key == "lint"
         assert change.after == "build"
-        assert change.fields == {"tier": "low", "rounds": 2}
+        assert change.fields == [JsonEntry(key="tier", value="low"), JsonEntry(key="rounds", value=2)]
         assert change.reason is None
 
     def test_none_becomes_the_default(self) -> None:
@@ -66,6 +67,13 @@ class TestLayerChange:
             ({"operation": "change", "key": "a", "fields": ["b"]}, SELayerChangeInvalidFields),
             ({"operation": "change", "key": "a", "fields": "b"}, SELayerChangeInvalidFields),
             ({"operation": "change", "key": "a", "fields": {1: "b"}}, SELayerChangeInvalidFields),
+            ({"operation": "change", "key": "a", "fields": 5}, SELayerChangeInvalidFields),
+            ({"operation": "change", "key": "a", "fields": []}, SELayerChangeInvalidFields),
+            (
+                {"operation": "change", "key": "a", "fields": [{"key": "b", "value": 1}, {"key": "b", "value": 2}]},
+                SELayerChangeInvalidFields,
+            ),
+            ({"operation": "remove", "key": "a", "fields": [{"key": "b", "value": 1}]}, SELayerChangeInvalidFields),
             ({"operation": "add", "key": "a"}, SELayerChangeInvalidFields),
             ({"operation": "replace", "key": "a"}, SELayerChangeInvalidFields),
             ({"operation": "change", "key": "a", "fields": {}}, SELayerChangeInvalidFields),
@@ -90,24 +98,56 @@ class TestLayerChange:
             LayerChange.model_validate({"operation": "remove", "key": "a", "colour": "red"})
 
     def test_round_trip(self) -> None:
-        change = LayerChange(operation=LayerOperation.ADD, key="lint", after="build", fields={"tier": "low"})
+        change = LayerChange.model_validate(
+            {"operation": "add", "key": "lint", "after": "build", "fields": {"tier": "low"}}
+        )
 
         dumped: Dict[str, JsonValue] = change.model_dump(mode="json")
 
         assert dumped["operation"] == "add"
+        assert dumped["fields"] == {"tier": "low"}
         assert LayerChange.model_validate(dumped) == change
+        assert LayerChange.model_validate_json(change.model_dump_json()) == change
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"tier": "low", "limits": {"rounds": 2}},
+            [JsonEntry(key="tier", value="low"), JsonEntry(key="limits", value={"rounds": 2})],
+            [{"key": "tier", "value": "low"}, {"key": "limits", "value": {"rounds": 2}}],
+        ],
+    )
+    def test_fields_are_read_from_a_mapping_or_from_entries(
+        self, fields: Union[Dict[str, JsonValue], List[JsonEntry], List[Dict[str, JsonValue]]]
+    ) -> None:
+        change = LayerChange.model_validate({"operation": "change", "key": "a", "fields": fields})
+
+        assert change.fields == [JsonEntry(key="tier", value="low"), JsonEntry(key="limits", value={"rounds": 2})]
+
+    def test_fields_are_written_as_the_mapping_in_their_order(self) -> None:
+        change = LayerChange.model_validate(
+            {"operation": "add", "key": "lint", "after": "build", "fields": {"tier": "low", "lenses": ["a"]}}
+        )
+
+        dumped: Dict[str, JsonValue] = change.model_dump(mode="json", by_alias=True)
+
+        assert dumped["fields"] == {"tier": "low", "lenses": ["a"]}
+        assert change.model_dump()["fields"] == {"tier": "low", "lenses": ["a"]}
+        assert change.model_dump_json() == (
+            '{"operation":"add","key":"lint","after":"build","fields":{"tier":"low","lenses":["a"]},"reason":null}'
+        )
 
     @pytest.mark.parametrize("operation", ["add", "append", "change", "replace"])
     def test_an_operation_that_writes_takes_fields(self, operation: str) -> None:
         change = LayerChange.model_validate({"operation": operation, "key": "a", "fields": {"instructions": "Read."}})
 
-        assert change.fields == {"instructions": "Read."}
+        assert change.fields == [JsonEntry(key="instructions", value="Read.")]
 
     def test_off_takes_a_stripped_reason(self) -> None:
         change = LayerChange(operation=LayerOperation.OFF, key="TKT-1", reason="  Not used here. ")
 
         assert change.reason == "Not used here."
-        assert change.fields == {}
+        assert change.fields == []
 
     def test_a_change_cannot_be_changed_after_construction(self) -> None:
         change = LayerChange(operation=LayerOperation.REMOVE, key="a")

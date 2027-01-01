@@ -22,6 +22,7 @@ from hscaffold.model.module.rule.enums import FindingKind, RuleSeverity
 from hscaffold.model.module.rule.example.example import RuleExamples
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.page.page import RulePage
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.check.check import RuleCheck
@@ -312,7 +313,8 @@ class RuleAddition(RulesFlow):
         page = RulePage(id=entry.id, title=entry.title, rule=draft.statement, why=draft.why, check=draft.check)
         registry_path = self.project_path(settings.registry_path)
         known = self.registry.load(registry_path)
-        registry = EnforcementRegistry(rules={**known.rules, entry.id: list(draft.enforcers)})
+        added = RuleEnforcement(rule_id=entry.id, enforcers=list(draft.enforcers))
+        registry = EnforcementRegistry(rules=[*known.without_rule(entry.id).rules, added])
         files: Dict[Path, str] = {
             page_path: self.pages.render_page(page),
             self.pages.definition_path(folder, entry.id): self.pages.render_definition(definition),

@@ -8,6 +8,7 @@ from typing import List, Optional
 
 import pytest
 
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.model.module.adoption.report.count.count import ReportCount
 from hscaffold.model.module.adoption.report.doctor.doctor import ReportDoctor
@@ -61,7 +62,10 @@ class TestAdoptionReportFile:
             outcome=ReportOutcome.PARTIAL,
             scan=ReportScan(languages=["python"], front_ends=["web"]),
             rules=rules,
-            counts=ReportCount(by_status={"confirmed": 1, "rejected": 1}, by_origin={"instruction": 2}),
+            counts=ReportCount(
+                by_status=[CountEntry(key="confirmed", count=1), CountEntry(key="rejected", count=1)],
+                by_origin=[CountEntry(key="instruction", count=2)],
+            ),
             unenforced=["AR-01"],
             not_read=[
                 ScanGap(

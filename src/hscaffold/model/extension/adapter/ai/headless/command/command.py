@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List
+from typing import Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.model.extension.adapter.ai.headless.command.exception import (
@@ -13,6 +13,10 @@ from hscaffold.model.extension.adapter.ai.headless.command.exception import (
     SEHeadlessCommandInvalidStdinText,
     SEHeadlessCommandInvalidWorkingFolder,
 )
+from hscaffold.model.extension.adapter.ai.headless.command.variable.exception import (
+    SEInvalidEnvironmentVariableException,
+)
+from hscaffold.model.extension.adapter.ai.headless.command.variable.variable import EnvironmentVariable
 
 
 class HeadlessCommand(BaseModel):
@@ -20,7 +24,7 @@ class HeadlessCommand(BaseModel):
 
     Attributes:
         arguments (List[str]): The program and its arguments.
-        environment (Dict[str, str]): The environment variables to set.
+        environment (List[EnvironmentVariable]): The environment variables to set, each name once.
         working_folder (str): The folder the command runs in.
         stdin_text (str): The text sent on the standard input.
     """
@@ -28,7 +32,7 @@ class HeadlessCommand(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     arguments: List[str] = Field(description="The program and its arguments.")
-    environment: Dict[str, str] = Field(default={}, description="The environment variables to set.")
+    environment: List[EnvironmentVariable] = Field(default=[], description="The environment variables to set.")
     working_folder: str = Field(description="The folder the command runs in.")
     stdin_text: str = Field(default="", description="The text sent on the standard input.")
 
@@ -57,28 +61,51 @@ class HeadlessCommand(BaseModel):
         return [str(item) for item in value]
 
     @field_validator("environment", mode="before")
-    def validate_environment(cls, value: JsonValue) -> Dict[str, str]:
-        """Check that the environment maps names without ``=`` to strings.
+    def validate_environment(cls, value: Union[JsonValue, List[EnvironmentVariable]]) -> List[EnvironmentVariable]:
+        """Read the environment from a mapping of name to value or from a list of variables.
 
         Args:
-            value (JsonValue): The raw environment.
+            value (Union[JsonValue, List[EnvironmentVariable]]): The raw environment.
 
         Returns:
-            Dict[str, str]: The environment, empty if None.
+            List[EnvironmentVariable]: The variables, in their order, empty if None.
 
         Raises:
-            SEHeadlessCommandInvalidEnvironment: If the value is not such a mapping.
+            SEHeadlessCommandInvalidEnvironment: If the value is no mapping or list, holds an invalid variable or
+                names a variable twice.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            isinstance(key, str) and key and "=" not in key and isinstance(item, str) for key, item in value.items()
-        ):
-            raise SEHeadlessCommandInvalidEnvironment(
-                f"Invalid environment: a {type(value).__name__}.",
-                "Must map non-empty names without '=' to strings.",
-            )
-        return {str(key): str(item) for key, item in value.items()}
+            return []
+        refusal = SEHeadlessCommandInvalidEnvironment(
+            f"Invalid environment: a {type(value).__name__}.",  # noqa: E501
+            "Must map non-empty names without '=' to strings, each name once.",
+        )
+        items: List[Union[JsonValue, EnvironmentVariable]] = []
+        if isinstance(value, dict):
+            items.extend({"name": name, "value": item} for name, item in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            variables = [EnvironmentVariable.model_validate(item) for item in items]
+        except (SEInvalidEnvironmentVariableException, ValidationError) as error:
+            raise refusal from error
+        if len({variable.name for variable in variables}) != len(variables):
+            raise refusal
+        return variables
+
+    @field_serializer("environment")
+    def serialize_environment(self, environment: List[EnvironmentVariable]) -> Dict[str, str]:
+        """Write the environment back as the mapping of name to value.
+
+        Args:
+            environment (List[EnvironmentVariable]): The variables of the command.
+
+        Returns:
+            Dict[str, str]: The value of each name, in the list's order.
+        """
+        return {variable.name: variable.value for variable in environment}
 
     @field_validator("working_folder", mode="before")
     def validate_working_folder(cls, value: JsonValue) -> str:

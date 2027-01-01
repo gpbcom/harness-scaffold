@@ -110,7 +110,8 @@ rule asks:
 | [`watch/round/`](watch/round/round.py) | `FixRound` | One round of fixes on a watched pull request: the comments it fixes, its gate, its reason and its QA run |
 | [`watch/table/`](watch/table/table.py) | `WatchTable` | The watched pull requests after one reading, with the closed and set-aside files, the held lines and whether the host answered |
 | [`watch/classification/`](watch/classification/classification.py) | `CommentClassification` | The typed answer of the classifier for one comment: whether it is simple and why |
-| [`watch/catalog/`](watch/catalog/catalog.py) | `BoardWatchCatalog` | The data of the watch: the marker of its own answers, the protected paths and names, the reserved words and the sentence of each reason |
+| [`watch/catalog/`](watch/catalog/catalog.py) | `BoardWatchCatalog` | The data of the watch: the marker of its own answers, the protected paths and names, the reserved words and the sentences of the reasons, in `WatchReasonTexts` |
+| [`watch/catalog/reason/`](watch/catalog/reason/reason.py) | `WatchReasonTexts` | The sentence of each `WatchReason`, one field per reason, as the `reasons` field of `BoardWatchCatalog` |
 | [`watch/answer/`](watch/answer/answer.py) | `GateAnswer` | The person's answer at one gate of a fix round: the pull request number and the decision, `approved`, `declined` or `waiting` |
 | [`watch/diff/`](watch/diff/diff.py) | `FixDiff` | The size of the diff of a fix round, checked against bound 5 of BR-F6-08: the paths changed and the lines changed |
 | [`watch/`](watch/enums.py) | `CommentOutcome`, `CommentVerdict`, `GateDecision`, `MergeStatus`, `RoundGate` | The enums of a watch, in [`watch/enums.py`](watch/enums.py) |
@@ -192,8 +193,9 @@ models, no `@classmethod`, and the layers of `model/`).
   the `RoundGate` values, from `plan-approval` to `stopped`.
 - **A watch reads only well-formed ids.** `PullRequestWatch` refuses a ticket that is not a roadmap id `T<phase>.<nn>` and
   a commit id that is not 7 to 40 lowercase hexadecimal digits. Each rule has its own `SEPullRequestWatch` exception.
-- **The catalogue holds every sentence.** `BoardWatchCatalog` keeps the sentence of each `WatchReason`, so that the table
-  never invents one.
+- **The catalogue holds every sentence.** `BoardWatchCatalog` keeps the sentences of the `WatchReason`s in its `reasons` field,
+  a `WatchReasonTexts` model with one sentence per reason, so that the table never invents one. The `board-watch` section
+  of `app.yaml` keeps its shape.
 
 ## ⚙️ How it works
 
@@ -748,12 +750,20 @@ classDiagram
         +List~str~ protected_paths
         +List~str~ protected_names
         +List~str~ reserved_words
-        +Dict~WatchReason,str~ reasons
+        +WatchReasonTexts reasons
     }
     PullRequestWatch "1" *-- "many" WatchedComment : comments
     PullRequestWatch "1" o-- "0..1" FixRound : round
     WatchTable "1" o-- "many" PullRequestWatch : watches
     CommentClassification ..> WatchedComment : gives verdict and reason
+    class WatchReasonTexts {
+        +str choice
+        +str draft
+        +str pending
+        +str question
+        +str no_ticket
+    }
+    BoardWatchCatalog *-- WatchReasonTexts : reasons
     BoardWatchCatalog ..> WatchedComment : judges with
 ```
 

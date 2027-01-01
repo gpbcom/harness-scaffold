@@ -20,6 +20,7 @@ from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
 from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
 from hscaffold.model.engine.orchestrator.pack.finding.finding import PackWordFinding
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
+from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.registry.source.vendor.vendor import VendorCatalog
 
 
@@ -60,7 +61,7 @@ class TestWorkflowPackCheck:
             catalog = catalogs.read(provider)
             words.add(provider)
             words.update(entry.name for entry in catalog.models)
-            words.update(catalog.tiers.values())
+            words.update(catalog.tiers.model_for(tier) for tier in AgentTier)
         words.discard(self.PLACEHOLDER_MODEL)
         return sorted(word.lower() for word in words)
 

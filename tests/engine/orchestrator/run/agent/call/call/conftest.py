@@ -18,6 +18,7 @@ from hscaffold.engine.orchestrator.run.agent.call.call import OneShotAgent
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
@@ -32,14 +33,14 @@ class RecordingAiToolAdapter(StandInAiToolAdapter):
 
     Attributes:
         requests (List[AgentRequest]): The request of each run that built its command.
-        reported_tokens (Optional[Dict[str, int]]): The tokens of each answer, none by default.
+        reported_tokens (Optional[List[CountEntry]]): The tokens of each answer, none by default.
         reported_cost_usd (Optional[float]): The cost of each answer, none by default.
     """
 
     def __init__(self, executable: Optional[str] = None) -> None:
         super().__init__(executable=executable)
         self.requests: List[AgentRequest] = []
-        self.reported_tokens: Optional[Dict[str, int]] = None
+        self.reported_tokens: Optional[List[CountEntry]] = None
         self.reported_cost_usd: Optional[float] = None
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:

@@ -14,6 +14,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.ticket.schedule.calibration.calibration import Calibration
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.size.enums import CalibrationRule
 from hscaffold.model.module.ticket.schedule.size.size import SizeCalibration
@@ -44,8 +45,8 @@ class TestTicketGraphFile:
             measured_h=1.5,
             estimated_h=2.0,
             ratio=0.75,
-            sizes={"M": SizeCalibration(tickets=2, estimate_h=0.6, median_h=0.45, rule=CalibrationRule.MEDIAN)},
-            agent={"S": 0.23, "M": 0.45},
+            sizes=[SizeCalibration(size="M", tickets=2, estimate_h=0.6, median_h=0.45, rule=CalibrationRule.MEDIAN)],
+            agent=[HourEntry(key="S", hours_h=0.23), HourEntry(key="M", hours_h=0.45)],
         )
 
     def a_file(self, root: Path, text: str) -> Path:
@@ -65,7 +66,7 @@ class TestTicketGraphFile:
     def a_calibrated_text(self, graph: Dict[str, JsonValue]) -> str:
         calibration = self.a_calibration()
         hours = self.a_section(graph, "hours")
-        hours["agent"] = {size: agent_h for size, agent_h in calibration.agent.items()}
+        hours["agent"] = {entry.key: entry.hours_h for entry in calibration.agent}
         hours["calibration"] = calibration.model_dump(mode="json", exclude={"agent"})
         return json.dumps(graph, indent=2, ensure_ascii=False) + "\n"
 
@@ -79,8 +80,8 @@ class TestTicketGraphFile:
         graph = TicketGraphFile(tmp_path).read()
         assert isinstance(graph, TicketGraph)
         assert graph.about == "Graphe de l'été."
-        assert list(graph.tickets) == ["T1.02", "T1.01"]
-        assert graph.tickets["T1.02"].deps == ["T1.01"]
+        assert [ticket.id for ticket in graph.tickets] == ["T1.02", "T1.01"]
+        assert graph.tickets[0].deps == ["T1.01"]
         assert graph.hours.per_day_h == 6.0
         assert [(lane.name, lane.lanes, lane.review_factor) for lane in graph.lanes] == [
             ("serial", 1, 1.0),

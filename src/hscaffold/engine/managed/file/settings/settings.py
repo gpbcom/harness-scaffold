@@ -507,7 +507,7 @@ class SettingsFile:
         """
         data = self._parse_text(Path(path), text.removeprefix("\ufeff"))
         self.logger.debug("Parsed the part of %s.", path)
-        return SettingsPart(path=path, data=data)
+        return SettingsPart.model_validate({"path": path, "data": data})
 
     def managed_keys(self, harness: Dict[str, JsonValue]) -> List[ManagedKey]:
         """List the keys the harness writes, each with the hash of its value.

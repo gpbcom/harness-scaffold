@@ -72,7 +72,7 @@ class TestDoctorHealth:
 
     def test_the_manifest_of_the_project_scope_is_listed(self, healthy: ScopeRoots) -> None:
         diagnostic = asyncio.run(_doctor(healthy)[0].diagnose())
-        assert diagnostic.manifests == {"project": ".hscaffold/manifest.json"}
+        assert diagnostic.manifests.model_dump() == {"project": ".hscaffold/manifest.json"}
 
     def test_the_tool_line_counts_its_managed_files(self, healthy: ScopeRoots) -> None:
         diagnostic = asyncio.run(_doctor(healthy)[0].diagnose())

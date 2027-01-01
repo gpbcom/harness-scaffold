@@ -316,12 +316,12 @@ class EfficiencyReportCheck(RulesFlow):
             if ticket.tokens is None:
                 continue
             total = 0
-            for agent, models in ticket.tokens.items():
-                for model, count in models.items():
-                    numbers.add(count)
-                    total += count
-                    per_model[model] = per_model.get(model, 0) + count
-                    per_agent[agent] = per_agent.get(agent, 0) + count
+            for group in ticket.tokens:
+                for entry in group.counts:
+                    numbers.add(entry.count)
+                    total += entry.count
+                    per_model[entry.key] = per_model.get(entry.key, 0) + entry.count
+                    per_agent[group.key] = per_agent.get(group.key, 0) + entry.count
             numbers.add(total)
             overall += total
         numbers.update(per_model.values())

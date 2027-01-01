@@ -82,7 +82,7 @@ class TestWorktreeParity:
         result = asyncio.run(HandoffFile(root, TICKET).integrate(["K01", "K02"], ownership))
 
         assert result.integrated == ["K01", "K02"]
-        assert result.refused == {}
+        assert result.refused == []
         assert [(change.owner, change.file) for change in result.forwarded] == [("K03", "src/app.py")]
         assert (root / "src" / "k01.py").read_text(encoding="utf-8") == "# K01\n"
         assert (root / "src" / "k02.py").read_text(encoding="utf-8") == "# K02\n"

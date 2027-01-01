@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from typing import Dict, Type
 
 # Third-party imports
@@ -20,12 +21,13 @@ from hscaffold.model.engine.orchestrator.limit.credit.policy.exception import (
     SEInvalidCreditPolicyException,
 )
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.limit.credit.policy.provider.provider import ProviderBudget
 
 
 class TestCreditPolicy:
     def test_defaults(self) -> None:
         policy = CreditPolicy()
-        assert policy.budgets == {}
+        assert policy.budgets == []
         assert CreditPolicy.BACKOFF_START_S == 30.0
         assert CreditPolicy.BACKOFF_S_MAX == 600.0
 
@@ -33,18 +35,31 @@ class TestCreditPolicy:
         policy = CreditPolicy.model_validate(
             {"budgets": {"anthropic": {"requests-per-minute": 30, "tokens-per-minute": 1000}}}
         )
-        assert policy.budgets == {
-            "anthropic": CreditBudget.model_validate({"requests-per-minute": 30, "tokens-per-minute": 1000})
-        }
-        assert isinstance(policy.budgets["anthropic"], CreditBudget)
+        assert policy.budgets == [
+            ProviderBudget(
+                provider="anthropic",
+                budget=CreditBudget.model_validate({"requests-per-minute": 30, "tokens-per-minute": 1000}),
+            )
+        ]
+        assert isinstance(policy.budgets[0].budget, CreditBudget)
 
     def test_a_credit_budget_value_is_kept(self) -> None:
         budget = CreditBudget.model_validate({"requests-per-minute": 5})
-        assert CreditPolicy(budgets={"open-ai": budget}).budgets == {"open-ai": budget}
+        policy = CreditPolicy.model_validate({"budgets": {"open-ai": budget}})
+        assert policy.budgets == [ProviderBudget(provider="open-ai", budget=budget)]
+
+    @pytest.mark.parametrize("as_mappings", [False, True])
+    def test_a_list_of_provider_budgets_is_taken_in_its_order(self, as_mappings: bool) -> None:
+        entries = [
+            ProviderBudget(provider="openai", budget=CreditBudget.model_validate({"tokens-per-minute": 5})),
+            ProviderBudget(provider="anthropic", budget=CreditBudget.model_validate({})),
+        ]
+        value = [entry.model_dump() for entry in entries] if as_mappings else entries
+        assert CreditPolicy.model_validate({"budgets": value}).budgets == entries
 
     def test_none_becomes_the_default(self) -> None:
-        assert CreditPolicy.model_validate({"budgets": None}).budgets == {}
-        assert CreditPolicy.model_validate({}).budgets == {}
+        assert CreditPolicy.model_validate({"budgets": None}).budgets == []
+        assert CreditPolicy.model_validate({}).budgets == []
 
     @pytest.mark.parametrize(
         "budgets",
@@ -58,6 +73,11 @@ class TestCreditPolicy:
             "anthropic",
             ["anthropic"],
             3,
+            [1],
+            [None],
+            [{}],
+            [{"provider": "open_ai", "budget": {}}],
+            [{"provider": "openai", "budget": {}}, {"provider": "openai", "budget": {}}],
         ],
     )
     def test_rejects_bad_values(self, budgets: JsonValue) -> None:
@@ -90,6 +110,19 @@ class TestCreditPolicy:
         dumped = policy.model_dump(by_alias=True)
         assert dumped == {"budgets": {"anthropic": {"requests-per-minute": 30, "tokens-per-minute": 1000}}}
         assert CreditPolicy.model_validate(dumped) == policy
+
+    def test_every_dump_writes_the_mapping_of_harness_yaml_in_its_order(self) -> None:
+        written = {
+            "budgets": {
+                "openai": {"requests-per-minute": None, "tokens-per-minute": 5},
+                "anthropic": {"requests-per-minute": 30, "tokens-per-minute": 1000},
+            }
+        }
+        policy = CreditPolicy.model_validate(written)
+        assert policy.model_dump() == written
+        assert policy.model_dump(mode="json", by_alias=True) == written
+        assert policy.model_dump_json() == json.dumps(written, separators=(",", ":"))
+        assert CreditPolicy.model_validate_json(policy.model_dump_json()) == policy
 
     def test_budget_for_a_known_provider_gives_its_budget(self) -> None:
         policy = CreditPolicy.model_validate({"budgets": {"anthropic": {"requests-per-minute": 30}}})

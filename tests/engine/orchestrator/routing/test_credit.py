@@ -15,6 +15,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.orchestrator.limit.credit.budget.budget import CreditBudget
 from hscaffold.model.engine.orchestrator.limit.credit.grant.grant import CreditGrant
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.limit.credit.policy.provider.provider import ProviderBudget
 from hscaffold.model.engine.orchestrator.limit.credit.share.share import CreditShare
 from hscaffold.model.engine.orchestrator.limit.credit.wait.enums import CreditWaitReason
 from hscaffold.model.engine.orchestrator.limit.credit.wait.wait import CreditWait
@@ -29,7 +30,9 @@ class TestRoutedCredit:
     @pytest.fixture
     def check(self, tmp_path: Path) -> CreditCheck:
         budget = CreditBudget.model_validate({"requests-per-minute": 30, "tokens-per-minute": 1000})
-        policy = CreditPolicy(budgets={"first-tool": budget, "second-provider": budget})
+        policy = CreditPolicy(
+            budgets=[ProviderBudget(provider=name, budget=budget) for name in ("first-tool", "second-provider")]
+        )
         return CreditCheck(policy, folder=tmp_path / "credits")
 
     def test_kinds_routed_to_two_tools_draw_on_two_providers(self, routing: AgentRouting) -> None:

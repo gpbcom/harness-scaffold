@@ -81,9 +81,9 @@ class ReleaseDeltaBuilder:
         Returns:
             ReleaseDelta: The delta.
         """
-        later = set(current.later)
+        later = {entry.key for entry in current.later}
         delivered = [spec_id for spec_id in current.delivers if spec_id not in later]
-        not_yet_delivered = list(current.later)
+        not_yet_delivered = [entry.key for entry in current.later]
         if previous is None:
             self.logger.debug("No previous release: everything delivered is added.")
             delta = ReleaseDelta(release=current.release, added=delivered, not_yet_delivered=not_yet_delivered)

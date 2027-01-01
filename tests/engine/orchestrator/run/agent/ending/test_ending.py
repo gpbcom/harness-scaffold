@@ -15,6 +15,7 @@ from hscaffold.engine.orchestrator.run.agent.exception import (
     SEAgentTimeout,
     SEAgentUnavailable,
 )
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.orchestrator.run.agent.enums import AgentEndCause
 from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
@@ -27,7 +28,10 @@ class TestAgentEnding:
         return AgentResult(
             task_id="T9.01",
             status=AgentStatus.DONE,
-            output=AgentOutput(text=text, result=result),
+            output=AgentOutput(
+                text=text,
+                result=None if result is None else [JsonEntry(key=key, value=value) for key, value in result.items()],
+            ),
             started=moment,
             ended=moment,
         )

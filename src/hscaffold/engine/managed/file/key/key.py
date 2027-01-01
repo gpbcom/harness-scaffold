@@ -183,7 +183,7 @@ class KeyManagedFile:
         Raises:
             SESettingsFileUnsupported: If the path of the part ends in neither ``.json`` nor ``.toml``.
         """
-        keys = self.handler(part.path).managed_keys(part.data)
+        keys = self.handler(part.path).managed_keys(part.model_dump()["data"])
         self.logger.debug("%s holds %d managed keys.", part.path, len(keys))
         return keys
 
@@ -199,7 +199,7 @@ class KeyManagedFile:
         Raises:
             SESettingsFileUnsupported: If the path of the part ends in neither ``.json`` nor ``.toml``.
         """
-        digest = self.handler(part.path).digest(part.data)
+        digest = self.handler(part.path).digest(part.model_dump()["data"])
         self.logger.debug("Digested the part of %s.", part.path)
         return digest
 
@@ -219,7 +219,7 @@ class KeyManagedFile:
             SESettingsFileUnparsable: If the file cannot be parsed.
             SESettingsFileUnwritable: If the file cannot be written.
         """
-        written = self.handler(part.path).upgrade(root / part.path, part.data)
+        written = self.handler(part.path).upgrade(root / part.path, part.model_dump()["data"])
         self.logger.debug("Merged the part of %s, written: %s.", part.path, written)
         return written
 

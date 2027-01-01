@@ -14,6 +14,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.notion.client.client import NotionClient
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolError,
     SEProjectToolRateLimitedError,
@@ -240,7 +241,7 @@ class TestNotionClient:
             id=NotionStandIn.DATABASE_ID,
             name="Harness-Scaffold roadmap",
             url="https://www.notion.so/6f1c9a2e000040008000000000000d001",
-            properties=properties,
+            properties=[JsonEntry(key=key, value=value) for key, value in properties.items()],
         )
         assert stand_in.calls == [("GET", f"/v1/databases/{NotionStandIn.DATABASE_ID}")]
         assert stand_in.bodies == [{}]
@@ -261,7 +262,7 @@ class TestNotionClient:
         assert answer.id is None
         assert not answer.name
         assert answer.url is None
-        assert answer.properties == {}
+        assert answer.properties == []
 
     def test_the_title_of_a_database_joins_the_plain_text_of_its_parts(
         self, client: NotionClient, stand_in: NotionStandIn
@@ -281,7 +282,7 @@ class TestNotionClient:
             id="page-1",
             url="https://www.notion.so/page-1",
             archived=False,
-            properties=properties,
+            properties=[JsonEntry(key=key, value=value) for key, value in properties.items()],
         )
         assert stand_in.calls == [("GET", "/v1/pages/page-1")]
         assert stand_in.bodies == [{}]
@@ -352,7 +353,7 @@ class TestNotionClient:
             }
         ]
         assert answer.id in stand_in.pages
-        assert answer.properties == stand_in.pages[str(answer.id)]["properties"]
+        assert answer.model_dump()["properties"] == stand_in.pages[str(answer.id)]["properties"]
 
     @pytest.mark.parametrize(
         ("name", "kind", "values", "wire"),
@@ -399,7 +400,7 @@ class TestNotionClient:
         assert stand_in.calls == [("PATCH", "/v1/pages/page-1")]
         assert stand_in.bodies == [{"properties": {name: wire}}]
         assert answer.id == "page-1"
-        assert answer.properties == stand_in.pages["page-1"]["properties"]
+        assert answer.model_dump()["properties"] == stand_in.pages["page-1"]["properties"]
 
     def test_set_options_sends_the_options_of_a_multi_select_property(
         self, client: NotionClient, stand_in: NotionStandIn

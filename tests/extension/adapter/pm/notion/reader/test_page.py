@@ -9,6 +9,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, LinkKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
@@ -43,7 +44,9 @@ class TestNotionReaderPages:
             properties["Assignee"] = {"id": "a", "name": "Assignee", "type": "people", "people": {}}
             properties["Parent"] = {"id": "p", "name": "Parent", "type": "relation", "relation": {}}
             properties["Blocked by"] = {"id": "b", "name": "Blocked by", "type": "relation", "relation": {}}
-        return NotionDatabase(id="db-1", name="Roadmap", properties=properties)
+        return NotionDatabase(
+            id="db-1", name="Roadmap", properties=[JsonEntry(key=key, value=value) for key, value in properties.items()]
+        )
 
     def _mapping(self) -> ColumnMapping:
         return ColumnMapping(
@@ -69,31 +72,32 @@ class TestNotionReaderPages:
         parent: Optional[List[str]] = None,
         blocked_by: Optional[List[str]] = None,
     ) -> NotionPage:
+        values: Dict[str, JsonValue] = {
+            "Name": {
+                "id": "title",
+                "type": "title",
+                "title": [{"type": "text", "text": {"content": title}, "plain_text": title}],
+            },
+            "Status": {"id": "s", "type": "status", "status": {"name": status} if status else None},
+            "Kind": {"id": "k", "type": "select", "select": {"name": kind} if kind else None},
+            "Labels": {
+                "id": "l",
+                "type": "multi_select",
+                "multi_select": [{"name": name} for name in labels or []],
+            },
+            "Assignee": {"id": "a", "type": "people", "people": people or []},
+            "Parent": {"id": "p", "type": "relation", "relation": [{"id": i} for i in parent or []]},
+            "Blocked by": {
+                "id": "b",
+                "type": "relation",
+                "relation": [{"id": i} for i in blocked_by or []],
+            },
+        }
         return NotionPage(
             id="page-1",
             url="https://www.notion.so/page-1",
             archived=archived,
-            properties={
-                "Name": {
-                    "id": "title",
-                    "type": "title",
-                    "title": [{"type": "text", "text": {"content": title}, "plain_text": title}],
-                },
-                "Status": {"id": "s", "type": "status", "status": {"name": status} if status else None},
-                "Kind": {"id": "k", "type": "select", "select": {"name": kind} if kind else None},
-                "Labels": {
-                    "id": "l",
-                    "type": "multi_select",
-                    "multi_select": [{"name": name} for name in labels or []],
-                },
-                "Assignee": {"id": "a", "type": "people", "people": people or []},
-                "Parent": {"id": "p", "type": "relation", "relation": [{"id": i} for i in parent or []]},
-                "Blocked by": {
-                    "id": "b",
-                    "type": "relation",
-                    "relation": [{"id": i} for i in blocked_by or []],
-                },
-            },
+            properties=[JsonEntry(key=key, value=value) for key, value in values.items()],
         )
 
     @pytest.mark.parametrize(
@@ -117,7 +121,9 @@ class TestNotionReaderPages:
         assert self._page().title_of(self._item_page(title="T4.14: x")) == "T4.14: x"
 
     def test_title_of_is_empty_when_the_title_is_empty(self) -> None:
-        page = NotionPage(id="page-1", properties={"Name": {"id": "title", "type": "title", "title": []}})
+        page = NotionPage(
+            id="page-1", properties=[JsonEntry(key="Name", value={"id": "title", "type": "title", "title": []})]
+        )
 
         assert self._page().title_of(page) == ""
 

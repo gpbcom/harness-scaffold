@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+import json
+from typing import Dict, List, Type
 
 # Third-party imports
 import pytest
@@ -9,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.qa.scenario.answer.rule.exception import (
     SEInvalidScenarioRuleAnswerException,
     SEScenarioRuleAnswerInvalidForbids,
@@ -40,6 +42,10 @@ def a_scenario_data() -> Dict[str, JsonValue]:
     }
 
 
+def scenario_entries() -> List[JsonEntry]:
+    return [JsonEntry(key=key, value=value) for key, value in a_scenario_data().items()]
+
+
 def a_rule_answer_data() -> Dict[str, JsonValue]:
     return {"rule": "R-A1-07", "forbids": False, "positive": a_scenario_data()}
 
@@ -60,13 +66,13 @@ class TestScenarioRuleAnswer:
         answer = ScenarioRuleAnswer(
             rule=" R-A1-07 ",
             forbids=True,
-            positive=a_scenario_data(),
-            negative=a_scenario_data(),
+            positive=scenario_entries(),
+            negative=scenario_entries(),
         )
         assert answer.rule == "R-A1-07"
         assert answer.forbids is True
-        assert answer.positive == a_scenario_data()
-        assert answer.negative == a_scenario_data()
+        assert answer.positive == scenario_entries()
+        assert answer.negative == scenario_entries()
 
     def test_none_becomes_the_default(self) -> None:
         answer = a_rule_answer(forbids=None, negative=None)
@@ -87,6 +93,21 @@ class TestScenarioRuleAnswer:
             ("positive", None, SEScenarioRuleAnswerInvalidPositive),
             ("negative", {}, SEScenarioRuleAnswerInvalidNegative),
             ("negative", "scenario", SEScenarioRuleAnswerInvalidNegative),
+            ("positive", [], SEScenarioRuleAnswerInvalidPositive),
+            ("positive", {3: "x"}, SEScenarioRuleAnswerInvalidPositive),
+            ("positive", ["id"], SEScenarioRuleAnswerInvalidPositive),
+            ("positive", [{"value": "x"}], SEScenarioRuleAnswerInvalidPositive),
+            (
+                "positive",
+                [{"key": "id", "value": "x"}, {"key": "id", "value": "y"}],
+                SEScenarioRuleAnswerInvalidPositive,
+            ),
+            ("negative", [], SEScenarioRuleAnswerInvalidNegative),
+            (
+                "negative",
+                [{"key": "id", "value": "x"}, {"key": "id", "value": "y"}],
+                SEScenarioRuleAnswerInvalidNegative,
+            ),
         ],
     )
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
@@ -98,10 +119,26 @@ class TestScenarioRuleAnswer:
             a_rule_answer(forbids=True)
 
     def test_a_rule_that_forbids_with_a_negative_is_valid(self) -> None:
-        assert a_rule_answer(forbids=True, negative=a_scenario_data()).negative == a_scenario_data()
+        assert a_rule_answer(forbids=True, negative=a_scenario_data()).negative == scenario_entries()
 
     def test_a_rule_that_does_not_forbid_needs_no_negative(self) -> None:
         assert a_rule_answer(forbids=False).negative is None
+
+    @pytest.mark.parametrize(
+        "scenario",
+        [scenario_entries(), [{"key": key, "value": value} for key, value in a_scenario_data().items()]],
+    )
+    def test_the_scenarios_are_also_read_from_entries(self, scenario: JsonValue) -> None:
+        answer = ScenarioRuleAnswer.model_validate({"rule": "R-A1-07", "positive": scenario, "negative": scenario})
+        assert answer.positive == scenario_entries()
+        assert answer.negative == scenario_entries()
+
+    def test_an_answer_is_dumped_back_byte_for_byte(self) -> None:
+        document = {"rule": "R-A1-07", "forbids": True, "positive": a_scenario_data(), "negative": {"z": 1, "a": None}}
+        text = json.dumps(document, separators=(",", ":"))
+        answer = ScenarioRuleAnswer.model_validate_json(text)
+        assert answer.model_dump_json() == text
+        assert answer.model_dump(mode="json", by_alias=True) == document
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):

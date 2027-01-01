@@ -92,6 +92,7 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`timing/total/`](timing/total/) | `AgentTotal` | What the calls of one agent kind add up to: their number, their whole seconds and their tokens per model |
 | [`run/refusal/`](run/refusal/) | `HandoffRefusal` | The refusal of one task's hand-off: the task and the files that refused it |
 | [`run/sandbox/`](run/sandbox/) | `SandboxHostCatalog` | The `sandbox` section of `app.yaml`: the network hosts of each Git host, in lower case |
+| [`run/sandbox/host/`](run/sandbox/host/host.py) | `SandboxGitHosts` | The network hosts of GitHub, GitLab, Bitbucket and the plain hosts, each a list of lower-case names, held by the catalogue |
 | [`run/integrator/`](run/integrator/) | `IntegratorAnswer` | The integrator agent's answer: the `blocked-by` entries, its assumptions and its problem, each kebab-case key |
 
 The models deliver the following specifications:
@@ -370,15 +371,20 @@ The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/pl
 The models of the parallel plan are in `schedule/`, one folder per entity, each with its exceptions in its own
 `exception/` folder ([REQ-T04-12](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-12-the-roadmap-s-parallel-plan-calibrated-from-the-time-measured.md)):
 
-- `graph/` (`TicketGraph`) is the ticket graph file, `node/` (`GraphTicket`) one ticket of it, `hour/` (`GraphHours`) the
-  agent and review hours of each size, and `scenario/` (`GraphScenario`) one scenario, a triple of the graph's lanes.
-- `calibration/` (`Calibration`) holds the hours calibrated from a phase, and `size/` (`SizeCalibration`) one size of it.
+- `graph/` (`TicketGraph`) is the ticket graph file, holding its tickets as a list, and `external_items` as a list of
+  `ExternalGroup`s; `node/` (`GraphTicket`) one ticket of it, with its `id`, `hour/` (`GraphHours`) the
+  agent and review hours of each size, as lists of `HourEntry`s, and `scenario/` (`GraphScenario`) one scenario, a triple of the graph's lanes.
+- `calibration/` (`Calibration`) holds the hours calibrated from a phase as a list of `SizeCalibration`s, and `agent` as a list of
+  `HourEntry`s; `size/` (`SizeCalibration`) one size of it, with its `size` name.
+- `entry/hour/` (`HourEntry`) is one name and its hours, a list entry in place of a dictionary, and `external/`
+  (`ExternalGroup`) one group of external items, with its `key` and its `items`.
 - `merge/` (`MergedTickets`) holds the tickets merged on the development branch and the day the schedule starts.
 - `setting/` (`GanttSettings`) is the `board-gantt` section of `conf/app.yaml`, and `kind/` (`AreaKind`) one entry of its
   area kinds.
 - `wait/` (`FieldWait`) is an external item a ticket only exists after, and `pilot/` (`Pilot`) one pilot ticket of a phase.
-- `plan/` (`RoadmapPlan`) is the parallel plan the page and the chart draw, and `timeline/` (`ScenarioSchedule`) the start
-  and merge hour of every software ticket in one scenario.
+- `plan/` (`RoadmapPlan`) is the parallel plan the page and the chart draw, its `areas`, `ranks_h` and `waves` held as lists,
+  and `timeline/` (`ScenarioSchedule`) the start and merge hour of every software ticket in one scenario, its `starts_h` and
+  `ends_h` held as lists.
 
 The models never log, and they raise their own exceptions, as every model of this folder does.
 
@@ -400,6 +406,8 @@ flowchart LR
   that is empty, a key that is no Git host, or a value that is not a list is refused, so a misspelt host never passes
   silently.
 - `hosts_of(host)` gives a copy of the list of one Git host, empty when the catalogue has none for it.
+- `SandboxGitHosts`, in [`run/sandbox/host/`](run/sandbox/host/host.py), holds the network hosts of each Git host as one list
+  per host, so that the catalogue reads `github`, `gitlab`, `bitbucket` and `plain` by name and never a dictionary.
 - The model never logs and raises its own exceptions, from [`sandbox_host_catalog_exceptions.py`](run/sandbox/exception/sandbox_host_catalog_exceptions.py):
   `SEInvalidSandboxHostCatalogException` and `SESandboxHostCatalogInvalidGitHosts`.
 

@@ -37,6 +37,7 @@ from hscaffold.model.extension.pack.exception import SELanguagePackError
 from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
+from hscaffold.model.module.lifecycle.doctor.diagnostic.manifest.manifest import DiagnosticManifests
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.capture.capture import CaptureCheck
 from hscaffold.module.lifecycle.doctor.company.company import CompanyVersionCheck
@@ -468,13 +469,14 @@ class Doctor(LifecycleFlow):
         """
         checks = [check for check in diagnostic.checks if check.section == section]
         scope = self.SECTION_SCOPES.get(section)
-        listed = scope is not None and scope.value in diagnostic.manifests
+        paths = diagnostic.manifests.model_dump()
+        listed = scope is not None and scope.value in paths
         if not checks and not listed:
             self.logger.debug("Section %s has nothing to print.", section.value)
             return
         self.console.text(self.SECTION_TITLES[section])
         if scope is not None and listed:
-            self.console.text(f"  manifest {diagnostic.manifests[scope.value]}")
+            self.console.text(f"  manifest {paths[scope.value]}")
         for check in checks:
             self.console.line(
                 self.STATUS_LINES[check.status],
@@ -791,7 +793,7 @@ class Doctor(LifecycleFlow):
         self.logger.info("Diagnosed %d scopes with %d checks.", len(installed), len(checks))
         return Diagnostic(
             engine_version=self.engine_version,
-            manifests=manifests,
+            manifests=DiagnosticManifests.model_validate(manifests),
             checks=checks,
             usage_error=usage_error,
             usage_fix=usage_fix,

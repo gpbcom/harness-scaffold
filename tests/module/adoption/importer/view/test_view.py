@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import List, Optional, Tuple
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.adoption.importer.change.change import ImportedChange
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.importer.item.item import ImportItem
@@ -53,7 +54,11 @@ class TestImportView:
         )
 
     def _map(self) -> ImportMap:
-        return ImportMap(source=ImportSource.BMAD, aliases={"FR2": "BR-F4-02"}, pages={"BR-F4-02": self.PAGE_PATH})
+        return ImportMap(
+            source=ImportSource.BMAD,
+            aliases=[TextEntry(key="FR2", value="BR-F4-02")],
+            pages=[TextEntry(key="BR-F4-02", value=self.PAGE_PATH)],
+        )
 
     def _preview(self, plan: ImportPlan) -> str:
         ImportView(self._console()).preview(plan, self._map())

@@ -103,18 +103,17 @@ class ImportView:
             plan (ImportPlan): The plan.
             import_map (ImportMap): The map of what was imported before, for the pages to replace.
         """
+        paths = {entry.key: entry.value for entry in import_map.pages}
         for item in plan.create:
             self.console.line(
                 LineKind.INFORMATION,
                 self.CREATE_LINE.format(kind=item.kind, title=item.title, source_id=item.source_id),
             )
         for item in plan.replace:
-            page_id = import_map.aliases.get(item.source_id, "unknown")
+            page_id = import_map.page_of(item.source_id) or "unknown"
             self.console.line(
                 LineKind.INFORMATION,
-                self.REPLACE_LINE.format(
-                    page_id=page_id, path=import_map.pages.get(page_id, "unknown"), source_id=item.source_id
-                ),
+                self.REPLACE_LINE.format(page_id=page_id, path=paths.get(page_id, "unknown"), source_id=item.source_id),
             )
         self._rest(plan)
         self.logger.debug("Previewed %d pages to create and %d to replace.", len(plan.create), len(plan.replace))

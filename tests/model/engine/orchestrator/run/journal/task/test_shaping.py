@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.journal.task.exception import (
     SEInvalidJournalTaskException,
     SEJournalTaskInvalidShaping,
@@ -81,7 +82,7 @@ class TestJournalTaskShaping:
         assert task.shaping == StepShaping.model_validate(self.shaping_data())
         assert task.shaping is not None
         assert task.shaping.company_version == "3.0.0"
-        assert task.shaping.tool_calls == {"read": 4, "shell": 0}
+        assert task.shaping.tool_calls == [CountEntry(key="read", count=4), CountEntry(key="shell", count=0)]
         assert [item.kind for item in task.shaping.inputs] == [
             ShapingInputKind.WORKFLOW_PACK,
             ShapingInputKind.OVERRIDE,
@@ -107,6 +108,7 @@ class TestJournalTaskShaping:
             {"inputs": [{"kind": "agent-pack"}]},
             {"inputs": [{"kind": "plugin", "name": "worker"}]},
             {"tool-calls": {"read": -1}},
+            {"tool-calls": [{"key": "read", "count": 1}, {"key": "read", "count": 2}]},
             {"refusals": [{"hook": "guard-role"}]},
         ],
     )
@@ -127,6 +129,17 @@ class TestJournalTaskShaping:
         assert dumped["shaping"]["tool-calls"] == {"read": 4, "shell": 0}
         assert JournalTask.model_validate(dumped) == task
         assert JournalTask.model_validate_json(task.model_dump_json(by_alias=True)) == task
+
+    def test_the_record_writes_the_tool_calls_as_the_mapping_in_the_order_read(self) -> None:
+        data = {**self.base_data(), "shaping": {"tool-calls": {"shell": 2, "read": 3}}}
+
+        task = JournalTask.model_validate(data)
+
+        assert task.shaping is not None
+        assert task.shaping.tool_calls == [CountEntry(key="shell", count=2), CountEntry(key="read", count=3)]
+        dumped = task.model_dump(mode="json", by_alias=True)
+        assert list(dumped["shaping"]["tool-calls"].items()) == [("shell", 2), ("read", 3)]
+        assert '"tool-calls":{"shell":2,"read":3}' in task.model_dump_json(by_alias=True)
 
     def test_the_refusal_is_an_invalid_journal_task_exception(self) -> None:
         assert issubclass(SEJournalTaskInvalidShaping, SEInvalidJournalTaskException)

@@ -14,6 +14,7 @@ from hscaffold.model.module.mcp.argument.exception import SEInvalidMcpToolArgume
 from hscaffold.model.module.mcp.catalog.catalog import McpCatalog
 from hscaffold.model.module.mcp.catalog.entry.entry import McpToolEntry
 from hscaffold.model.module.mcp.description.description import McpToolDescription
+from hscaffold.model.module.mcp.schema.schema import McpJsonSchema
 from hscaffold.module.mcp.answer.answer import McpAnswerBuilder
 from hscaffold.module.mcp.exception import SEMcpCatalogMismatch, SEMcpToolArgumentsInvalid, SEMcpToolUnknown
 from hscaffold.module.mcp.tool.tool import McpTool
@@ -92,7 +93,7 @@ class McpDispatch:
             SEMcpCatalogMismatch: If an entry matches no tool.
         """
         descriptions: List[McpToolDescription] = []
-        schema = McpAnswer.model_json_schema(by_alias=True)
+        schema = McpJsonSchema.model_validate(McpAnswer.model_json_schema(by_alias=True))
         for entry in self.catalog.tools:
             self._tool(entry)
             descriptions.append(

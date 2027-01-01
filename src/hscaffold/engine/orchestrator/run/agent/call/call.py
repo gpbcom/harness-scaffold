@@ -427,7 +427,7 @@ class OneShotAgent(AsyncRunnable, Generic[AnswerT]):
             ending = f"as {status.value}" if status != AgentStatus.DONE else "as done with no structured result"
             self.logger.error("The %s agent of %s ended %s.", self.kind.value, self.task, ending)
             raise self._not_done(status, tool, ending)
-        self.answer = self._validated(output.result, tool)
+        self.answer = self._validated({entry.key: entry.value for entry in output.result}, tool)
         self.logger.info("The %s agent of %s answered.", self.kind.value, self.task)
 
     ############################
@@ -448,7 +448,7 @@ class OneShotAgent(AsyncRunnable, Generic[AnswerT]):
             adapter = self.routing.adapter_for(self.kind)
             self.adapter = adapter
             self.meter = CallUsageMeter(self._catalog(adapter))
-            tools = self.requests.kind_catalog().kinds[self.kind].tools
+            tools = self.requests.kind_catalog().kinds.entry(self.kind).tools
             match tools:
                 case AgentToolSet.READ_ONLY:
                     self.space = await ScratchChoice().for_read_only(self.project, self.folder)

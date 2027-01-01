@@ -20,6 +20,7 @@ from hscaffold.model.module.mcp.catalog.entry.exception import (
     SEMcpToolEntryInvalidOutputModel,
     SEMcpToolEntryInvalidUntrusted,
 )
+from hscaffold.model.module.mcp.schema.schema import McpJsonSchema
 
 
 def an_entry(**changes: JsonValue) -> McpToolEntry:
@@ -40,7 +41,7 @@ class TestMcpToolEntry:
         assert entry.name == "ticket-status"
         assert entry.description == "Read the status of one ticket."
         assert entry.operation is McpOperation.TICKET_STATUS
-        assert entry.input_schema == {"type": "object"}
+        assert entry.input_schema == McpJsonSchema(type="object")
         assert entry.output_model == "TicketStatusReport"
         assert entry.untrusted == []
 
@@ -63,7 +64,8 @@ class TestMcpToolEntry:
         assert entry.name == "board-show"
         assert entry.description == "Show the board."
         assert entry.operation is McpOperation.BOARD_SHOW
-        assert entry.input_schema == schema
+        assert entry.input_schema == McpJsonSchema.model_validate(schema)
+        assert entry.model_dump(by_alias=True)["input-schema"] == schema
         assert entry.output_model == "BoardView2"
         assert entry.untrusted == ["title", "cards.*.title", "*", "cards.*.pull_request.body-text"]
 
@@ -128,6 +130,20 @@ class TestMcpToolEntry:
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
         with pytest.raises(exception):
             an_entry(**{field: bad})
+
+    def test_an_input_schema_is_taken_as_an_instance(self) -> None:
+        schema = McpJsonSchema(type="object")
+
+        entry = McpToolEntry.model_validate({**an_entry().model_dump(by_alias=True), "input-schema": schema})
+
+        assert entry.input_schema == schema
+
+    @pytest.mark.parametrize("schema", [McpJsonSchema(), McpJsonSchema(type="array")])
+    def test_an_input_schema_instance_that_is_no_object_is_refused(self, schema: McpJsonSchema) -> None:
+        data = {**an_entry().model_dump(by_alias=True), "input-schema": schema}
+
+        with pytest.raises(SEMcpToolEntryInvalidInputSchema):
+            McpToolEntry.model_validate(data)
 
     @pytest.mark.parametrize("operation", ["ticket-approve", "push", "board-move"])
     def test_an_operation_that_writes_is_refused(self, operation: str) -> None:

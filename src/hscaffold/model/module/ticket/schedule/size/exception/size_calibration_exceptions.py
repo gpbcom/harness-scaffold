@@ -20,5 +20,9 @@ class SESizeCalibrationInvalidRule(SEInvalidSizeCalibrationException):
     """Exception raised when an invalid ``rule`` is provided."""
 
 
+class SESizeCalibrationInvalidSize(SEInvalidSizeCalibrationException):
+    """Exception raised when an invalid ``size`` is provided."""
+
+
 class SESizeCalibrationInvalidTickets(SEInvalidSizeCalibrationException):
     """Exception raised when an invalid ``tickets`` is provided."""

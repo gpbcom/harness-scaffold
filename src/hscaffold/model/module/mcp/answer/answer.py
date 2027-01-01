@@ -2,12 +2,22 @@ from __future__ import annotations
 
 # Standard library imports
 from re import fullmatch
-from typing import ClassVar, Dict, List
+from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+)
 
 # First-party imports
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.mcp.answer.exception import (
     SEMcpAnswerInvalidResult,
     SEMcpAnswerInvalidTool,
@@ -31,7 +41,7 @@ class McpAnswer(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True)
 
     tool: str = Field(description="The kebab-case name of the tool.")
-    result: Dict[str, JsonValue] = Field(
+    result: List[JsonEntry] = Field(
         description="The output model's JSON dump by alias, each untrusted text replaced by null."
     )
     untrusted: List[McpUntrustedText] = Field(
@@ -62,28 +72,38 @@ class McpAnswer(BaseModel):
             )
         return value.strip()
 
-    @field_validator("result", mode="before")
-    def validate_result(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``result`` is a dictionary.
+    @field_validator("result", mode="before", json_schema_input_type=Dict[str, JsonValue])
+    def validate_result(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Check that ``result`` is a mapping or a list of entries, each key once.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The result.
+            List[JsonEntry]: The entries, in the order given.
 
         Raises:
-            SEMcpAnswerInvalidResult: If the value is no dictionary.
+            SEMcpAnswerInvalidResult: If the value is neither, or a key is given twice.
 
         Notes:
-            The message names the type only, so that no outside text reaches a log.
+            - The message names the type only, so that no outside text reaches a log.
+            - The decorator's input type keeps the JSON Schema of ``result`` that of a mapping.
         """
-        if not isinstance(value, dict):
-            raise SEMcpAnswerInvalidResult(
-                f"Invalid result: {type(value).__name__}.",  # noqa: E501
-                "Must be a dictionary.",
-            )
-        return value
+        items = [{"key": key, "value": item} for key, item in value.items()] if isinstance(value, dict) else value
+        if isinstance(items, list) and all(isinstance(item, (JsonEntry, dict)) for item in items):
+            try:
+                entries = [JsonEntry.model_validate(item) for item in items]
+            except (SEInvalidJsonEntryException, ValidationError) as error:
+                raise SEMcpAnswerInvalidResult(
+                    f"Invalid result: {type(value).__name__}.",  # noqa: E501
+                    "Must be a dictionary of JSON values.",
+                ) from error
+            if len({entry.key for entry in entries}) == len(entries):
+                return entries
+        raise SEMcpAnswerInvalidResult(
+            f"Invalid result: {type(value).__name__}.",  # noqa: E501
+            "Must be a dictionary.",
+        )
 
     @field_validator("untrusted", mode="before")
     def validate_untrusted(cls, value: JsonValue) -> List[McpUntrustedText]:
@@ -109,3 +129,15 @@ class McpAnswer(BaseModel):
                 "Must be a list of untrusted texts.",
             )
         return [McpUntrustedText.model_validate(item) for item in value]
+
+    @field_serializer("result")
+    def serialize_result(self, value: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write ``result`` back as the mapping of its entries.
+
+        Args:
+            value (List[JsonEntry]): The entries.
+
+        Returns:
+            Dict[str, JsonValue]: The mapping, in the order of the entries.
+        """
+        return {entry.key: entry.value for entry in value}

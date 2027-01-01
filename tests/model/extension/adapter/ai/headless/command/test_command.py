@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Dict, Union
+from typing import Dict, List, Union
 
 import pytest
 from pydantic import JsonValue, ValidationError
@@ -12,6 +12,7 @@ from hscaffold.model.extension.adapter.ai.headless.command.exception import (
     SEHeadlessCommandInvalidStdinText,
     SEHeadlessCommandInvalidWorkingFolder,
 )
+from hscaffold.model.extension.adapter.ai.headless.command.variable.variable import EnvironmentVariable
 
 
 class TestHeadlessCommand:
@@ -21,7 +22,7 @@ class TestHeadlessCommand:
 
     def test_defaults(self, values: Dict[str, JsonValue]) -> None:
         command = HeadlessCommand.model_validate(values)
-        assert command.environment == {}
+        assert command.environment == []
         assert command.stdin_text == ""
 
     def test_full_valid_construction(self) -> None:
@@ -34,7 +35,10 @@ class TestHeadlessCommand:
             }
         )
         assert command.arguments == ["claude", "--prompt", "  two words  "]
-        assert command.environment == {"CLAUDE_MODE": "fast", "EMPTY": ""}
+        assert command.environment == [
+            EnvironmentVariable(name="CLAUDE_MODE", value="fast"),
+            EnvironmentVariable(name="EMPTY", value=""),
+        ]
         assert command.working_folder == "/work/project"
         assert command.stdin_text == "  keep me \n"
 
@@ -42,9 +46,9 @@ class TestHeadlessCommand:
         values["arguments"] = ["tool", "a b", " c "]
         assert HeadlessCommand.model_validate(values).arguments == ["tool", "a b", " c "]
 
-    @pytest.mark.parametrize(("field", "default"), [("environment", {}), ("stdin_text", "")])
+    @pytest.mark.parametrize(("field", "default"), [("environment", []), ("stdin_text", "")])
     def test_none_becomes_the_default(
-        self, values: Dict[str, JsonValue], field: str, default: Union[Dict[str, str], str]
+        self, values: Dict[str, JsonValue], field: str, default: Union[List[EnvironmentVariable], str]
     ) -> None:
         values[field] = None
         command = HeadlessCommand.model_validate(values)
@@ -64,6 +68,13 @@ class TestHeadlessCommand:
             ("environment", {"A": 1}, SEHeadlessCommandInvalidEnvironment),
             ("environment", {"A": None}, SEHeadlessCommandInvalidEnvironment),
             ("environment", ["A=B"], SEHeadlessCommandInvalidEnvironment),
+            ("environment", "A=B", SEHeadlessCommandInvalidEnvironment),
+            ("environment", 3, SEHeadlessCommandInvalidEnvironment),
+            ("environment", [{"name": "A=B", "value": "x"}], SEHeadlessCommandInvalidEnvironment),
+            ("environment", [{"name": "", "value": "x"}], SEHeadlessCommandInvalidEnvironment),
+            ("environment", [{"name": "A", "value": 1}], SEHeadlessCommandInvalidEnvironment),
+            ("environment", [{"name": "A"}], SEHeadlessCommandInvalidEnvironment),
+            ("environment", [{"name": "A", "value": "x", "colour": "red"}], SEHeadlessCommandInvalidEnvironment),
             ("working_folder", "", SEHeadlessCommandInvalidWorkingFolder),
             ("working_folder", "   ", SEHeadlessCommandInvalidWorkingFolder),
             ("working_folder", None, SEHeadlessCommandInvalidWorkingFolder),
@@ -95,6 +106,48 @@ class TestHeadlessCommand:
         values["stdin_text"] = " text\n"
         command = HeadlessCommand.model_validate(values)
         assert HeadlessCommand.model_validate(command.model_dump()) == command
+
+    def test_an_environment_mapping_is_read_into_variables_in_its_order(self, values: Dict[str, JsonValue]) -> None:
+        values["environment"] = {"ZED": "1", "ABLE": "a=b"}
+        command = HeadlessCommand.model_validate(values)
+        assert command.environment == [
+            EnvironmentVariable(name="ZED", value="1"),
+            EnvironmentVariable(name="ABLE", value="a=b"),
+        ]
+
+    @pytest.mark.parametrize(
+        "environment",
+        [
+            [EnvironmentVariable(name="A", value="b")],
+            [{"name": "A", "value": "b"}],
+        ],
+    )
+    def test_a_list_of_variables_or_of_their_mappings_is_accepted(
+        self, values: Dict[str, JsonValue], environment: List[EnvironmentVariable]
+    ) -> None:
+        command = HeadlessCommand.model_validate({**values, "environment": environment})
+        assert command.environment == [EnvironmentVariable(name="A", value="b")]
+
+    @pytest.mark.parametrize("environment", [{}, {"ZED": "1", "ABLE": ""}])
+    def test_the_environment_is_written_back_as_the_mapping_it_was(
+        self, values: Dict[str, JsonValue], environment: Dict[str, str]
+    ) -> None:
+        command = HeadlessCommand.model_validate({**values, "environment": environment})
+        for dumped in (command.model_dump(), command.model_dump(mode="json", by_alias=True)):
+            assert list(dumped["environment"].items()) == list(environment.items())
+
+    @pytest.mark.parametrize(
+        "environment",
+        [
+            [{"name": "A", "value": "1"}, {"name": "A", "value": "2"}],
+            [EnvironmentVariable(name="A", value="1"), EnvironmentVariable(name="A", value="1")],
+        ],
+    )
+    def test_a_variable_name_given_twice_is_refused(
+        self, values: Dict[str, JsonValue], environment: List[EnvironmentVariable]
+    ) -> None:
+        with pytest.raises(SEHeadlessCommandInvalidEnvironment):
+            HeadlessCommand.model_validate({**values, "environment": environment})
 
     @pytest.mark.parametrize("missing", ["arguments", "working_folder"])
     def test_a_missing_required_field_is_refused(self, values: Dict[str, JsonValue], missing: str) -> None:

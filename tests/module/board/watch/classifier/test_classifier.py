@@ -161,13 +161,13 @@ class TestCommentClassifier:
 
         assert CommentClassifier.TEMPLATE == "board/watch/classifier.md"
         assert template.is_file()
-        assert BriefRenderer().catalog().templates[CommentClassifier.TEMPLATE] == ["comment", "files"]
+        assert BriefRenderer().catalog().fields_of(CommentClassifier.TEMPLATE) == ["comment", "files"]
 
     def test_the_kind_of_the_agent_is_a_read_only_one(self) -> None:
         catalog = AgentKindCatalog.model_validate(AppConfigFile().section("agent-kinds"))
 
         assert CommentClassifier.KIND == AgentKind.REVIEWER
-        assert catalog.kinds[CommentClassifier.KIND].tools == AgentToolSet.READ_ONLY
+        assert catalog.kinds.entry(CommentClassifier.KIND).tools == AgentToolSet.READ_ONLY
 
     def test_a_valid_answer_is_returned_unchanged(self, tmp_path: Path) -> None:
         answer = self._answer()

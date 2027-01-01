@@ -2,18 +2,26 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 import pytest
 
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 
 TICKET = "T9.99"
 
 
 class TestHandoffGlob:
+    def listed(self, entries: List[ListEntry]) -> Dict[str, List[str]]:
+        return {entry.key: entry.values for entry in entries}
+
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     def _hand_off(self, repository: Path, task: str, changes: Dict[str, str]) -> None:
         worktree = asyncio.run(WorktreeFolder(repository, TICKET).create(task))
         for name, text in changes.items():
@@ -38,7 +46,7 @@ class TestHandoffGlob:
             self._hand_off(sample_repository, "K01", changes)
             result = asyncio.run(HandoffFile(sample_repository, TICKET).integrate(["K01"], {"K01": [entry]}))
             assert result.integrated == ["K01"]
-            assert result.refused == {}
+            assert self.listed(result.refused) == {}
             for name, text in changes.items():
                 assert (sample_repository / name).read_text(encoding="utf-8") == text
         finally:
@@ -50,7 +58,7 @@ class TestHandoffGlob:
             self._hand_off(sample_repository, "K01", {"src/pkg/b.py": "B = 1\n"})
             ownership = {"K01": ["src/pkg/a.py"], "K02": ["src/pkg/{b,c}.py"]}
             result = asyncio.run(HandoffFile(sample_repository, TICKET).integrate(["K01"], ownership))
-            assert result.refused == {"K01": ["src/pkg/b.py"]}
+            assert self.listed(result.refused) == {"K01": ["src/pkg/b.py"]}
             assert result.integrated == []
             assert not (sample_repository / "src/pkg/b.py").exists()
         finally:
@@ -65,7 +73,7 @@ class TestHandoffGlob:
             result = asyncio.run(HandoffFile(sample_repository, TICKET).integrate(["K01", "K02"], ownership))
             assert result.integrated == ["K01"]
             assert result.conflict_task == "K02"
-            assert result.conflict_owners == {"src/pkg/a.py": "K01"}
+            assert self.texts(result.conflict_owners) == {"src/pkg/a.py": "K01"}
         finally:
             asyncio.run(folder.remove_all())
 
@@ -76,7 +84,7 @@ class TestHandoffGlob:
             ownership = {"K01": ["src/pkg/{a,b}.py"], "K02": ["tests/*.py"]}
             result = asyncio.run(HandoffFile(sample_repository, TICKET).integrate(["K01"], ownership))
             assert result.integrated == ["K01"]
-            assert result.appended["K01"] == ["src/pkg/helper.py"]
+            assert self.listed(result.appended)["K01"] == ["src/pkg/helper.py"]
             assert (sample_repository / "src/pkg/helper.py").exists()
         finally:
             asyncio.run(folder.remove_all())
@@ -87,7 +95,7 @@ class TestHandoffGlob:
             self._hand_off(sample_repository, "K01", {"src/pkg/a.py": "A = 1\n", "src/pkg/helper.py": "H = 1\n"})
             ownership = {"K01": ["src/pkg/{a,b}.py"], "K02": ["src/pkg/help*.py"]}
             result = asyncio.run(HandoffFile(sample_repository, TICKET).integrate(["K01"], ownership))
-            assert result.refused == {"K01": ["src/pkg/helper.py"]}
+            assert self.listed(result.refused) == {"K01": ["src/pkg/helper.py"]}
             assert result.integrated == []
             assert not (sample_repository / "src/pkg/helper.py").exists()
         finally:

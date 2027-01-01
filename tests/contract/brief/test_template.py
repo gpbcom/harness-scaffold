@@ -19,7 +19,7 @@ class TestBriefTemplates:
     def test_the_catalogue_holds_the_shipped_templates_and_their_untrusted_fields(self) -> None:
         review = ["diff", "assumptions", "findings"]
 
-        assert BriefRenderer().catalog().templates == {
+        assert {entry.path: entry.fields for entry in BriefRenderer().catalog().templates} == {
             self.WORKER: ["instruction"],
             "ticket/planner.md": ["problem"],
             "ticket/review/full.md": review,

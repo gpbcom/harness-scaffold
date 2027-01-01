@@ -11,6 +11,7 @@ from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.code.model.enums import CodeModelKind
 from hscaffold.model.extension.pack.code.model.model import CodeModel
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.module.spec.tree.tree import SpecTree
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
 from tests.module.spec.check.helpers import CheckProject
@@ -53,7 +54,9 @@ class DataModelProject(CheckProject):
                 name="Stand-in",
                 extensions=self.extensions,
                 interface_version=self.INTERFACE_VERSION,
-                comment_styles={extension: CommentStyle.HASH for extension in self.extensions},
+                comment_styles=[
+                    ExtensionCommentStyle(extension=extension, style=CommentStyle.HASH) for extension in self.extensions
+                ],
             )
 
         def code_models(self, path: str, source: str) -> List[CodeModel]:

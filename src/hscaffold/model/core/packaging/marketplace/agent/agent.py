@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator
+from pydantic import Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.model.core.packaging.marketplace.agent.exception import SEAgentPluginManifestInvalidExtensions
+from hscaffold.model.core.packaging.marketplace.agent.extension.exception import SEInvalidManifestExtensionException
+from hscaffold.model.core.packaging.marketplace.agent.extension.extension import ManifestExtension
 from hscaffold.model.core.packaging.marketplace.manifest.manifest import PluginManifest
 
 
@@ -25,49 +27,64 @@ class AgentPluginManifest(PluginManifest):
         homepage (str): Home page of the plugin.
         repository (str): Source repository of the plugin.
         license (str): Licence of the plugin.
-        extensions (Dict[str, Dict[str, str]]): Extensions of the manifest, by namespace.
+        extensions (List[ManifestExtension]): Extensions of the manifest, dumped by namespace.
     """
 
     OPENAI: ClassVar[str] = "com.openai"
     ONBOARDING: ClassVar[str] = "onboardingSkill"
 
-    extensions: Dict[str, Dict[str, str]] = Field(
-        default_factory=dict, description="Extensions of the agent-plugins.org manifest, by namespace."
+    extensions: List[ManifestExtension] = Field(
+        default=[], description="Extensions of the agent-plugins.org manifest, by namespace."
     )
 
     @field_validator("extensions", mode="before")
-    def validate_extensions(cls, value: JsonValue) -> Dict[str, Dict[str, str]]:
-        """Check that the extensions map each namespace to text settings.
+    def validate_extensions(cls, value: Union[JsonValue, List[ManifestExtension]]) -> List[ManifestExtension]:
+        """Read the extensions from a mapping of namespace to text settings or from a list of extensions.
 
         Args:
-            value (JsonValue): The raw extensions.
+            value (Union[JsonValue, List[ManifestExtension]]): The raw extensions.
 
         Returns:
-            Dict[str, Dict[str, str]]: The extensions, every key and value stripped, empty for ``None``.
+            List[ManifestExtension]: The extensions in their order, every text stripped, empty for ``None``.
 
         Raises:
-            SEAgentPluginManifestInvalidExtensions: If the value is not a dictionary of dictionaries of non-blank
-                strings, or two of its keys are the same once stripped.
+            SEAgentPluginManifestInvalidExtensions: If the value is no mapping of mappings or list of extensions,
+                holds a blank text, or names a namespace or a key twice once stripped.
         """
         if value is None:
-            return {}
-        message = f"Invalid extensions: {value!r}."
-        action = "Must be a dictionary of namespaces, each holding non-blank text keys and values."
-        if not isinstance(value, dict):
-            raise SEAgentPluginManifestInvalidExtensions(message, action)
-        extensions: Dict[str, Dict[str, str]] = {}
-        for namespace, settings in value.items():
-            name = namespace.strip() if isinstance(namespace, str) else ""
-            if not name or name in extensions or not isinstance(settings, dict):
-                raise SEAgentPluginManifestInvalidExtensions(message, action)
-            extensions[name] = {}
-            for key, setting in settings.items():
-                label = key.strip() if isinstance(key, str) else ""
-                text = setting.strip() if isinstance(setting, str) else ""
-                if not label or not text or label in extensions[name]:
-                    raise SEAgentPluginManifestInvalidExtensions(message, action)
-                extensions[name][label] = text
+            return []
+        refusal = SEAgentPluginManifestInvalidExtensions(
+            f"Invalid extensions: {value!r}.",
+            "Must be a dictionary of namespaces, each holding non-blank text keys and values.",
+        )
+        items: List[Union[JsonValue, ManifestExtension]] = []
+        if isinstance(value, dict) and all(isinstance(settings, dict) for settings in value.values()):
+            items.extend({"namespace": name, "settings": settings} for name, settings in value.items())
+        elif isinstance(value, list) and value:
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            extensions = [ManifestExtension.model_validate(item) for item in items]
+        except (SEInvalidManifestExtensionException, ValidationError) as error:
+            raise refusal from error
+        if len({extension.namespace for extension in extensions}) != len(extensions):
+            raise refusal
         return extensions
+
+    @field_serializer("extensions")
+    def serialize_extensions(self, extensions: List[ManifestExtension]) -> Dict[str, Dict[str, str]]:
+        """Write the extensions back as the mapping of namespace to settings.
+
+        Args:
+            extensions (List[ManifestExtension]): The extensions of the manifest.
+
+        Returns:
+            Dict[str, Dict[str, str]]: The settings of each namespace, in the lists' order.
+        """
+        return {
+            extension.namespace: {entry.key: entry.value for entry in extension.settings} for extension in extensions
+        }
 
     ############################
     # Publicly Exposed Methods #
@@ -80,4 +97,13 @@ class AgentPluginManifest(PluginManifest):
         Returns:
             Optional[str]: The path of the skill, or ``None`` when the namespace or the key is absent.
         """
-        return self.extensions.get(self.OPENAI, {}).get(self.ONBOARDING)
+        return next(
+            (
+                entry.value
+                for extension in self.extensions
+                if extension.namespace == self.OPENAI
+                for entry in extension.settings
+                if entry.key == self.ONBOARDING
+            ),
+            None,
+        )

@@ -127,7 +127,8 @@ The end-to-end command is listed apart from the five above, as REQ-T02-03 asks: 
 `default` and `jest`, and `npx playwright test` for `npm` (end-to-end command: Proposed).
 
 The toolchain also gives the comment style of the pack's files, which the description declares: `//` for the JavaScript
-and TypeScript files, `<!-- -->` for `.vue`.
+and TypeScript files, `<!-- -->` for `.vue`, one `ExtensionCommentStyle` per extension. Its CI steps hold the `node` and
+`pnpm` versions as two `TextEntry` models.
 
 The CI steps state Node 22 and pnpm 10 ([`toolchain.py`](toolchain/toolchain.py)): install, lint, typecheck, test,
 build, Playwright browsers (Chromium) and end-to-end tests, in that order.

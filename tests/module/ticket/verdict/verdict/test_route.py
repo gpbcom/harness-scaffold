@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from hscaffold.engine.orchestrator.fix.router.router import FixRouter
 from hscaffold.model.engine.orchestrator.fix.blocker.blocker import FixBlocker
+from hscaffold.model.engine.orchestrator.fix.routing.route.route import FixRoute
 from hscaffold.model.engine.orchestrator.fix.routing.routing import FixRouting
 from tests.module.ticket.verdict.verdict.helpers import UNOWNED, a_written_file, sample_tasks
 
@@ -21,11 +22,16 @@ class TestVerdictRoute:
         blockers = a_written_file(tmp_path).blockers()
         return blockers, FixRouter(sample_tasks()).route(blockers, RAN)
 
+    def _by_task(self, entries: List[FixRoute]) -> Dict[str, List[FixBlocker]]:
+        return {entry.task_id: entry.blockers for entry in entries}
+
     def test_a_failure_in_a_file_goes_to_the_owner_of_the_file(self, tmp_path: Path) -> None:
         _, routing = self._routing(tmp_path)
 
-        assert {(blocker.file, blocker.line) for blocker in routing.routes["K01"]} >= {("src/pkg/a.py", 3)}
-        assert {(blocker.file, blocker.line) for blocker in routing.routes["K02"]} >= {
+        assert {(blocker.file, blocker.line) for blocker in self._by_task(routing.routes)["K01"]} >= {
+            ("src/pkg/a.py", 3)
+        }
+        assert {(blocker.file, blocker.line) for blocker in self._by_task(routing.routes)["K02"]} >= {
             ("src/pkg/b.py", 9),
             ("src/pkg/b.py", 7),
         }
@@ -33,27 +39,36 @@ class TestVerdictRoute:
     def test_a_failure_in_the_root_file_goes_to_its_owner(self, tmp_path: Path) -> None:
         _, routing = self._routing(tmp_path)
 
-        assert [blocker.file for blocker in routing.routes["K03"]] == ["pyproject.toml"]
+        assert [blocker.file for blocker in self._by_task(routing.routes)["K03"]] == ["pyproject.toml"]
 
     def test_a_failure_whose_owner_has_not_run_is_kept_and_not_routed(self, tmp_path: Path) -> None:
         _, routing = self._routing(tmp_path)
 
-        assert "K04" not in routing.routes
-        assert len(routing.kept["K04"]) == 20
-        assert {blocker.file for blocker in routing.kept["K04"]} == {"tests/test_a.py"}
+        assert "K04" not in self._by_task(routing.routes)
+        kept = self._by_task(routing.kept)
+        assert len(kept["K04"]) == 20
+        assert {blocker.file for blocker in kept["K04"]} == {"tests/test_a.py"}
 
     def test_a_failure_in_a_file_no_task_owns_becomes_an_assumption_naming_it(self, tmp_path: Path) -> None:
         blockers, routing = self._routing(tmp_path)
 
         assert any(UNOWNED in assumption for assumption in routing.assumptions)
-        routed = [key(blocker) for group in [*routing.routes.values(), *routing.kept.values()] for blocker in group]
+        routed = [
+            key(blocker)
+            for group in [entry.blockers for entry in [*routing.routes, *routing.kept]]
+            for blocker in group
+        ]
         assert not any(file == UNOWNED for file, _, _ in routed)
         assert any(blocker.file == UNOWNED for blocker in blockers)
 
     def test_every_failure_of_the_run_is_routed_kept_or_assumed_and_none_is_lost(self, tmp_path: Path) -> None:
         blockers, routing = self._routing(tmp_path)
 
-        accounted = [key(blocker) for group in [*routing.routes.values(), *routing.kept.values()] for blocker in group]
+        accounted = [
+            key(blocker)
+            for group in [entry.blockers for entry in [*routing.routes, *routing.kept]]
+            for blocker in group
+        ]
         for blocker in blockers:
             if blocker.file is None:
                 continue
@@ -82,5 +97,5 @@ class TestVerdictRoute:
 
         routing = FixRouter(sample_tasks()).route(blockers, ["K01", "K02", "K03", "K04"])
 
-        assert routing.kept == {}
-        assert len(routing.routes["K04"]) == 20
+        assert routing.kept == []
+        assert len(self._by_task(routing.routes)["K04"]) == 20

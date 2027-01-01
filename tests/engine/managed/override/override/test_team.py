@@ -4,12 +4,16 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+# Standard library imports
+from typing import Dict, List
+
 # Third-party imports
 import pytest
 
 # First-party imports
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.entry.text.text import TextEntry
 from tests.engine.managed.override.override.helpers import TARGET, snapshot, write_override
 
 OTHER = ".claude/agents/reviewer.md"
@@ -17,6 +21,9 @@ WINDOWS_TARGET = TARGET.replace("/", "\\")
 
 
 class TestTeamOwnedOverride:
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     def team_folder(self, root: Path, *paths: str) -> OverrideFolder:
         return OverrideFolder(root, team_owned=list(paths))
 
@@ -91,8 +98,8 @@ class TestTeamOwnedOverride:
         write_override(scope_root, TARGET, b"mine\n")
         before = snapshot(scope_root)
         report = self.team_folder(scope_root, TARGET).merge_all({TARGET: "plain\n", "other.md": "other\n"})
-        assert report.skipped == {TARGET: OverrideFolder.TEAM_OWNED_CAUSE.format(path=TARGET)}
-        assert report.merged == {"other.md": "other\n"}
+        assert self.texts(report.skipped) == {TARGET: OverrideFolder.TEAM_OWNED_CAUSE.format(path=TARGET)}
+        assert self.texts(report.merged) == {"other.md": "other\n"}
         assert report.applied == []
         assert report.orphans == []
         assert snapshot(scope_root) == before

@@ -4,6 +4,7 @@ import sys
 from typing import ClassVar, List, Optional, Sequence
 
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
 
@@ -45,7 +46,11 @@ class StandInPack(FakeLanguagePack):
             name="Python",
             extensions=[".py"],
             interface_version=base.interface_version,
-            comment_styles={".py": base.comment_styles[".fake"]},
+            comment_styles=[
+                ExtensionCommentStyle(extension=".py", style=entry.style)
+                for entry in base.comment_styles
+                if entry.extension == ".fake"
+            ],
         )
 
     def commands(self, toolchain: str) -> List[ToolchainCommand]:

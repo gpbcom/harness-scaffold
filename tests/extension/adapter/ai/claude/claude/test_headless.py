@@ -79,7 +79,7 @@ class TestClaudeCodeAdapterHeadless:
             "Read,Grep,Glob",
         ]
         assert Path(command.arguments[0]).name == Path(stand_in_executable).name
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == str(tmp_path)
         assert command.stdin_text == "Write the tests."
 

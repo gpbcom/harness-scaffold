@@ -46,7 +46,7 @@ class TestCursorAdapterHeadless:
         command = CursorAdapter(executable=stand_in_executable).headless_command(request)
 
         assert command.arguments == [shutil.which(stand_in_executable), "-p"]
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == request.worktree
         assert command.stdin_text == request.prompt
         assert [argument for argument in command.arguments if argument.startswith("-")] == ["-p"]

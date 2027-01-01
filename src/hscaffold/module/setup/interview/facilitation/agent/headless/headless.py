@@ -108,9 +108,9 @@ class HeadlessProposalAgent(ProposalAgent):
             SEFacilitationAgentFailed: If the ask has no author.
         """
         if ask.role is not None:
-            author, brief = ask.role.value, self.briefs.roles[ask.role]
+            author, brief = ask.role.value, self.briefs.roles.brief_for_role(ask.role)
         elif ask.technique is not None:
-            author, brief = ask.technique.value, self.briefs.techniques[ask.technique]
+            author, brief = ask.technique.value, self.briefs.techniques.brief_for_technique(ask.technique)
         else:
             self.logger.error("The ask of topic %s has no author.", ask.topic_id)
             raise SEFacilitationAgentFailed("The ask has no author.", self.ACTION)

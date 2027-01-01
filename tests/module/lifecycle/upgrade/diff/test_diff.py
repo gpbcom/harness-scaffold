@@ -10,6 +10,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.engine.managed.generation.generation import Generation
 from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
@@ -87,7 +88,9 @@ class TestUpgradeDiff:
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(disk)
-        overrides = OverrideReport(merged={PATH: "new\n"}, applied=[PATH]) if applied else OverrideReport()
+        overrides = (
+            OverrideReport(merged=[TextEntry(key=PATH, value="new\n")], applied=[PATH]) if applied else OverrideReport()
+        )
         preview = UpgradeDiff(tmp_path).compare(AiToolScope.PROJECT, [a_file(PATH, new)], overrides, manifest, "2.0.0")
         assert [(change.path, change.kind, change.reason) for change in preview.changes] == [(PATH, kind, reason)]
 
@@ -162,7 +165,7 @@ class TestUpgradeDiff:
 
     def test_the_preview_carries_the_scope_manifest_engines_and_overrides_kept(self, tmp_path: Path) -> None:
         manifest = generate(tmp_path, {PATH: b"old\n"}, version="1.0.0")
-        overrides = OverrideReport(merged={PATH: "new\n"}, applied=[PATH])
+        overrides = OverrideReport(merged=[TextEntry(key=PATH, value="new\n")], applied=[PATH])
         preview = UpgradeDiff(tmp_path).compare(
             AiToolScope.PROJECT, [a_file(PATH, b"new\n")], overrides, manifest, "2.0.0"
         )

@@ -11,6 +11,7 @@ from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.registry.enums import RegistryKind
 
 
@@ -25,16 +26,18 @@ class TestGenericDescription:
             extensions=self.EXTENSIONS,
             interface_version="1",
             toolchains=["default"],
-            comment_styles={
-                extension: CommentStyle.HASH if extension in self.HASH else CommentStyle.SLASH
+            comment_styles=[
+                ExtensionCommentStyle(
+                    extension=extension, style=CommentStyle.HASH if extension in self.HASH else CommentStyle.SLASH
+                )
                 for extension in self.EXTENSIONS
-            },
+            ],
         )
         assert GenericPack().describe() == expected
 
     @pytest.mark.parametrize("extension", EXTENSIONS)
     def test_each_extension_has_a_comment_style(self, extension: str) -> None:
-        styles = GenericPack().describe().comment_styles
+        styles = {entry.extension: entry.style for entry in GenericPack().describe().comment_styles}
         assert extension in styles
         assert styles[extension] == (CommentStyle.HASH if extension in self.HASH else CommentStyle.SLASH)
 

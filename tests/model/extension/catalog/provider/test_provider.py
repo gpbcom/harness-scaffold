@@ -5,6 +5,7 @@ from typing import Dict, Type
 
 # Third-party imports
 import pytest
+import yaml
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
@@ -24,6 +25,8 @@ from hscaffold.model.extension.catalog.provider.exception import (
     SEProviderCatalogTierWithoutModel,
 )
 from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
+from hscaffold.model.extension.catalog.provider.reasoning.reasoning import ProviderReasoning
+from hscaffold.model.extension.catalog.provider.tier.tier import ProviderTiers
 
 TIERS: Dict[str, JsonValue] = {"strong": "opus", "mid": "sonnet", "light": "haiku"}
 MODELS: JsonValue = [{"name": "opus"}, {"name": "sonnet"}, {"name": "haiku"}]
@@ -40,7 +43,7 @@ class TestProviderCatalog:
     def test_defaults(self) -> None:
         catalog = a_catalog()
         assert catalog.reasoning_kind is None
-        assert catalog.reasoning == {}
+        assert catalog.reasoning is None
         assert catalog.provider == "claude-code"
         assert catalog.version == "1"
 
@@ -57,14 +60,14 @@ class TestProviderCatalog:
         )
         assert catalog.version == "2"
         assert catalog.reasoning_kind is ReasoningKind.EFFORT
-        assert catalog.tiers == {AgentTier.STRONG: "opus", AgentTier.MID: "sonnet", AgentTier.LIGHT: "haiku"}
-        assert catalog.reasoning[ReasoningLevel.HIGH] == "high"
+        assert catalog.tiers == ProviderTiers(strong="opus", mid="sonnet", light="haiku")
+        assert catalog.reasoning == ProviderReasoning(low="low", medium="medium", high="high")
         assert [entry.name for entry in catalog.models] == ["opus", "sonnet", "haiku"]
         assert catalog.models[1].turn_limit == 20
 
     def test_none_becomes_the_default(self) -> None:
         catalog = a_catalog(reasoning=None, reasoning_kind=None)
-        assert catalog.reasoning == {}
+        assert catalog.reasoning is None
         assert catalog.reasoning_kind is None
 
     def test_kebab_case_keys_and_field_names_are_both_accepted(self) -> None:
@@ -98,7 +101,12 @@ class TestProviderCatalog:
             ("tiers", {"strong": "opus", "mid": "sonnet", "light": ""}, SEProviderCatalogInvalidTiers),
             ("tiers", {"strong": "opus", "mid": "sonnet", "light": 3}, SEProviderCatalogInvalidTiers),
             ("tiers", ["opus", "sonnet", "haiku"], SEProviderCatalogInvalidTiers),
+            ("tiers", "opus", SEProviderCatalogInvalidTiers),
+            ("tiers", {}, SEProviderCatalogInvalidTiers),
             ("reasoning", ["low"], SEProviderCatalogInvalidReasoning),
+            ("reasoning", "low", SEProviderCatalogInvalidReasoning),
+            ("reasoning", {**LEVELS, "extreme": "x"}, SEProviderCatalogInvalidReasoning),
+            ("reasoning", {**LEVELS, "low": " "}, SEProviderCatalogInvalidReasoning),
             ("reasoning", {"extreme": "x"}, SEProviderCatalogInvalidReasoning),
             ("reasoning", {"low": ""}, SEProviderCatalogInvalidReasoning),
             ("reasoning", {"low": True}, SEProviderCatalogInvalidReasoning),
@@ -135,8 +143,9 @@ class TestProviderCatalog:
 
     def test_an_int_reasoning_value_becomes_its_decimal_string(self) -> None:
         catalog = a_catalog(reasoning_kind="thinking-budget", reasoning={"low": 1024, "medium": 4096, "high": 16384})
-        assert catalog.reasoning[ReasoningLevel.LOW] == "1024"
-        assert catalog.reasoning[ReasoningLevel.HIGH] == "16384"
+        assert catalog.reasoning is not None
+        assert catalog.reasoning.setting_for(ReasoningLevel.LOW) == "1024"
+        assert catalog.reasoning.setting_for(ReasoningLevel.HIGH) == "16384"
 
     def test_a_numeric_version_is_refused(self) -> None:
         with pytest.raises(SEProviderCatalogInvalidVersion):
@@ -157,6 +166,58 @@ class TestProviderCatalog:
     def test_a_tier_whose_model_has_no_entry_is_refused(self) -> None:
         with pytest.raises(SEProviderCatalogTierWithoutModel):
             a_catalog(models=[{"name": "opus"}, {"name": "sonnet"}])
+
+    def test_an_empty_reasoning_mapping_becomes_none(self) -> None:
+        assert a_catalog(reasoning={}).reasoning is None
+
+    def test_tiers_and_reasoning_models_are_accepted(self) -> None:
+        tiers = ProviderTiers(strong="opus", mid="sonnet", light="haiku")
+        reasoning = ProviderReasoning(low="low", medium="medium", high="high")
+        catalog = ProviderCatalog.model_validate(
+            {
+                "provider": "claude-code",
+                "version": "1",
+                "reasoning-kind": "effort",
+                "tiers": tiers,
+                "reasoning": reasoning,
+                "models": MODELS,
+            }
+        )
+        assert catalog.tiers == tiers
+        assert catalog.reasoning == reasoning
+
+    def test_a_catalogue_file_is_read_into_the_models_and_written_back_unchanged(self) -> None:
+        data = yaml.safe_load(
+            """
+            provider: google
+            version: "1"
+            reasoning-kind: thinking-budget
+            tiers:
+              strong: pro
+              mid: flash
+              light: lite
+            reasoning:
+              low: "1024"
+              medium: "8192"
+              high: "24576"
+            models:
+            - name: pro
+            - name: flash
+            - name: lite
+            """
+        )
+        catalog = ProviderCatalog.model_validate(data)
+
+        assert catalog.tiers == ProviderTiers(strong="pro", mid="flash", light="lite")
+        assert catalog.reasoning == ProviderReasoning(low="1024", medium="8192", high="24576")
+        for dumped in (catalog.model_dump(), catalog.model_dump(mode="json", by_alias=True)):
+            for field in ("tiers", "reasoning"):
+                assert list(dumped[field].items()) == list(data[field].items())
+
+    def test_no_reasoning_is_written_as_an_empty_mapping(self) -> None:
+        catalog = a_catalog()
+        assert catalog.model_dump()["reasoning"] == {}
+        assert catalog.model_dump(mode="json", by_alias=True)["reasoning"] == {}
 
     def test_every_exception_is_a_provider_catalog_exception(self) -> None:
         for exception in (

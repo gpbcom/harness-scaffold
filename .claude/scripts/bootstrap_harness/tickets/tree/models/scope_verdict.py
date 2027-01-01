@@ -20,6 +20,8 @@ class ScopeVerdict:
             that reference: the shared branch lacks develop's version, and is refreshed onto it (TKT-16).
         tests_only (Dict[str, str]): Each refused path that is no test, asked for a test-writer, with the tasks of the
             plan whose folder holds it, joined by ``, `` (TKT-4).
+        held (Dict[str, str]): Each refused path another open ticket holds, with that ticket (TKT-16): ``adopt`` judges
+            it before any guard, so that a guard test another ticket holds is never taken for this ticket's (L-221).
 
     Notes:
         A path the task lists, and an existing file no task of the plan owns, are in none of them: they are applied as
@@ -34,3 +36,4 @@ class ScopeVerdict:
     reasons: Dict[str, str] = field(default_factory=dict)
     behind: Dict[str, str] = field(default_factory=dict)
     tests_only: Dict[str, str] = field(default_factory=dict)
+    held: Dict[str, str] = field(default_factory=dict)

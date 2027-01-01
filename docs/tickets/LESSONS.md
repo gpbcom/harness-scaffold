@@ -220,6 +220,7 @@ happened, so that each problem is closed once and never met twice
 | [L-218](#l-218) | 2027-01-01 | A fix task for an unowned failure was refused every file no task owns | 🟢 Closed |
 | [L-219](#l-219) | 2027-01-01 | Two runs at their gate on one area both refused themselves | 🟢 Closed |
 | [L-220](#l-220) | 2027-01-01 | A bare cat waited on the Bash tool's standard input until its timeout | 🟢 Closed |
+| [L-221](#l-221) | 2027-01-01 | A guard test was re-run in the shared checkout, where another ticket's tests first failed it | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3402,3 +3403,26 @@ happened, so that each problem is closed once and never met twice
   command a pipe feeds (piped_in).
 - **Test:** `tests/harness/stdin_guard/test_stdin_guard.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-221"></a>L-221: A guard test was re-run in the shared checkout, where another ticket's tests first failed it
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.68, implementer K10 of run wf_053b6c9f-288, wave 3 (2027-01-01)
+- **What happened:** K10 ran the convention tests in its worker worktree, which holds the shared checkout's uncommitted
+  files, and named in blocked_by T9.71's new tests/convention/scanner/field/test_model_dict.py, written first for a
+  scanner not written yet, and tests/convention/test_broken_fixtures.py, which failed on T9.71's new fixture folder
+  model-dict-field. ticket_tree.py adopt refused both as guard tests, passingGuards re-ran each with uv run pytest in
+  the shared main checkout, where they still failed, and the run stopped in wave 3 on a guard test that fails on the
+  code of K10, plan change or design change needed. On T9.68's own changes, what CI checks, neither failed.
+- **Cause:** passingGuards judged a guard in HOME, the main checkout every running ticket shares (TKT-16), not on the
+  ticket's own tree that TKT-6 and CI judge; and TaskScope.adopt judged a guard test before it asked whether another
+  open ticket held the path, so T9.71's test was refused as T9.68's own guard. L-152 fixed the same confusion in the
+  SubagentStop hook, not in this workflow path.
+- **Fix:** checks.py --ticket <ID> --guard <path>... (GuardChecks) runs each guard again in the clean tree the checks
+  build, HEAD with only the ticket's own changes onto origin/develop, in a heavy-work slot, and prints one JSON line;
+  passingGuards runs it in one runner step, drops a guard that passes there and retries its task once, told that the
+  file fails only on another open ticket's uncommitted work and must not be reported again or changed. adopt now judges
+  another ticket's hold before any guard and refuses such a path with held true and its holder, and the workflow drops
+  that blocker the same way instead of stopping for a plan change.
+- **Test:** `tests/harness/checks/guards/test_checks_guards.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

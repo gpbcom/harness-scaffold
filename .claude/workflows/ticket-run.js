@@ -813,6 +813,26 @@ async function disprovedClaims(stuck, label) {
   return found
 }
 const given = new Set()
+// TKT-16, TKT-19, TKT-6, L-221 (T9.68, 2027-01-01): a blocker another open ticket holds (adopt's held) is that ticket's
+// unfinished work, never this ticket's plan change. T9.68's K10 ran the convention tests in its worktree, which holds the
+// shared checkout's uncommitted files, and named T9.71's new test_model_dict.py, written first (TKT-4) for a scanner not
+// written yet, and test_broken_fixtures.py, which failed on T9.71's new fixture folder. adopt refused both as guard
+// tests, and the run stopped in wave 3 for a plan change or design change T9.68 never needed: on its own tree, what CI
+// checks, neither failed. Now adopt judges another ticket's hold before any guard, and such a blocker is dropped as a
+// disproved claim is: not given, the run not stopped, the task retried once and told, in its note, that the file fails
+// only on another open ticket's uncommitted work and must not be reported again or changed.
+function otherTicketNote(file, holder) {
+  const whose = holder ? `the open ticket ${holder} holds it (TKT-16), and it` : 'it'
+  return `You named ${file} in blocked_by, but ${whose} fails only on another open ticket's uncommitted work in the shared checkout: ` +
+    `it passes on this ticket's own tree (its own changes, onto origin/develop), which is what the checks and CI judge (TKT-6). ` +
+    `Do not report ${file} in blocked_by again and do not change it: finish your own work (TKT-19).`
+}
+function heldElsewhere(u, holder, label) {
+  disproved.add(claimKey(u))
+  claimNotes.set(u.task, [claimNotes.get(u.task), otherTicketNote(u.file, holder)].filter(Boolean).join('\n'))
+  note(`${label}: ${u.file} blocks ${u.task}, but the open ticket ${holder} holds it: not given, not a plan change, ` +
+    `${u.task} retried once (TKT-16, TKT-19)`, 'ticket_tree.py', '🔄')
+}
 // TKT-19: a file inside the ticket's areas (adopt's in_areas) is never a reason to stop while it can still be given: the
 // task it was given to is retried once, and once more when that retry fails on the same file (regivenOnce). Only a file
 // outside the areas stops the run for the person at its second block (TKT-11).
@@ -849,6 +869,7 @@ async function adoptUnowned(stuck, label) {
     const documents = new Map((printed.refused || []).filter(r => r.document).map(r => [r.file, String(r.reason || '')]))
     const behind = new Map((printed.refused || []).filter(r => r.behind).map(r => [r.file, String(r.reason || '')]))
     const testsOnly = new Map((printed.refused || []).filter(r => r.tests_only).map(r => [r.file, String(r.reason || '')]))
+    const heldBy = new Map((printed.refused || []).filter(r => r.held).map(r => [r.file, String(r.owner || '')]))
     const derived = new Set(printed.derived || [])
     const absent = new Set(printed.absent || [])
     const problems = (printed.problems || []).map(String)
@@ -876,6 +897,7 @@ async function adoptUnowned(stuck, label) {
       if (documents.has(u.file)) { kept.push({ ...u, document: true, reason: documents.get(u.file) }); continue }
       if (behind.has(u.file)) { kept.push({ ...u, behind: true, reason: behind.get(u.file) }); continue }
       if (testsOnly.has(u.file)) { kept.push({ ...u, testsOnly: true, reason: testsOnly.get(u.file) }); continue }
+      if (heldBy.has(u.file)) { heldElsewhere(u, heldBy.get(u.file), label); continue } // L-221: another ticket's work
       if (guards.has(u.file)) { kept.push({ ...u, guard: true, reason: guards.get(u.file) }); continue }
       if (refused.has(u.file)) { kept.push(u); continue }
       if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
@@ -959,23 +981,36 @@ function guardTargetsOf(u) {
   const own = planFilesIn(u.problem)
   return own.length ? own.join(', ') : `the ticket's own code`
 }
-// TKT-19, L-133 (T7.04, 2026-12-21): before the run stops on a guard test, the test runs again in the ticket's home,
-// once the round's fixes are integrated, one fixed runner step each (TKT-7). K08 and K09 reported the same convention
-// failure: K09 named K03's folder, whose owner renamed the classes, and K08 named test_repository_conventions.py,
-// refused as a guard; the run stopped although tests/convention passed by then. A guard test that passes now holds
-// nothing: its blocker is dropped and the task it blocked is retried once. One that still fails stops the run as
-// before, and is never changed, exempted or given to a fixer. A guard file that is no test runs as tests/convention.
+// TKT-19, L-133 (T7.04, 2026-12-21): before the run stops on a guard test, the test runs again once the round's fixes are
+// integrated, in one fixed runner step (TKT-7). K08 and K09 reported the same convention failure: K09 named K03's folder,
+// whose owner renamed the classes, and K08 named test_repository_conventions.py, refused as a guard; the run stopped
+// although tests/convention passed by then. A guard test that passes now holds nothing: its blocker is dropped and the
+// task it blocked is retried once. One that still fails stops the run as before, and is never changed, exempted or given
+// to a fixer. A guard file that is no test runs as tests/convention.
+// TKT-19, TKT-6, L-221 (T9.68, 2027-01-01): the guard runs on the ticket's own tree, never in the shared checkout. It
+// ran with uv run pytest in HOME, where T9.71's uncommitted tests first (TKT-4) still failed test_broken_fixtures.py and
+// test_model_dict.py, and T9.68 stopped in wave 3 on a "guard test that fails on the code of K10", which passed on
+// T9.68's own changes, what CI checks. Now checks.py --ticket <ID> --guard <path>... judges every guard in the clean
+// tree the checks build (HEAD with the ticket's own changes, onto origin/develop when it moved), in one runner step, and
+// prints one JSON line: a guard whose passed is true holds nothing, and the task it blocked is retried once, told why.
 function guardRunOf(file) {
   if (/(^|\/)test_[^/]*\.py$/.test(file)) return file
   return file.startsWith('tests/convention/') ? 'tests/convention' : ''
 }
+function guardCommandOf(files) {
+  return `python3 .claude/scripts/tickets/checks.py --ticket ${ID} ${files.map(f => `--guard ${JSON.stringify(f)}`).join(' ')}`
+}
 async function passingGuards(blockers, label) {
   const files = [...new Set(blockers.filter(u => u.guard && guardRunOf(u.file)).map(u => u.file))]
   if (!files.length) return new Set()
-  const steps = files.map((f, i) => ({ name: `guard${i}`, command: `uv run pytest ${JSON.stringify(guardRunOf(f))} -q -n 2` }))
-  const ran = await runSteps(HOME, steps, { phase: label, label: `guard tests ${label}` })
-  const passing = new Set(files.filter((f, i) => ran && ran[`guard${i}`].exit_code === 0))
-  for (const f of files.filter(x => !passing.has(x))) log(`${label}: the guard test ${f} still fails after the round's fixes (TKT-19)`)
+  const ran = await runSteps(HOME, [{ name: 'guards', command: guardCommandOf(files) }], { phase: label, label: `guard tests ${label}` })
+  const printed = ran && ran.guards ? jsonOf(ran.guards.output) : null
+  const judged = new Map((printed && Array.isArray(printed.guards) ? printed.guards : []).map(g => [String(g.path), g]))
+  const passing = new Set(files.filter(f => judged.has(f) && judged.get(f).passed === true))
+  for (const f of files.filter(x => !passing.has(x))) {
+    const why = judged.has(f) ? `: ${judged.get(f).reason}` : ', or checks.py gave no verdict for it'
+    log(`${label}: the guard test ${f} still fails after the round's fixes, on the ticket's own tree${why} (TKT-19)`)
+  }
   return passing
 }
 // The paths integrate added to a task are that task's from now on: the next fix round sends their failures to it.
@@ -2070,7 +2105,8 @@ for (let w = 1; w <= waveCount; w++) {
     held.add(u.task)
   }
   // TKT-19, L-133 (T7.04, 2026-12-21): a guard test that passes once the round's fixes are integrated stops nothing: its
-  // blocker is dropped, and a task it alone held is retried once, as a task whose blocker was cleared.
+  // blocker is dropped, and a task it alone held is retried once, as a task whose blocker was cleared. L-221: it is judged
+  // on the ticket's own tree (checks.py --guard), never in the shared checkout.
   const cleared = await passingGuards(unowned, `Wave ${w}`)
   if (cleared.size) {
     const freed = unowned.filter(u => cleared.has(u.file))
@@ -2080,12 +2116,16 @@ for (let w = 1; w <= waveCount; w++) {
     for (const u of freed) {
       if (!unowned.some(x => x.task === u.task)) held.delete(u.task)
       const then = retryNow.some(r => r.task.id === u.task) ? `${u.task} retried once` : `${u.task} not retried (${held.has(u.task) ? 'held by another file' : 'done'})`
-      note(`Wave ${w}: the guard test ${u.file} passes after the round's fixes: its blocker is dropped, ${then} (TKT-19)`, 'workflow', '🔄')
+      note(`Wave ${w}: the guard test ${u.file} passes after the round's fixes, on the ticket's own tree: its blocker is dropped, ${then} (TKT-19)`, 'workflow', '🔄')
+    }
+    // L-221: the retried task is told why, so that it does not report the same files again.
+    for (const u of freed.filter(x => retryNow.some(r => r.task.id === x.task))) {
+      claimNotes.set(u.task, [claimNotes.get(u.task), otherTicketNote(u.file, '')].filter(Boolean).join('\n'))
     }
     if (retryNow.length) {
-      log(`Wave ${w}: retrying ${retryNow.map(r => r.task.id).join(', ')} once, its guard test passing after the round's fixes (TKT-19)`)
+      log(`Wave ${w}: retrying ${retryNow.map(r => r.task.id).join(', ')} once, its guard test passing after the round's fixes, on the ticket's own tree (TKT-19)`)
       const again = (await runTasks(retryNow.map(r => r.task), 'Waves',
-        `Your first attempt was blocked by a guard test that passes now, after the fixes of this wave: ${[...cleared].join(', ')}. Finish your own work.`))
+        `Your first attempt was blocked by a guard test that passes now on the ticket's own tree, after the fixes of this wave: ${[...cleared].join(', ')}. Finish your own work.`))
         .map(r => laterOnly(r, w))
       collect(again)
       await integrate(again, 'Waves')

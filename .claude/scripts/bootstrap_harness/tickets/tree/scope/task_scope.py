@@ -617,7 +617,12 @@ class TaskScope:
                 no task lists, each path outside the repository, as given, each path ``origin/develop`` changed after
                 the base of ``HEAD`` (also under ``behind``), each path that is no test for a task that only writes
                 tests (also under ``tests_only``), or every path when the plan does not know the task. A path the task
-                already lists is in neither.
+                already lists is in neither. A path another open ticket holds is also under ``held``.
+
+        Notes:
+            - **Another open ticket's hold is judged before any guard** (TKT-16, TKT-19, L-221): T9.68's K10 named
+              T9.71's new convention test, which failed in the shared checkout on T9.71's unfinished work, and it was
+              refused as T9.68's own guard test, which stopped the run for a plan change T9.68 never needed.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
@@ -659,6 +664,12 @@ class TaskScope:
                 verdict.behind[name] = f"{self.git.REMOTE}/{self.git.DEVELOP}"
                 verdict.reasons[name] = self._behind_reason(name, ticket, task)
                 continue
+            holder = self._holder(top, ticket, name)
+            if holder:
+                verdict.refused[name] = holder
+                verdict.held[name] = holder
+                verdict.reasons[name] = f"held by the open ticket {holder} (TKT-16)"
+                continue
             guard = self.guards.kind(top, name)
             if guard:
                 verdict.refused[name] = ""
@@ -674,11 +685,6 @@ class TaskScope:
                 verdict.refused[name] = ""
                 verdict.tests_only[name] = ", ".join(writers)
                 verdict.reasons[name] = self._tests_only_reason(name, task, writers)
-                continue
-            holder = self._holder(top, ticket, name)
-            if holder:
-                verdict.refused[name] = holder
-                verdict.reasons[name] = f"held by the open ticket {holder} (TKT-16)"
                 continue
             verdict.added[name] = str(writer.get("id"))
         self.logger.info(

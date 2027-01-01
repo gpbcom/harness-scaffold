@@ -601,6 +601,11 @@
     "kind": "test",
     "path": "tests/ci/workflows/test_ci_shards.py",
     "what": "CI's test job, split in shards, runs every test of the engine once: a test folder in no shard or in two fails"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/guards/test_checks_guards.py",
+    "what": "a guard test that stops a wave is judged on the ticket's own clean tree, as the code checks are, never on the main checkout (L-221)"
    }
   ],
   "TKT-7": [
@@ -1782,6 +1787,21 @@
     "kind": "test",
     "path": "tests/harness/workflows/area/test_area_files.py",
     "what": "a file inside the areas that blocks the retry is given once more before the run stops; one outside is not (L-213)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/guards/test_checks_guards.py",
+    "what": "checks.py --guard re-checks a guard test in the ticket's clean tree, never in the shared checkout: a convention test that fails only on another open ticket's uncommitted file passes, one that breaks on the ticket's own file fails, and another ticket's test absent from the tree passes (L-221)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/held/test_ticket_tree_adopt_held.py",
+    "what": "adopt refuses a test another open ticket's plan holds as held, with that ticket as its owner, never as this ticket's guard (L-221)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_guards_on_own_tree.py",
+    "what": "passingGuards runs every guard of a wave with checks.py --ticket <ID> --guard in one runner step; a guard passing on the ticket's own tree, or a file another open ticket holds, is dropped and its task retried once, told not to report it again; a guard failing there still stops the run (L-221)"
    }
   ],
   "TKT-20": [

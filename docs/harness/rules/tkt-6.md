@@ -164,6 +164,10 @@ changed, uncommitted. A failed `plan view` names `checks.py --ticket <ID> --rend
 runs that, never `plan.py render` in the main checkout: it draws the view with `plan.py render` in that same tree,
 writes back only the ticket's `PLAN.md`, refused when its json block would change, and removes the tree (TKT-27).
 
+**A guard test that stops a wave is judged on the same tree** (TKT-19, L-221): `checks.py --ticket <ID> --guard
+<path>...` runs it again in the clean tree of the code checks, never in the main checkout, where another ticket's
+uncommitted tests first may fail it, and prints one JSON line the workflow reads.
+
 **The verifier runs `checks.py` once, in the foreground, and never again in that round**: one Bash call with a
 timeout of 7200000 ms (the limit `BASH_MAX_TIMEOUT_MS` sets in `.claude/settings.json`), never `nohup`, `&`, `run_in_background` or a wait loop (`pgrep -f` on a pattern matches its own
 loop). A call that times out is one failure flagged `environment` (`check: checks.py`), which stops the run for the
@@ -269,4 +273,6 @@ tests its changes reach, forgets a test that failed in the full run, does not fa
 changed `pyproject.toml`, or when a selected verdict is not named in `verdict.json` and its pages or is reused as a
 full one; `tests/harness/workflows/selection/test_selected_rounds.py` when the first Verify round is not full, a later
 round or the verify after a review fix is not selected, or a selected round on a wide module, or of unknown
-selection, does not get one more full run before the code review, whose failure holds the push.
+selection, does not get one more full run before the code review, whose failure holds the push;
+`tests/harness/checks/guards/test_checks_guards.py` when `checks.py --guard` judges a guard test anywhere but the
+ticket's own clean tree, which another ticket's uncommitted files never reach (L-221).

@@ -171,7 +171,7 @@ class GitFolderResolver:
             return cwd
         folders: Dict[Tuple[int, ...], Path] = {(): Path(cwd)}
         variables: Dict[Tuple[int, ...], Dict[str, Optional[str]]] = {(): {}}
-        for words, in_session, scope in segments:
+        for words, in_session, scope, _ in segments:
             self._enter(scope, folders, variables)
             if in_session:
                 self._assign(words, variables[scope])

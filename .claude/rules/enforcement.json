@@ -364,6 +364,16 @@
     "kind": "test",
     "path": "tests/harness/scratch_guard/test_scratch_guard.py",
     "what": "a worker's write or command into the coordinator's scratchpad is denied by both hooks, the main session and the other agents keep theirs, reads and the worker's own .scratch/ pass, each worker agent names the folders it writes and git ignores .scratch/ (L-192)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "a Bash command whose cat has no file operand, no <, << or <<< input and no pipe feeding it, which would wait on the tool's standard input until its timeout, is refused for every caller (StdinGuard, L-220)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/stdin_guard/test_stdin_guard.py",
+    "what": "the two commands of T9.50 and every cat that reads the Bash tool's standard input are denied by guard_git.py; a cat given a file, a < or heredoc input or a pipe, and a cat only quoted or in a heredoc body, pass (L-220)"
    }
   ],
   "TKT-6": [

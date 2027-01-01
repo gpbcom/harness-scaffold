@@ -219,6 +219,7 @@ happened, so that each problem is closed once and never met twice
 | [L-217](#l-217) | 2027-01-01 | The git guard ignored a cd inside a subshell | 🟢 Closed |
 | [L-218](#l-218) | 2027-01-01 | A fix task for an unowned failure was refused every file no task owns | 🟢 Closed |
 | [L-219](#l-219) | 2027-01-01 | Two runs at their gate on one area both refused themselves | 🟢 Closed |
+| [L-220](#l-220) | 2027-01-01 | A bare cat waited on the Bash tool's standard input until its timeout | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3385,3 +3386,19 @@ happened, so that each problem is closed once and never met twice
   starting itself still waits for every overlapping ticket that starts now.
 - **Test:** `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-220"></a>L-220: A bare cat waited on the Bash tool's standard input until its timeout
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.50, two implementers of run wf_184f0625-0ad (2027-01-01 04:17)
+- **What happened:** Two implementers each began a Bash command with a bare cat before the heredoc they meant, cat >
+  .scratch_k10.py 2>/dev/null; and cat > /dev/null &&: that cat read the tool's standard input, which never closes, and
+  each worker waited 10 minutes, until the Bash tool's timeout.
+- **Cause:** The Bash tool's standard input is a socket that is never closed, so a cat given no file, no < input and no
+  pipe never ends, and no PreToolUse guard judged a command that reads it.
+- **Fix:** StdinGuard, run by guard_git.py on every Bash call of every caller, refuses a simple command whose program is
+  cat with no file operand (or -), no <, << or <<< input and no pipe feeding it, with a message that says to write the
+  file with a heredoc or the Write tool; heredoc bodies and quoted text are no commands, and ShellSegment now tells a
+  command a pipe feeds (piped_in).
+- **Test:** `tests/harness/stdin_guard/test_stdin_guard.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

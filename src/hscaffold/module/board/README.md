@@ -226,7 +226,8 @@ A branch whose name holds a forbidden character is skipped, with a note.
 - **Few and simple comments only.** The allowed comments of a pull request are counted against `board.watch.max-comments`.
   Each is judged by a read-only agent, and a `simple` answer must also pass the deterministic bounds: it names exactly one
   file of the diff, that file is not protected, and the comment asks for no reserved action. A round opens only when
-  every pending comment is simple.
+  every pending comment is simple. **An allowed comment judged not simple, a reported one included, holds every round of
+  its pull request until that comment is edited.**
 - **A round waits for the person.** A fix round stops at its first gate, `plan-approval`, and no second round starts
   while one waits for the person.
 - **The watch never changes the host.** No reserved operation is called and no tracked file changes. The watch files
@@ -1182,8 +1183,10 @@ flowchart TD
 6. **Judge the comments.** `CommentJudge` takes the pending comments of a qualifying pull request. Beyond the count
    `max-comments`, a comment is reported with `too-many-comments`. Each other comment goes to the classifier, then to the
    bounds ([The classifier and the bounds](#the-classifier-and-the-bounds)).
-7. **Open the round.** When the watch has no round yet and every pending allowed comment is `simple`, `_round` asks the
-   gate to open a round with those comments, and marks them `planned`. A round that is held is named in the table.
+7. **Open the round.** When the watch has no round yet, every pending allowed comment is `simple` and no allowed comment is
+   judged `not-simple`, `_round` asks the gate to open a round with those comments, and marks them `planned`. An allowed
+   comment judged not simple, a reported one included, holds every round of the pull request until it is edited. A round
+   that is held is named in the table.
 8. **Write and notify.** Each watch is written to its file. `WatchNotices` then tells the person once for each new moment:
    a plan that waits for approval, a failing check on a head commit, and the comments reported. The comments are
    reported once for each new set, keyed by their ids and the SHA-256 of their bodies, and no comment text is sent.
@@ -1266,13 +1269,83 @@ that fails is the reason:
 repository. It chooses the base reference on the remote when it exists, and returns nothing when the diff cannot be
 read, so that the bound of the unreadable diff applies.
 
-### The fix round gate
+### How a fix round works
 
-`FixRoundGate` is the port that opens a fix round of a pull request with the ids of its comments. Its first
-implementation, `PlanApprovalGate`, records a `FixRound` that waits at `plan-approval`: the round is written to the watch
-and shown in the table, and no second round starts while it waits. The fix round itself, which writes the plan, runs
-the tickets through their gates and pushes the fix, is handed to T9.33 ([UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md)).
-A round held by the start rule is not opened, and the table names what holds it.
+`BoardBabysit` runs the watch round, then `FixRounds.advance`, which moves every fix round of the watched pull requests
+from gate to gate ([UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md), [BR-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md)). A round starts from the comments the classifier called simple and the bounds
+accepted. It writes its plan into the ticket's plan, waits for the person at each gate, builds the fix, measures it,
+has the QA fleet judge the build, and pushes it under the lease it read. Each round is a `RoundGate`: `plan-approval`,
+`running`, `qa-fleet`, `code-review`, `pushing` or `stopped`, and the watch file keeps it between two runs.
+
+```mermaid
+flowchart TD
+    plan[FixPlanGate: write the fix plan] --> answer{Plan approved?}
+    answer -->|waiting| waitplan[Round waits at plan-approval]
+    answer -->|declined| declined[Comments declined and reported]
+    answer -->|approved| build[RoundGate running: FixBuild and FixDiffMeasure]
+    build -->|build fails| stopped[Round stopped with its reason]
+    build -->|diff past the bounds| dropped[Fix dropped, comments not-simple]
+    build -->|diff within the bounds| qa[RoundGate qa-fleet: FleetRoundQa verdict]
+    qa -->|not passed| stopped
+    qa -->|passed| review{Push approved?}
+    review -->|waiting| waitreview[Round waits at code-review]
+    review -->|declined| declined
+    review -->|approved| push[RoundGate pushing: RoundPush under the lease]
+    push -->|branch moved or push refused| held[Nothing overwritten, next run reads it again]
+    push -->|pushed| reply[RoundAnswers: one marked answer per comment]
+```
+
+- **The plan gate.** `FixPlanGate` writes the round's plan through `FixPlanWriter` into the ticket's plan: two tasks per
+  comment, a test-writer task that owns the tests, then an implementer task that owns the comment's file and depends on
+  it. Each carries the comment's file and line and the files of the pull request and their tests. The round waits at `plan-approval` until `TicketGates` finds the person's approval on the plan, or the person
+  answers `RoundApproval`. No agent approves a plan.
+- **The build and the bounds.** `FixBuild` runs the ticket's own flow on the fix. `FixDiffMeasure` counts the files and
+  the lines of the diff, reading `max-files` and `max-lines` of `board.watch`. Past a bound, the fix is dropped and its
+  comments become `not-simple`, reported with the reason.
+- **The QA fleet.** `FleetRoundQa` gives the verdict of the fleet on the built commit. A project with no fleet set up
+  stops the round with the reason that the QA fleet is needed, before any push question is asked.
+- **The code review.** `TicketGates` only reads the push line of the ticket, or sets it to await the code review. The
+  round is moved to `pushing` once the person has approved the push.
+- **The push.** `RoundPush` commits one fix-up commit of the ticket's own files and pushes it to the pull request's
+  branch. The head the round read is the lease: a head that moved, a pull request merged or closed, or a refused push
+  stops the push, and nothing is overwritten. The pull request is never merged here.
+- **The answers.** `RoundAnswers` posts one reply per comment of a pushed fix, carrying the own marker of the catalogue
+  and the commit. A comment already answered with the marker is not answered again, and no thread is resolved.
+- **Notices and clean-up.** `RoundNotices` tells the person when a fix waits for its review and when it is pushed.
+  `RoundWorktrees` removes the worktrees of a round that is dropped, or whose pull request was merged or closed.
+
+The port of a round's gate is `FixRoundGate` of [`watch/fix/`](watch/fix/fix.py). The implementation that
+`BoardBabysit` gives the watch is `FixPlanGate` of the babysit package. The earlier `PlanApprovalGate` of
+[`watch/fix/wait/`](watch/fix/wait/wait.py) only records a round that waits, and the table shows it.
+
+### The gate answers and the bounds
+
+The gate answers of the person are `GateAnswer` records, one per pull request and gate, and the bounds of a fix are
+read by `FixDiff`: the models are described in [`model/module/board/`](../../model/module/board/README.md).
+A question that nobody answers keeps its round waiting, and the next run asks again, with no second notification
+([UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md), alternative flow A5).
+
+### The babysit package
+
+The fix round is built from the classes of [`babysit/`](babysit/), each one in its own folder:
+
+| Class | Module | Does |
+| --- | --- | --- |
+| `BoardBabysit` | [`babysit/babysit.py`](babysit/babysit.py) | Runs the watch round, then moves the fix rounds, for `hscaffold board babysit` |
+| `FixRounds` | [`babysit/round/round.py`](babysit/round/round.py) | Moves every round from gate to gate, drops the rounds of closed pull requests, and reports the held ones |
+| `FixPlanGate` | [`babysit/plan/plan.py`](babysit/plan/plan.py) | Opens a round by writing its plan, which waits for the person's approval |
+| `FixPlanWriter` | [`babysit/plan/writer/writer.py`](babysit/plan/writer/writer.py) | Writes the plan of a round into the ticket's plan, and reads back the files it owns |
+| `TicketGates` | [`babysit/gate/gate.py`](babysit/gate/gate.py) | The person's gates of one ticket: the plan, the review and the push |
+| `RoundApproval` | [`babysit/approval/approval.py`](babysit/approval/approval.py) | Asks the person at a gate, in one answer for all the pull requests or one by one |
+| `FixBuild` | [`babysit/build/build.py`](babysit/build/build.py) | Builds the fix through the ticket's own flow |
+| `FixDiffMeasure` | [`babysit/bound/bound.py`](babysit/bound/bound.py) | Measures the diff of a fix and compares it with the bounds |
+| `RoundQa` | [`babysit/qa/qa.py`](babysit/qa/qa.py) | The QA part of a round: the verdict on the commit built |
+| `FleetRoundQa` | [`babysit/qa/fleet/fleet.py`](babysit/qa/fleet/fleet.py) | The verdict of the QA fleet, and the reason of a round it does not pass |
+| `RoundPush` | [`babysit/push/push.py`](babysit/push/push.py) | Pushes the fix under the lease its round read |
+| `RoundAnswers` | [`babysit/answer/answer.py`](babysit/answer/answer.py) | Answers each comment of a pushed fix once, with the marker |
+| `RoundNotices` | [`babysit/notice/notice.py`](babysit/notice/notice.py) | Tells the person when a fix waits for its review, and when it is pushed |
+| `RoundWorktrees` | [`babysit/clean/clean.py`](babysit/clean/clean.py) | Removes the worktrees of a round |
+| `SEBabysitError` and its subclasses | [`babysit/exception/babysit_errors.py`](babysit/exception/babysit_errors.py) | The answer that failed, the branch that moved, the pull request closed and the push that failed |
 
 ### The watch files
 
@@ -1308,6 +1381,20 @@ board/
 │   ├── screen/        # ActivityScreenBuilder: the claimed tickets grouped by active person
 │   ├── start/         # UnclaimedTickets: the Ready tickets with no assignee that the start rule accepts
 │   └── activity.py    # TeamActivityView: the flow behind board --team and --person
+├── babysit/           # The babysitting run and its fix rounds: the gates, the push and the answers
+│   ├── answer/        # RoundAnswers: one marked answer per comment of a pushed fix
+│   ├── approval/      # RoundApproval: asks the person at a gate
+│   ├── babysit.py     # BoardBabysit: the watch round, then the fix rounds
+│   ├── bound/         # FixDiffMeasure: the diff of a fix against the bounds
+│   ├── build/         # FixBuild: builds a fix through the ticket's flow
+│   ├── clean/         # RoundWorktrees: removes the worktrees of a round
+│   ├── exception/     # The SEBabysit errors
+│   ├── gate/          # TicketGates: the person's gates of one ticket
+│   ├── notice/        # RoundNotices: tells the person of a fix to review or pushed
+│   ├── plan/          # FixPlanGate and FixPlanWriter: the plan of a fix round
+│   ├── push/          # RoundPush: pushes a fix under the lease its round read
+│   ├── qa/            # RoundQa and FleetRoundQa: the QA fleet's verdict on a fix
+│   └── round/         # FixRounds: moves every round from gate to gate
 ├── branch/            # The branch verdicts and the prune, one entity per folder
 │   ├── backup/        # BranchBackup: the bundle written before a deletion
 │   ├── exception/     # The SEBranch errors of the branch verdicts

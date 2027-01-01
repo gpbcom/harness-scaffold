@@ -315,7 +315,7 @@ class BoardWatch(BoardFlow):
         return gathered
 
     async def _round(self, watch: PullRequestWatch, held: List[str]) -> PullRequestWatch:
-        """Open a fix round when every pending comment is simple and no round waits.
+        """Open a fix round when a comment is pending, none is judged not simple and no round waits.
 
         Args:
             watch (PullRequestWatch): The judged watch of a pull request that qualifies.
@@ -323,12 +323,16 @@ class BoardWatch(BoardFlow):
 
         Returns:
             PullRequestWatch: The watch, with its new round and planned comments when one opens.
+
+        Notes:
+            - A reported comment that is not simple holds every round of its pull request until it is edited.
         """
         pending = [
             comment for comment in watch.comments if comment.allowed and comment.outcome is CommentOutcome.PENDING
         ]
         ready = all(comment.verdict is CommentVerdict.SIMPLE for comment in pending)
-        if watch.round is not None or not pending or not ready:
+        refused = any(comment.allowed and comment.verdict is CommentVerdict.NOT_SIMPLE for comment in watch.comments)
+        if watch.round is not None or not pending or not ready or refused:
             self.logger.debug("No fix round for the pull request %d.", watch.number)
             return watch
         ids = [comment.id for comment in pending]

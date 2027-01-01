@@ -10,7 +10,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
-from hscaffold.module.board.watch.watch import BoardWatch
+from hscaffold.module.board.babysit.babysit import BoardBabysit
 
 
 class BabysitCommand(LifecycleCommand):
@@ -62,5 +62,5 @@ class BabysitCommand(LifecycleCommand):
             ctx (typer.Context): Context of the invocation.
         """
         self.logger.debug("Babysit the pull requests.")
-        code = asyncio.run(BoardWatch(self._roots().project).babysit())
+        code = asyncio.run(BoardBabysit(self._roots().project).babysit())
         self._leave(ctx, code)

@@ -386,6 +386,56 @@ turns into a failure: the suite goes red, and the row must move to `carried` wit
 removal of the bootstrap, and `TestParityRepository` checks that each one names such a test. A row that is `carried`
 must name a test that is not an expected failure.
 
+### The babysit suite
+
+`tests/e2e/board/babysit/` runs `hscaffold board babysit` as a user's schedule does: one new process per run, on a
+project with a bare remote, two ticket branches with their approved plans, and a pull request host that is a stand-in.
+Each test runs the schedule until nothing moves, then checks the watch files, the ticket's plan and the calls made to the
+host (UC-F6-09, BR-F6-09). Nothing reaches GitHub, and no agent runs: the stand-ins answer for them.
+
+```mermaid
+sequenceDiagram
+    participant T as Test
+    participant R as Scheduled run (BoardBabysit)
+    participant H as RecordingHost
+    participant Q as ScriptedQa
+    T->>R: babysit, one process per run
+    R->>H: read the open pull requests and their comments
+    R->>R: FixPlanGate writes the fix plan, the round waits
+    T->>R: the plan approved (approve_plan)
+    R->>R: FixBuild, then FixDiffMeasure against the bounds
+    R->>Q: the verdict of the built commit
+    T->>R: the push approved after review (approve_push)
+    R->>H: push under the lease, then one reply per comment
+```
+
+- **The gates** (`test_gate.py`). Without an approval nothing is built and nothing is written to the host. One answer
+  approves the plans, then the pushes, of several pull requests; answers given one by one apply to their own pull
+  request.
+- **The push** (`test_push.py`). An approved round pushes one commit holding both fixes and answers each comment once.
+  A branch that moved on the host is not overwritten, and a run after a push pushes and answers nothing more. An answer
+  that cannot be posted is posted once by a later run.
+- **The safety** (`test_safety.py`). A comment that asks to merge and is not simple starts no round and no merge. A
+  comment reaches the agents only as quoted data, and the same round makes the same calls whatever the system and the
+  folder.
+- **The stops** (`test_stop.py`). A project with no QA fleet stops before the push question. A verdict that does not pass
+  pushes nothing. A fix past the line bound is dropped, a fix plan that fails its check holds the round with the
+  check's message, and a pull request merged or closed during a round drops it and its worktrees.
+
+The stand-ins of `fake/` replace what the round would call outside the project:
+
+| Stand-in | Replaces | Behaviour |
+| --- | --- | --- |
+| `RecordingHost` (`fake/host.py`) | The Git host | Serves the pull requests and records each reply; its branch can move during a push, and its replies can fail |
+| `HostLookup` (`fake/lookup.py`) | The adapter lookup | Gives the stand-in host whatever the configuration names |
+| `AgentBuild` (`fake/agent.py`) | The ticket's build | Writes the fix files the way an integrated hand-off leaves them, with no agent run |
+| `BarePush` (`fake/push.py`) | The push of a fix | Makes a real commit on the ticket's branch of the bare remote, with no done check, and keeps the real lease |
+| `ScriptedQa` (`fake/qa.py`) | The QA fleet | Answers the verdict it is given, and records each ticket it is asked about |
+
+`helpers.py` builds the project (`a_project`, `a_first_pull`, `a_second_pull`), the approved plans (`a_ticket_plan`), the
+person's answers (`ScriptedApproval`, `approve_plan`, `approve_push`) and the schedule (`babysit`, `settle`), and
+`conftest.py` provides the `run` fixture: one scheduled run, on a new command each time.
+
 ## 🕸️ Code graph
 
 ![graphify graph of e2e](.graphify/graph.svg)
@@ -426,6 +476,20 @@ e2e/
 │   ├── catalog/             # The catalogue of the head-to-head, read from app.yaml
 │   ├── claim/               # ClaimCheck: the lines of the documentation that claim what no result shows
 │   └── run/                 # HeadToHead: every contender through the same steps on both samples
+├── board/                   # The board's babysitting run (UC-F6-08, UC-F6-09) on a stand-in host
+│   └── babysit/             # The gates, the push, the answers and the stops of a fix round
+│       ├── conftest.py      # The run fixture, one scheduled process each time
+│       ├── helpers.py       # The project, the approved plans, the answers and the schedule
+│       ├── fake/           # The stand-ins of the host, the build, the push and the QA fleet
+│       │   ├── agent.py     # AgentBuild: writes the fix files as an integrated hand-off does
+│       │   ├── host.py      # RecordingHost: the host, whose branch can move and whose replies can fail
+│       │   ├── lookup.py    # HostLookup: gives the stand-in host whatever the configuration names
+│       │   ├── push.py      # BarePush: a real commit on the bare remote, with no done check
+│       │   └── qa.py        # ScriptedQa: a fleet that answers the verdict it is given
+│       ├── test_gate.py     # TestGate: the plan and push gates, given together or one by one
+│       ├── test_push.py     # TestPush: one commit for both fixes, a moved branch and the answers
+│       ├── test_safety.py   # TestSafety: a merge refused, quoted data only and the same calls anywhere
+│       └── test_stop.py     # TestStop: no QA fleet, a failed verdict, the bounds and a merged pull request
 ├── interview/               # The interview flow of F11, checked on its record
 │   └── test_flow.py         # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
 ├── parity/                  # The engine does everything the bootstrap does (T5.27)

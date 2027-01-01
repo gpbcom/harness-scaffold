@@ -95,3 +95,11 @@ class TestBabysitCommand:
 
         assert code == 2, output
         assert "modules.board" in output
+
+    def test_a_second_run_exits_and_says_the_same(self, project: Path, invoke: Callable[[List[str]], Result]) -> None:
+        first = invoke(["board", "babysit"])
+
+        second = invoke(["board", "babysit"])
+
+        assert (second.exit_code, second.stdout) == (first.exit_code, first.stdout)
+        assert second.exit_code == 0, second.output

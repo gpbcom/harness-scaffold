@@ -1,0 +1,106 @@
+{
+ "ticket": "T9.33",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/board/babysit/babysit.py src/hscaffold/model/module/board/watch/answer/__init__.py src/hscaffold/model/module/board/watch/answer/answer.py src/hscaffold/model/module/board/watch/answer/exception/__init__.py src/hscaffold/model/module/board/watch/answer/exception/gate_answer_exceptions.py src/hscaffold/model/module/board/watch/diff/__init__.py src/hscaffold/model/module/board/watch/diff/diff.py src/hscaffold/model/module/board/watch/diff/exception/__init__.py src/hscaffold/model/module/board/watch/diff/exception/fix_diff_exceptions.py src/hscaffold/model/module/board/watch/enums.py src/hscaffold/module/board/babysit/__init__.py src/hscaffold/module/board/babysit/answer/__init__.py src/hscaffold/module/board/babysit/answer/answer.py src/hscaffold/module/board/babysit/approval/__init__.py src/hscaffold/module/board/babysit/approval/approval.py src/hscaffold/module/board/babysit/babysit.py src/hscaffold/module/board/babysit/bound/__init__.py src/hscaffold/module/board/babysit/bound/bound.py src/hscaffold/module/board/babysit/build/__init__.py src/hscaffold/module/board/babysit/build/build.py src/hscaffold/module/board/babysit/clean/__init__.py src/hscaffold/module/board/babysit/clean/clean.py src/hscaffold/module/board/babysit/exception/__init__.py src/hscaffold/module/board/babysit/exception/babysit_errors.py src/hscaffold/module/board/babysit/gate/__init__.py src/hscaffold/module/board/babysit/gate/gate.py src/hscaffold/module/board/babysit/notice/__init__.py src/hscaffold/module/board/babysit/notice/notice.py src/hscaffold/module/board/babysit/plan/__init__.py src/hscaffold/module/board/babysit/plan/plan.py src/hscaffold/module/board/babysit/plan/writer/__init__.py src/hscaffold/module/board/babysit/plan/writer/writer.py src/hscaffold/module/board/babysit/push/__init__.py src/hscaffold/module/board/babysit/push/push.py src/hscaffold/module/board/babysit/qa/__init__.py src/hscaffold/module/board/babysit/qa/fleet/__init__.py src/hscaffold/module/board/babysit/qa/fleet/fleet.py src/hscaffold/module/board/babysit/qa/qa.py src/hscaffold/module/board/babysit/round/__init__.py src/hscaffold/module/board/babysit/round/round.py src/hscaffold/module/board/watch/watch.py tests/command/board/babysit/test_babysit.py tests/e2e/board/babysit/conftest.py tests/e2e/board/babysit/fake/agent.py tests/e2e/board/babysit/fake/host.py tests/e2e/board/babysit/fake/lookup.py tests/e2e/board/babysit/fake/push.py tests/e2e/board/babysit/fake/qa.py tests/e2e/board/babysit/helpers.py tests/e2e/board/babysit/test_gate.py tests/e2e/board/babysit/test_push.py tests/e2e/board/babysit/test_safety.py tests/e2e/board/babysit/test_stop.py tests/model/module/board/watch/answer/test_answer.py tests/model/module/board/watch/diff/test_diff.py tests/model/module/board/watch/test_enums.py tests/module/board/babysit/answer/stand_in_host.py tests/module/board/babysit/answer/test_answer.py tests/module/board/babysit/approval/test_approval.py tests/module/board/babysit/babysit/test_babysit.py tests/module/board/babysit/bound/test_bound.py tests/module/board/babysit/build/test_build.py tests/module/board/babysit/clean/test_clean.py tests/module/board/babysit/exception/test_babysit_errors.py tests/module/board/babysit/gate/test_gate.py tests/module/board/babysit/notice/recording_sink.py tests/module/board/babysit/notice/test_notice.py tests/module/board/babysit/plan/stand_in_host.py tests/module/board/babysit/plan/test_plan.py tests/module/board/babysit/plan/writer/test_writer.py tests/module/board/babysit/push/recording_push.py tests/module/board/babysit/push/stand_in_host.py tests/module/board/babysit/push/test_push.py tests/module/board/babysit/qa/fleet/test_fleet.py tests/module/board/babysit/round/round/conftest.py tests/module/board/babysit/round/round/fake/approval.py tests/module/board/babysit/round/round/fake/build.py tests/module/board/babysit/round/round/fake/clean/recorder.py tests/module/board/babysit/round/round/fake/gates.py tests/module/board/babysit/round/round/fake/push.py tests/module/board/babysit/round/round/fake/qa.py tests/module/board/babysit/round/round/helpers.py tests/module/board/babysit/round/round/test_build.py tests/module/board/babysit/round/round/test_plan.py tests/module/board/babysit/round/round/test_push.py tests/module/board/babysit/round/round/test_stop.py docs/tickets/T9.33/EXPLAIN.md docs/tickets/T9.33/IMPLEMENTATION.md docs/tickets/T9.33/PLAN.md docs/tickets/T9.33/PROGRESS.md docs/tickets/T9.33/REVIEW.md docs/tickets/T9.33/TICKET.md docs/tickets/T9.33/tests-evidences/planner-facts.md src/hscaffold/model/module/board/README.md src/hscaffold/module/board/README.md tests/e2e/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:27:25+01:00",
+   "ended": "2027-01-01T00:27:25+01:00",
+   "duration_s": 0.2
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/board/babysit/babysit.py src/hscaffold/model/module/board/watch/answer/__init__.py src/hscaffold/model/module/board/watch/answer/answer.py src/hscaffold/model/module/board/watch/answer/exception/__init__.py src/hscaffold/model/module/board/watch/answer/exception/gate_answer_exceptions.py src/hscaffold/model/module/board/watch/diff/__init__.py src/hscaffold/model/module/board/watch/diff/diff.py src/hscaffold/model/module/board/watch/diff/exception/__init__.py src/hscaffold/model/module/board/watch/diff/exception/fix_diff_exceptions.py src/hscaffold/model/module/board/watch/enums.py src/hscaffold/module/board/babysit/__init__.py src/hscaffold/module/board/babysit/answer/__init__.py src/hscaffold/module/board/babysit/answer/answer.py src/hscaffold/module/board/babysit/approval/__init__.py src/hscaffold/module/board/babysit/approval/approval.py src/hscaffold/module/board/babysit/babysit.py src/hscaffold/module/board/babysit/bound/__init__.py src/hscaffold/module/board/babysit/bound/bound.py src/hscaffold/module/board/babysit/build/__init__.py src/hscaffold/module/board/babysit/build/build.py src/hscaffold/module/board/babysit/clean/__init__.py src/hscaffold/module/board/babysit/clean/clean.py src/hscaffold/module/board/babysit/exception/__init__.py src/hscaffold/module/board/babysit/exception/babysit_errors.py src/hscaffold/module/board/babysit/gate/__init__.py src/hscaffold/module/board/babysit/gate/gate.py src/hscaffold/module/board/babysit/notice/__init__.py src/hscaffold/module/board/babysit/notice/notice.py src/hscaffold/module/board/babysit/plan/__init__.py src/hscaffold/module/board/babysit/plan/plan.py src/hscaffold/module/board/babysit/plan/writer/__init__.py src/hscaffold/module/board/babysit/plan/writer/writer.py src/hscaffold/module/board/babysit/push/__init__.py src/hscaffold/module/board/babysit/push/push.py src/hscaffold/module/board/babysit/qa/__init__.py src/hscaffold/module/board/babysit/qa/fleet/__init__.py src/hscaffold/module/board/babysit/qa/fleet/fleet.py src/hscaffold/module/board/babysit/qa/qa.py src/hscaffold/module/board/babysit/round/__init__.py src/hscaffold/module/board/babysit/round/round.py src/hscaffold/module/board/watch/watch.py tests/command/board/babysit/test_babysit.py tests/e2e/board/babysit/conftest.py tests/e2e/board/babysit/fake/agent.py tests/e2e/board/babysit/fake/host.py tests/e2e/board/babysit/fake/lookup.py tests/e2e/board/babysit/fake/push.py tests/e2e/board/babysit/fake/qa.py tests/e2e/board/babysit/helpers.py tests/e2e/board/babysit/test_gate.py tests/e2e/board/babysit/test_push.py tests/e2e/board/babysit/test_safety.py tests/e2e/board/babysit/test_stop.py tests/model/module/board/watch/answer/test_answer.py tests/model/module/board/watch/diff/test_diff.py tests/model/module/board/watch/test_enums.py tests/module/board/babysit/answer/stand_in_host.py tests/module/board/babysit/answer/test_answer.py tests/module/board/babysit/approval/test_approval.py tests/module/board/babysit/babysit/test_babysit.py tests/module/board/babysit/bound/test_bound.py tests/module/board/babysit/build/test_build.py tests/module/board/babysit/clean/test_clean.py tests/module/board/babysit/exception/test_babysit_errors.py tests/module/board/babysit/gate/test_gate.py tests/module/board/babysit/notice/recording_sink.py tests/module/board/babysit/notice/test_notice.py tests/module/board/babysit/plan/stand_in_host.py tests/module/board/babysit/plan/test_plan.py tests/module/board/babysit/plan/writer/test_writer.py tests/module/board/babysit/push/recording_push.py tests/module/board/babysit/push/stand_in_host.py tests/module/board/babysit/push/test_push.py tests/module/board/babysit/qa/fleet/test_fleet.py tests/module/board/babysit/round/round/conftest.py tests/module/board/babysit/round/round/fake/approval.py tests/module/board/babysit/round/round/fake/build.py tests/module/board/babysit/round/round/fake/clean/recorder.py tests/module/board/babysit/round/round/fake/gates.py tests/module/board/babysit/round/round/fake/push.py tests/module/board/babysit/round/round/fake/qa.py tests/module/board/babysit/round/round/helpers.py tests/module/board/babysit/round/round/test_build.py tests/module/board/babysit/round/round/test_plan.py tests/module/board/babysit/round/round/test_push.py tests/module/board/babysit/round/round/test_stop.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:27:25+01:00",
+   "ended": "2027-01-01T00:27:25+01:00",
+   "duration_s": 0.1
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:27:25+01:00",
+   "ended": "2027-01-01T00:28:02+01:00",
+   "duration_s": 36.5
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3747359-T9.33-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:28:02+01:00",
+   "ended": "2027-01-01T00:57:45+01:00",
+   "duration_s": 1783.0
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.33",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:58:17+01:00",
+   "ended": "2027-01-01T00:58:17+01:00",
+   "duration_s": 0.6
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.33",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.33/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T00:58:17+01:00",
+   "ended": "2027-01-01T00:58:18+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

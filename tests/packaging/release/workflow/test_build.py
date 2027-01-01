@@ -81,10 +81,15 @@ class TestReleaseWorkflowBuild:
         },
         "homebrew": {"needs": "plan", "uses": "./.github/workflows/package-homebrew.yml"},
         "winget-scoop": {"needs": "plan", "uses": "./.github/workflows/package-winget-scoop.yml"},
-        "site": {
+        "demo": {
             "needs": "plan",
+            "uses": "./.github/workflows/demo.yml",
+            "permissions": {"contents": "read"},
+        },
+        "site": {
+            "needs": ["plan", "demo"],
             "uses": "./.github/workflows/docs-site.yml",
-            "with": {"version": VERSION, "pages": "${{ needs.plan.outputs.publish == 'true' }}"},
+            "with": {"version": VERSION, "pages": "${{ needs.plan.outputs.publish == 'true' }}", "video": True},
             "permissions": {"contents": "read"},
         },
         "checksums": {
@@ -142,7 +147,7 @@ class TestReleaseWorkflowBuild:
     def test_the_plan_job_checks_out_sets_up_uv_and_runs_the_plan(self, jobs: Dict[str, Data]) -> None:
         assert self.steps_of(jobs, "plan") == [self.CHECKOUT, self.SETUP_UV, self.PLAN_STEP]
 
-    @pytest.mark.parametrize("job", ["binaries", "pypi", "homebrew", "winget-scoop", "site", "checksums"])
+    @pytest.mark.parametrize("job", ["binaries", "pypi", "homebrew", "winget-scoop", "demo", "site", "checksums"])
     def test_each_call_holds_exactly_its_keys_and_values(self, jobs: Dict[str, Data], job: str) -> None:
         assert jobs[job] == self.CALLS[job]
 

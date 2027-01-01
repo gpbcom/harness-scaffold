@@ -21,6 +21,8 @@ class TestReleaseWorkflowTrigger:
         "pypi",
         "homebrew",
         "winget-scoop",
+        "demo",
+        "benchmark",
         "site",
         "checksums",
         "verify",
@@ -32,6 +34,7 @@ class TestReleaseWorkflowTrigger:
         "publish-scoop",
         "publish-site",
         "test-site",
+        "links",
         "summary",
     ]
 

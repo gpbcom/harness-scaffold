@@ -16,6 +16,10 @@
 **GitFlow**, **release** and a **QA fleet**, for Claude Code, Codex, Gemini CLI and Cursor, in any language and on any
 Git host.
 
+[📖 User manual](docs/manual/index.md) · [🎬 Watch the demo](docs/demo/index.md) · [📊 Benchmark](docs/benchmark/index.md)
+
+<a href="https://gpbcom.github.io/harness-scaffold/demo/" title="Watch the full video on the site, coming with the 1.0.0 release"><img src="assets/demo/hscaffold-demo.gif" alt="Terminal session of Harness-Scaffold that checks its version, runs the doctor, checks the specifications and explains a workflow" width="760"></a>
+
 </div>
 
 > [!NOTE]
@@ -195,6 +199,8 @@ by hand: it waits on standard input until that input closes.
 `hscaffold init` sets up the harness and the skeleton of a new project. Its language packs come with P2
 ([the roadmap](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)).
 
+The next step is to set up the project, as the user manual explains in [Project setup](docs/manual/f01-project-setup.md).
+
 ## 🗺️ Roadmap
 
 The roadmap has eleven phases, each with its epics, sprints and tickets. The phases are in
@@ -269,13 +275,19 @@ uv run pytest -n 2 tests/harness tests/ci
 
 ## 📚 Documentation
 
-- The user manual is written in `docs/manual/` for the people who use the tool, and it comes with the site
+- The user manual, for the people who use the tool: [the manual](docs/manual/index.md) in the repository, and
+  [the manual on the site](https://gpbcom.github.io/harness-scaffold/manual/), coming with the 1.0.0 release
   ([REQ-T11-03](docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md)).
+- The benchmark: [the benchmark](docs/benchmark/index.md) in the repository, and
+  [the benchmark on the site](https://gpbcom.github.io/harness-scaffold/benchmark/), coming with the 1.0.0 release.
+- The screencast: [the demo page](docs/demo/index.md) in the repository, [the demo on the site](https://gpbcom.github.io/harness-scaffold/demo/),
+  coming with the 1.0.0 release, and [the video file](https://github.com/gpbcom/harness-scaffold/releases/latest/download/hscaffold-demo.mp4),
+  coming with the 1.0.0 release.
 - [The technical documentation](docs/technical/README.md) for the people who change the tool.
 - [The specifications](docs/specs/README.md), read-only, for what the engine does.
 
-The [documentation site](https://gpbcom.github.io/harness-scaffold/) is built from `docs/` by `mkdocs.yml` at the
-root (D18), and it is published at each release
+The [documentation site](https://gpbcom.github.io/harness-scaffold/), coming with the 1.0.0 release, is built from `docs/`
+by `mkdocs.yml` at the root (D18), and it is published at each release
 ([REQ-T11-02](docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
 The site also publishes the head-to-head result with BMAD and OpenSpec, in its Head-to-head section
 ([REQ-T11-06](docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md)),

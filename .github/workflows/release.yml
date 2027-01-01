@@ -1,9 +1,12 @@
 # The release pipeline (T9.07, REQ-T10-07, D17): one version tag builds every install channel, verifies the release's own
 # archives on Linux, macOS and Windows, then publishes to PyPI, the GitHub release, the Homebrew tap, winget and Scoop,
-# in that order. Every run also builds the documentation site (T9.10, REQ-T11-02, D18): a release tag deploys it to
-# GitHub Pages after PyPI and the GitHub release, and a tag v<version>-site-test.<n> pushes it alone to the test target
-# repository. A run by hand is a dry run unless told otherwise: it builds and verifies, and publishes nothing. What is
-# already published is skipped, so a failed run can run again. There is no platform signing while Q4 is open.
+# in that order. Every run also renders the screencast from the release commit (REQ-T11-09, D64), which goes in the
+# documentation site and on the GitHub release, and checks the published benchmark before anything is published
+# (REQ-T11-10). It builds the documentation site (T9.10, REQ-T11-02, D18): a release tag deploys it to GitHub Pages
+# after PyPI and the GitHub release, and a tag v<version>-site-test.<n> pushes it alone to the test target repository.
+# Once the site and the release are out, the links the README publishes are checked (REQ-T11-08). A run by hand is a
+# dry run unless told otherwise: it builds, renders and checks, and publishes nothing. What is already published is
+# skipped, so a failed run can run again. There is no platform signing while Q4 is open.
 name: release
 
 on:
@@ -73,13 +76,40 @@ jobs:
     needs: plan
     uses: ./.github/workflows/package-winget-scoop.yml
 
-  # Builds and checks the documentation site, and prepares its Pages artifact when the run publishes.
-  site:
+  # Renders the screencast from the release commit, on every run.
+  demo:
     needs: plan
+    uses: ./.github/workflows/demo.yml
+    permissions:
+      contents: read
+
+  # Stops the release before anything is published when the published benchmark does not pass its gate.
+  benchmark:
+    name: "Check · Benchmark"
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Benchmark
+        env:
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: uv run --locked pytest tests/ci/release/gate/test_benchmark.py
+
+  # Builds and checks the documentation site with the screencast, and prepares its Pages artifact when the run publishes.
+  site:
+    needs: [plan, demo]
     uses: ./.github/workflows/docs-site.yml
     with:
       version: ${{ needs.plan.outputs.version }}
       pages: ${{ needs.plan.outputs.publish == 'true' }}
+      video: true
     permissions:
       contents: read
 
@@ -216,7 +246,7 @@ jobs:
   # The first channel: PyPI, by trusted publishing. A version already there is skipped.
   publish-pypi:
     name: Publish · PyPI
-    needs: [plan, verify, manifests, homebrew, winget-scoop]
+    needs: [plan, verify, manifests, homebrew, winget-scoop, demo, benchmark]
     if: needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -279,6 +309,11 @@ jobs:
         with:
           name: release-checksums
           path: release
+      - name: Screencast
+        uses: actions/download-artifact@v4
+        with:
+          name: screencast
+          path: build/demo
       - name: Release
         id: release
         env:
@@ -304,6 +339,12 @@ jobs:
             gh release upload "$TAG" "release/$name"
             state=published
           done < missing.txt
+          for name in hscaffold-demo.mp4 hscaffold-demo.gif; do
+            if ! grep -qxF "$name" attached.txt; then
+              gh release upload "$TAG" "build/demo/$name"
+              state=published
+            fi
+          done
           echo "state=$state" >> "$GITHUB_OUTPUT"
 
   # The formula of the release, pushed to the Homebrew tap.
@@ -413,7 +454,7 @@ jobs:
   # The built site of a site test tag, pushed to the test target repository.
   test-site:
     name: Publish · Test site
-    needs: [plan, site]
+    needs: [plan, site, benchmark]
     if: needs.plan.outputs.site-target == 'test'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -437,6 +478,26 @@ jobs:
           TARGET: docs
         run: bash packaging/release/push.sh
 
+  # Checks the links the README publishes, once the site and the release are out.
+  links:
+    name: "Check · Published links"
+    needs: [plan, publish-release, publish-site]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Links
+        env:
+          HSCAFFOLD_RELEASE_PUBLISHED: "true"
+        run: uv run --locked pytest tests/ci/release/gate/test_published.py
+
   # Writes, whatever happened, the state of each channel and the failed jobs and steps.
   summary:
     name: Summary
@@ -446,6 +507,8 @@ jobs:
       - pypi
       - homebrew
       - winget-scoop
+      - demo
+      - benchmark
       - site
       - checksums
       - verify
@@ -457,6 +520,7 @@ jobs:
       - publish-scoop
       - publish-site
       - test-site
+      - links
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

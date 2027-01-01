@@ -112,7 +112,7 @@ class TestReleaseWorkflowPublish:
     @pytest.mark.parametrize(
         ("job", "needs"),
         [
-            ("publish-pypi", ["plan", "verify", "manifests", "homebrew", "winget-scoop"]),
+            ("publish-pypi", ["plan", "verify", "manifests", "homebrew", "winget-scoop", "demo", "benchmark"]),
             ("publish-release", ["plan", "publish-pypi"]),
             ("publish-tap", ["plan", "publish-release"]),
             ("publish-winget", ["plan", "publish-tap"]),
@@ -221,7 +221,7 @@ class TestReleaseWorkflowPublish:
         ("job", "names"),
         [
             ("publish-pypi", [None, None, None, "Exists", "Publish", "State"]),
-            ("publish-release", [None, None, None, "Release"]),
+            ("publish-release", [None, None, None, "Screencast", "Release"]),
             ("publish-tap", [None, None, "Push"]),
             ("publish-winget", [None, None, "Push"]),
             ("publish-scoop", [None, None, "Push"]),
@@ -306,6 +306,9 @@ class TestReleaseWorkflowPublish:
             "> attached.txt",
             "packaging/release/assets.py",
             'gh release upload "$TAG"',
+            "for name in hscaffold-demo.mp4 hscaffold-demo.gif; do",
+            'grep -qxF "$name" attached.txt',
+            'gh release upload "$TAG" "build/demo/$name"',
             "state=published",
             "state=already-published",
             "GITHUB_OUTPUT",
@@ -337,7 +340,7 @@ class TestReleaseWorkflowPublish:
         ("key", "expected"),
         [
             ("name", "Publish · Test site"),
-            ("needs", ["plan", "site"]),
+            ("needs", ["plan", "site", "benchmark"]),
             ("runs-on", "ubuntu-latest"),
             ("timeout-minutes", 10),
             ("permissions", {"contents": "read"}),

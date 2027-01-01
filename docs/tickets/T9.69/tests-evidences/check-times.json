@@ -1,0 +1,57 @@
+{
+ "ticket": "T9.69",
+ "runs": [
+  {
+   "at": "2027-01-01T17:05:00+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.3
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.1
+    },
+    {
+     "name": "mypy",
+     "duration_s": 38.1
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1804.3
+    },
+    {
+     "name": "pytest harness",
+     "duration_s": 377.1
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-01T17:16:16+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "pytest conventions",
+     "duration_s": 96.6
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.3
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  }
+ ]
+}

@@ -27,6 +27,20 @@ class TestDocsSiteWorkflow:
         {"uses": "actions/checkout@v5"},
         {"uses": "astral-sh/setup-uv@v6", "with": {"python-version": "3.11", "enable-cache": True}},
         {
+            "name": "Screencast",
+            "if": "inputs.video",
+            "uses": "actions/download-artifact@v4",
+            "with": {"name": "screencast", "path": "build/demo"},
+        },
+        {
+            "name": "Video",
+            "if": "inputs.video",
+            "run": (
+                "cp build/demo/hscaffold-demo.mp4 docs/demo/hscaffold-demo.mp4\n"
+                "cp packaging/demo/hscaffold-demo.vtt docs/demo/hscaffold-demo.vtt\n"
+            ),
+        },
+        {
             "name": "Build",
             "env": {"HSCAFFOLD_SITE_COPYRIGHT": "Harness-Scaffold ${{ inputs.version || 'development version' }}"},
             "run": "uv run --locked mkdocs build --strict --site-dir site",
@@ -90,11 +104,14 @@ class TestDocsSiteWorkflow:
     def test_a_pull_request_starts_it_only_when_it_changes_the_site(self, triggers: Data) -> None:
         assert triggers["pull_request"] == {"paths": self.PATHS}
 
-    def test_a_call_takes_only_the_version_and_pages_inputs(self, triggers: Data) -> None:
+    def test_a_call_takes_only_the_pages_version_and_video_inputs(self, triggers: Data) -> None:
         assert list(cast(Data, triggers["workflow_call"])) == ["inputs"]
-        assert sorted(cast(Data, cast(Data, triggers["workflow_call"])["inputs"])) == ["pages", "version"]
+        assert sorted(cast(Data, cast(Data, triggers["workflow_call"])["inputs"])) == ["pages", "version", "video"]
 
-    @pytest.mark.parametrize(("name", "kind", "default"), [("version", "string", ""), ("pages", "boolean", False)])
+    @pytest.mark.parametrize(
+        ("name", "kind", "default"),
+        [("version", "string", ""), ("pages", "boolean", False), ("video", "boolean", False)],
+    )
     def test_an_input_is_optional_with_its_type_and_default(
         self, inputs: Dict[str, Data], name: str, kind: str, default: JsonValue
     ) -> None:
@@ -103,7 +120,7 @@ class TestDocsSiteWorkflow:
         assert declared == {"type": kind, "required": False, "default": default}
         assert type(declared["default"]) is type(default)
 
-    @pytest.mark.parametrize("name", ["version", "pages"])
+    @pytest.mark.parametrize("name", ["version", "pages", "video"])
     def test_an_input_is_described_in_one_sentence(self, inputs: Dict[str, Data], name: str) -> None:
         description = str(inputs[name]["description"])
         assert re.fullmatch(r"[A-Z].*\.", description) is not None
@@ -130,10 +147,12 @@ class TestDocsSiteWorkflow:
     def test_the_build_job_sets_its_key(self, build: Data, key: str, value: JsonValue) -> None:
         assert build[key] == value
 
-    def test_the_build_job_has_six_steps(self, steps: List[Data]) -> None:
+    def test_the_build_job_has_eight_steps(self, steps: List[Data]) -> None:
         assert len(steps) == len(self.STEPS)
 
-    @pytest.mark.parametrize("position", range(6), ids=["checkout", "uv", "build", "links", "upload", "pages"])
+    @pytest.mark.parametrize(
+        "position", range(8), ids=["checkout", "uv", "screencast", "video", "build", "links", "upload", "pages"]
+    )
     def test_each_step_is_exactly_as_agreed(self, steps: List[Data], position: int) -> None:
         assert steps[position] == self.STEPS[position]
 

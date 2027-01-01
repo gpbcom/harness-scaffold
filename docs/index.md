@@ -30,3 +30,4 @@ flowchart LR
   against the contract tests of the language pack interface.
 - [Write an adapter](technical/guides/adapter.md) is a guide that builds an adapter for a Git host, a project manager or
   an AI coding tool, and checks it against the contract tests of its kind.
+- [Demo page](demo/index.md) plays a short screencast of the tool at work, with the manual chapter of each scene.

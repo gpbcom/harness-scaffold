@@ -60,7 +60,7 @@ class TestCodexAdapterHeadless:
             "--json",
             "-",
         ]
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == request.worktree
         assert command.stdin_text == request.prompt
 
@@ -82,7 +82,7 @@ class TestCodexAdapterHeadless:
         command = adapter.headless_command(a_request(tmp_path, AgentTier.MID, tools))
 
         assert command.arguments[command.arguments.index("--sandbox") + 1] == sandbox
-        assert command.environment == {}
+        assert command.environment == []
 
     def test_an_installed_executable_is_available_with_its_version(self, stand_in_executable: str) -> None:
         availability = asyncio.run(CodexAdapter(executable=stand_in_executable).check_available())

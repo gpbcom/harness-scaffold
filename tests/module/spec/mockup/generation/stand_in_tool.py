@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 # First-party imports
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.headless.command.variable.variable import EnvironmentVariable
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
 from tests.module.spec.mockup.generation.stand_in_agent import StandInAgent
@@ -42,11 +43,11 @@ class StandInMockupTool(FakeAiToolAdapter):
         )
         return HeadlessCommand(
             arguments=[sys.executable, "-c", code],
-            environment={
-                StandInAgent.HTML_VARIABLE: self.html,
-                StandInAgent.FAIL_VARIABLE: "1" if self.fail else "0",
-                StandInAgent.WRITE_VARIABLE: self.writes,
-            },
+            environment=[
+                EnvironmentVariable(name=StandInAgent.HTML_VARIABLE, value=self.html),
+                EnvironmentVariable(name=StandInAgent.FAIL_VARIABLE, value="1" if self.fail else "0"),
+                EnvironmentVariable(name=StandInAgent.WRITE_VARIABLE, value=self.writes),
+            ],
             working_folder=request.worktree,
             stdin_text=request.prompt,
         )

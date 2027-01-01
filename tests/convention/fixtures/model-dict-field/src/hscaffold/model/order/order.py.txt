@@ -1,0 +1,31 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import Dict
+
+# Third-party imports
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+
+
+class Order(BaseModel):
+    """An order and its lines.
+
+    Attributes:
+        lines (Dict[str, int]): The quantity of each article.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    lines: Dict[str, int] = Field(description="The quantity of each article.")
+
+    @field_validator("lines", mode="before")
+    def validate_lines(cls, value: JsonValue) -> JsonValue:
+        """Validate ``lines``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The lines as given.
+        """
+        return value

@@ -85,12 +85,17 @@ class TestParallelPlanBuilder:
     def test_the_rank_of_a_ticket_is_the_work_from_it_to_the_end_of_its_longest_chain(self) -> None:
         plan = self._schedule(self._sample())
 
-        assert plan.ranks_h == {"T0.01": 12.0, "T0.02": 12.0, "T0.03": 9.0, "T1.01": 6.0}
+        assert {entry.key: entry.hours_h for entry in plan.ranks_h} == {
+            "T0.01": 12.0,
+            "T0.02": 12.0,
+            "T0.03": 9.0,
+            "T1.01": 6.0,
+        }
 
     def test_the_wave_of_a_ticket_follows_the_latest_wave_it_needs(self) -> None:
         plan = self._schedule(self._sample())
 
-        assert plan.waves == {"T0.01": 1, "T0.02": 1, "T0.03": 2, "T1.01": 3}
+        assert {entry.key: entry.count for entry in plan.waves} == {"T0.01": 1, "T0.02": 1, "T0.03": 2, "T1.01": 3}
 
     def test_the_critical_path_follows_the_highest_rank_and_then_the_id_order(self) -> None:
         plan = self._schedule(self._sample())
@@ -110,7 +115,7 @@ class TestParallelPlanBuilder:
     def test_the_areas_of_every_graph_ticket_are_given(self) -> None:
         plan = self._schedule(self._sample(), merged=["T0.01"])
 
-        assert plan.areas == {
+        assert {entry.key: entry.values for entry in plan.areas} == {
             "T0.01": ["src/a"],
             "T0.02": ["src/b"],
             "T0.03": ["src/a/x"],
@@ -123,10 +128,12 @@ class TestParallelPlanBuilder:
 
         assert plan.merged == ["T0.01"]
         assert plan.software == ["T0.02", "T0.03", "T1.01"]
-        assert plan.waves == {"T0.02": 1, "T0.03": 1, "T1.01": 2}
+        assert {entry.key: entry.count for entry in plan.waves} == {"T0.02": 1, "T0.03": 1, "T1.01": 2}
         assert plan.critical == ["T0.02", "T1.01"]
-        assert sorted(plan.ranks_h) == ["T0.02", "T0.03", "T1.01"]
-        assert all(sorted(schedule.ends_h) == ["T0.02", "T0.03", "T1.01"] for schedule in plan.schedules)
+        assert sorted(entry.key for entry in plan.ranks_h) == ["T0.02", "T0.03", "T1.01"]
+        assert all(
+            sorted(entry.key for entry in schedule.ends_h) == ["T0.02", "T0.03", "T1.01"] for schedule in plan.schedules
+        )
 
     def test_a_merged_field_ticket_is_no_longer_a_field_ticket(self) -> None:
         plan = self._schedule(self._sample(), merged=["T1.02"])
@@ -141,26 +148,56 @@ class TestParallelPlanBuilder:
 
         assert plan.software == []
         assert plan.critical == []
-        assert plan.waves == {}
-        assert plan.ranks_h == {}
-        assert [schedule.ends_h for schedule in plan.schedules] == [{}, {}]
+        assert plan.waves == []
+        assert plan.ranks_h == []
+        assert [schedule.ends_h for schedule in plan.schedules] == [[], []]
 
     def test_one_schedule_is_given_per_scenario_in_graph_order(self) -> None:
         plan = self._schedule(self._sample())
 
         assert [(s.name, s.lanes, s.review_factor) for s in plan.schedules] == [("serial", 1, 1.0), ("two", 2, 0.5)]
         serial, two = plan.schedules
-        assert serial.starts_h == {"T0.01": 0.0, "T0.02": 3.0, "T0.03": 9.0, "T1.01": 12.0}
-        assert serial.ends_h == {"T0.01": 3.0, "T0.02": 9.0, "T0.03": 12.0, "T1.01": 18.0}
-        assert two.starts_h == {"T0.01": 0.0, "T0.02": 0.0, "T0.03": 2.5, "T1.01": 5.5}
-        assert two.ends_h == {"T0.01": 2.5, "T0.02": 5.0, "T0.03": 5.5, "T1.01": 10.5}
+        assert {entry.key: entry.hours_h for entry in serial.starts_h} == {
+            "T0.01": 0.0,
+            "T0.02": 3.0,
+            "T0.03": 9.0,
+            "T1.01": 12.0,
+        }
+        assert {entry.key: entry.hours_h for entry in serial.ends_h} == {
+            "T0.01": 3.0,
+            "T0.02": 9.0,
+            "T0.03": 12.0,
+            "T1.01": 18.0,
+        }
+        assert {entry.key: entry.hours_h for entry in two.starts_h} == {
+            "T0.01": 0.0,
+            "T0.02": 0.0,
+            "T0.03": 2.5,
+            "T1.01": 5.5,
+        }
+        assert {entry.key: entry.hours_h for entry in two.ends_h} == {
+            "T0.01": 2.5,
+            "T0.02": 5.0,
+            "T0.03": 5.5,
+            "T1.01": 10.5,
+        }
 
     def test_the_unlocked_scenario_runs_on_its_own_lanes_at_full_review_time(self) -> None:
         plan = self._schedule(self._sample())
 
         assert (plan.unlocked.name, plan.unlocked.lanes, plan.unlocked.review_factor) == ("unlocked", 6, 1.0)
-        assert plan.unlocked.starts_h == {"T0.01": 0.0, "T0.02": 0.0, "T0.03": 3.0, "T1.01": 7.0}
-        assert plan.unlocked.ends_h == {"T0.01": 3.0, "T0.02": 6.0, "T0.03": 7.0, "T1.01": 13.0}
+        assert {entry.key: entry.hours_h for entry in plan.unlocked.starts_h} == {
+            "T0.01": 0.0,
+            "T0.02": 0.0,
+            "T0.03": 3.0,
+            "T1.01": 7.0,
+        }
+        assert {entry.key: entry.hours_h for entry in plan.unlocked.ends_h} == {
+            "T0.01": 3.0,
+            "T0.02": 6.0,
+            "T0.03": 7.0,
+            "T1.01": 13.0,
+        }
 
     def test_the_unlocked_scenario_ignores_the_areas_and_takes_the_lanes_of_the_settings(self) -> None:
         tickets: Dict[str, JsonValue] = {"T0.01": self._ticket("S", "a"), "T0.02": self._ticket("S", "a")}
@@ -169,9 +206,9 @@ class TestParallelPlanBuilder:
             tickets, settings=GanttSettings.model_validate({"unlocked-lanes": 3}), lanes=[["two", 2, 1.0]]
         )
 
-        assert plan.schedules[0].starts_h == {"T0.01": 0.0, "T0.02": 3.0}
+        assert {entry.key: entry.hours_h for entry in plan.schedules[0].starts_h} == {"T0.01": 0.0, "T0.02": 3.0}
         assert plan.unlocked.lanes == 3
-        assert plan.unlocked.starts_h == {"T0.01": 0.0, "T0.02": 0.0}
+        assert {entry.key: entry.hours_h for entry in plan.unlocked.starts_h} == {"T0.01": 0.0, "T0.02": 0.0}
 
     def test_the_calendar_starts_on_the_day_of_the_last_merged_ticket(self) -> None:
         plan = self._schedule(self._sample(), settings=GanttSettings.model_validate({"calendar-days": 5}))

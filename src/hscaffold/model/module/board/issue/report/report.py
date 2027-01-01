@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.model.core.entry.text.exception import SEInvalidTextEntryException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.module.board.issue.report.exception import (
     SEIssueFormReportInvalidHost,
@@ -21,7 +23,7 @@ class IssueFormReport(BaseModel):
     Attributes:
         host (str): The identifier of the Git host adapter.
         paths (List[str]): The relative POSIX paths of the forms rendered, sorted and unique.
-        skipped (Dict[str, str]): Each form path not rendered, with its reason.
+        skipped (List[TextEntry]): Each form path not rendered, as ``key``, with its reason.
         degradation (Optional[Degradation]): What the host could not do, if anything.
     """
 
@@ -31,7 +33,7 @@ class IssueFormReport(BaseModel):
     paths: List[str] = Field(
         default_factory=list, description="The relative POSIX paths of the forms rendered, sorted and unique."
     )
-    skipped: Dict[str, str] = Field(default_factory=dict, description="Each form path not rendered, with its reason.")
+    skipped: List[TextEntry] = Field(default_factory=list, description="Each form path not rendered, with its reason.")
     degradation: Optional[Degradation] = Field(default=None, description="What the host could not do, if anything.")
 
     ############################
@@ -87,29 +89,52 @@ class IssueFormReport(BaseModel):
         return paths
 
     @field_validator("skipped", mode="before")
-    def validate_skipped(cls, value: JsonValue) -> Dict[str, str]:
-        """Check that every skipped path has a reason, both non-empty strings.
+    def validate_skipped(cls, value: Union[JsonValue, List[TextEntry]]) -> List[TextEntry]:
+        """Check that every skipped path has a reason, both non-empty strings, and that no path is given twice.
 
         Args:
-            value (JsonValue): The raw skipped forms.
+            value (Union[JsonValue, List[TextEntry]]): The raw skipped forms, a mapping or a list.
 
         Returns:
-            Dict[str, str]: The skipped forms, or an empty dictionary for ``None``.
+            List[TextEntry]: The skipped forms, in their order, or an empty list for ``None``.
 
         Raises:
-            SEIssueFormReportInvalidSkipped: If the value is not such a dictionary.
+            SEIssueFormReportInvalidSkipped: If the value is no such mapping or list.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            isinstance(path, str) and path.strip() and isinstance(reason, str) and reason.strip()
-            for path, reason in value.items()
-        ):
-            raise SEIssueFormReportInvalidSkipped(
-                f"Invalid skipped: {value!r}.",
-                "Must map each form path to its reason, both non-empty strings.",
-            )
-        return {str(path): str(reason) for path, reason in value.items()}
+            return []
+        refusal = SEIssueFormReportInvalidSkipped(
+            f"Invalid skipped: {value!r}.",
+            "Must map each form path to its reason, both non-empty strings.",
+        )
+        items: List[Union[JsonValue, TextEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": key, "value": item} for key, item in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            read = [TextEntry.model_validate(item) for item in items]
+        except (SEInvalidTextEntryException, ValidationError) as error:
+            raise refusal from error
+        if not all(entry.key.strip() and entry.value.strip() for entry in read):
+            raise refusal
+        if len({entry.key for entry in read}) != len(read):
+            raise refusal
+        return read
+
+    @field_serializer("skipped")
+    def serialize_skipped(self, skipped: List[TextEntry]) -> Dict[str, str]:
+        """Write ``skipped`` back as the mapping of form path to reason.
+
+        Args:
+            skipped (List[TextEntry]): The skipped forms.
+
+        Returns:
+            Dict[str, str]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.value for entry in skipped}
 
     def off(self) -> bool:
         """Tell whether the host is plain Git's Off.

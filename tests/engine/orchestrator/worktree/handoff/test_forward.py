@@ -12,6 +12,8 @@ import pytest
 # First-party imports
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
 
@@ -22,6 +24,12 @@ README = "README.md"
 
 
 class TestHandoffForward:
+    def listed(self, entries: List[ListEntry]) -> Dict[str, List[str]]:
+        return {entry.key: entry.values for entry in entries}
+
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     def _git(self, repository: Path, *arguments: str) -> str:
         done = subprocess.run(
             ["git", *arguments], cwd=repository, capture_output=True, text=True, check=True, encoding="utf-8"
@@ -70,8 +78,8 @@ class TestHandoffForward:
             self._hand_off(sample_repository, "K01", {APP: "VALUE = 1\n", TEST: "FORWARDED = 2\n"})
             result = self._integrate(sample_repository, ["K01"], {"K01": [APP], "K02": [TEST]})
             assert result.integrated == ["K01"]
-            assert result.refused == {}
-            assert result.appended == {}
+            assert self.listed(result.refused) == {}
+            assert self.listed(result.appended) == {}
             assert self._read(sample_repository, APP) == "VALUE = 1\n"
             assert self._read(sample_repository, TEST) == before
             [change] = result.forwarded
@@ -91,7 +99,7 @@ class TestHandoffForward:
             self._hand_off(sample_repository, "K01", {TEST: "FORWARDED = 2\n"})
             result = self._integrate(sample_repository, ["K01"], {"K01": [APP], "K02": [TEST]})
             assert result.integrated == ["K01"]
-            assert result.refused == {}
+            assert self.listed(result.refused) == {}
             assert [(change.owner, change.file) for change in result.forwarded] == [("K02", TEST)]
             assert self._git(sample_repository, "status", "--porcelain") == ""
             assert not self._is_pending(sample_repository, "K01")
@@ -150,7 +158,7 @@ class TestHandoffForward:
         try:
             self._hand_off(sample_repository, "K01", {APP: "VALUE = 1\n", TEST: "FORWARDED = 2\n", name: text})
             result = self._integrate(sample_repository, ["K01"], {"K01": [APP], "K02": [TEST]})
-            assert result.refused == {"K01": [name]}
+            assert self.listed(result.refused) == {"K01": [name]}
             assert result.integrated == []
             assert result.forwarded == []
             assert self._git(sample_repository, "status", "--porcelain") == ""
@@ -164,7 +172,7 @@ class TestHandoffForward:
             self._hand_off(sample_repository, "K01", {APP: "VALUE = 1\n", README: "# Changed\n", TEST: None})
             ownership = {"K01": [APP], "K02": [TEST], "K03": [README]}
             result = self._integrate(sample_repository, ["K01"], ownership, [TEST])
-            assert result.refused == {"K01": [TEST]}
+            assert self.listed(result.refused) == {"K01": [TEST]}
             assert result.integrated == []
             assert result.forwarded == []
             assert self._git(sample_repository, "status", "--porcelain") == ""
@@ -197,8 +205,8 @@ class TestHandoffForward:
             ownership = {"K01": [APP], "K02": [APP], "K03": [README]}
             result = self._integrate(sample_repository, ["K01", "K02"], ownership)
             assert result.conflict_task == "K02"
-            assert result.conflict_owners == {APP: "K01"}
-            assert all(change.file not in result.conflict_owners for change in result.forwarded)
+            assert self.texts(result.conflict_owners) == {APP: "K01"}
+            assert all(change.file not in self.texts(result.conflict_owners) for change in result.forwarded)
             assert self._read(sample_repository, README) == "# Sample\n"
         finally:
             asyncio.run(folder.remove_all())

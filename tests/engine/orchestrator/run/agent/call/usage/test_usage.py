@@ -6,10 +6,11 @@ from typing import Dict, List, Optional, Tuple
 import pytest
 
 from hscaffold.engine.orchestrator.run.agent.call.usage.usage import CallUsageMeter
-from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 from hscaffold.model.extension.catalog.entry.entry import ModelEntry
 from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
+from hscaffold.model.extension.catalog.provider.tier.tier import ProviderTiers
 
 FAST = "model-fast"
 DEEP = "model-deep"
@@ -17,12 +18,16 @@ FAST_PRICE = 0.000002
 DEEP_PRICE = 0.00001
 
 
+def an_output(tokens: Dict[str, int], cost_usd: Optional[float] = None) -> AgentOutput:
+    return AgentOutput.model_validate({"tokens": tokens, "cost_usd": cost_usd})
+
+
 def a_catalog(prices: Dict[str, Tuple[Optional[float], Optional[float]]]) -> ProviderCatalog:
     first = next(iter(prices))
     return ProviderCatalog(
         provider="anthropic",
         version="1",
-        tiers={AgentTier.STRONG: first, AgentTier.MID: first, AgentTier.LIGHT: first},
+        tiers=ProviderTiers(strong=first, mid=first, light=first),
         models=[
             ModelEntry(name=name, input_usd_per_token=read, output_usd_per_token=written)
             for name, (read, written) in prices.items()
@@ -49,23 +54,23 @@ class TestCallUsageMeter:
         assert usage.cost is None
 
     def test_the_tokens_of_two_attempts_are_summed_per_model(self) -> None:
-        outputs = [AgentOutput(tokens={FAST: 100, DEEP: 7}), AgentOutput(tokens={FAST: 20})]
+        outputs = [an_output({FAST: 100, DEEP: 7}), an_output({FAST: 20})]
 
-        assert a_meter(outputs).usage().tokens == {FAST: 120, DEEP: 7}
+        assert a_meter(outputs).usage().tokens == [CountEntry(key=FAST, count=120), CountEntry(key=DEEP, count=7)]
 
     def test_an_output_added_once_counts_once_however_often_the_usage_is_read(self) -> None:
-        meter = a_meter([AgentOutput(tokens={FAST: 100})], equal_prices())
+        meter = a_meter([an_output({FAST: 100})], equal_prices())
 
         first = meter.usage()
         second = meter.usage()
 
-        assert first.tokens == {FAST: 100}
+        assert first.model_dump()["tokens"] == {FAST: 100}
         assert second == first
 
     def test_two_attempts_with_equal_outputs_are_both_counted(self) -> None:
-        outputs = [AgentOutput(tokens={FAST: 100}), AgentOutput(tokens={FAST: 100})]
+        outputs = [an_output({FAST: 100}), an_output({FAST: 100})]
 
-        assert a_meter(outputs).usage().tokens == {FAST: 200}
+        assert a_meter(outputs).usage().model_dump()["tokens"] == {FAST: 200}
 
     def test_outputs_without_tokens_give_no_tokens_and_no_cost(self) -> None:
         usage = a_meter([AgentOutput(), AgentOutput()], equal_prices()).usage()
@@ -74,15 +79,15 @@ class TestCallUsageMeter:
         assert usage.cost is None
 
     def test_only_the_outputs_that_report_tokens_are_summed(self) -> None:
-        outputs = [AgentOutput(), AgentOutput(tokens={FAST: 30})]
+        outputs = [AgentOutput(), an_output({FAST: 30})]
 
-        assert a_meter(outputs).usage().tokens == {FAST: 30}
+        assert a_meter(outputs).usage().model_dump()["tokens"] == {FAST: 30}
 
     @pytest.mark.parametrize("catalog", [None, equal_prices()], ids=["no-catalogue", "catalogue"])
     def test_the_costs_the_tool_reports_are_summed_before_any_price(self, catalog: Optional[ProviderCatalog]) -> None:
         outputs = [
-            AgentOutput(tokens={FAST: 1000}, cost_usd=0.25),
-            AgentOutput(tokens={FAST: 1000}, cost_usd=0.5),
+            an_output({FAST: 1000}, 0.25),
+            an_output({FAST: 1000}, 0.5),
         ]
 
         assert a_meter(outputs, catalog).usage().cost == pytest.approx(0.75)
@@ -100,8 +105,8 @@ class TestCallUsageMeter:
     )
     def test_a_missing_reported_cost_falls_back_to_the_catalogue_prices(self, costs: List[Optional[float]]) -> None:
         outputs = [
-            AgentOutput(tokens={FAST: 1000, DEEP: 10}, cost_usd=costs[0]),
-            AgentOutput(tokens={FAST: 500}, cost_usd=costs[1]),
+            an_output({FAST: 1000, DEEP: 10}, costs[0]),
+            an_output({FAST: 500}, costs[1]),
         ]
 
         usage = a_meter(outputs, equal_prices()).usage()
@@ -122,23 +127,23 @@ class TestCallUsageMeter:
     def test_a_price_that_cannot_be_applied_leaves_the_cost_not_known(
         self, prices: Dict[str, Tuple[Optional[float], Optional[float]]]
     ) -> None:
-        outputs = [AgentOutput(tokens={FAST: 1000, DEEP: 10})]
+        outputs = [an_output({FAST: 1000, DEEP: 10})]
 
         usage = a_meter(outputs, a_catalog(prices)).usage()
 
-        assert usage.tokens == {FAST: 1000, DEEP: 10}
+        assert usage.model_dump()["tokens"] == {FAST: 1000, DEEP: 10}
         assert usage.cost is None
 
     def test_no_catalogue_and_no_reported_cost_leave_the_cost_not_known(self) -> None:
-        usage = a_meter([AgentOutput(tokens={FAST: 1000})]).usage()
+        usage = a_meter([an_output({FAST: 1000})]).usage()
 
-        assert usage.tokens == {FAST: 1000}
+        assert usage.model_dump()["tokens"] == {FAST: 1000}
         assert usage.cost is None
 
     def test_what_was_decided_is_logged_at_debug(self, caplog: pytest.LogCaptureFixture) -> None:
         caplog.set_level(logging.DEBUG)
         meter = CallUsageMeter(equal_prices(), logging.getLogger("tests.call-usage-meter"))
-        meter.add(AgentOutput(tokens={FAST: 1000}))
+        meter.add(an_output({FAST: 1000}))
 
         meter.usage()
 

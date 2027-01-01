@@ -21,7 +21,7 @@ from hscaffold.model.engine.managed.layer.policy.policy import LayerPolicy
 class TestThreeWayPackMerge:
     @staticmethod
     def an_item(key: str, fields: Dict[str, JsonValue]) -> PackItem:
-        return PackItem(key=key, fields=fields, origin="default")
+        return PackItem.model_validate({"key": key, "fields": fields, "origin": "default"})
 
     def a_base(self, **changed: Optional[Dict[str, JsonValue]]) -> List[PackItem]:
         """Build the base the extension was made against, or a newer one: ``None`` drops an item."""
@@ -52,7 +52,9 @@ class TestThreeWayPackMerge:
         after: Optional[str] = None,
     ) -> LayerChange:
         reason = "not needed here" if operation == LayerOperation.OFF else None
-        return LayerChange(operation=operation, key=key, after=after, fields=fields or {}, reason=reason)
+        return LayerChange.model_validate(
+            {"operation": operation, "key": key, "after": after, "fields": fields or {}, "reason": reason}
+        )
 
     def merge(self, offered: List[PackItem], *changes: LayerChange) -> PackMerge:
         policy = LayerPolicy(operations=list(LayerOperation), appendable=["instructions"])
@@ -60,7 +62,7 @@ class TestThreeWayPackMerge:
 
     @staticmethod
     def fields_by_key(merge: PackMerge) -> Dict[str, Dict[str, JsonValue]]:
-        return {item.key: item.fields for item in merge.items}
+        return {item.key: item.serialize_fields(item.fields) for item in merge.items}
 
     def test_changes_of_different_items_both_survive(self) -> None:
         merge = self.merge(
@@ -220,7 +222,9 @@ class TestThreeWayPackMerge:
         settled = ThreeWayPackMerge().settle(merge, self.an_extension(*changes), choices, "1.1.0")
         policy = LayerPolicy(operations=list(LayerOperation), appendable=["instructions"])
         resolved = LayerApplication().apply(offered, settled, policy)
-        assert [(item.key, item.fields) for item in resolved] == [(item.key, item.fields) for item in merge.items]
+        assert [(item.key, item.serialize_fields(item.fields)) for item in resolved] == [
+            (item.key, item.serialize_fields(item.fields)) for item in merge.items
+        ]
         return settled
 
     @pytest.mark.parametrize(

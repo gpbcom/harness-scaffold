@@ -173,7 +173,7 @@ class AiAdapterContract:
                 command = adapter.headless_command(request)
                 self._require(adapter, isinstance(command, HeadlessCommand), "headless_command returns no command.")
                 self._require(adapter, bool(command.arguments), f"the {tier.value} command has no arguments.")
-                self._require(adapter, isinstance(command.environment, dict), "the environment is no dict.")
+                self._require(adapter, isinstance(command.environment, list), "the environment is no list.")
                 self._require(adapter, bool(command.working_folder), "the command has no working folder.")
                 self._require(adapter, isinstance(command.stdin_text, str), "the stdin text is no string.")
 

@@ -5,6 +5,7 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.journal.call.usage.usage import CallUsage
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
@@ -39,11 +40,12 @@ class CallUsageMeter:
     # Internal Helpers Methods #
     ############################
 
-    def _tokens(self) -> Optional[Dict[str, int]]:
+    def _tokens(self) -> Optional[List[CountEntry]]:
         """Sum the tokens per model of the outputs that report tokens.
 
         Returns:
-            Optional[Dict[str, int]]: The tokens per model, or ``None`` when no output reports any.
+            Optional[List[CountEntry]]: One entry per model name, in the order of first appearance, or ``None`` when no
+                output reports any.
         """
         reported = [output.tokens for output in self.outputs if output.tokens is not None]
         if not reported:
@@ -51,10 +53,10 @@ class CallUsageMeter:
             return None
         totals: Dict[str, int] = {}
         for tokens in reported:
-            for model, count in tokens.items():
-                totals[model] = totals.get(model, 0) + count
+            for entry in tokens:
+                totals[entry.key] = totals.get(entry.key, 0) + entry.count
         self.logger.debug("Summed the tokens of %d of %d attempts.", len(reported), len(self.outputs))
-        return totals
+        return [CountEntry(key=model, count=count) for model, count in totals.items()]
 
     def _prices(self) -> Dict[str, float]:
         """Find the models of the catalogue that have one price for every token.
@@ -71,11 +73,11 @@ class CallUsageMeter:
         self.logger.debug("The catalogue gives one price per token for %d models.", len(prices))
         return prices
 
-    def _cost(self, tokens: Optional[Dict[str, int]]) -> Optional[float]:
+    def _cost(self, tokens: Optional[List[CountEntry]]) -> Optional[float]:
         """Give the reported cost, else the one the catalogue's prices give.
 
         Args:
-            tokens (Optional[Dict[str, int]]): The summed tokens per model, or ``None`` when not known.
+            tokens (Optional[List[CountEntry]]): The summed tokens per model, or ``None`` when not known.
 
         Returns:
             Optional[float]: The cost in US dollars, or ``None`` when not known.
@@ -88,11 +90,11 @@ class CallUsageMeter:
             self.logger.debug("The cost is not known: it is not reported and there are no tokens to price.")
             return None
         prices = self._prices()
-        if any(model not in prices for model in tokens):
+        if any(entry.key not in prices for entry in tokens):
             self.logger.debug("The cost is not known: a model has no price that applies to all its tokens.")
             return None
         self.logger.debug("Computed the cost from the catalogue's prices.")
-        return sum(count * prices[model] for model, count in tokens.items())
+        return sum(entry.count * prices[entry.key] for entry in tokens)
 
     ############################
     # Publicly Exposed Methods #

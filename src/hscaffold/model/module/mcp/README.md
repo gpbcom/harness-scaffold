@@ -127,7 +127,8 @@ The mechanism, step by step:
    its output model and its untrusted paths, and its operation is one of the [`McpOperation`](catalog/entry/enums.py)
    values. A bad field raises its own `SEMcpToolEntryInvalid...` error.
 3. **A tool is described for the client.** [`McpToolDescription`](description/description.py) is the form sent on
-   `tools/list`, with the output schema of `McpAnswer`, the same for every tool.
+   `tools/list`, with the output schema of `McpAnswer`, the same for every tool. That schema is the [`McpJsonSchema`](schema/schema.py)
+   model, with one field per JSON Schema keyword, so that no schema is a dictionary.
 4. **The arguments are checked.** [`McpToolArguments`](argument/argument.py) holds the optional ticket, phase and scope
    of a call, and a value it refuses raises `SEMcpToolArgumentsInvalidTicket`, `...InvalidPhase` or `...InvalidScope`.
 5. **The answer is built.** [`McpAnswer`](answer/answer.py) holds the result and its list of untrusted texts, and

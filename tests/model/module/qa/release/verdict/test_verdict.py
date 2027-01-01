@@ -9,11 +9,15 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.module.qa.enums import PersonaVerdict
 from hscaffold.model.module.qa.release.verdict.exception import (
     SEInvalidReleaseVerdictException,
     SEReleaseVerdictInvalidReport,
 )
 from hscaffold.model.module.qa.release.verdict.verdict import ReleaseVerdict
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.exception import (
     SEInvalidVerdictException,
     SEVerdictInvalidCounts,
@@ -59,9 +63,12 @@ class TestReleaseVerdict:
     def test_full_valid_construction(self) -> None:
         verdict = a_verdict({"counts": {"bug": {"S3": 1, "S4": 2}, "usability-issue": {"low": 1}}})
         assert verdict.run_id == "1.4-7c21e0a94b1f-a1"
-        assert verdict.persona_verdicts == {"admin": "usable"}
+        assert verdict.persona_verdicts == [PersonaVerdictEntry(persona_id="admin", verdict=PersonaVerdict.USABLE)]
         assert verdict.release_status == "pass"
-        assert verdict.counts == {"bug": {"S3": 1, "S4": 2}, "usability-issue": {"low": 1}}
+        assert verdict.counts == FindingCounts(
+            bug=[CountEntry(key="S3", count=1), CountEntry(key="S4", count=2)],
+            usability_issue=[CountEntry(key="low", count=1)],
+        )
         assert verdict.report == "runs/1.4/report.html"
 
     @pytest.mark.parametrize(

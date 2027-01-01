@@ -1,7 +1,6 @@
 # Harness-Scaffold
 
-Below this section, the only one written for Harness-Scaffold, is SimpleERP's `AGENT.md`, verbatim (D21,
-REQ-T01-06). Where they differ, this section wins.
+Below this section is SimpleERP's `AGENT.md`, verbatim (D21, REQ-T01-06); where they differ, this section wins.
 
 **Not applying here:** the FastAPI layers, services, `erp_models` and the models library, "Mono-repo" (services,
 images, front ends, CI/CD, `@simpleerp`), the FastAPI application of "Lifecycle and factories", "Harness code" and the
@@ -20,7 +19,9 @@ The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-techn
 exceptions. They import only `hscaffold.model` and `hscaffold.core.exception`, never log. No `@classmethod` in `src/`.
 
 **No raw dictionary returned:** a public method of `src/` or `packaging/` returns a Pydantic model (or a list), never a
-dictionary; parameters, fields and private helpers may hold one; `tests/` and the bootstrap harness are exempt.
+dictionary, and a model's field never holds one (D66): a map keyed by an enum is a model with one field per member, an
+open map a list of entry models, a JSON Schema a model of its keys, never a `RootModel`. Parameters, locals, private
+helpers and `ClassVar` constants may hold one; `tests/` and the bootstrap harness are exempt.
 
 **Data names (D38):** enum values, keys of the files the engine reads or writes, other data and non-Python file names
 are kebab-case (`ai-tool`). Python names keep snake_case. YAML lives only in
@@ -34,13 +35,12 @@ engine's interfaces, never another one.
 class, never a loader beside a writer: `HarnessConfigFile` reads and writes `harness.yaml`. Several test
 classes of a file share a folder of its name.
 
-**Entity folders:** a feature folder is the first below its layer (`core/config/`), deeper in `model/`, `pack/` and
-`adapter/`. Its files are about no entity; each folder below is one.
+**Entity folders:** a feature folder is the first below its layer, deeper in `model/`, `pack/` and `adapter/`.
 
 **Folder names:** one singular word each; several words nest (`git/host`); runs go under `run/`.
 
 **File names:** a Python file's name never starts with the name of a folder it sits in, nor its singular:
-`spec/init.py`, never `spec_init.py`; `folder/folder.py` is fine. This reverses D580's file names below. Exempt: `<model>_exceptions.py`, `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`,
+`spec/init.py`, never `spec_init.py`; `folder/folder.py` is fine. Exempt: `<model>_exceptions.py`, `<domain>_errors.py`, `__init__.py`, `conftest.py`, `helpers.py`,
 `enums.py`, `tests/harness/`, `tests/ci/`.
 
 **Loggers:** a class that logs stores its own logger (see Logging below), never handed to `super().__init__`: each
@@ -49,9 +49,8 @@ logs under its own module's name.
 **Exceptions:** only the roots `SEException`, `SEError` and `SEInvalidModelException` fit no grouped file; they are in
 `core/exception/base_exceptions.py`.
 
-**The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`). Scanners read `src/hscaffold/`
-and `tests/`, so a new package is covered unchanged. Each broken fixture (`*.txt`, copied without
-it) fails its rule exactly once and names the file. `fixtures/clean/` and a new empty package pass every rule. A rule of several forms has a fixture folder per form.
+**The convention tests** are in `tests/convention/` (`uv run pytest tests/convention -n 2`); a new package is covered
+unchanged. Each broken fixture (`*.txt`, copied without it) fails its rule exactly once and names the file.
 
 | Rule | What it enforces | Scanner, in `tests/convention/` | Broken fixture, in `tests/convention/` |
 | --- | --- | --- | --- |
@@ -86,6 +85,7 @@ it) fails its rule exactly once and names the file. `fixtures/clean/` and a new 
 | `union-pipe` | Typing: never a union written with `|` | `scanner/annotation/union.py` | `fixtures/union-pipe/` |
 | `any-object` | Typing: never `Any` or `object` in an annotation (D577), but `FORCED_ANNOTATIONS` | `scanner/annotation/any_object.py` | `fixtures/any-object/` |
 | `public-raw-dict` | Typing: no public method of `src/` or `packaging/` returns a dictionary, but Pydantic validators and serializers | `scanner/annotation/raw_dict.py` | `fixtures/public-raw-dict/` |
+| `model-dict-field` | Typing: no field of a Pydantic model of `src/` or `packaging/` is a dictionary (D66) | `scanner/field/model_dict.py` | `fixtures/model-dict-field/` |
 | `builtin-generics` | Typing: `List`, `Dict`... from `typing`, never `list[str]` | `scanner/annotation/builtin_generic.py` | `fixtures/builtin-generics/` |
 | `unannotated` | Typing: annotate every signature, `-> None` included | `scanner/annotation/unannotated.py` | `fixtures/unannotated/` |
 | `missing-docstring` | Docstrings: every class and method of `src/` has one, private ones included | `scanner/docstring/missing_docstring.py` | `fixtures/missing-docstring/` |

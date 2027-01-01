@@ -65,7 +65,7 @@ class RulePackLayering(PackLayering[List[RulePackRule]]):
             SEPackLayerChangeError: If the fields make no valid rule, or its ID is not the item's key.
         """
         try:
-            rule = RulePackRule.model_validate(item.fields)
+            rule = RulePackRule.model_validate(item.serialize_fields(item.fields))
         except (SEInvalidModelException, ValidationError) as error:
             self.logger.error("Refused the rule %s: %s.", item.key, type(error).__name__)
             raise SEPackLayerChangeError(
@@ -96,7 +96,10 @@ class RulePackLayering(PackLayering[List[RulePackRule]]):
             List[PackItem]: One item for each rule, keyed by its ID, in the order of the pack.
         """
         items = [
-            PackItem(key=rule.id, fields=rule.model_dump(mode="json", by_alias=True), origin=origin) for rule in pack
+            PackItem.model_validate(
+                {"key": rule.id, "fields": rule.model_dump(mode="json", by_alias=True), "origin": origin}
+            )
+            for rule in pack
         ]
         self.logger.debug("Split pack %s into %d rules.", origin, len(items))
         return items

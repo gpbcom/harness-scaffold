@@ -21,6 +21,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigCredential
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
 from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.setup.summary.clash.clash import SummaryClash
 from hscaffold.model.module.setup.summary.enums import SummaryChoice, SummaryGroupKind, SummaryStep
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
@@ -138,26 +139,28 @@ class SummaryFlow(TerminalView[SetupSummary]):
         self.logger.debug("Wrote the modules answer with %d modules on.", len(on))
         return f"on: {', '.join(on)}; off: {', '.join(off) if off else 'none'}"
 
-    def _answers(self, config: HarnessConfig) -> Dict[str, str]:
+    def _answers(self, config: HarnessConfig) -> List[TextEntry]:
         """Write the answer line of each key of harness.yaml, in file order.
 
         Args:
             config (HarnessConfig): The answers.
 
         Returns:
-            Dict[str, str]: The answer lines.
+            List[TextEntry]: The answer lines.
         """
         git = config.git
         tools = [f"{tool.id.value} ({tool.scope.value})" for tool in config.ai_tools]
         self.logger.debug("Writing the answers of %s.", config.project.name)
-        return {
-            "project": config.project.name,
-            "languages": self._languages_line(config),
-            "git": f"{git.host.value}, main: {git.main_branch}, development: {git.development_branch}",
-            "project-management": config.project_management.tool.value,
-            "ai-tools": ", ".join(tools) if tools else "none",
-            "modules": self._modules_line(config),
-        }
+        return [
+            TextEntry(key="project", value=config.project.name),
+            TextEntry(key="languages", value=self._languages_line(config)),
+            TextEntry(
+                key="git", value=f"{git.host.value}, main: {git.main_branch}, development: {git.development_branch}"
+            ),
+            TextEntry(key="project-management", value=config.project_management.tool.value),
+            TextEntry(key="ai-tools", value=", ".join(tools) if tools else "none"),
+            TextEntry(key="modules", value=self._modules_line(config)),
+        ]
 
     def _clashes(self, groups: Sequence[SummaryFileGroup]) -> List[SummaryClash]:
         """Find the paths that two or more sources claim.
@@ -432,7 +435,7 @@ class SummaryFlow(TerminalView[SetupSummary]):
         """
         self.console.header(self.COMMAND, self.TITLE)
         self.console.text(f"Folder {summary.folder}")
-        rows = [(self.LABELS.get(key, key), value) for key, value in summary.answers.items()]
+        rows = [(self.LABELS.get(entry.key, entry.key), entry.value) for entry in summary.answers]
         self.console.table(rows, ("Answer", "Value"))
         self.console.text(f"Will write {summary.file_count} files in {len(summary.folders)} folders")
         self._show_groups(summary)

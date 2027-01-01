@@ -2,10 +2,18 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional, Union
+from typing import ClassVar, Dict, List, Optional, Tuple, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, ValidationError, field_validator, model_serializer
+from pydantic import (
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_serializer,
+)
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
@@ -28,6 +36,8 @@ from hscaffold.model.core.config.orchestrator.exception import (
 from hscaffold.model.core.config.orchestrator.notify.config import OrchestratorNotifyConfig
 from hscaffold.model.core.config.orchestrator.notify.exception import SEOrchestratorNotifyConfigInvalidSection
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
@@ -53,9 +63,9 @@ class OrchestratorConfig(HarnessSection):
         report_interval_s (int): The seconds between two progress reports.
         stall_after_s (int): The seconds without a change of the journal after which a run in which no agent works is
             stalled.
-        ci_roles (Optional[Dict[str, List[str]]]): The tools of each CI agent role, absent unless written.
+        ci_roles (Optional[List[ListEntry]]): The tools of each CI agent role, keyed by role, absent unless written.
         workflow (Optional[str]): The workflow pack the project's tickets run, default when absent.
-        routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
+        routing (Optional[List[TextEntry]]): The AI coding tool of each agent kind, absent unless written.
         throttle (Optional[OrchestratorThrottleConfig]): The caps on the agents of the machine, absent unless written.
         hand_back_wait_s (Optional[int]): The seconds a hand-back check waits, absent unless written.
         notify (Optional[OrchestratorNotifyConfig]): The sinks the engine tells the person through, absent unless
@@ -85,13 +95,13 @@ class OrchestratorConfig(HarnessSection):
         default=1200,
         description="The seconds without a change of the journal after which a run in which no agent works is stalled.",
     )
-    ci_roles: Optional[Dict[str, List[str]]] = Field(
+    ci_roles: Optional[List[ListEntry]] = Field(
         default=None, description="The tools of each CI agent role, absent unless written."
     )
     workflow: Optional[str] = Field(
         default=None, description="The workflow pack the project's tickets run, default when absent."
     )
-    routing: Optional[Dict[str, str]] = Field(
+    routing: Optional[List[TextEntry]] = Field(
         default=None, description="The AI coding tool of each agent kind, absent unless written."
     )
     throttle: Optional[OrchestratorThrottleConfig] = Field(
@@ -229,38 +239,53 @@ class OrchestratorConfig(HarnessSection):
         )
 
     @field_validator("ci_roles", mode="before")
-    def validate_ci_roles(cls, value: JsonValue) -> Optional[Dict[str, List[str]]]:
+    def validate_ci_roles(cls, value: Union[JsonValue, List[ListEntry]]) -> Optional[List[ListEntry]]:
         """Check the tools of each CI agent role.
 
         Args:
-            value (JsonValue): The raw mapping of a role to its tools.
+            value (Union[JsonValue, List[ListEntry]]): The raw mapping of a role to its tools, or its entries.
 
         Returns:
-            Optional[Dict[str, List[str]]]: ``None`` for ``None``, else the mapping with each tool stripped.
+            Optional[List[ListEntry]]: ``None`` for ``None``, else one entry per role, each tool stripped.
 
         Raises:
-            SEOrchestratorConfigInvalidCiRoles: If it is not a non-empty mapping of kebab-case roles to non-empty
-                lists of tool names, each optionally followed by a command prefix in brackets.
+            SEOrchestratorConfigInvalidCiRoles: If it is not a non-empty mapping or list of entries of kebab-case
+                roles, each given once, to non-empty lists of tool names, each optionally followed by a command
+                prefix in brackets.
         """
         if value is None:
             return None
         action = (
             "Give a mapping of each kebab-case role to a list of tools, such as {worker: [Read, Bash(git status)]}."
         )
-        if not isinstance(value, dict) or not value:
-            raise SEOrchestratorConfigInvalidCiRoles(f"Invalid orchestrator.ci-roles: {value!r}.", action)
-        roles: Dict[str, List[str]] = {}
-        for role, tools in value.items():
+        refusal = SEOrchestratorConfigInvalidCiRoles(f"Invalid orchestrator.ci-roles: {value!r}.", action)
+        if not isinstance(value, (dict, list)) or not value:
+            raise refusal
+        pairs: List[Tuple[JsonValue, JsonValue]] = []
+        if isinstance(value, dict):
+            pairs.extend(value.items())
+        else:
+            for item in value:
+                if isinstance(item, ListEntry):
+                    pairs.append((item.key, list(item.values)))
+                elif isinstance(item, dict) and set(item) == {"key", "values"}:
+                    pairs.append((item["key"], item["values"]))
+                else:
+                    raise refusal
+        roles: List[ListEntry] = []
+        for role, tools in pairs:
             if not isinstance(role, str) or not re.fullmatch(OrchestratorConfig.ROLE_PATTERN, role):
                 raise SEOrchestratorConfigInvalidCiRoles(f"Invalid orchestrator.ci-roles role: {role!r}.", action)
+            if any(entry.key == role for entry in roles):
+                raise refusal
             if not isinstance(tools, list) or not tools:
                 raise SEOrchestratorConfigInvalidCiRoles(f"Invalid orchestrator.ci-roles tools: {tools!r}.", action)
-            entries: List[str] = []
+            names: List[str] = []
             for tool in tools:
                 if not isinstance(tool, str) or not re.fullmatch(OrchestratorConfig.TOOL_PATTERN, tool.strip()):
                     raise SEOrchestratorConfigInvalidCiRoles(f"Invalid orchestrator.ci-roles tool: {tool!r}.", action)
-                entries.append(tool.strip())
-            roles[role] = entries
+                names.append(tool.strip())
+            roles.append(ListEntry(key=role, values=names))
         return roles
 
     @field_validator("workflow", mode="before")
@@ -286,18 +311,18 @@ class OrchestratorConfig(HarnessSection):
         )
 
     @field_validator("routing", mode="before")
-    def validate_routing(cls, value: JsonValue) -> Optional[Dict[str, str]]:
+    def validate_routing(cls, value: Union[JsonValue, List[TextEntry]]) -> Optional[List[TextEntry]]:
         """Check the AI coding tool of each agent kind.
 
         Args:
-            value (JsonValue): The raw mapping of an agent kind to a tool.
+            value (Union[JsonValue, List[TextEntry]]): The raw mapping of an agent kind to a tool, or its entries.
 
         Returns:
-            Optional[Dict[str, str]]: ``None`` for ``None``, else the mapping with each tool name stripped.
+            Optional[List[TextEntry]]: ``None`` for ``None``, else one entry per agent kind, each tool name stripped.
 
         Raises:
-            SEOrchestratorConfigInvalidRouting: If it is not a non-empty mapping of agent kinds to kebab-case tool
-                names.
+            SEOrchestratorConfigInvalidRouting: If it is not a non-empty mapping or list of entries of agent kinds,
+                each given once, to kebab-case tool names.
 
         Notes:
             - Only the shape is checked here. The behaviour of routing, and its check against ``ai-tools``, belong
@@ -306,16 +331,30 @@ class OrchestratorConfig(HarnessSection):
         if value is None:
             return None
         action = "Give a mapping of each agent kind to the name of a tool of ai-tools, such as {reviewer: codex}."
-        if not isinstance(value, dict) or not value:
-            raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing: {value!r}.", action)
+        refusal = SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing: {value!r}.", action)
+        if not isinstance(value, (dict, list)) or not value:
+            raise refusal
+        pairs: List[Tuple[JsonValue, JsonValue]] = []
+        if isinstance(value, dict):
+            pairs.extend(value.items())
+        else:
+            for item in value:
+                if isinstance(item, TextEntry):
+                    pairs.append((item.key, item.value))
+                elif isinstance(item, dict) and set(item) == {"key", "value"}:
+                    pairs.append((item["key"], item["value"]))
+                else:
+                    raise refusal
         kinds: List[str] = [kind.value for kind in AgentKind]
-        routes: Dict[str, str] = {}
-        for kind, tool in value.items():
-            if kind not in kinds:
+        routes: List[TextEntry] = []
+        for kind, tool in pairs:
+            if not isinstance(kind, str) or kind not in kinds:
                 raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing agent kind: {kind!r}.", action)
+            if any(entry.key == kind for entry in routes):
+                raise refusal
             if not isinstance(tool, str) or not re.fullmatch(OrchestratorConfig.NAME_PATTERN, tool.strip()):
                 raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing tool: {tool!r}.", action)
-            routes[kind] = tool.strip()
+            routes.append(TextEntry(key=kind, value=tool.strip()))
         return routes
 
     @field_validator("throttle", mode="before")
@@ -431,6 +470,34 @@ class OrchestratorConfig(HarnessSection):
             f"Invalid orchestrator.sandbox: {value!r}.",
             "Must be required, or left out.",
         )
+
+    @field_serializer("ci_roles")
+    def serialize_ci_roles(self, ci_roles: Optional[List[ListEntry]]) -> Optional[Dict[str, List[str]]]:
+        """Write ``ci-roles`` back as the mapping of each role to its tools.
+
+        Args:
+            ci_roles (Optional[List[ListEntry]]): The entries of the roles.
+
+        Returns:
+            Optional[Dict[str, List[str]]]: The tools of each role in the list's order, or ``None``.
+        """
+        if ci_roles is None:
+            return None
+        return {entry.key: list(entry.values) for entry in ci_roles}
+
+    @field_serializer("routing")
+    def serialize_routing(self, routing: Optional[List[TextEntry]]) -> Optional[Dict[str, str]]:
+        """Write ``routing`` back as the mapping of each agent kind to its tool.
+
+        Args:
+            routing (Optional[List[TextEntry]]): The entries of the agent kinds.
+
+        Returns:
+            Optional[Dict[str, str]]: The tool of each agent kind in the list's order, or ``None``.
+        """
+        if routing is None:
+            return None
+        return {entry.key: entry.value for entry in routing}
 
     @model_serializer(mode="wrap")
     def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:

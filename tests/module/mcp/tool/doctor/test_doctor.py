@@ -46,7 +46,7 @@ class TestDoctorTool:
         console = TerminalConsole(ModeProbe(environment={}, stdout=io.StringIO(), plain=True))
         expected = asyncio.run(Doctor(roots, VERSION, lookup=a_lookup(roots), console=console).diagnose())
         assert diagnostic == expected
-        assert "project" in diagnostic.manifests
+        assert "project" in diagnostic.manifests.model_dump(by_alias=True, exclude_none=True)
         assert captured.out == ""
         assert "Result:" not in captured.err
 
@@ -55,7 +55,7 @@ class TestDoctorTool:
 
         diagnostic = run_read_only(tool.answer(McpToolArguments(scope=AiToolScope.GLOBAL)))
 
-        assert diagnostic.manifests == {}
+        assert diagnostic.manifests.model_dump(by_alias=True, exclude_none=True) == {}
         assert diagnostic.usage_error == "Nothing is installed in the global scope."
 
     def test_it_never_records_who_runs_it(self, roots: ScopeRoots, run_read_only: Callable) -> None:

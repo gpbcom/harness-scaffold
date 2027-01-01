@@ -35,6 +35,7 @@ from tests.convention.scanner.enumeration.enum_unique import EnumUniqueScanner
 from tests.convention.scanner.exception.export import ExceptionExportScanner
 from tests.convention.scanner.exception.name import ExceptionNameScanner
 from tests.convention.scanner.exception.shape import ExceptionShapeScanner
+from tests.convention.scanner.field.model_dict import ModelDictFieldScanner
 from tests.convention.scanner.git.call import GitCallScanner
 from tests.convention.scanner.importing.future_import import FutureImportScanner
 from tests.convention.scanner.importing.group import ImportGroupScanner
@@ -107,6 +108,7 @@ class RuleCatalog:
             ConventionRule("union-pipe", UnionScanner, "union written with |"),
             ConventionRule("any-object", AnyObjectScanner, "Any"),
             ConventionRule("public-raw-dict", PublicRawDictScanner, "packaging/release/answer.py"),
+            ConventionRule("model-dict-field", ModelDictFieldScanner, "src/hscaffold/model/order/order.py"),
             ConventionRule("builtin-generics", BuiltinGenericScanner, "list[str]"),
             ConventionRule("unannotated", UnannotatedScanner, "lacks annotations: x, return"),
             ConventionRule("missing-docstring", MissingDocstringScanner, "Plain has no docstring"),

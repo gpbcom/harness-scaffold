@@ -7,10 +7,12 @@ from typing import List, Optional, Sequence
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
@@ -29,7 +31,10 @@ class FakeLanguagePack(LanguagePack):
             name="Fake",
             extensions=[".fake"],
             interface_version=self.INTERFACE_VERSION,
-            comment_styles={".fake": CommentStyle.HASH, ".toml": CommentStyle.HASH},
+            comment_styles=[
+                ExtensionCommentStyle(extension=".fake", style=CommentStyle.HASH),
+                ExtensionCommentStyle(extension=".toml", style=CommentStyle.HASH),
+            ],
         )
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
@@ -64,7 +69,9 @@ class FakeLanguagePack(LanguagePack):
         ]
 
     def ci_steps(self, config: HarnessConfig) -> List[CiStep]:
-        return [CiStep(name="fake-test", arguments=["fake-pm", "test"], tool_versions={"fake-pm": "1"})]
+        return [
+            CiStep(name="fake-test", arguments=["fake-pm", "test"], tool_versions=[TextEntry(key="fake-pm", value="1")])
+        ]
 
     def config_files(self) -> List[str]:
         return ["fake.toml"]

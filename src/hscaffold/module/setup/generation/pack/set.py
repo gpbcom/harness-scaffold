@@ -55,7 +55,7 @@ class PackSet:
         """
         styles: Dict[str, CommentStyle] = {}
         for pack in self.packs(config):
-            styles.update(pack.describe().comment_styles)
+            styles.update((entry.extension, entry.style) for entry in pack.describe().comment_styles)
         self.logger.debug("Read the comment style of %d extensions.", len(styles))
         return styles
 
@@ -182,7 +182,7 @@ class PackSet:
             Optional[str]: The path of the project's override relative to the root, ``None`` when none was merged.
         """
         override = f"{OverrideFolder.DEFAULT_FOLDER}/{path}"
-        layers = report.layers.get(path)
+        layers = report.layers_for(path)
         if path not in report.applied or (layers is not None and all(layer.path != override for layer in layers)):
             self.logger.debug("No override of the project was merged into %s.", path)
             return None

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator
+from pydantic import Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.model import PmModel
 from hscaffold.model.extension.adapter.pm.notion.page.exception import (
     SENotionPageInvalidArchived,
@@ -23,15 +25,13 @@ class NotionPage(PmModel):
         id (Optional[str]): Notion's id of the page.
         url (Optional[str]): The address of the page.
         archived (bool): Whether the page is archived.
-        properties (Dict[str, JsonValue]): The property values, keyed by property name.
+        properties (List[JsonEntry]): The property values, by property name, dumped as name to value.
     """
 
     id: Optional[str] = Field(default=None, description="Notion's id of the page.")
     url: Optional[str] = Field(default=None, description="The address of the page.")
     archived: bool = Field(default=False, description="Whether the page is archived.")
-    properties: Dict[str, JsonValue] = Field(
-        default_factory=dict, description="The property values, keyed by property name."
-    )
+    properties: List[JsonEntry] = Field(default=[], description="The property values, keyed by property name.")
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> Optional[str]:
@@ -100,23 +100,49 @@ class NotionPage(PmModel):
         return value
 
     @field_validator("properties", mode="before")
-    def validate_properties(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that the properties are a mapping keyed by names, ``None`` becoming an empty one.
+    def validate_properties(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Read the properties from a mapping keyed by names or from a list of entries, ``None`` becoming empty.
 
         Args:
-            value (JsonValue): The raw properties.
+            value (Union[JsonValue, List[JsonEntry]]): The raw properties.
 
         Returns:
-            Dict[str, JsonValue]: The properties, as Notion writes them.
+            List[JsonEntry]: The properties in their order, each value as Notion writes it.
 
         Raises:
-            SENotionPageInvalidProperties: If the value is no mapping or a key is no string or is empty.
+            SENotionPageInvalidProperties: If the value is no mapping or list, or a name is no string, is blank
+                or is given twice.
         """
         if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(isinstance(key, str) and key.strip() for key in value):
-            raise SENotionPageInvalidProperties(
-                f"Invalid properties: {value!r}.",
-                "Must be a mapping keyed by non-empty strings.",
-            )
-        return value
+            return []
+        refusal = SENotionPageInvalidProperties(
+            f"Invalid properties: {value!r}.",
+            "Must be a mapping keyed by non-empty strings.",
+        )
+        items: List[Union[JsonValue, JsonEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": name, "value": item} for name, item in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        else:
+            raise refusal
+        try:
+            entries = [JsonEntry.model_validate(item) for item in items]
+        except (SEInvalidJsonEntryException, ValidationError) as error:
+            raise refusal from error
+        names = {entry.key for entry in entries}
+        if len(names) != len(entries) or not all(name.strip() for name in names):
+            raise refusal
+        return entries
+
+    @field_serializer("properties")
+    def serialize_properties(self, properties: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write the properties back as the mapping of name to value.
+
+        Args:
+            properties (List[JsonEntry]): The properties of the page.
+
+        Returns:
+            Dict[str, JsonValue]: The value of each property, in the list's order.
+        """
+        return {entry.key: entry.value for entry in properties}

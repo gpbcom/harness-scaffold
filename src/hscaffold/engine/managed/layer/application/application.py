@@ -120,11 +120,12 @@ class LayerApplication:
         Raises:
             SEPackLayerChangeError: If a field is outside the settings of the policy.
         """
-        for name in change.fields:
+        written = change.serialize_fields(change.fields)
+        for name in written:
             if policy.settings and name not in policy.settings:
                 self._refuse(change, f"The setting {name!r} cannot be changed.", "Remove it from the change.")
-        self.logger.debug("Changed the settings of %s: %s.", change.key, ", ".join(change.fields))
-        return {**item.fields, **change.fields}
+        self.logger.debug("Changed the settings of %s: %s.", change.key, ", ".join(written))
+        return {**item.serialize_fields(item.fields), **written}
 
     def _appended(self, item: PackItem, change: LayerChange, policy: LayerPolicy) -> Dict[str, JsonValue]:
         """Build the fields of an item after an ``append``.
@@ -140,15 +141,16 @@ class LayerApplication:
         Raises:
             SEPackLayerChangeError: If a field is not appendable, or either side is no text.
         """
-        fields = dict(item.fields)
-        for name, addition in change.fields.items():
+        fields = item.serialize_fields(item.fields)
+        written = change.serialize_fields(change.fields)
+        for name, addition in written.items():
             text = fields.get(name)
             if name not in policy.appendable:
                 self._refuse(change, f"Text cannot be appended to {name!r}.", "Remove it from the change.")
             if not isinstance(text, str) or not isinstance(addition, str):
                 self._refuse(change, f"The setting {name!r} is no text on both sides.", "Change it instead.")
             fields[name] = f"{text}{self.APPEND_SEPARATOR}{addition}"
-        self.logger.debug("Appended to the settings of %s: %s.", change.key, ", ".join(change.fields))
+        self.logger.debug("Appended to the settings of %s: %s.", change.key, ", ".join(written))
         return fields
 
     def _apply_change(self, items: List[PackItem], change: LayerChange, origin: str, policy: LayerPolicy) -> None:
@@ -183,10 +185,10 @@ class LayerApplication:
                 items[position] = PackItem(key=change.key, fields=change.fields, origin=origin)
             case LayerOperation.CHANGE:
                 fields = self._changed(items[position], change, policy)
-                items[position] = PackItem(key=change.key, fields=fields, origin=origin)
+                items[position] = PackItem.model_validate({"key": change.key, "fields": fields, "origin": origin})
             case LayerOperation.APPEND:
                 fields = self._appended(items[position], change, policy)
-                items[position] = PackItem(key=change.key, fields=fields, origin=origin)
+                items[position] = PackItem.model_validate({"key": change.key, "fields": fields, "origin": origin})
         self.logger.debug("Applied the %s of %s.", change.operation.value, change.key)
 
     ############################

@@ -119,9 +119,10 @@ class TestInstallConfirmation:
             (SORTED, "confirmed"),
         ]
         assert all(rule.sources[0].path == "pyproject.toml" for rule in report.rules)
-        assert report.counts.by_status["confirmed"] == 2
-        assert report.counts.by_status["rejected"] == 1
-        assert report.counts.by_origin["linter"] >= 2
+        by_status = {entry.key: entry.count for entry in report.counts.by_status}
+        assert by_status["confirmed"] == 2
+        assert by_status["rejected"] == 1
+        assert {entry.key: entry.count for entry in report.counts.by_origin}["linter"] >= 2
         assert report.unenforced == ["AR-01"]
         assert a_gap() in report.not_read
         assert report.backups

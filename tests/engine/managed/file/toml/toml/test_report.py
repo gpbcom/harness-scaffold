@@ -31,7 +31,7 @@ class TestTomlReport:
         part = TomlSettingsFile().parse(self.RELATIVE, prefix + team_text)
         assert isinstance(part, SettingsPart)
         assert part.path == self.RELATIVE
-        assert part.data == tomllib.loads(team_text)
+        assert part.model_dump()["data"] == tomllib.loads(team_text)
 
     def test_parse_refuses_text_that_is_not_toml(self) -> None:
         with pytest.raises(SESettingsFileUnparsable) as raised:
@@ -40,8 +40,8 @@ class TestTomlReport:
 
     def test_the_digest_and_the_keys_are_those_of_the_same_data_in_json(self, harness: Dict[str, JsonValue]) -> None:
         toml = TomlSettingsFile()
-        data = toml.parse(self.RELATIVE, toml.to_text(harness)).data
-        held = SettingsFile().parse(".claude/settings.json", json.dumps(harness)).data
+        data = toml.parse(self.RELATIVE, toml.to_text(harness)).model_dump()["data"]
+        held = SettingsFile().parse(".claude/settings.json", json.dumps(harness)).model_dump()["data"]
         assert toml.digest(data) == SettingsFile().digest(held)
         assert toml.managed_keys(data) == SettingsFile().managed_keys(held)
 
@@ -66,7 +66,7 @@ class TestTomlReport:
         assert [(finding.path, finding.state, finding.detail) for finding in report.findings] == expected
         drift = settings.key_drift(tmp_path, self.RELATIVE, keys)
         assert [(finding.path, finding.state, finding.detail) for finding in drift.findings] == expected
-        data = settings.parse(self.RELATIVE, before.decode("utf-8")).data
+        data = settings.parse(self.RELATIVE, before.decode("utf-8")).model_dump()["data"]
         assert settings.changed_keys(data, keys) == ["sandbox_mode"]
         assert team_path.read_bytes() == before
 

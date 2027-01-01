@@ -9,6 +9,7 @@ from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.model.engine.orchestrator.run.agent.kind.catalog.catalog import AgentKindCatalog
 from hscaffold.model.engine.orchestrator.run.agent.kind.enums import AgentToolSet
+from hscaffold.model.engine.orchestrator.run.agent.kind.table.table import AgentKindTable
 
 
 class TicketRequestBuilder(AgentRunRequestBuilder):
@@ -51,12 +52,15 @@ class TicketRequestBuilder(AgentRunRequestBuilder):
             self.logger.debug("The read-only catalogue of the agent kinds is already built.")
             return self.cache
         shipped = super().kind_catalog()
-        kinds = {
-            kind: entry.model_copy(update={"tools": AgentToolSet.READ_ONLY})
-            if entry.tools == AgentToolSet.EDITING
-            else entry
-            for kind, entry in shipped.kinds.items()
-        }
+        entries = {kind: shipped.kinds.entry(kind) for kind in shipped.kinds.listed()}
+        kinds = AgentKindTable.model_validate(
+            {
+                kind: entry.model_copy(update={"tools": AgentToolSet.READ_ONLY})
+                if entry.tools == AgentToolSet.EDITING
+                else entry
+                for kind, entry in entries.items()
+            }
+        )
         self.cache = shipped.model_copy(update={"kinds": kinds})
         self.logger.debug("Made the editing agent kinds read-only.")
         return self.cache

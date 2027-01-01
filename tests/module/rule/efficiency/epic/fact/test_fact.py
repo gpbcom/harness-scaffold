@@ -91,7 +91,7 @@ class TestEpicFactsReader:
         first = self._read(reader).tickets[0]
 
         assert (first.calls, first.agent_time_s) == (1, 60)
-        assert first.tokens == {"implementer": {"opus": 3}}
+        assert first.model_dump()["tokens"] == {"implementer": {"opus": 3}}
 
     def test_two_reads_of_a_done_epic_give_the_same_json(self, tmp_path: Path) -> None:
         reader = self._reader(tmp_path, ["T1.01", "T1.02"])

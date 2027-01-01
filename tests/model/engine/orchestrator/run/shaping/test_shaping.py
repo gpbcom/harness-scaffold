@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Type
+from typing import Dict, List, Type, Union
 
 # Third-party imports
 import pytest
@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.shaping.enums import ShapingInputKind
 from hscaffold.model.engine.orchestrator.run.shaping.exception import (
     SEInvalidStepShapingException,
@@ -78,7 +79,7 @@ class TestStepShaping:
         ]
         assert shaping.company_source == COMPANY_SOURCE
         assert shaping.company_version == "3.4.0"
-        assert shaping.tool_calls == {"read": 4, "shell": 0}
+        assert shaping.tool_calls == [CountEntry(key="read", count=4), CountEntry(key="shell", count=0)]
         assert shaping.refusals == [HookRefusal.model_validate({"hook": "guard-role", "tool": "shell"})]
 
     def test_models_are_taken_as_they_are(self) -> None:
@@ -104,8 +105,38 @@ class TestStepShaping:
 
     def test_no_tool_call_and_no_refusal_differ_from_not_known(self) -> None:
         shaping = StepShaping.model_validate({"tool-calls": {}, "refusals": []})
-        assert shaping.tool_calls == {}
+        assert shaping.tool_calls == []
         assert shaping.refusals == []
+        assert shaping.model_dump(mode="json", by_alias=True)["tool-calls"] == {}
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            {"shell": 0, "read": 4},
+            [{"key": "shell", "count": 0}, {"key": "read", "count": 4}],
+            [CountEntry(key="shell", count=0), CountEntry(key="read", count=4)],
+        ],
+        ids=["mapping", "entry-mappings", "entries"],
+    )
+    def test_the_tool_calls_are_one_entry_per_tool_in_the_order_read(
+        self, value: Union[Dict[str, int], List[Dict[str, JsonValue]], List[CountEntry]]
+    ) -> None:
+        shaping = StepShaping.model_validate({"tool-calls": value})
+        assert shaping.tool_calls == [CountEntry(key="shell", count=0), CountEntry(key="read", count=4)]
+
+    def test_the_tool_calls_are_written_back_as_the_mapping_in_their_order(self) -> None:
+        shaping = StepShaping.model_validate({"tool-calls": {"shell": 0, "read": 4}})
+        for dumped in (shaping.model_dump(), shaping.model_dump(mode="json", by_alias=True)):
+            assert list(dumped["tool-calls"].items()) == [("shell", 0), ("read", 4)]
+        assert '"tool-calls":{"shell":0,"read":4}' in shaping.model_dump_json()
+
+    def test_tool_calls_not_known_are_written_as_null(self) -> None:
+        assert StepShaping.model_validate({}).model_dump(mode="json", by_alias=True)["tool-calls"] is None
+
+    def test_a_tool_given_twice_in_entries_is_refused(self) -> None:
+        entries = [CountEntry(key="read", count=1), CountEntry(key="read", count=2)]
+        with pytest.raises(SEStepShapingInvalidToolCalls):
+            StepShaping.model_validate({"tool-calls": entries})
 
     @pytest.mark.parametrize("key", ["company-source", "company-version"])
     def test_a_value_is_stripped(self, key: str) -> None:
@@ -131,6 +162,16 @@ class TestStepShaping:
             ("tool-calls", {"read": True}),
             ("tool-calls", {"read": "1"}),
             ("tool-calls", {"read": 1.5}),
+            ("tool-calls", {" read ": 1}),
+            ("tool-calls", "read"),
+            ("tool-calls", 3),
+            ("tool-calls", [3]),
+            ("tool-calls", [{"key": "read"}]),
+            ("tool-calls", [{"key": "browse", "count": 1}]),
+            ("tool-calls", [{"key": "read", "count": -1}]),
+            ("tool-calls", [{"key": "read", "count": True}]),
+            ("tool-calls", [{"key": "read", "count": 1, "colour": "red"}]),
+            ("tool-calls", [{"key": "read", "count": 1}, {"key": "read", "count": 2}]),
             ("refusals", "guard-role"),
             ("refusals", [3]),
             ("refusals", [{"hook": "guard-role"}]),
@@ -200,4 +241,5 @@ class TestStepShaping:
         shaping = StepShaping.model_validate(a_data())
         dumped = shaping.model_dump(mode="json")
         assert set(dumped) == set(EXCEPTIONS)
+        assert dumped["tool-calls"] == {"read": 4, "shell": 0}
         assert StepShaping.model_validate(dumped) == shaping

@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.extension.adapter.ai.codex.output.output import CodexOutputReader
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 
@@ -34,7 +35,7 @@ class TestCodexOutputReader:
             _turn(input_tokens=10, cached_input_tokens=4, output_tokens=5),
         )
         output = CodexOutputReader().read(stdout, "", 0)
-        assert output == AgentOutput(text="Done.", result=None, tokens={"codex": 15})
+        assert output == AgentOutput(text="Done.", result=None, tokens=[CountEntry(key="codex", count=15)])
 
     def test_the_last_agent_message_is_the_text(self) -> None:
         stdout = _lines(_message("First."), _message("Second."), _turn(input_tokens=1, output_tokens=1))
@@ -48,14 +49,14 @@ class TestCodexOutputReader:
 
     def test_a_json_object_message_gives_the_result(self) -> None:
         stdout = _lines(_message(' {"verdict": "ok", "count": 2} '))
-        assert CodexOutputReader().read(stdout, "", 0).result == {"verdict": "ok", "count": 2}
+        assert CodexOutputReader().read(stdout, "", 0).model_dump()["result"] == {"verdict": "ok", "count": 2}
 
     def test_a_message_that_is_not_an_object_gives_no_result(self) -> None:
         assert CodexOutputReader().read(_lines(_message("[1, 2]")), "", 0).result is None
 
     def test_tokens_add_up_over_every_turn(self) -> None:
         stdout = _lines(_message("A."), _turn(input_tokens=1, output_tokens=2), _turn(input_tokens=3, output_tokens=4))
-        assert CodexOutputReader().read(stdout, "", 0).tokens == {"codex": 10}
+        assert CodexOutputReader().read(stdout, "", 0).model_dump()["tokens"] == {"codex": 10}
 
     def test_no_turn_completed_gives_no_tokens(self) -> None:
         assert CodexOutputReader().read(_lines(_message("A.")), "", 0).tokens is None
@@ -74,7 +75,7 @@ class TestCodexOutputReader:
         self, usage: Dict[str, JsonValue], expected: Optional[Dict[str, int]]
     ) -> None:
         stdout = _lines(_message("A."), _turn(**usage))
-        assert CodexOutputReader().read(stdout, "", 0).tokens == expected
+        assert CodexOutputReader().read(stdout, "", 0).model_dump()["tokens"] == expected
 
     @pytest.mark.parametrize(
         ("stdout", "exit_code"),

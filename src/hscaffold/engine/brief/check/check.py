@@ -143,7 +143,8 @@ class BriefTemplateCheck:
         """
         catalog = self.renderer.catalog()
         violations: List[BriefViolation] = []
-        for name, fields in catalog.templates.items():
+        for entry in catalog.templates:
+            name, fields = entry.path, entry.fields
             path = self.renderer.app.templates().joinpath(*name.split("/"))
             if path.is_file():
                 violations.extend(self.check(name, self.text_file.read(path), fields))

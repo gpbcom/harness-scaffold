@@ -120,7 +120,7 @@ twelve names below) and `CONTRACT`, the [`RegistryContract`](../../model/extensi
 
 | Operation | Takes | Returns | Raises |
 | --- | --- | --- | --- |
-| `describe()` | Nothing | `PackDescription`: id, name, extensions, interface version, toolchains and comment styles | |
+| `describe()` | Nothing | `PackDescription`: id, name, extensions, interface version, toolchains and comment styles, one `ExtensionCommentStyle` per extension | |
 | `recognise(folder)` | The folder to look in | `PackRecognition` (folders and package manager), or `None` when the language is not found | |
 | `skeleton(config, folders)` | The `HarnessConfig` and the folders the pack may write in | The `SkeletonFile` list to write, none written here | `SELanguagePackTargetOutsideError` when a target is outside the folders |
 | `commands(toolchain)` | One of the toolchains of `describe` | The `ToolchainCommand` list: at least the five `COMMAND_NAMES`, plus `e2e` where there is one | `SELanguagePackToolchainUnknownError` |

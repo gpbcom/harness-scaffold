@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta, timezone
-from typing import Dict, Type, Union
+from typing import Dict, List, Type, Union
 
 import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.model.module.ticket.timing.call.exception import (
     SEAgentCallEndedBeforeStarted,
@@ -19,7 +21,16 @@ from hscaffold.model.module.ticket.timing.call.exception import (
     SEInvalidAgentCallException,
 )
 
-Value = Union[str, int, bool, datetime, Dict[str, Union[int, bool, str]], None]
+Value = Union[
+    str,
+    int,
+    bool,
+    datetime,
+    Dict[str, Union[int, bool, str]],
+    List[JsonValue],
+    List[Union[CountEntry, JsonValue]],
+    None,
+]
 
 
 class TestAgentCall:
@@ -47,7 +58,7 @@ class TestAgentCall:
         assert call.agent == "implementer"
         assert call.started == datetime(2026, 12, 22, 10, 0, 0, tzinfo=UTC)
         assert call.ended == datetime(2026, 12, 22, 10, 0, 30, tzinfo=UTC)
-        assert call.tokens == {"opus": 10, "sonnet": 0}
+        assert call.tokens == [CountEntry(key="opus", count=10), CountEntry(key="sonnet", count=0)]
 
     def test_none_becomes_the_default(self, values: Dict[str, Value]) -> None:
         values["tokens"] = None
@@ -94,6 +105,12 @@ class TestAgentCall:
             ("tokens", {"opus": 1.5}, SEAgentCallInvalidTokens),
             ("tokens", {"": 10}, SEAgentCallInvalidTokens),
             ("tokens", {"   ": 10}, SEAgentCallInvalidTokens),
+            ("tokens", ["opus"], SEAgentCallInvalidTokens),
+            ("tokens", [5], SEAgentCallInvalidTokens),
+            ("tokens", [{"key": "", "count": 1}], SEAgentCallInvalidTokens),
+            ("tokens", [{"key": "opus", "count": -1}], SEAgentCallInvalidTokens),
+            ("tokens", [{"key": "opus", "count": True}], SEAgentCallInvalidTokens),
+            ("tokens", [{"key": "opus", "count": 1}, {"key": "opus", "count": 2}], SEAgentCallInvalidTokens),
         ],
     )
     def test_rejects_bad_values(
@@ -144,7 +161,31 @@ class TestAgentCall:
 
     def test_an_empty_tokens_dict_stays_empty(self, values: Dict[str, Value]) -> None:
         values["tokens"] = {}
-        assert AgentCall.model_validate(values).tokens == {}
+        call = AgentCall.model_validate(values)
+        assert call.tokens == []
+        assert call.model_dump()["tokens"] == {}
+
+    def test_the_tokens_are_accepted_as_entries_or_their_mappings(self, values: Dict[str, Value]) -> None:
+        tokens: List[Union[CountEntry, JsonValue]] = [CountEntry(key="opus", count=10), {"key": "sonnet", "count": 2}]
+        values["tokens"] = tokens
+        call = AgentCall.model_validate(values)
+        assert call.tokens == [CountEntry(key="opus", count=10), CountEntry(key="sonnet", count=2)]
+        assert call.model_dump()["tokens"] == {"opus": 10, "sonnet": 2}
+
+    def test_the_timings_json_of_a_call_is_dumped_back_unchanged(self) -> None:
+        data = {
+            "call-id": "call-1",
+            "task": "K01",
+            "agent": "implementer",
+            "started": "2026-12-22T10:00:00Z",
+            "ended": "2026-12-22T10:00:30Z",
+            "tokens": {"sonnet": 7, "opus": 10},
+        }
+        text = json.dumps(data, separators=(",", ":"))
+        call = AgentCall.model_validate_json(text)
+        assert [entry.key for entry in call.tokens or []] == ["sonnet", "opus"]
+        assert call.model_dump_json() == text
+        assert json.dumps(call.model_dump(mode="json", by_alias=True), separators=(",", ":")) == text
 
     def test_the_duration_is_the_difference_in_seconds(self, values: Dict[str, Value]) -> None:
         values["ended"] = "2026-12-22T10:01:30.500+00:00"

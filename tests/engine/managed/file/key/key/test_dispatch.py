@@ -50,7 +50,7 @@ class TestKeyManagedDispatch:
     ) -> None:
         part = KeyManagedFile().part(path, bom + content)
 
-        assert (part.path, part.data) == (path, self.DATA)
+        assert (part.path, part.model_dump()["data"]) == (path, self.DATA)
 
     @pytest.mark.parametrize(
         ("path", "content"),

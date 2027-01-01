@@ -72,7 +72,7 @@ class HttpExchange(AsyncRunnable):
                 response = await self.client.request(
                     method,
                     httpx.URL(self.request.address).copy_with(userinfo=b""),
-                    headers=self.request.headers,
+                    headers=[(entry.key, entry.value) for entry in self.request.headers],
                     content=self.request.body,
                 )
         except (httpx.RequestError, httpx.InvalidURL) as error:

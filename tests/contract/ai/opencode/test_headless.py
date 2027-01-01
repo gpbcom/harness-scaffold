@@ -100,7 +100,7 @@ class TestOpenCodeHeadless:
 
         arguments = opencode_adapter(provider).headless_command(request).arguments
 
-        model = ProviderCatalogFile().read(provider).tiers[tier]
+        model = ProviderCatalogFile().read(provider).tiers.model_for(tier)
         assert arguments[1:] == ["run", "--format", "json", "--model", f"{provider}/{model}", self.PROMPT]
 
     @pytest.mark.parametrize("provider", NO_PROVIDERS)
@@ -166,7 +166,7 @@ class TestOpenCodeHeadless:
 
         command = opencode_adapter("openai").headless_command(request)
 
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == str(opencode_worktree)
         assert command.stdin_text == ""
 
@@ -223,7 +223,7 @@ class TestOpenCodeHeadless:
         self._run(adapter, request)
 
         assert all(self.CREDENTIAL not in argument for argument in command.arguments)
-        assert all(self.CREDENTIAL not in f"{name}={value}" for name, value in command.environment.items())
+        assert all(self.CREDENTIAL not in f"{variable.name}={variable.value}" for variable in command.environment)
         assert all(self.CREDENTIAL not in argument for argument in self._arguments(opencode_record))
         assert caplog.records
         assert all(self.CREDENTIAL not in record.getMessage() for record in caplog.records)

@@ -10,6 +10,7 @@ from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
 from hscaffold.model.engine.orchestrator.limit.credit.budget.budget import CreditBudget
 from hscaffold.model.engine.orchestrator.limit.credit.grant.exception import SECreditGrantInvalidProvider
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
+from hscaffold.model.engine.orchestrator.limit.credit.policy.provider.provider import ProviderBudget
 
 
 class TestCreditCheckActiveHold:
@@ -30,7 +31,12 @@ class TestCreditCheckActiveHold:
     @pytest.fixture
     def policy(self) -> CreditPolicy:
         return CreditPolicy(
-            budgets={"anthropic": CreditBudget.model_validate({"requests-per-minute": 30, "tokens-per-minute": 1000})}
+            budgets=[
+                ProviderBudget(
+                    provider="anthropic",
+                    budget=CreditBudget.model_validate({"requests-per-minute": 30, "tokens-per-minute": 1000}),
+                )
+            ]
         )
 
     @pytest.fixture

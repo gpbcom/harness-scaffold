@@ -195,7 +195,7 @@ class PluginCheck:
         except (ValidationError, SEInvalidModelException) as error:
             problems.append(f"The MCP file {path} is not a valid MCP file ({self._reason(error)}).")
             return
-        servers = {name: (server.command, tuple(server.args)) for name, server in document.mcp_servers.items()}
+        servers = {entry.name: (entry.server.command, tuple(entry.server.args)) for entry in document.mcp_servers}
         if servers != {self.SERVER: (self.SERVER_COMMAND, self.SERVER_ARGS)}:
             started = " ".join((self.SERVER_COMMAND, *self.SERVER_ARGS))
             problems.append(

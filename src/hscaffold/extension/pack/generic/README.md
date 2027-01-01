@@ -86,7 +86,9 @@ The pack works in four steps:
    `harness.yaml`, or none. A pack without an entry declares no command.
 2. **Build the commands.** `commands()`, `checks()` and `ci_steps()` keep the declared commands among the names they
    need, in the order install, format, lint, typecheck, test. Each command is run by the engine as one command line,
-   with its working folder. The cost is heavy for `install`, `typecheck` and `test`, light for the others.
+   with its working folder. The cost is heavy for `install`, `typecheck` and `test`, light for the others. The declared
+   commands are a `LanguageCommandSet` with one field per command name, and each name is looked up in it, so an
+   undeclared name is left out.
 3. **Report what is not declared.** `lacks()` lists each name the entry does not declare, with its replacement, such as
    "nothing is installed" or "the check is skipped". The engine logs each lack as a warning when it sets the packs up,
    and `hscaffold doctor` reports one warning per lack. The run goes on.

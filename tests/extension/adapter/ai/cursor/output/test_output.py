@@ -18,7 +18,7 @@ class TestCursorOutputReader:
 
     def test_one_json_object_is_the_result(self) -> None:
         output = CursorOutputReader().read('  {"verdict": "approved"}\n', "", 0)
-        assert output.result == {"verdict": "approved"}
+        assert output.model_dump()["result"] == {"verdict": "approved"}
         assert output.text == '{"verdict": "approved"}'
         assert output.tokens is None
 

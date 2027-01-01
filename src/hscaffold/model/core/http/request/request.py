@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Dict, Mapping, Optional, Union
+from typing import ClassVar, Dict, List, Mapping, Optional, Tuple, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_serializer, field_validator
 
 # First-party imports
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.http.enums import HttpMethod
 from hscaffold.model.core.http.request.exception import (
     SEHttpRequestInvalidAddress,
@@ -27,7 +28,7 @@ class HttpRequest(BaseModel):
         TIMEOUT_S_MAX (ClassVar[float]): The longest timeout, in seconds.
         method (HttpMethod): The method of the request.
         address (str): Where the request is sent.
-        headers (Dict[str, str]): The headers, by name.
+        headers (List[TextEntry]): The headers, each name once, in the order given.
         body (Optional[bytes]): The bytes sent, if any.
         timeout_s (float): How long the request may take, in seconds.
         trust_env (bool): Whether the proxy and certificate variables of the environment apply.
@@ -44,7 +45,7 @@ class HttpRequest(BaseModel):
 
     method: HttpMethod = Field(description="The method of the request.")
     address: str = Field(description="Where the request is sent.")
-    headers: Dict[str, str] = Field(default={}, description="The headers, by name.")
+    headers: List[TextEntry] = Field(default=[], description="The headers, by name.")
     body: Optional[bytes] = Field(default=None, description="The bytes sent, if any.")
     timeout_s: float = Field(default=30.0, description="How long the request may take, in seconds.")
     trust_env: bool = Field(
@@ -91,32 +92,57 @@ class HttpRequest(BaseModel):
         raise SEHttpRequestInvalidAddress("Invalid address.", "Must be a non-empty string.")
 
     @field_validator("headers", mode="before")
-    def validate_headers(cls, value: JsonValue) -> Dict[str, str]:
+    def validate_headers(cls, value: Union[JsonValue, List[TextEntry]]) -> List[TextEntry]:
         """Check the headers.
 
         Args:
-            value (JsonValue): The raw mapping, or None.
+            value (Union[JsonValue, List[TextEntry]]): The raw mapping of names to values, the raw list of entries or
+                of their mappings, or None.
 
         Returns:
-            Dict[str, str]: The values by stripped name, or an empty dictionary.
+            List[TextEntry]: The entries with stripped names, in the order given, or an empty list.
 
         Raises:
-            SEHttpRequestInvalidHeaders: If it is not a mapping of distinct non-empty names to strings.
+            SEHttpRequestInvalidHeaders: If it does not hold distinct non-empty names with strings.
         """
         if value is None:
-            return {}
+            return []
+        pairs: Optional[List[Tuple[JsonValue, JsonValue]]] = None
+        size = 0
         if isinstance(value, Mapping):
+            size = len(value)
+            pairs = list(value.items())
+        elif isinstance(value, list):
+            size = len(value)
+            pairs = [
+                (item.key, item.value) if isinstance(item, TextEntry) else (item["key"], item["value"])
+                for item in value
+                if isinstance(item, TextEntry) or (isinstance(item, Mapping) and set(item) == {"key", "value"})
+            ]
+        if pairs is not None and len(pairs) == size:
             headers = {
                 name.strip(): text
-                for name, text in value.items()
+                for name, text in pairs
                 if isinstance(name, str) and name.strip() and isinstance(text, str)
             }
-            if len(headers) == len(value):
-                return headers
+            if len(headers) == len(pairs):
+                return [TextEntry(key=name, value=text) for name, text in headers.items()]
         raise SEHttpRequestInvalidHeaders(
             "Invalid headers.",
-            "Must be a mapping of distinct non-empty names to strings.",
+            "Must be a mapping of distinct non-empty names to strings, or a list of such entries.",
         )
+
+    @field_serializer("headers")
+    def serialize_headers(self, headers: List[TextEntry]) -> Dict[str, str]:
+        """Write the headers back as a mapping.
+
+        Args:
+            headers (List[TextEntry]): The entries.
+
+        Returns:
+            Dict[str, str]: The values by name, in the order of the entries.
+        """
+        return {entry.key: entry.value for entry in headers}
 
     @field_validator("body", mode="before")
     def validate_body(cls, value: Union[JsonValue, bytes]) -> Optional[bytes]:

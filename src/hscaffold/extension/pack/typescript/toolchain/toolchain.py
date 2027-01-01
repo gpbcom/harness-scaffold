@@ -7,6 +7,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.enums import CostClass
@@ -214,7 +215,10 @@ class TypeScriptToolchain:
             CiStep(
                 name=name,
                 arguments=list(arguments),
-                tool_versions={"node": self.NODE_VERSION, "pnpm": self.PNPM_VERSION},
+                tool_versions=[
+                    TextEntry(key="node", value=self.NODE_VERSION),
+                    TextEntry(key="pnpm", value=self.PNPM_VERSION),
+                ],
                 working_folder=".",
             )
             for name, arguments in self.STEPS

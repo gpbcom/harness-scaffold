@@ -126,7 +126,9 @@ flowchart LR
    and process runnables, their factories and the runnable bases they extend.
 5. **The manifests, the MCP files and the catalogue are written.** `MarketplacePlugin.manifest()` and
    `agent_manifest()` build each tool's manifest, `servers()` its MCP file, which starts `hscaffold mcp serve`, and
-   `catalogue()` the Claude Code catalogue. They are Pydantic models of
+   `catalogue()` the Claude Code catalogue. The servers are a list of `McpServerEntry` models (a name and its server),
+   and the catalogue's owner is a `MarketplaceOwner` model, with its name; the files are written as the mapping of
+   server names and the `owner` object the tools read, so their shape does not change. They are Pydantic models of
    [`src/hscaffold/model/core/packaging/marketplace/`](../../src/hscaffold/model/core/packaging/marketplace/), written to
    JSON with `model_dump()`.
 6. **The bundle is written.** `MarketplacePlugin.write()` reads every input first, then replaces the earlier build in

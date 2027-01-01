@@ -281,7 +281,7 @@ class PackExtension(BaseModel):
                 continue
             if setting is None or change.operation not in (LayerOperation.CHANGE, LayerOperation.APPEND):
                 continue
-            fields = {name: value for name, value in change.fields.items() if name != setting}
+            fields = [entry for entry in change.fields if entry.key != setting]
             if fields:
                 kept.append(LayerChange(operation=change.operation, key=change.key, fields=fields))
         return self._copy(self.base, kept)

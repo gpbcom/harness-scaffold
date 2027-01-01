@@ -10,7 +10,10 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.hour.hour import GraphHours
 from hscaffold.model.module.ticket.schedule.node.node import GraphTicket
@@ -37,12 +40,16 @@ from hscaffold.model.module.ticket.schedule.timeline.timeline import ScenarioSch
 def a_graph() -> TicketGraph:
     return TicketGraph(
         about="A sample graph.",
-        hours=GraphHours(agent={"S": 0.5, "M": 1.0}, human={"S": 0.25, "M": 0.5}, per_day=8.0),
+        hours=GraphHours(
+            agent=[HourEntry(key="S", hours_h=0.5), HourEntry(key="M", hours_h=1.0)],
+            human=[HourEntry(key="S", hours_h=0.25), HourEntry(key="M", hours_h=0.5)],
+            per_day=8.0,
+        ),
         lanes=[GraphScenario(name="k2", lanes=2, review_factor=1.0)],
-        tickets={
-            "T1.01": GraphTicket(size="S", area="src/a/"),
-            "T1.02": GraphTicket(deps=["T1.01"], size="M", area="src/b/"),
-        },
+        tickets=[
+            GraphTicket(id="T1.01", size="S", area="src/a/"),
+            GraphTicket(id="T1.02", deps=["T1.01"], size="M", area="src/b/"),
+        ],
     )
 
 
@@ -64,8 +71,8 @@ def a_schedule(name: str) -> ScenarioSchedule:
         name=name,
         lanes=2,
         review_factor=1.0,
-        starts_h={"T1.01": 0.0, "T1.02": 0.75},
-        ends_h={"T1.01": 0.75, "T1.02": 2.25},
+        starts_h=[HourEntry(key="T1.01", hours_h=0.0), HourEntry(key="T1.02", hours_h=0.75)],
+        ends_h=[HourEntry(key="T1.01", hours_h=0.75), HourEntry(key="T1.02", hours_h=2.25)],
     )
 
 
@@ -91,9 +98,9 @@ class TestRoadmapPlan:
         assert plan.software == []
         assert plan.field == []
         assert plan.critical == []
-        assert plan.areas == {}
-        assert plan.ranks_h == {}
-        assert plan.waves == {}
+        assert plan.areas == []
+        assert plan.ranks_h == []
+        assert plan.waves == []
         for name in ("as_of", "graph", "rows", "phases", "schedules", "unlocked", "calendar"):
             assert RoadmapPlan.model_fields[name].is_required(), name
 
@@ -120,9 +127,9 @@ class TestRoadmapPlan:
         assert plan.software == ["T1.01", "T1.02"]
         assert plan.field == ["T1.02"]
         assert plan.critical == ["T1.01", "T1.02"]
-        assert plan.areas == {"T1.01": ["src/a/"], "T1.02": ["src/b/"]}
-        assert plan.ranks_h == {"T1.01": 2.25, "T1.02": 1.5}
-        assert plan.waves == {"T1.01": 1, "T1.02": 2}
+        assert plan.areas == [ListEntry(key="T1.01", values=["src/a/"]), ListEntry(key="T1.02", values=["src/b/"])]
+        assert plan.ranks_h == [HourEntry(key="T1.01", hours_h=2.25), HourEntry(key="T1.02", hours_h=1.5)]
+        assert plan.waves == [CountEntry(key="T1.01", count=1), CountEntry(key="T1.02", count=2)]
         assert plan.schedules == [a_schedule("k2")]
         assert plan.unlocked == a_schedule("unlocked")
         assert plan.calendar == ["2026-12-29", "2026-12-30"]
@@ -134,9 +141,9 @@ class TestRoadmapPlan:
             ("software", []),
             ("field", []),
             ("critical", []),
-            ("areas", {}),
-            ("ranks_h", {}),
-            ("waves", {}),
+            ("areas", []),
+            ("ranks_h", []),
+            ("waves", []),
         ],
     )
     def test_none_becomes_the_default(self, field: str, default: JsonValue) -> None:
@@ -170,14 +177,34 @@ class TestRoadmapPlan:
             ("areas", ["src/a/"], SERoadmapPlanInvalidAreas),
             ("areas", {"T1.01": "src/a/"}, SERoadmapPlanInvalidAreas),
             ("areas", {"T1.01": [5]}, SERoadmapPlanInvalidAreas),
+            ("areas", {"K01": ["src/a/"]}, SERoadmapPlanInvalidAreas),
+            ("areas", [ListEntry(key="K01", values=[])], SERoadmapPlanInvalidAreas),
+            (
+                "areas",
+                [ListEntry(key="T1.01", values=[]), ListEntry(key="T1.01", values=[])],
+                SERoadmapPlanInvalidAreas,
+            ),
             ("ranks_h", [1.0], SERoadmapPlanInvalidRanksH),
             ("ranks_h", {"T1.01": -1.0}, SERoadmapPlanInvalidRanksH),
             ("ranks_h", {"T1.01": "1"}, SERoadmapPlanInvalidRanksH),
             ("ranks_h", {"T1.01": True}, SERoadmapPlanInvalidRanksH),
+            ("ranks_h", [HourEntry(key="K01", hours_h=1)], SERoadmapPlanInvalidRanksH),
+            (
+                "ranks_h",
+                [HourEntry(key="T1.01", hours_h=1), HourEntry(key="T1.01", hours_h=2)],
+                SERoadmapPlanInvalidRanksH,
+            ),
             ("waves", [1], SERoadmapPlanInvalidWaves),
             ("waves", {"T1.01": 0}, SERoadmapPlanInvalidWaves),
             ("waves", {"T1.01": 1.5}, SERoadmapPlanInvalidWaves),
             ("waves", {"T1.01": True}, SERoadmapPlanInvalidWaves),
+            ("waves", [CountEntry(key="T1.01", count=0)], SERoadmapPlanInvalidWaves),
+            ("waves", [CountEntry(key="K01", count=1)], SERoadmapPlanInvalidWaves),
+            (
+                "waves",
+                [CountEntry(key="T1.01", count=1), CountEntry(key="T1.01", count=2)],
+                SERoadmapPlanInvalidWaves,
+            ),
             ("schedules", None, SERoadmapPlanInvalidSchedules),
             ("schedules", [], SERoadmapPlanInvalidSchedules),
             ("schedules", "k2", SERoadmapPlanInvalidSchedules),
@@ -254,3 +281,56 @@ class TestRoadmapPlan:
     def test_every_field_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidRoadmapPlanException)
         assert issubclass(SEInvalidRoadmapPlanException, SEInvalidModelException)
+
+    def test_the_mappings_and_the_lists_of_entries_give_equal_models(self) -> None:
+        mapping = RoadmapPlan.model_validate(
+            {
+                **valid_data(),
+                "areas": {"T1.01": [" src/a/ "]},
+                "ranks_h": {"T1.01": 2},
+                "waves": {"T1.01": 1},
+            }
+        )
+
+        models = RoadmapPlan.model_validate(
+            {
+                **valid_data(),
+                "areas": [ListEntry(key="T1.01", values=["src/a/"])],
+                "ranks_h": [HourEntry(key="T1.01", hours_h=2.0)],
+                "waves": [CountEntry(key="T1.01", count=1)],
+            }
+        )
+        mappings = RoadmapPlan.model_validate(
+            {
+                **valid_data(),
+                "areas": [{"key": "T1.01", "values": ["src/a/"]}],
+                "ranks_h": [{"key": "T1.01", "hours_h": 2.0}],
+                "waves": [{"key": "T1.01", "count": 1}],
+            }
+        )
+
+        assert models == mapping
+        assert mappings == mapping
+
+    def test_the_dumps_write_the_mappings_of_before(self) -> None:
+        plan = RoadmapPlan.model_validate(
+            {
+                **valid_data(),
+                "areas": {"T1.02": ["src/b/"], "T1.01": ["src/a/"]},
+                "ranks_h": {"T1.02": 1.5, "T1.01": 2},
+                "waves": {"T1.02": 2, "T1.01": 1},
+            }
+        )
+        expected = {
+            "areas": {"T1.02": ["src/b/"], "T1.01": ["src/a/"]},
+            "ranks_h": {"T1.02": 1.5, "T1.01": 2.0},
+            "waves": {"T1.02": 2, "T1.01": 1},
+        }
+        fields = {"areas", "ranks_h", "waves"}
+
+        assert plan.model_dump(include=fields) == expected
+        assert plan.model_dump(mode="json", by_alias=True, include=fields) == expected
+        assert plan.model_dump_json(by_alias=True, include=fields) == (
+            '{"areas":{"T1.02":["src/b/"],"T1.01":["src/a/"]},'
+            '"ranks_h":{"T1.02":1.5,"T1.01":2.0},"waves":{"T1.02":2,"T1.01":1}}'
+        )

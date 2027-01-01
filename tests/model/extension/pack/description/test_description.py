@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from typing import Dict
 
 import pytest
@@ -17,6 +18,7 @@ from hscaffold.model.extension.pack.description.exception import (
     SEPackDescriptionInvalidName,
     SEPackDescriptionInvalidToolchains,
 )
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 
 
 class TestPackDescription:
@@ -28,7 +30,7 @@ class TestPackDescription:
         description = PackDescription.model_validate(values)
         assert description.toolchains == ["default"]
         assert description.toolchains == PackDescription.DEFAULT_TOOLCHAINS
-        assert description.comment_styles == {}
+        assert description.comment_styles == []
 
     def test_full_valid_construction(self) -> None:
         description = PackDescription.model_validate(
@@ -46,13 +48,16 @@ class TestPackDescription:
         assert description.extensions == [".fk", ".fake"]
         assert description.interface_version == "1"
         assert description.toolchains == ["default", "strict-mode"]
-        assert description.comment_styles == {".fk": CommentStyle.SLASH, ".fake": CommentStyle.MARKUP}
+        assert description.comment_styles == [
+            ExtensionCommentStyle(extension=".fk", style=CommentStyle.SLASH),
+            ExtensionCommentStyle(extension=".fake", style=CommentStyle.MARKUP),
+        ]
 
     def test_none_becomes_the_default(self, values: Dict[str, JsonValue]) -> None:
         values["toolchains"] = None
         values["comment_styles"] = None
         assert PackDescription.model_validate(values).toolchains == ["default"]
-        assert PackDescription.model_validate(values).comment_styles == {}
+        assert PackDescription.model_validate(values).comment_styles == []
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -103,6 +108,26 @@ class TestPackDescription:
             ("comment_styles", {".cbl": "star"}, SEPackDescriptionInvalidCommentStyles),
             ("comment_styles", {".cbl": None}, SEPackDescriptionInvalidCommentStyles),
             ("comment_styles", {".cbl": 1}, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", 5, SEPackDescriptionInvalidCommentStyles),
+            ("comment_styles", [5], SEPackDescriptionInvalidCommentStyles),
+            (
+                "comment_styles",
+                [ExtensionCommentStyle(extension="cbl", style=CommentStyle.HASH)],
+                SEPackDescriptionInvalidCommentStyles,
+            ),
+            (
+                "comment_styles",
+                [
+                    ExtensionCommentStyle(extension=".cbl", style=CommentStyle.HASH),
+                    ExtensionCommentStyle(extension=".cbl", style=CommentStyle.SLASH),
+                ],
+                SEPackDescriptionInvalidCommentStyles,
+            ),
+            (
+                "comment_styles",
+                [{"extension": ".cbl", "style": "hash"}, {"extension": ".cbl", "style": "slash"}],
+                SEPackDescriptionInvalidCommentStyles,
+            ),
         ],
     )
     def test_rejects_bad_values(
@@ -126,6 +151,35 @@ class TestPackDescription:
         values["comment_styles"] = {".cbl": "slash"}
         description = PackDescription.model_validate(values)
         assert PackDescription.model_validate(description.model_dump()) == description
+
+    @pytest.mark.parametrize(
+        "comment_styles",
+        [
+            [ExtensionCommentStyle(extension=".cbl", style=CommentStyle.SLASH)],
+            [{"extension": ".cbl", "style": "slash"}],
+        ],
+    )
+    def test_comment_styles_are_read_from_entries(
+        self, values: Dict[str, JsonValue], comment_styles: JsonValue
+    ) -> None:
+        values["comment_styles"] = comment_styles
+
+        description = PackDescription.model_validate(values)
+
+        assert description.comment_styles == [ExtensionCommentStyle(extension=".cbl", style=CommentStyle.SLASH)]
+
+    def test_the_comment_styles_of_today_are_read_and_dumped_back(self, values: Dict[str, JsonValue]) -> None:
+        data: Dict[str, JsonValue] = {
+            **values,
+            "toolchains": ["default"],
+            "comment_styles": {".fk": "slash", ".cbl": "hash", ".md": "markup"},
+        }
+
+        description = PackDescription.model_validate(data)
+
+        assert json.dumps(description.model_dump()) == json.dumps(data)
+        assert json.dumps(description.model_dump(mode="json", by_alias=True)) == json.dumps(data)
+        assert description.model_dump_json() == json.dumps(data, separators=(",", ":"))
 
     @pytest.mark.parametrize("missing", ["id", "name", "extensions", "interface_version"])
     def test_a_missing_required_field_is_refused(self, values: Dict[str, JsonValue], missing: str) -> None:

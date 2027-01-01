@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import LinkKind, TicketState
 from hscaffold.model.extension.adapter.pm.notion.database.database import NotionDatabase
@@ -48,12 +49,16 @@ class TestNotionReaderDatabase:
             id="db-1",
             name="Roadmap",
             url="https://www.notion.so/db-1",
-            properties=self._properties() if properties is None else properties,
+            properties=[
+                JsonEntry(key=key, value=value)
+                for key, value in (self._properties() if properties is None else properties).items()
+            ],
         )
 
     def _bare(self, properties: Optional[Dict[str, JsonValue]] = None) -> NotionDatabase:
         title: Dict[str, JsonValue] = {"Title": {"id": "title", "name": "Title", "type": "title", "title": {}}}
-        return NotionDatabase(id="db-2", properties=title if properties is None else properties)
+        chosen = title if properties is None else properties
+        return NotionDatabase(id="db-2", properties=[JsonEntry(key=key, value=value) for key, value in chosen.items()])
 
     def _mapping(self) -> ColumnMapping:
         return ColumnMapping(

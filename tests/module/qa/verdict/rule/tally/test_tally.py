@@ -9,6 +9,8 @@ from hscaffold.model.module.qa.release.manifest.manifest import ReleaseManifest
 from hscaffold.model.module.qa.scenario.enums import ScenarioStatus
 from hscaffold.model.module.qa.scenario.scenario import QaScenario
 from hscaffold.model.module.qa.verdict.count.count import FindingCount
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.model import VerdictModel
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
 from hscaffold.module.qa.verdict.rule.tally.tally import VerdictTally
@@ -128,10 +130,10 @@ class TestVerdictTally:
             run_id="1.4-7c21e0a94b1f-a1",
             run_key="7c21e0a94b1f",
             script_results=[],
-            persona_verdicts={"buyer": PersonaVerdict.USABLE},
+            persona_verdicts=[PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE)],
             release_status=ReleaseStatus.PASS,
             degraded=False,
-            counts=counts,
+            counts=FindingCounts.model_validate({kind.value: value for kind, value in counts.items()}),
             coverage=coverage,
         )
-        assert verdict.counts == counts
+        assert verdict.counts == FindingCounts.model_validate({kind.value: value for kind, value in counts.items()})

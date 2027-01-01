@@ -11,6 +11,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.schedule.node.node import GraphTicket
 from hscaffold.model.module.ticket.schedule.plan.plan import RoadmapPlan
 from hscaffold.model.module.ticket.schedule.timeline.timeline import ScenarioSchedule
 from hscaffold.module.ticket.schedule.day.day import WorkingDays
@@ -99,18 +100,32 @@ class GanttChart:
         self.logger.debug("Figured %d scenarios.", len(found))
         return found
 
-    def _row(self, plan: RoadmapPlan, row: RoadmapTicketRow, phase: int) -> Dict[str, JsonValue]:
+    def _row(
+        self,
+        plan: RoadmapPlan,
+        row: RoadmapTicketRow,
+        phase: int,
+        node: GraphTicket,
+        areas: Dict[str, List[str]],
+        waves: Dict[str, int],
+        starts_h: Dict[str, Dict[str, float]],
+        ends_h: Dict[str, Dict[str, float]],
+    ) -> Dict[str, JsonValue]:
         """Return what the chart draws of one ticket.
 
         Args:
             plan (RoadmapPlan): The plan drawn.
             row (RoadmapTicketRow): The roadmap row of the ticket.
             phase (int): The index of its phase in the plan's phases.
+            node (GraphTicket): The ticket in the graph.
+            areas (Dict[str, List[str]]): The areas of each ticket.
+            waves (Dict[str, int]): The wave of each ticket.
+            starts_h (Dict[str, Dict[str, float]]): The start hour of each ticket, by scenario name.
+            ends_h (Dict[str, Dict[str, float]]): The merge hour of each ticket, by scenario name.
 
         Returns:
             Dict[str, JsonValue]: The ticket, with ``done``, its field wait or its hours.
         """
-        node = plan.graph.tickets[row.id]
         found: Dict[str, JsonValue] = {
             "id": row.id,
             "p": phase,
@@ -119,7 +134,7 @@ class GanttChart:
             "sp": row.sprint,
             "x": [*node.external],
             "d": [dep for dep in node.deps if dep not in plan.merged],
-            "a": [*sorted(plan.areas[row.id])],
+            "a": [*sorted(areas[row.id])],
         }
         if row.id in plan.merged:
             found["done"] = True
@@ -127,9 +142,9 @@ class GanttChart:
             found["fd"] = [node.field.after, node.field.start, node.field.end]
         else:
             found["c"] = int(row.id in plan.critical)
-            found["l"] = plan.waves[row.id]
-            found["s"] = {schedule.name: round(schedule.starts_h[row.id], 2) for schedule in plan.schedules}
-            found["f"] = {schedule.name: round(schedule.ends_h[row.id], 2) for schedule in plan.schedules}
+            found["l"] = waves[row.id]
+            found["s"] = {name: round(hours[row.id], 2) for name, hours in starts_h.items()}
+            found["f"] = {name: round(hours[row.id], 2) for name, hours in ends_h.items()}
         self.logger.debug("Drew the row of %s.", row.id)
         return found
 
@@ -144,9 +159,23 @@ class GanttChart:
         """
         rows = {row.id: row for row in plan.rows}
         numbers = sorted({self._id_key(ident)[0] for ident in rows})
+        nodes = {node.id: node for node in plan.graph.tickets}
+        areas = {entry.key: entry.values for entry in plan.areas}
+        waves = {entry.key: entry.count for entry in plan.waves}
+        starts_h = {item.name: {entry.key: entry.hours_h for entry in item.starts_h} for item in plan.schedules}
+        ends_h = {item.name: {entry.key: entry.hours_h for entry in item.ends_h} for item in plan.schedules}
         tickets: List[JsonValue] = [
-            self._row(plan, rows[ident], numbers.index(self._id_key(ident)[0]))
-            for ident in self.ordered(plan.graph.tickets)
+            self._row(
+                plan,
+                rows[ident],
+                numbers.index(self._id_key(ident)[0]),
+                nodes[ident],
+                areas,
+                waves,
+                starts_h,
+                ends_h,
+            )
+            for ident in self.ordered(nodes)
         ]
         self.logger.debug("Gathered the data of %d tickets.", len(tickets))
         return {
@@ -156,8 +185,8 @@ class GanttChart:
             "crit": [*plan.critical],
             "sc": self._scenarios(plan),
             "t": tickets,
-            "agent": dict(plan.graph.hours.agent),
-            "ext": {group: [list(item) for item in items] for group, items in plan.graph.external_items.items()},
+            "agent": {entry.key: entry.hours_h for entry in plan.graph.hours.agent},
+            "ext": {group.key: [list(item) for item in group.items] for group in plan.graph.external_items},
             "phases": [*plan.phases],
         }
 
@@ -187,7 +216,7 @@ class GanttChart:
         Returns:
             float: The hour, 0 when the scenario holds no ticket.
         """
-        return max(schedule.ends_h.values(), default=0.0)
+        return max((entry.hours_h for entry in schedule.ends_h), default=0.0)
 
     def busy(self, plan: RoadmapPlan, schedule: ScenarioSchedule) -> float:
         """Return the share of a scenario the reviewer spends reviewing.
@@ -200,9 +229,9 @@ class GanttChart:
             float: The review hours of the software tickets over the scenario's end, 0 when it ends at hour 0.
         """
         end_h = self.end_h(schedule)
-        review_h = sum(
-            plan.graph.hours.human[plan.graph.tickets[ident].size] * schedule.review_factor for ident in plan.software
-        )
+        sizes = {node.id: node.size for node in plan.graph.tickets}
+        human_h = {entry.key: entry.hours_h for entry in plan.graph.hours.human}
+        review_h = sum(human_h[sizes[ident]] * schedule.review_factor for ident in plan.software)
         self.logger.debug("Scenario %s ends at hour %s.", schedule.name, end_h)
         return review_h / end_h if end_h else 0.0
 
@@ -215,7 +244,8 @@ class GanttChart:
         Returns:
             str: The page.
         """
-        critical_h = plan.ranks_h[plan.critical[0]] if plan.critical else 0.0
+        ranks_h = {entry.key: entry.hours_h for entry in plan.ranks_h}
+        critical_h = ranks_h[plan.critical[0]] if plan.critical else 0.0
         figures = {
             "__TOTAL__": str(len(plan.graph.tickets)),
             "__MERGED__": str(len(plan.merged)),

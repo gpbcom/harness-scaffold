@@ -42,7 +42,10 @@ class TestAgentRetry:
         assert retry.causes == [cause]
         assert retry.result is not None
         assert retry.result.status == AgentStatus.DONE
-        assert retry.result.output.result == {"status": "done", "note": "ANSWERED-6630"}
+        assert {entry.key: entry.value for entry in retry.result.output.result or []} == {
+            "status": "done",
+            "note": "ANSWERED-6630",
+        }
 
     @pytest.mark.parametrize(
         ("mode", "cause"),
@@ -82,7 +85,10 @@ class TestAgentRetry:
         assert (retry.attempts, retry.retried, retry.failed, retry.cause, retry.causes) == (1, False, False, None, [])
         assert retry.result is not None
         assert retry.result.status == AgentStatus.DONE
-        assert retry.result.output.result == {"status": "done", "note": "ANSWERED-6630"}
+        assert {entry.key: entry.value for entry in retry.result.output.result or []} == {
+            "status": "done",
+            "note": "ANSWERED-6630",
+        }
         assert self._prompts(counter) == [agent_request.prompt]
 
     def test_a_retry_that_was_never_run_has_no_attempt_no_cause_and_no_result(

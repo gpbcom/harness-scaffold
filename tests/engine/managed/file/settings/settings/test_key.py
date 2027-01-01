@@ -19,6 +19,7 @@ from hscaffold.engine.managed.exception import (
     SESettingsFileUnwritable,
 )
 from hscaffold.engine.managed.file.settings.settings import SettingsFile
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.drift.finding.enums import DriftState
 from hscaffold.model.engine.managed.manifest.key.key import ManagedKey
 from hscaffold.model.engine.managed.settings.part.part import SettingsPart
@@ -55,7 +56,9 @@ class TestSettingsFileKeys:
         self, part: Dict[str, JsonValue], mark: str
     ) -> None:
         parsed = SettingsFile().parse(RELATIVE, mark + json.dumps(part))
-        assert parsed == SettingsPart(path=RELATIVE, data=part)
+        assert parsed == SettingsPart(
+            path=RELATIVE, data=[JsonEntry(key=key, value=value) for key, value in part.items()]
+        )
 
     @pytest.mark.parametrize("text", ["not json", "", "[1, 2]", '"text"', "3", "null"])
     def test_parsing_a_text_that_is_no_json_object_is_refused(self, text: str) -> None:

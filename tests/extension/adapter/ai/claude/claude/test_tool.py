@@ -129,17 +129,17 @@ class TestClaudeCodeAdapterTool:
 
         assert output.text == "Done."
         assert output.result is None
-        assert output.tokens == {"claude-opus": 15}
+        assert output.model_dump()["tokens"] == {"claude-opus": 15}
 
     def test_a_result_holding_a_json_object_is_the_structured_result(self) -> None:
         output = ClaudeCodeAdapter().read_output(a_stdout(result='{"a": 1}'), "", 0)
 
-        assert output.result == {"a": 1}
+        assert output.model_dump()["result"] == {"a": 1}
 
     def test_a_structured_output_object_is_the_structured_result(self) -> None:
         output = ClaudeCodeAdapter().read_output(a_stdout(structured_output={"b": 2}), "", 0)
 
-        assert output.result == {"b": 2}
+        assert output.model_dump()["result"] == {"b": 2}
 
     def test_without_model_usage_the_tokens_are_none(self) -> None:
         payload = json.loads(a_stdout())

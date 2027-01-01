@@ -93,7 +93,7 @@ class TestTomlMerge:
     def test_a_merged_file_has_no_differences(self, team_path: Path, harness: Dict[str, JsonValue]) -> None:
         settings = TomlSettingsFile()
         settings.upgrade(team_path, harness)
-        data = settings.parse(".codex/config.toml", team_path.read_text(encoding="utf-8")).data
+        data = settings.parse(".codex/config.toml", team_path.read_text(encoding="utf-8")).model_dump()["data"]
         assert settings.differences(data, harness) == []
 
     def test_a_file_with_crlf_line_ends_gives_the_same_bytes_as_one_with_lf(

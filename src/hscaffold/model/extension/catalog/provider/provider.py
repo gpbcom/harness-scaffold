@@ -2,10 +2,19 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
@@ -21,6 +30,10 @@ from hscaffold.model.extension.catalog.provider.exception import (
     SEProviderCatalogReasoningMismatch,
     SEProviderCatalogTierWithoutModel,
 )
+from hscaffold.model.extension.catalog.provider.reasoning.exception import SEInvalidProviderReasoningException
+from hscaffold.model.extension.catalog.provider.reasoning.reasoning import ProviderReasoning
+from hscaffold.model.extension.catalog.provider.tier.exception import SEInvalidProviderTiersException
+from hscaffold.model.extension.catalog.provider.tier.tier import ProviderTiers
 
 
 class ProviderCatalog(BaseModel):
@@ -31,8 +44,9 @@ class ProviderCatalog(BaseModel):
         provider (str): The id of the provider.
         version (str): The version of the catalogue.
         reasoning_kind (Optional[ReasoningKind]): The kind of reasoning setting, or ``None`` without one.
-        tiers (Dict[AgentTier, str]): The name of the model of each tier.
-        reasoning (Dict[ReasoningLevel, str]): The provider's own setting of each reasoning level.
+        tiers (ProviderTiers): The name of the model of each tier.
+        reasoning (Optional[ProviderReasoning]): The provider's own setting of each reasoning level, or ``None``
+            without one.
         models (List[ModelEntry]): The models of the provider.
     """
 
@@ -51,9 +65,9 @@ class ProviderCatalog(BaseModel):
     provider: str = Field(default=None, description="The id of the provider.")  # type: ignore[assignment,arg-type]
     version: str = Field(default=None, description="The version of the catalogue.")  # type: ignore[assignment,arg-type]
     reasoning_kind: Optional[ReasoningKind] = Field(default=None, description="The kind of reasoning setting.")
-    tiers: Dict[AgentTier, str] = Field(default=None, description="The name of the model of each tier.")  # type: ignore[assignment,arg-type]
-    reasoning: Dict[ReasoningLevel, str] = Field(
-        default_factory=dict, description="The provider's own setting of each reasoning level."
+    tiers: ProviderTiers = Field(default=None, description="The name of the model of each tier.")  # type: ignore[assignment,arg-type]
+    reasoning: Optional[ProviderReasoning] = Field(
+        default=None, description="The provider's own setting of each reasoning level."
     )
     models: List[ModelEntry] = Field(default=None, description="The models of the provider.")  # type: ignore[assignment,arg-type]
 
@@ -126,76 +140,65 @@ class ProviderCatalog(BaseModel):
         )
 
     @field_validator("tiers", mode="before")
-    def validate_tiers(cls, value: JsonValue) -> Dict[AgentTier, str]:
+    def validate_tiers(cls, value: Union[JsonValue, ProviderTiers]) -> ProviderTiers:
         """Check that every tier names a model, and no other key is present.
 
         Args:
-            value (JsonValue): The raw tiers.
+            value (Union[JsonValue, ProviderTiers]): The raw tiers.
 
         Returns:
-            Dict[AgentTier, str]: The model name of each tier.
+            ProviderTiers: The model name of each tier.
 
         Raises:
             SEProviderCatalogInvalidTiers: If the value is not a mapping of exactly the three tiers.
         """
-        tiers: Dict[AgentTier, str] = {}
-        if isinstance(value, dict):
-            for key, name in value.items():
-                try:
-                    tier = AgentTier(key)
-                except ValueError as error:
-                    raise SEProviderCatalogInvalidTiers(
-                        f"Invalid tiers: {value!r}.",
-                        "Must hold only the strong, mid and light tiers.",
-                    ) from error
-                if not isinstance(name, str) or not name.strip():
-                    raise SEProviderCatalogInvalidTiers(
-                        f"Invalid tiers: {value!r}.",
-                        "Must name each model with a non-empty string.",
-                    )
-                tiers[tier] = name.strip()
-        if len(tiers) != len(AgentTier):
+        try:
+            return ProviderTiers.model_validate(value)
+        except (SEInvalidProviderTiersException, ValidationError) as error:
             raise SEProviderCatalogInvalidTiers(
-                f"Invalid tiers: {value!r}.",
-                "Must be a mapping of exactly the strong, mid and light tiers.",
-            )
-        return tiers
+                f"Invalid tiers: {value!r}.",  # noqa: E501
+                "Must map exactly the strong, mid and light tiers to non-empty model names.",
+            ) from error
 
     @field_validator("reasoning", mode="before")
-    def validate_reasoning(cls, value: JsonValue) -> Dict[ReasoningLevel, str]:
-        """Check that every reasoning level holds a non-empty string or a whole number.
+    def validate_reasoning(cls, value: Union[JsonValue, ProviderReasoning]) -> Optional[ProviderReasoning]:
+        """Check that the reasoning holds the setting of each reasoning level, or nothing.
 
         Args:
-            value (JsonValue): The raw reasoning settings.
+            value (Union[JsonValue, ProviderReasoning]): The raw reasoning settings.
 
         Returns:
-            Dict[ReasoningLevel, str]: The setting of each level, an empty mapping for ``None``.
+            Optional[ProviderReasoning]: The settings, ``None`` for ``None`` or an empty mapping.
 
         Raises:
             SEProviderCatalogInvalidReasoning: If the value is not a mapping of levels to settings.
+            SEProviderCatalogReasoningMismatch: If a mapping of valid settings lacks a level.
+
+        Notes:
+            The levels a mapping lacks are filled in before it is read, so that an invalid level or setting is told
+            apart from a missing level.
         """
-        if value is None:
-            return {}
+        if value is None or value == {}:
+            return None
+        if isinstance(value, ProviderReasoning):
+            return value
+        refusal = SEProviderCatalogInvalidReasoning(
+            f"Invalid reasoning: {value!r}.",  # noqa: E501
+            "Must map the low, medium and high levels to non-empty strings or whole numbers.",
+        )
         if not isinstance(value, dict):
-            raise SEProviderCatalogInvalidReasoning(
-                f"Invalid reasoning: {value!r}.",
-                "Must be a mapping of reasoning levels to settings.",
+            raise refusal
+        filled: Dict[str, JsonValue] = {level.value: level.value for level in ReasoningLevel}
+        filled.update(value)
+        try:
+            reasoning = ProviderReasoning.model_validate(filled)
+        except (SEInvalidProviderReasoningException, ValidationError) as error:
+            raise refusal from error
+        if len(value) != len(ReasoningLevel):
+            raise SEProviderCatalogReasoningMismatch(
+                f"Invalid reasoning: {value!r}.",  # noqa: E501
+                "Must hold the low, medium and high levels.",
             )
-        reasoning: Dict[ReasoningLevel, str] = {}
-        for key, setting in value.items():
-            try:
-                level = ReasoningLevel(key)
-            except ValueError as error:
-                raise SEProviderCatalogInvalidReasoning(
-                    f"Invalid reasoning: {value!r}.",
-                    "Must hold only the low, medium and high levels.",
-                ) from error
-            if isinstance(setting, bool) or not isinstance(setting, (str, int)) or not str(setting).strip():
-                raise SEProviderCatalogInvalidReasoning(
-                    f"Invalid reasoning: {value!r}.",
-                    "Must give each level a non-empty string or a whole number.",
-                )
-            reasoning[level] = str(setting).strip()
         return reasoning
 
     @field_validator("models", mode="before")
@@ -246,21 +249,46 @@ class ProviderCatalog(BaseModel):
             SEProviderCatalogReasoningMismatch: If the reasoning and its kind do not go together.
             SEProviderCatalogTierWithoutModel: If a tier names a model with no entry.
         """
-        if self.reasoning_kind is None and self.reasoning:
+        if self.reasoning_kind is None and self.reasoning is not None:
             raise SEProviderCatalogReasoningMismatch(
                 f"Invalid reasoning: {self.reasoning!r}.",
                 "Must be empty when there is no reasoning_kind.",
             )
-        if self.reasoning_kind is not None and set(self.reasoning) != set(ReasoningLevel):
+        if self.reasoning_kind is not None and self.reasoning is None:
             raise SEProviderCatalogReasoningMismatch(
                 f"Invalid reasoning: {self.reasoning!r}.",
                 "Must hold the low, medium and high levels when there is a reasoning_kind.",
             )
         known = {entry.name for entry in self.models}
-        for tier, name in self.tiers.items():
+        for tier in AgentTier:
+            name = self.tiers.model_for(tier)
             if name not in known:
                 raise SEProviderCatalogTierWithoutModel(
                     f"Invalid tier {tier.value}: {name!r}.",
                     "Must name a model that has an entry in models.",
                 )
         return self
+
+    @field_serializer("tiers")
+    def serialize_tiers(self, tiers: ProviderTiers) -> Dict[str, str]:
+        """Write the tiers back as the mapping of tier to model name.
+
+        Args:
+            tiers (ProviderTiers): The tiers of the catalogue.
+
+        Returns:
+            Dict[str, str]: The model name of each tier.
+        """
+        return tiers.model_dump()
+
+    @field_serializer("reasoning")
+    def serialize_reasoning(self, reasoning: Optional[ProviderReasoning]) -> Dict[str, str]:
+        """Write the reasoning back as the mapping of level to setting.
+
+        Args:
+            reasoning (Optional[ProviderReasoning]): The reasoning settings of the catalogue.
+
+        Returns:
+            Dict[str, str]: The setting of each level, empty without reasoning.
+        """
+        return {} if reasoning is None else reasoning.model_dump()

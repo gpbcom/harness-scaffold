@@ -8,6 +8,7 @@ from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.enums import EnforcerKind, FindingKind
 from hscaffold.model.module.rule.finding.finding import RuleFinding
 from hscaffold.model.module.rule.gap.change import GapChange
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.check.gap.gap import GapCheck
 
@@ -19,7 +20,7 @@ FIX = "src/hscaffold/fix.py"
 def a_registry(rule_id: str = "R-1", paths: Optional[List[str]] = None) -> EnforcementRegistry:
     chosen = [NEW_TEST] if paths is None else paths
     enforcers = [Enforcer(kind=EnforcerKind.TEST, path=path, what="proves it") for path in chosen]
-    return EnforcementRegistry(rules={rule_id: enforcers})
+    return EnforcementRegistry(rules=[RuleEnforcement(rule_id=rule_id, enforcers=enforcers)])
 
 
 def kinds(findings: List[RuleFinding]) -> List[FindingKind]:

@@ -13,3 +13,11 @@ class SEPersonaAnswerInvalidDenied(SEInvalidPersonaAnswerException):
 
 class SEPersonaAnswerInvalidPersonas(SEInvalidPersonaAnswerException):
     """Exception raised when an invalid ``personas`` is provided."""
+
+
+class SEPersonaRecordInvalidUnknownKeys(SEInvalidPersonaAnswerException):
+    """Exception raised when an invalid ``unknown-keys`` is provided."""
+
+
+class SEPersonaRecordInvalidValue(SEInvalidPersonaAnswerException):
+    """Exception raised when a value of a persona record is of no JSON type."""

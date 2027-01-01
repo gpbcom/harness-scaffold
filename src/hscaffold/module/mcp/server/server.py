@@ -104,8 +104,8 @@ class McpServer(AsyncRunnable):
         tool: BaseModel = types.Tool(
             name=description.name,
             description=description.description,
-            inputSchema=description.input_schema,
-            outputSchema=description.output_schema,
+            inputSchema=description.input_schema.model_dump(by_alias=True),
+            outputSchema=description.output_schema.model_dump(by_alias=True),
             annotations=annotations,
             _meta={"output-model": description.output_model},
         )

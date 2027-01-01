@@ -8,7 +8,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.module.qa.enums import FindingKind, PersonaVerdict, ReleaseStatus
+from hscaffold.model.module.qa.enums import PersonaVerdict, ReleaseStatus
 from hscaffold.model.module.qa.judge.attempt.attempt import ScriptAttempt
 from hscaffold.model.module.qa.judge.candidate.candidate import TriageCandidate
 from hscaffold.model.module.qa.judge.enums import FindingSource, MissionOutcome, RerunOutcome
@@ -20,6 +20,8 @@ from hscaffold.model.module.qa.release.manifest.manifest import ReleaseManifest
 from hscaffold.model.module.qa.runner.enums import RunStatus
 from hscaffold.model.module.qa.runner.run.record.record import RunRecord
 from hscaffold.model.module.qa.scenario.scenario import QaScenario
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.result.result import ScriptResult
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
 from hscaffold.module.qa.verdict.exception import SEVerdictInputMissing, SEVerdictRestoreFailed
@@ -198,29 +200,29 @@ class JudgeRun(AsyncRunnable):
             run_id=self.record.run_id,
             run_key=self.record.run_key,
             script_results=self.results,
-            persona_verdicts={},
+            persona_verdicts=[],
             provisional=[],
             release_status=ReleaseStatus.ABORTED,
             degraded=self.record.degraded,
-            counts={},
+            counts=FindingCounts(),
             coverage=self.tally.coverage(self.scenarios, self.manifest),
         )
 
-    def _counts(self, outcomes: Sequence[TriageOutcome]) -> Dict[FindingKind, Dict[str, int]]:
+    def _counts(self, outcomes: Sequence[TriageOutcome]) -> FindingCounts:
         """Arrange the counts of the outcomes as the verdict file writes them.
 
         Args:
             outcomes (Sequence[TriageOutcome]): The triage outcomes.
 
         Returns:
-            Dict[FindingKind, Dict[str, int]]: The counts, by kind then by rating.
+            FindingCounts: The counts, by kind then by rating.
         """
         assert self.tally is not None
-        counts: Dict[FindingKind, Dict[str, int]] = {}
+        counts: Dict[str, Dict[str, int]] = {}
         for item in self.tally.counts(outcomes):
-            counts.setdefault(item.kind, {})[item.rating] = item.count
+            counts.setdefault(item.kind.value, {})[item.rating] = item.count
         self.logger.debug("Arranged the counts of %d kinds of finding.", len(counts))
-        return counts
+        return FindingCounts.model_validate(counts)
 
     async def _replay(self) -> Tuple[List[ScriptResult], List[TriageCandidate]]:
         """Re-run the failed scripts and reproduce the agent findings.
@@ -293,7 +295,7 @@ class JudgeRun(AsyncRunnable):
             run_id=self.record.run_id,
             run_key=self.record.run_key,
             script_results=self.results,
-            persona_verdicts=verdicts,
+            persona_verdicts=[PersonaVerdictEntry(persona_id=key, verdict=value) for key, value in verdicts.items()],
             provisional=provisional,
             release_status=status,
             degraded=self.record.degraded,

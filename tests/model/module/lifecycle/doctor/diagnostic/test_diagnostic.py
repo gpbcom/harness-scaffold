@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Optional, Type
+import json
+from typing import Dict, List, Optional, Type, Union
 
 # Third-party imports
 import pytest
@@ -21,6 +22,7 @@ from hscaffold.model.module.lifecycle.doctor.diagnostic.exception import (
     SEDiagnosticInvalidUsageFix,
     SEInvalidDiagnosticException,
 )
+from hscaffold.model.module.lifecycle.doctor.diagnostic.manifest.manifest import DiagnosticManifests
 
 Values = Dict[str, JsonValue]
 
@@ -36,7 +38,7 @@ class TestDiagnostic:
 
     def test_defaults(self, values: Values) -> None:
         diagnostic = Diagnostic.model_validate(values)
-        assert diagnostic.manifests == {}
+        assert diagnostic.manifests == DiagnosticManifests()
         assert diagnostic.checks == []
         assert diagnostic.usage_error is None
         assert diagnostic.usage_fix is None
@@ -54,7 +56,9 @@ class TestDiagnostic:
         )
         diagnostic = Diagnostic.model_validate(values)
         assert diagnostic.engine_version == "0.1.0"
-        assert diagnostic.manifests == {"project": ".claude/manifest.json", "global": "~/.claude/manifest.json"}
+        assert diagnostic.manifests == DiagnosticManifests.model_validate(
+            {"project": ".claude/manifest.json", "global_": "~/.claude/manifest.json"}
+        )
         assert [check.status for check in diagnostic.checks] == [CheckStatus.OK, CheckStatus.WARN]
         assert diagnostic.usage_error == "nothing installed"
         assert diagnostic.usage_fix == "hs install"
@@ -63,11 +67,39 @@ class TestDiagnostic:
         check = DoctorCheck.model_validate(a_check("warn"))
         assert Diagnostic.model_validate({"engine_version": "0.1.0", "checks": [check]}).checks == [check]
 
+    def test_the_paths_of_a_manifests_mapping_are_stripped(self, values: Values) -> None:
+        values["manifests"] = {"project": " a.json "}
+        assert Diagnostic.model_validate(values).manifests.project == "a.json"
+
+    @pytest.mark.parametrize(
+        "manifests",
+        [DiagnosticManifests(project="a.json"), {"project": "a.json"}],
+    )
+    def test_a_manifests_instance_or_its_mapping_is_accepted(self, values: Values, manifests: JsonValue) -> None:
+        values["manifests"] = manifests
+        assert Diagnostic.model_validate(values).manifests == DiagnosticManifests(project="a.json")
+
+    @pytest.mark.parametrize(
+        "manifests",
+        [{}, {"project": "p.json"}, {"global": "g.json"}, {"project": "p.json", "global": "g.json"}],
+    )
+    def test_a_manifests_mapping_of_today_is_dumped_back_unchanged(
+        self, values: Values, manifests: Dict[str, JsonValue]
+    ) -> None:
+        values["manifests"] = manifests
+        diagnostic = Diagnostic.model_validate(values)
+        assert diagnostic.model_dump()["manifests"] == manifests
+        assert diagnostic.model_dump(mode="json", by_alias=True)["manifests"] == manifests
+        written = json.dumps(manifests, separators=(",", ":"))
+        assert f'"manifests":{written}' in diagnostic.model_dump_json()
+
     @pytest.mark.parametrize(
         ("field", "default"),
-        [("manifests", {}), ("checks", []), ("usage_error", None), ("usage_fix", None)],
+        [("manifests", DiagnosticManifests()), ("checks", []), ("usage_error", None), ("usage_fix", None)],
     )
-    def test_none_becomes_the_default(self, values: Values, field: str, default: Optional[JsonValue]) -> None:
+    def test_none_becomes_the_default(
+        self, values: Values, field: str, default: Union[DiagnosticManifests, List[JsonValue], None]
+    ) -> None:
         values[field] = None
         assert getattr(Diagnostic.model_validate(values), field) == default
 
@@ -83,6 +115,8 @@ class TestDiagnostic:
             ("manifests", {"project": "  "}, SEDiagnosticInvalidManifests),
             ("manifests", ["project"], SEDiagnosticInvalidManifests),
             ("manifests", "project", SEDiagnosticInvalidManifests),
+            ("manifests", {"project": 3}, SEDiagnosticInvalidManifests),
+            ("manifests", 3, SEDiagnosticInvalidManifests),
             ("checks", "ok", SEDiagnosticInvalidChecks),
             ("checks", 3, SEDiagnosticInvalidChecks),
             ("checks", {"a": 1}, SEDiagnosticInvalidChecks),

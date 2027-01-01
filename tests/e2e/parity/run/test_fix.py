@@ -46,7 +46,7 @@ class TestFixParity:
 
         routing = FixRouter(self._chain()).route([blocker], ran)
 
-        target = routing.routes if ran else routing.kept
+        target = {route.task_id: route.blockers for route in (routing.routes if ran else routing.kept)}
         assert list(target) == ["K01"]
         assert [part.file for part in target["K01"]] == ["src/k01.py"]
 

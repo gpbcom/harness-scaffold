@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from hscaffold.model.module.ticket.schedule.calibration.calibration import Calibration
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.merge.merge import MergedTickets
 from hscaffold.model.module.ticket.schedule.setting.setting import GanttSettings
@@ -75,7 +76,7 @@ class SizeCalibrator:
                 "The phase is not written as P and a number.",
                 "Write the phase as P5, for example.",
             )
-        found = [ticket for ticket in graph.tickets if int(ticket[1:].split(".")[0]) == int(phase[1:])]
+        found = [ticket.id for ticket in graph.tickets if int(ticket.id[1:].split(".")[0]) == int(phase[1:])]
         if not found:
             self.logger.error("The ticket graph holds no ticket of %s.", phase)
             raise SETicketSchedulePhaseError(
@@ -108,12 +109,14 @@ class SizeCalibrator:
             self.logger.error("Cannot read the facts of %s: %s.", phase, type(error).__name__)
             raise SETicketSchedulePhaseError(error.cause, error.action) from error
         wanted = set(members) & set(merged.tickets)
+        size_of = {ticket.id: ticket.size for ticket in graph.tickets}
+        known = {entry.key for entry in graph.hours.agent}
         found: Dict[str, List[float]] = {}
         for facts in read.tickets:
             if facts.ticket not in wanted or facts.agent_time_s is None:
                 continue
-            size = graph.tickets[facts.ticket].size
-            if size in graph.hours.agent:
+            size = size_of[facts.ticket]
+            if size in known:
                 found.setdefault(size, []).append(facts.agent_time_s / 3600)
         self.logger.debug("Measured tickets of %d sizes in %s.", len(found), phase)
         return found
@@ -139,11 +142,12 @@ class SizeCalibrator:
             "| Size | Tickets | Estimate (h) | Median measured (h) | Rule | New (h) |",
             "| --- | --- | --- | --- | --- | --- |",
         ]
-        for size, found in calibration.sizes.items():
+        agent = {entry.key: entry.hours_h for entry in calibration.agent}
+        for found in calibration.sizes:
             middle = found.median_h if found.median_h is not None else "-"
             lines.append(
-                f"| {size} | {found.tickets} | {found.estimate_h} | {middle} | {found.rule.value} | "
-                f"{calibration.agent[size]} |"
+                f"| {found.size} | {found.tickets} | {found.estimate_h} | {middle} | {found.rule.value} | "
+                f"{agent[found.size]} |"
             )
         self.logger.debug("Wrote the table of %d sizes.", len(calibration.sizes))
         return "\n".join(lines)
@@ -166,7 +170,8 @@ class SizeCalibrator:
         members = self._members(phase, graph)
         measured = await self._measured(phase, graph, merged, members)
         total = sum(sum(values) for values in measured.values())
-        estimated = sum(graph.hours.agent[size] * len(values) for size, values in measured.items())
+        graph_h = {entry.key: entry.hours_h for entry in graph.hours.agent}
+        estimated = sum(graph_h[size] * len(values) for size, values in measured.items())
         if not estimated:
             self.logger.error("No merged ticket of %s has its agent time measured.", phase)
             raise SETicketScheduleCalibrationError(
@@ -174,17 +179,20 @@ class SizeCalibrator:
                 "Calibrate from a phase whose merged tickets have their timings.",
             )
         ratio = total / estimated
-        sizes: Dict[str, SizeCalibration] = {}
-        agent: Dict[str, float] = {}
-        for size, old in graph.hours.agent.items():
+        sizes: List[SizeCalibration] = []
+        agent: List[HourEntry] = []
+        for size, old in graph_h.items():
             values = measured.get(size, [])
             by_median = len(values) >= self.settings.calibration_min_tickets
-            agent[size] = round(median(values) if by_median else old * ratio, 2)
-            sizes[size] = SizeCalibration(
-                tickets=len(values),
-                estimate_h=old,
-                median_h=round(median(values), 2) if values else None,
-                rule=CalibrationRule.MEDIAN if by_median else CalibrationRule.RATIO,
+            agent.append(HourEntry(key=size, hours_h=round(median(values) if by_median else old * ratio, 2)))
+            sizes.append(
+                SizeCalibration(
+                    size=size,
+                    tickets=len(values),
+                    estimate_h=old,
+                    median_h=round(median(values), 2) if values else None,
+                    rule=CalibrationRule.MEDIAN if by_median else CalibrationRule.RATIO,
+                )
             )
         count = sum(len(values) for values in measured.values())
         self.logger.info("Calibrated %d sizes from %d tickets of %s.", len(sizes), count, phase)

@@ -13,6 +13,7 @@ from hscaffold.engine.managed.exception import SETemplateVariableMissing
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.module.board.issue.enums import CustomerIssueKind
 from hscaffold.model.module.board.issue.label.label import IssueLabels
@@ -145,7 +146,8 @@ class IssueFormRender:
             texts[path] = TextFile().normalise(text.rstrip("\n") + "\n")
             origins[path] = (adapter.ID, template, kind)
             self.logger.debug("Rendered %s.", path)
-        report = IssueFormReport(host=adapter.ID, paths=sorted(texts), skipped=skipped)
+        entries = [TextEntry(key=path, value=reason) for path, reason in skipped.items()]
+        report = IssueFormReport(host=adapter.ID, paths=sorted(texts), skipped=entries)
         self.logger.info("Rendered %d issue forms of %s, skipped %d.", len(texts), adapter.ID, len(skipped))
         return texts, origins, report
 

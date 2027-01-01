@@ -123,6 +123,8 @@ The steps, in the order they run:
    in the header of the call and never logged.
 3. **Read the schema.** [`NotionReader`](reader/reader.py) reads the database once per instance. It finds the
    title, status and people properties by type, the `Kind`, `Labels`, `Parent` and `Blocked by` properties by name and type, and records which of them exist.
+   The properties of the database are held as a list of `JsonEntry` models, a name and its raw value, in payload order,
+   so no field holds a dictionary ([D66](../../../../../../docs/specs/06-decisions/technical/d66-a-model-s-field-is-never-a-dictionary.md)).
 4. **Send the call.** Each public method of [`NotionClient`](client/client.py) makes one call to the Notion API through its
    private `_request`, which sends it with the `HttpClient` of [`http/client.py`](../../http/client.py). On a 429 or a 5xx
    answer the base client waits and tries again, up to three retries, and raises `SEProjectToolRateLimitedError` when Notion
@@ -209,7 +211,9 @@ exceptions, the base `SEInvalid<Model>Exception` first:
 | `NotionParagraph` | [`paragraph/paragraph.py`](../../../../model/extension/adapter/pm/notion/paragraph/paragraph.py) | One paragraph of a page body, cut into the chunks Notion accepts |
 
 `NotionPropertyKind`, in [`property/enums.py`](../../../../model/extension/adapter/pm/notion/property/enums.py), lists the kinds
-of property the adapter sets.
+of property the adapter sets. The properties read from Notion are `JsonEntry` models of the engine's entry model, one per
+property name ([`client.py`](client/client.py)), and the reader looks a property up by its name in that list. The JSON
+sent to and read from Notion keeps its shape.
 
 ### Credentials, limits, paging and retries
 

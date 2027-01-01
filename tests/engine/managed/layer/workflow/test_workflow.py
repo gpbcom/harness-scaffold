@@ -29,7 +29,7 @@ class TestWorkflowPackLayering:
         return PackExtension(name=name, version="2", engine=">=0.1", extends=extends, changes=list(changes))
 
     def _change(self, key: str, fields: Dict[str, JsonValue]) -> LayerChange:
-        return LayerChange(operation=LayerOperation.CHANGE, key=key, fields=fields)
+        return LayerChange.model_validate({"operation": LayerOperation.CHANGE, "key": key, "fields": fields})
 
     def _apply(self, *changes: LayerChange) -> WorkflowPack:
         return WorkflowPackLayering().apply(self._default(), "default", [self._extension(*changes)])
@@ -71,7 +71,9 @@ class TestWorkflowPackLayering:
         items = WorkflowPackLayering().items(pack, "default")
 
         assert [item.key for item in items] == self._names(pack)
-        assert [item.fields for item in items] == [self._fields(pack, step.name) for step in pack.steps]
+        assert [item.serialize_fields(item.fields) for item in items] == [
+            self._fields(pack, step.name) for step in pack.steps
+        ]
         assert {item.origin for item in items} == {"default"}
 
     def test_the_policy_protects_the_stops_the_gates_and_the_commit(self) -> None:
@@ -101,7 +103,9 @@ class TestWorkflowPackLayering:
             "tier": "strong",
             "lenses": ["security"],
         }
-        added = LayerChange(operation=LayerOperation.ADD, key="security-review", after="review", fields=fields)
+        added = LayerChange.model_validate(
+            {"operation": LayerOperation.ADD, "key": "security-review", "after": "review", "fields": fields}
+        )
 
         names = self._names(self._apply(added))
 
@@ -110,7 +114,7 @@ class TestWorkflowPackLayering:
 
     def test_a_step_is_replaced_by_its_name(self) -> None:
         fields: Dict[str, JsonValue] = {"name": "explain", "kind": "run-agent", "agent-kind": "explainer"}
-        replaced = LayerChange(operation=LayerOperation.REPLACE, key="explain", fields=fields)
+        replaced = LayerChange.model_validate({"operation": LayerOperation.REPLACE, "key": "explain", "fields": fields})
 
         pack = self._apply(replaced)
 
@@ -160,14 +164,18 @@ class TestWorkflowPackLayering:
         fields: Dict[str, JsonValue] = {"name": step, "kind": "run-command"}
 
         with pytest.raises(SEPackLayerControlError):
-            self._apply(LayerChange(operation=LayerOperation.REPLACE, key=step, fields=fields))
+            self._apply(
+                LayerChange.model_validate({"operation": LayerOperation.REPLACE, "key": step, "fields": fields})
+            )
 
     @pytest.mark.parametrize(("agent_kind", "after"), [("implementer", "plan"), ("planner", "plan-approval")])
     def test_a_pack_that_loses_the_plans_approval_through_moved_steps_is_refused(
         self, agent_kind: str, after: str
     ) -> None:
         fields: Dict[str, JsonValue] = {"name": "extra", "kind": "run-agent", "agent-kind": agent_kind}
-        added = LayerChange(operation=LayerOperation.ADD, key="extra", after=after, fields=fields)
+        added = LayerChange.model_validate(
+            {"operation": LayerOperation.ADD, "key": "extra", "after": after, "fields": fields}
+        )
 
         with pytest.raises(SEPackLayerControlError) as refusal:
             self._apply(added)
@@ -181,7 +189,9 @@ class TestWorkflowPackLayering:
 
     def test_a_resolved_pack_with_a_key_the_schema_lacks_is_refused(self) -> None:
         fields: Dict[str, JsonValue] = {"name": "approve", "kind": "run-command", "person": False}
-        added = LayerChange(operation=LayerOperation.ADD, key="approve", after="review", fields=fields)
+        added = LayerChange.model_validate(
+            {"operation": LayerOperation.ADD, "key": "approve", "after": "review", "fields": fields}
+        )
 
         with pytest.raises(SEPackLayerChangeError):
             self._apply(added)

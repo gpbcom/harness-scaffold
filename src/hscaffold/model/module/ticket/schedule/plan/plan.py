@@ -7,10 +7,26 @@ from sys import float_info
 from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    ValidationInfo,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.count.exception import SEInvalidCountEntryException
+from hscaffold.model.core.entry.listing.exception import SEInvalidListEntryException
+from hscaffold.model.core.entry.listing.listing import ListEntry
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.schedule.entry.hour.exception import SEInvalidHourEntryException
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.graph.graph import TicketGraph
 from hscaffold.model.module.ticket.schedule.plan.exception import (
     SERoadmapPlanInvalidAreas,
@@ -46,9 +62,9 @@ class RoadmapPlan(BaseModel):
         software (List[str]): The ids of the software tickets.
         field (List[str]): The ids of the tickets that wait on the field.
         critical (List[str]): The ids of the tickets of the critical path.
-        areas (Dict[str, List[str]]): The areas of each ticket, by id.
-        ranks_h (Dict[str, float]): The rank of each ticket, in hours, by id.
-        waves (Dict[str, int]): The wave of each ticket, by id.
+        areas (List[ListEntry]): The areas of each ticket, by id.
+        ranks_h (List[HourEntry]): The rank of each ticket, in hours, by id.
+        waves (List[CountEntry]): The wave of each ticket, by id.
         schedules (List[ScenarioSchedule]): The schedule of each scenario.
         unlocked (ScenarioSchedule): The schedule with no limit of lanes.
         calendar (List[str]): The working days, as ISO dates.
@@ -69,9 +85,9 @@ class RoadmapPlan(BaseModel):
     software: List[str] = Field(default=[], description="The ids of the software tickets.")
     field: List[str] = Field(default=[], description="The ids of the tickets that wait on the field.")
     critical: List[str] = Field(default=[], description="The ids of the tickets of the critical path.")
-    areas: Dict[str, List[str]] = Field(default={}, description="The areas of each ticket, by id.")
-    ranks_h: Dict[str, float] = Field(default={}, description="The rank of each ticket, in hours, by id.")
-    waves: Dict[str, int] = Field(default={}, description="The wave of each ticket, by id.")
+    areas: List[ListEntry] = Field(default=[], description="The areas of each ticket, by id.")
+    ranks_h: List[HourEntry] = Field(default=[], description="The rank of each ticket, in hours, by id.")
+    waves: List[CountEntry] = Field(default=[], description="The wave of each ticket, by id.")
     schedules: List[ScenarioSchedule] = Field(description="The schedule of each scenario.")
     unlocked: ScenarioSchedule = Field(description="The schedule with no limit of lanes.")
     calendar: List[str] = Field(description="The working days, as ISO dates.")
@@ -198,20 +214,32 @@ class RoadmapPlan(BaseModel):
         return items
 
     @field_validator("areas", mode="before")
-    def validate_areas(cls, value: JsonValue) -> Dict[str, List[str]]:
-        """Check that ``areas`` maps ticket ids to lists of strings and strip them.
+    def validate_areas(cls, value: Union[JsonValue, List[ListEntry]]) -> List[ListEntry]:
+        """Read ``areas``, ticket ids to lists of strings, from a mapping or a list, and strip them.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[ListEntry]]): The raw input.
 
         Returns:
-            Dict[str, List[str]]: The areas by id, empty for ``None``.
+            List[ListEntry]: The areas by id, empty for ``None``.
 
         Raises:
             SERoadmapPlanInvalidAreas: If the value has another shape.
         """
         if value is None:
-            return {}
+            return []
+        refusal = SERoadmapPlanInvalidAreas(
+            f"Invalid areas: {value!r}.",  # noqa: E501
+            "Must be a mapping of ticket ids to lists of strings.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [ListEntry.model_validate(item) for item in value]
+            except (SEInvalidListEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.model_dump()["values"] for entry in given}
         entries = value if isinstance(value, dict) else {}
         areas = {
             key: [area.strip() for area in items if isinstance(area, str)]
@@ -221,27 +249,36 @@ class RoadmapPlan(BaseModel):
             and all(isinstance(area, str) for area in items)
         }
         if not isinstance(value, dict) or len(areas) != len(entries):
-            raise SERoadmapPlanInvalidAreas(
-                f"Invalid areas: {value!r}.",  # noqa: E501
-                "Must be a mapping of ticket ids to lists of strings.",
-            )
-        return areas
+            raise refusal
+        return [ListEntry(key=key, values=items) for key, items in areas.items()]
 
     @field_validator("ranks_h", mode="before")
-    def validate_ranks_h(cls, value: JsonValue) -> Dict[str, float]:
-        """Check that ``ranks_h`` maps ticket ids to finite numbers of ``RANKS_H_MIN`` or more.
+    def validate_ranks_h(cls, value: Union[JsonValue, List[HourEntry]]) -> List[HourEntry]:
+        """Read ``ranks_h``, ticket ids to finite numbers of ``RANKS_H_MIN`` or more, from a mapping or a list.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[HourEntry]]): The raw input.
 
         Returns:
-            Dict[str, float]: The ranks by id, empty for ``None``.
+            List[HourEntry]: The ranks by id, empty for ``None``.
 
         Raises:
             SERoadmapPlanInvalidRanksH: If the value has another shape.
         """
         if value is None:
-            return {}
+            return []
+        refusal = SERoadmapPlanInvalidRanksH(
+            f"Invalid ranks_h: {value!r}.",  # noqa: E501
+            f"Must be a mapping of ticket ids to finite numbers of {cls.RANKS_H_MIN} or more.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [HourEntry.model_validate(item) for item in value]
+            except (SEInvalidHourEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.hours_h for entry in given}
         entries = value if isinstance(value, dict) else {}
         ranks = {
             key: float(rank)
@@ -252,27 +289,36 @@ class RoadmapPlan(BaseModel):
             and cls.RANKS_H_MIN <= rank <= float_info.max
         }
         if not isinstance(value, dict) or len(ranks) != len(entries):
-            raise SERoadmapPlanInvalidRanksH(
-                f"Invalid ranks_h: {value!r}.",  # noqa: E501
-                f"Must be a mapping of ticket ids to finite numbers of {cls.RANKS_H_MIN} or more.",
-            )
-        return ranks
+            raise refusal
+        return [HourEntry(key=key, hours_h=rank) for key, rank in ranks.items()]
 
     @field_validator("waves", mode="before")
-    def validate_waves(cls, value: JsonValue) -> Dict[str, int]:
-        """Check that ``waves`` maps ticket ids to integers of ``WAVES_MIN`` or more.
+    def validate_waves(cls, value: Union[JsonValue, List[CountEntry]]) -> List[CountEntry]:
+        """Read ``waves``, ticket ids to integers of ``WAVES_MIN`` or more, from a mapping or a list.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[CountEntry]]): The raw input.
 
         Returns:
-            Dict[str, int]: The waves by id, empty for ``None``.
+            List[CountEntry]: The waves by id, empty for ``None``.
 
         Raises:
             SERoadmapPlanInvalidWaves: If the value has another shape.
         """
         if value is None:
-            return {}
+            return []
+        refusal = SERoadmapPlanInvalidWaves(
+            f"Invalid waves: {value!r}.",  # noqa: E501
+            f"Must be a mapping of ticket ids to integers of {cls.WAVES_MIN} or more.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [CountEntry.model_validate(item) for item in value]
+            except (SEInvalidCountEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.count for entry in given}
         entries = value if isinstance(value, dict) else {}
         waves = {
             key: wave
@@ -283,11 +329,8 @@ class RoadmapPlan(BaseModel):
             and wave >= cls.WAVES_MIN
         }
         if not isinstance(value, dict) or len(waves) != len(entries):
-            raise SERoadmapPlanInvalidWaves(
-                f"Invalid waves: {value!r}.",  # noqa: E501
-                f"Must be a mapping of ticket ids to integers of {cls.WAVES_MIN} or more.",
-            )
-        return waves
+            raise refusal
+        return [CountEntry(key=key, count=wave) for key, wave in waves.items()]
 
     @field_validator("schedules", mode="before")
     def validate_schedules(
@@ -374,11 +417,54 @@ class RoadmapPlan(BaseModel):
         Raises:
             SERoadmapPlanUnknownTicket: If a list or a mapping names another ticket.
         """
-        named = set(self.merged).union(self.software, self.field, self.critical, self.areas, self.ranks_h, self.waves)
-        unknown = sorted(named - set(self.graph.tickets))
+        named = set(self.merged).union(
+            self.software,
+            self.field,
+            self.critical,
+            (entry.key for entry in self.areas),
+            (entry.key for entry in self.ranks_h),
+            (entry.key for entry in self.waves),
+        )
+        unknown = sorted(named - {ticket.id for ticket in self.graph.tickets})
         if unknown:
             raise SERoadmapPlanUnknownTicket(
                 f"The plan names tickets the graph does not hold: {unknown}.",  # noqa: E501
                 "Name tickets of graph.tickets only.",
             )
         return self
+
+    @field_serializer("areas")
+    def serialize_areas(self, areas: List[ListEntry]) -> Dict[str, List[str]]:
+        """Write ``areas`` back as the mapping of ticket id to areas.
+
+        Args:
+            areas (List[ListEntry]): The entries.
+
+        Returns:
+            Dict[str, List[str]]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.values for entry in areas}
+
+    @field_serializer("ranks_h")
+    def serialize_ranks_h(self, ranks_h: List[HourEntry]) -> Dict[str, float]:
+        """Write ``ranks_h`` back as the mapping of ticket id to rank.
+
+        Args:
+            ranks_h (List[HourEntry]): The entries.
+
+        Returns:
+            Dict[str, float]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.hours_h for entry in ranks_h}
+
+    @field_serializer("waves")
+    def serialize_waves(self, waves: List[CountEntry]) -> Dict[str, int]:
+        """Write ``waves`` back as the mapping of ticket id to wave.
+
+        Args:
+            waves (List[CountEntry]): The entries.
+
+        Returns:
+            Dict[str, int]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.count for entry in waves}

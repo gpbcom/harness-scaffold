@@ -130,7 +130,7 @@ flowchart LR
    ([`python.py`](python.py)).
 2. **The pack describes itself.** `describe()` returns its id `python`, its name, the extension `.py`, the interface
    version, its toolchains, `default` first, then `poetry`, and the comment style of its files, `#` for `.py` and
-   `.toml` ([`python.py`](python.py)).
+   `.toml`, held as one `ExtensionCommentStyle` per extension ([`python.py`](python.py)).
 3. **The skeleton is listed, never written.** `skeleton()` uses the default toolchain. `toolchain_skeleton()` checks
    that each folder is a relative path, derives the package name and lists, per folder, `pyproject.toml`,
    `src/<package>/__init__.py` and `tests/test_project.py`, then the files of the convention suite. The package name comes
@@ -332,7 +332,8 @@ by [`PipelineRender`](../../../module/setup/generation/pipeline/render.py). Each
 - **One job per folder.** The pack's steps make one job, with the id `python` for the first folder of the pack, and
   `python-2`, `python-3`... for the others. Each job names the pack as its name.
 - **The tools of a job come from its steps.** The tools are listed once each, in order of appearance, with the first
-  version given. `python` comes before `uv`, or `python` before `poetry`, so the image of a GitLab or Bitbucket job is
+  version given. Each step holds its tool versions as a list of `TextEntry` models (a tool and its version), in the order
+  of `TOOL_VERSIONS`, and the rendered pipelines keep the same shape. `python` comes before `uv`, or `python` before `poetry`, so the image of a GitLab or Bitbucket job is
   `python:3.11`. On GitHub the image is not used: the job runs on `ubuntu-latest` and sets the tools up with its
   `tool/` parts (`actions/setup-python`, `astral-sh/setup-uv` or `pipx install poetry`).
 - **Tool versions are the pack's, not the host's.** A host renders a tool only through its own template, so a tool with

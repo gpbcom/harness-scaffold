@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import tomllib
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 # Third-party imports
 import pytest
@@ -12,6 +12,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.engine.managed.override.exception import SEOverrideInvalid
 from hscaffold.engine.managed.override.override import OverrideFolder
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.managed.override.enums import OverrideFormat, OverrideMode
 from hscaffold.model.engine.managed.override.override import Override
 from tests.engine.managed.override.override.helpers import write_override
@@ -34,6 +35,9 @@ def extend(content: str, path: str = TOML_TARGET) -> Override:
 
 
 class TestTomlOverride:
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     @pytest.mark.parametrize("path", [TOML_TARGET, ".grok/config.toml", "settings.TOML"])
     def test_a_toml_suffix_is_the_toml_format(self, override_folder: OverrideFolder, path: str) -> None:
         assert override_folder.target_format(path) is OverrideFormat.TOML
@@ -162,8 +166,8 @@ class TestTomlOverride:
         write_override(scope_root, TOML_TARGET, f'{TOML_HEADER}\n[mcp_servers.team]\ncommand = "t"\n'.encode())
         report = override_folder.merge_all({TOML_TARGET: GENERATED})
         assert report.applied == [TOML_TARGET]
-        assert report.skipped == {}
-        assert sorted(tomllib.loads(report.merged[TOML_TARGET])["mcp_servers"]) == ["harness", "team"]
+        assert self.texts(report.skipped) == {}
+        assert sorted(tomllib.loads(self.texts(report.merged)[TOML_TARGET])["mcp_servers"]) == ["harness", "team"]
 
     @pytest.mark.parametrize(
         "text",
@@ -174,8 +178,8 @@ class TestTomlOverride:
     ) -> None:
         write_override(scope_root, TOML_TARGET, text.encode())
         report = override_folder.merge_all({TOML_TARGET: GENERATED})
-        assert report.skipped == {TOML_TARGET: f"The override of {TOML_TARGET} is not valid TOML."}
-        assert TOML_TARGET not in report.merged
+        assert self.texts(report.skipped) == {TOML_TARGET: f"The override of {TOML_TARGET} is not valid TOML."}
+        assert TOML_TARGET not in self.texts(report.merged)
         assert report.applied == []
 
     def test_the_same_inputs_give_the_same_bytes(self, override_folder: OverrideFolder, tmp_path: Path) -> None:

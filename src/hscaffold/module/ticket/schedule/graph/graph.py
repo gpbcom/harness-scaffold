@@ -140,8 +140,9 @@ class TicketGraphFile:
         """
         data, _ = self._load()
         hours = cast(Dict[str, JsonValue], data["hours"])
-        hours["agent"] = dict(calibration.agent)
-        hours["calibration"] = calibration.model_dump(mode="json", exclude={"agent"})
+        dumped = calibration.model_dump(mode="json")
+        hours["agent"] = dumped.pop("agent")
+        hours["calibration"] = dumped
         text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
         try:
             written = self.text_file.replace(self.path, text.encode("utf-8"))

@@ -50,6 +50,12 @@ class TestSizeCalibrator:
             with_timings(root, ticket, [a_call(f"{ticket}-1", seconds=spent)])
         return root
 
+    def _agent(self, found: Calibration) -> Dict[str, float]:
+        return {entry.key: entry.hours_h for entry in found.agent}
+
+    def _sizes(self, found: Calibration) -> Dict[str, SizeCalibration]:
+        return {entry.size: entry for entry in found.sizes}
+
     def _calibrate(
         self,
         root: Path,
@@ -68,20 +74,26 @@ class TestSizeCalibrator:
     def test_a_size_with_enough_measured_tickets_takes_their_median(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS))
 
-        assert found.agent["M"] == 1.5
-        assert found.sizes["M"] == SizeCalibration(tickets=3, estimate_h=2.0, median_h=1.5, rule=CalibrationRule.MEDIAN)
+        assert self._agent(found)["M"] == 1.5
+        assert self._sizes(found)["M"] == SizeCalibration(
+            size="M", tickets=3, estimate_h=2.0, median_h=1.5, rule=CalibrationRule.MEDIAN
+        )
 
     def test_a_size_with_fewer_tickets_takes_its_estimate_times_the_ratio_of_the_phase(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS))
 
-        assert found.agent["S"] == 0.86
-        assert found.sizes["S"] == SizeCalibration(tickets=1, estimate_h=1.0, median_h=0.5, rule=CalibrationRule.RATIO)
+        assert self._agent(found)["S"] == 0.86
+        assert self._sizes(found)["S"] == SizeCalibration(
+            size="S", tickets=1, estimate_h=1.0, median_h=0.5, rule=CalibrationRule.RATIO
+        )
 
     def test_a_size_no_ticket_measured_takes_the_unrounded_ratio_and_has_no_median(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS))
 
-        assert found.agent["L"] == 3.43
-        assert found.sizes["L"] == SizeCalibration(tickets=0, estimate_h=4.0, median_h=None, rule=CalibrationRule.RATIO)
+        assert self._agent(found)["L"] == 3.43
+        assert self._sizes(found)["L"] == SizeCalibration(
+            size="L", tickets=0, estimate_h=4.0, median_h=None, rule=CalibrationRule.RATIO
+        )
 
     def test_the_totals_of_the_phase_are_given_with_the_sizes_in_graph_order(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS))
@@ -93,14 +105,14 @@ class TestSizeCalibrator:
             7.0,
             0.86,
         )
-        assert list(found.sizes) == ["S", "M", "L"]
-        assert list(found.agent) == ["S", "M", "L"]
+        assert [entry.size for entry in found.sizes] == ["S", "M", "L"]
+        assert [entry.key for entry in found.agent] == ["S", "M", "L"]
 
     def test_the_minimum_of_tickets_for_a_median_comes_from_the_settings(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS), min_tickets=1)
 
-        assert found.agent["S"] == 0.5
-        assert found.sizes["S"].rule is CalibrationRule.MEDIAN
+        assert self._agent(found)["S"] == 0.5
+        assert self._sizes(found)["S"].rule is CalibrationRule.MEDIAN
 
     def test_only_merged_tickets_of_the_phase_with_a_measured_time_count(self, tmp_path: Path) -> None:
         seconds = {**self.SECONDS, "T1.01": 36000}
@@ -112,7 +124,7 @@ class TestSizeCalibrator:
         assert found.tickets == 2
         assert found.measured_h == 1.5
         assert found.estimated_h == 3.0
-        assert found.sizes["M"].tickets == 1
+        assert self._sizes(found)["M"].tickets == 1
 
     def test_the_table_is_printed_exactly(self, tmp_path: Path) -> None:
         found = self._calibrate(self._project(tmp_path, self.SECONDS))

@@ -96,7 +96,7 @@ class AgentRunRequestBuilder:
                 f"Cannot read the {self.SECTION} section of {self.config.path}.",  # noqa: E501
                 "Give one valid entry to each agent kind in that section.",
             ) from error
-        self.logger.info("Read the catalogue of %d agent kinds.", len(self.cache.kinds))
+        self.logger.info("Read the catalogue of %d agent kinds.", len(self.cache.kinds.listed()))
         return self.cache
 
     def tier_for(self, kind: AgentKind) -> AgentTier:
@@ -111,7 +111,7 @@ class AgentRunRequestBuilder:
         Raises:
             SEAgentKindCatalogUnreadable: If the catalogue cannot be read.
         """
-        tier = self.kind_catalog().kinds[kind].tier
+        tier = self.kind_catalog().kinds.entry(kind).tier
         self.logger.debug("Kind %s runs on tier %s.", kind.value, tier.value)
         return tier
 
@@ -127,7 +127,7 @@ class AgentRunRequestBuilder:
         Raises:
             SEAgentKindCatalogUnreadable: If the catalogue cannot be read.
         """
-        tool_set = self.kind_catalog().kinds[kind].tools
+        tool_set = self.kind_catalog().kinds.entry(kind).tools
         self.logger.debug("Kind %s has the tool set %s.", kind.value, tool_set.value)
         match tool_set:
             case AgentToolSet.NONE:
@@ -149,7 +149,7 @@ class AgentRunRequestBuilder:
         Raises:
             SEAgentKindCatalogUnreadable: If the catalogue cannot be read.
         """
-        timeout_s = self.kind_catalog().kinds[kind].timeout_s
+        timeout_s = self.kind_catalog().kinds.entry(kind).timeout_s
         self.logger.debug("Kind %s may run for %d s.", kind.value, timeout_s)
         return timeout_s
 
@@ -163,7 +163,7 @@ class AgentRunRequestBuilder:
             SEAgentKindCatalogUnreadable: If the catalogue cannot be read.
         """
         kinds = self.kind_catalog().kinds
-        read_only = [kind for kind in AgentKind if kinds[kind].tools == AgentToolSet.READ_ONLY]
+        read_only = [kind for kind in AgentKind if kinds.entry(kind).tools == AgentToolSet.READ_ONLY]
         self.logger.debug("%d agent kinds are read-only.", len(read_only))
         return read_only
 

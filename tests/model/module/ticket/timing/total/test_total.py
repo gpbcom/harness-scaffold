@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from typing import Dict, Type, Union
+import json
+from typing import Dict, List, Type, Union
 
 import pytest
-from pydantic import ValidationError
+from pydantic import JsonValue, ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.ticket.timing.total.exception import (
     SEAgentTotalInvalidAgent,
     SEAgentTotalInvalidCalls,
@@ -15,7 +17,16 @@ from hscaffold.model.module.ticket.timing.total.exception import (
 )
 from hscaffold.model.module.ticket.timing.total.total import AgentTotal
 
-Value = Union[str, int, float, bool, Dict[str, Union[int, float, bool, str]], None]
+Value = Union[
+    str,
+    int,
+    float,
+    bool,
+    Dict[str, Union[int, float, bool, str]],
+    List[JsonValue],
+    List[Union[CountEntry, JsonValue]],
+    None,
+]
 
 
 class TestAgentTotal:
@@ -34,7 +45,7 @@ class TestAgentTotal:
         assert total.agent == "worker"
         assert total.calls == 1
         assert total.duration_s == 0
-        assert total.tokens == {"opus": 10, "sonnet": 0}
+        assert total.tokens == [CountEntry(key="opus", count=10), CountEntry(key="sonnet", count=0)]
 
     def test_none_becomes_the_default(self, values: Dict[str, Value]) -> None:
         values["tokens"] = None
@@ -68,6 +79,12 @@ class TestAgentTotal:
             ("tokens", {"opus": 1.5}, SEAgentTotalInvalidTokens),
             ("tokens", {"": 10}, SEAgentTotalInvalidTokens),
             ("tokens", {"   ": 10}, SEAgentTotalInvalidTokens),
+            ("tokens", ["opus"], SEAgentTotalInvalidTokens),
+            ("tokens", [5], SEAgentTotalInvalidTokens),
+            ("tokens", [{"key": "", "count": 1}], SEAgentTotalInvalidTokens),
+            ("tokens", [{"key": "opus", "count": -1}], SEAgentTotalInvalidTokens),
+            ("tokens", [{"key": "opus", "count": True}], SEAgentTotalInvalidTokens),
+            ("tokens", [{"key": "opus", "count": 1}, {"key": "opus", "count": 2}], SEAgentTotalInvalidTokens),
         ],
     )
     def test_rejects_bad_values(
@@ -91,9 +108,26 @@ class TestAgentTotal:
         assert AgentTotal.model_validate(total.model_dump()) == total
         assert AgentTotal.model_validate_json(total.model_dump_json()) == total
 
-    def test_an_agent_that_used_no_token_keeps_an_empty_dictionary(self, values: Dict[str, Value]) -> None:
+    def test_an_agent_that_used_no_token_dumps_an_empty_mapping(self, values: Dict[str, Value]) -> None:
         values["tokens"] = {}
-        assert AgentTotal.model_validate(values).tokens == {}
+        total = AgentTotal.model_validate(values)
+        assert total.tokens == []
+        assert total.model_dump()["tokens"] == {}
+
+    def test_the_tokens_are_accepted_as_entries_or_their_mappings(self, values: Dict[str, Value]) -> None:
+        tokens: List[Union[CountEntry, JsonValue]] = [CountEntry(key="opus", count=10), {"key": "sonnet", "count": 2}]
+        values["tokens"] = tokens
+        total = AgentTotal.model_validate(values)
+        assert total.tokens == [CountEntry(key="opus", count=10), CountEntry(key="sonnet", count=2)]
+        assert total.model_dump()["tokens"] == {"opus": 10, "sonnet": 2}
+
+    def test_the_timings_json_of_a_total_is_dumped_back_unchanged(self) -> None:
+        data = {"agent": "worker", "calls": 2, "duration_s": 12, "tokens": {"sonnet": 7, "opus": 100}}
+        text = json.dumps(data, separators=(",", ":"))
+        total = AgentTotal.model_validate_json(text)
+        assert [entry.key for entry in total.tokens or []] == ["sonnet", "opus"]
+        assert total.model_dump_json() == text
+        assert json.dumps(total.model_dump(mode="json", by_alias=True), separators=(",", ":")) == text
 
     def test_the_model_is_frozen(self, values: Dict[str, Value]) -> None:
         total = AgentTotal.model_validate(values)

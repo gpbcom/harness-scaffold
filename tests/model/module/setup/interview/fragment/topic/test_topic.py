@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Type
 
 # Third-party imports
 import pytest
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.setup.interview.fragment.topic.exception import (
     SEFragmentTopicEmpty,
@@ -16,7 +17,9 @@ from hscaffold.model.module.setup.interview.fragment.topic.exception import (
     SEFragmentTopicInvalidTopic,
     SEInvalidFragmentTopicException,
 )
+from hscaffold.model.module.setup.interview.fragment.topic.question.question import QuestionOptions
 from hscaffold.model.module.setup.interview.fragment.topic.topic import FragmentTopic
+from hscaffold.model.module.setup.interview.topic.option.option import TopicOption
 
 
 def a_question(question_id: str = "TT-28.6", recommended: bool = False, **extra: JsonValue) -> Dict[str, JsonValue]:
@@ -40,7 +43,7 @@ class TestFragmentTopic:
         fragment_topic = FragmentTopic.model_validate({"topic": "TT-28", "questions": [a_question()]})
 
         assert fragment_topic.topic == "TT-28"
-        assert fragment_topic.options == {}
+        assert fragment_topic.options == []
         assert [question.id for question in fragment_topic.questions] == ["TT-28.6"]
 
     def test_full_valid_construction(self) -> None:
@@ -53,13 +56,13 @@ class TestFragmentTopic:
         )
 
         assert fragment_topic.topic == "TT-28"
-        assert list(fragment_topic.options) == ["TT-28.1", "TT-28.2"]
-        assert [option.label for option in fragment_topic.options["TT-28.1"]] == ["FastAPI", "Django"]
+        assert [entry.question_id for entry in fragment_topic.options] == ["TT-28.1", "TT-28.2"]
+        assert [option.label for option in fragment_topic.options[0].options] == ["FastAPI", "Django"]
         assert [question.id for question in fragment_topic.questions] == ["TT-28.6", "TT-28.7"]
 
     def test_none_becomes_the_default(self) -> None:
         fragment_topic = FragmentTopic.model_validate({"topic": "TT-28", "options": None, "questions": [a_question()]})
-        assert fragment_topic.options == {}
+        assert fragment_topic.options == []
 
         fragment_topic = FragmentTopic.model_validate(
             {"topic": "TT-28", "options": {"TT-28.1": [{"label": "FastAPI"}]}, "questions": None}
@@ -87,6 +90,22 @@ class TestFragmentTopic:
             ("options", {"TT-28.1": [{"label": "FastAPI", "recommended": True}]}, SEFragmentTopicInvalidOptions),
             ("options", {"TT-29.1": [{"label": "FastAPI"}]}, SEFragmentTopicInvalidOptions),
             ("options", {"TT-280.1": [{"label": "FastAPI"}]}, SEFragmentTopicInvalidOptions),
+            ("options", [{"question_id": "TT-28", "options": [{"label": "x"}]}], SEFragmentTopicInvalidOptions),
+            ("options", [{"question_id": "TT-28.1", "options": []}], SEFragmentTopicInvalidOptions),
+            ("options", [{"question_id": "TT-29.1", "options": [{"label": "x"}]}], SEFragmentTopicInvalidOptions),
+            (
+                "options",
+                [{"question_id": "TT-28.1", "options": [{"label": "x", "recommended": True}]}],
+                SEFragmentTopicInvalidOptions,
+            ),
+            (
+                "options",
+                [
+                    {"question_id": "TT-28.1", "options": [{"label": "x"}]},
+                    {"question_id": "TT-28.1", "options": [{"label": "y"}]},
+                ],
+                SEFragmentTopicInvalidOptions,
+            ),
             ("questions", "TT-28.6", SEFragmentTopicInvalidQuestions),
             ("questions", 5, SEFragmentTopicInvalidQuestions),
             ("questions", {"id": "TT-28.6"}, SEFragmentTopicInvalidQuestions),
@@ -140,6 +159,63 @@ class TestFragmentTopic:
         assert FragmentTopic.model_validate(fragment_topic.model_dump()) == fragment_topic
         assert FragmentTopic.model_validate(fragment_topic.model_dump(by_alias=True)) == fragment_topic
         assert FragmentTopic.model_validate_json(fragment_topic.model_dump_json(by_alias=True)) == fragment_topic
+
+    @pytest.mark.parametrize(
+        "options",
+        [
+            [{"question_id": "TT-28.1", "options": [{"label": "FastAPI"}]}],
+            [{"question-id": "TT-28.1", "options": [{"label": "FastAPI"}]}],
+        ],
+    )
+    def test_options_are_accepted_as_a_list_of_mappings(self, options: List[JsonValue]) -> None:
+        fragment_topic = FragmentTopic.model_validate(a_fragment_topic(options=options))
+
+        assert fragment_topic == FragmentTopic.model_validate(a_fragment_topic())
+
+    def test_options_are_accepted_as_a_list_of_question_options(self) -> None:
+        entry = QuestionOptions(question_id="TT-28.1", options=[TopicOption(label="FastAPI")])
+
+        fragment_topic = FragmentTopic(topic="TT-28", options=[entry])
+
+        assert fragment_topic == FragmentTopic.model_validate(a_fragment_topic())
+
+    def test_the_options_are_dumped_as_the_mapping_of_the_file(self) -> None:
+        fragment_topic = FragmentTopic.model_validate(a_fragment_topic())
+        expected = {"TT-28.1": [{"label": "FastAPI", "recommended": False, "added-by": None}]}
+
+        assert fragment_topic.model_dump()["options"] == expected
+        assert fragment_topic.model_dump(mode="json", by_alias=True)["options"] == expected
+        assert fragment_topic.model_dump_json() == (
+            '{"topic":"TT-28","options":{"TT-28.1":[{"label":"FastAPI","recommended":false,"added-by":null}]},'
+            '"questions":[]}'
+        )
+
+    def test_the_options_of_the_shipped_fragments_are_read_and_dumped_back_unchanged(self) -> None:
+        checked = 0
+        packs = AppConfigFile().section("pack")
+        assert isinstance(packs, dict)
+        for pack in packs.values():
+            assert isinstance(pack, dict)
+            interview = pack.get("interview", {})
+            assert isinstance(interview, dict)
+            topics = interview.get("topics", [])
+            assert isinstance(topics, list)
+            for topic in topics:
+                assert isinstance(topic, dict)
+                written = topic.get("options")
+                if not written:
+                    continue
+                assert isinstance(written, dict)
+                dumped = FragmentTopic.model_validate(topic).model_dump(mode="json", by_alias=True)["options"]
+                expected = {}
+                for question_id, items in written.items():
+                    assert isinstance(items, list)
+                    expected[question_id] = [TopicOption.model_validate(item).model_dump(mode="json") for item in items]
+                assert list(dumped) == list(written)
+                assert dumped == expected
+                checked += 1
+
+        assert checked > 0
 
     def test_an_added_question_may_hold_a_recommended_first_option(self) -> None:
         fragment_topic = FragmentTopic.model_validate(a_fragment_topic(questions=[a_question(recommended=True)]))

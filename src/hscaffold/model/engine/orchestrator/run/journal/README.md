@@ -282,10 +282,12 @@ flowchart LR
 2. **Errors are kept by type.** `error` holds the name of the exception type, such as `SEAgentNotDone`, never its
    message, because a message may quote a credential (REQ-T08-03). A value that matches no type name is refused, and
    the refused value is not quoted back.
-3. **Unknown figures are written `not-known`.** `tokens` maps each model to its count, summed over the attempts, and
-   `cost` is in US dollars. `CallUsage` ([`call/usage/usage.py`](call/usage/usage.py)) checks both: a count is an
-   integer of at least 0 and a cost a finite number. A field that is not known is written as `not-known` on the line
-   and read back as `None`, so a missing figure is never taken for zero.
+3. **Unknown figures are written `not-known`.** `tokens` holds one `CountEntry` per model name, the count summed over
+   the attempts, and `cost` is in US dollars. `CallUsage` ([`call/usage/usage.py`](call/usage/usage.py)) checks both: a
+   name is refused when it is blank or repeated, a count is an integer of at least 0 and a cost a finite number. The
+   model keeps the entries as a list, and the line still writes `tokens` as a mapping of each model name to its count,
+   so the journal line is unchanged. A field that is not known is written as `not-known` on the line and read back as
+   `None`, so a missing figure is never taken for zero.
 4. **The line is written with kebab-case keys.** `CallRecord.line()` returns the JSON of the record on one line, with
    no line feed, so the journal reads one call per line.
 

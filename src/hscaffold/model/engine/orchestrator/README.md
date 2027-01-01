@@ -46,7 +46,7 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
-| [`run/agent/kind/`](run/agent/kind/enums.py) | `AgentKindEntry`, `AgentKindCatalog`, with `AgentToolSet` in [`run/agent/kind/enums.py`](run/agent/kind/enums.py) | The tier, the tools and the time limit of each agent kind, as the `agent-kinds` section of `app.yaml` gives them (REQ-T06-21), with their own exceptions |
+| [`run/agent/kind/`](run/agent/kind/enums.py) | `AgentKindEntry`, `AgentKindCatalog` and `AgentKindTable` (in [`run/agent/kind/table/`](run/agent/kind/table/table.py)), with `AgentToolSet` in [`run/agent/kind/enums.py`](run/agent/kind/enums.py) | The tier, the tools and the time limit of each agent kind, as the `agent-kinds` section of `app.yaml` gives them (REQ-T06-21). `AgentKindCatalog.kinds` holds an `AgentKindTable`, one entry per agent kind, and the section keeps its mapping shape, with their own exceptions |
 | [`routing/route/`](routing/route/route.py) | `AgentRoute` | The tool one agent kind of a run is routed to: its kind and the name of its tool, with its own exceptions |
 | [`run/graph/task/`](run/graph/task/task.py) | `PlanTask`, with `AgentRole` in [`run/graph/enums.py`](run/graph/enums.py) | One task of a plan's graph: its id, its agent, its dependencies, its files, its brief and how it is accepted. `AgentRole` is `code`, `tests` or `other` |
 | [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
@@ -168,6 +168,10 @@ classDiagram
         +AgentKind kind
         +str tool
     }
+    class AgentKindTable {
+        +List~AgentKindEntry~ kinds
+    }
+    AgentKindTable ..> AgentKindEntry : one entry per agent kind
     class RunJournal {
         +List~JournalEvent~ events
         +with_event(event) RunJournal
@@ -289,6 +293,17 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 | `GitRefusal` | `at` | `datetime` | required | Timezone-aware, kept in UTC |
 | `AgentRoute` | `kind` | `AgentKind` | required | An agent kind, or its string value |
 | `AgentRoute` | `tool` | `str` | required | Stripped, non-empty |
+
+### Lists of entries
+
+Several fields that held a mapping now hold a list of entries, one per key, so that each model has one shape in memory
+and the files keep theirs. The files are read and written as before, and a refusal names the same field:
+
+- `StepShaping.tool_calls` and `AgentOutput.tool_calls` hold one entry per tool name, each with its count, in the order
+  read. The journal line still writes `tool-calls` as a mapping of each tool name to its count, so the journal line is
+  unchanged (K55, K15).
+- `PackItem.fields`, `LayerChange.fields` and `ResolvedWorkflowPack.origins` hold a list of entries, one per field or
+  origin name, where they used to hold a mapping (K57, K58). The written form is the mapping it was.
 
 ### The notification and its ledger
 
@@ -448,7 +463,7 @@ orchestrator/
 ├── run/
 │   ├── agent/
 │   │   ├── enums.py                   # AgentEndCause: no-answer, out-of-context, turn-limit
-│   │   └── kind/                      # AgentToolSet (enums.py), AgentKindEntry (entry/) and AgentKindCatalog (catalog/), with their exception/ folders (REQ-T06-21)
+│   │   └── kind/                      # AgentToolSet (enums.py), AgentKindEntry (entry/), AgentKindTable (table/) and AgentKindCatalog (catalog/), with their exception/ folders (REQ-T06-21)
 │   ├── command/
 │   │   ├── enums.py                   # FixedCommandStatus: done, failed
 │   │   └── result/                    # FixedCommandResult and its exception

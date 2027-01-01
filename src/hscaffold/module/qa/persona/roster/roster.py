@@ -4,11 +4,9 @@ from __future__ import annotations
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
 
-# Third-party imports
-from pydantic import JsonValue
-
 # First-party imports
 from hscaffold.model.module.qa.enums import ContractName
+from hscaffold.model.module.qa.persona.answer.record.record import PersonaRecord
 from hscaffold.model.module.qa.persona.enums import PersonaStatus
 from hscaffold.model.module.qa.persona.persona import QaPersona
 from hscaffold.module.qa.contract.contract import FleetContract
@@ -51,19 +49,18 @@ class PersonaRoster:
     # Internal Helpers Methods #
     ############################
 
-    def _name(self, record: JsonValue, position: int) -> str:
+    def _name(self, record: PersonaRecord, position: int) -> str:
         """Name a record: its id, else its specification name, else its position.
 
         Args:
-            record (JsonValue): The raw record.
+            record (PersonaRecord): The record of the agent.
             position (int): The 1-based position of the record.
 
         Returns:
             str: The name.
         """
-        if isinstance(record, dict):
-            for key in ("id", "spec-name"):
-                value = record.get(key)
+        if isinstance(record, PersonaRecord):
+            for value in (record.id, record.spec_name):
                 if isinstance(value, str) and value.strip():
                     return value.strip()
         self.logger.debug("The record #%d has no id and no specification name.", position)
@@ -95,11 +92,11 @@ class PersonaRoster:
     # Publicly Exposed Methods #
     ############################
 
-    def validate(self, records: Sequence[Dict[str, JsonValue]]) -> Tuple[List[QaPersona], List[str]]:
-        """Validate the raw records, keeping the valid ones and naming each refusal.
+    def validate(self, records: Sequence[PersonaRecord]) -> Tuple[List[QaPersona], List[str]]:
+        """Validate the records of the agent, keeping the valid ones and naming each refusal.
 
         Args:
-            records (Sequence[Dict[str, JsonValue]]): The raw records of the agent.
+            records (Sequence[PersonaRecord]): The records of the agent.
 
         Returns:
             Tuple[List[QaPersona], List[str]]: The valid personas and one message per refused record, in input order.
@@ -110,11 +107,11 @@ class PersonaRoster:
         for position, record in enumerate(records, start=1):
             name = self._name(record, position)
             source = f"{self.SOURCE_PREFIX} {name}"
-            if not isinstance(record, dict):
+            if not isinstance(record, PersonaRecord):
                 self._refuse(name, f"The persona {name} is refused: it is not a mapping.", refusals)
                 continue
             try:
-                loaded = self.contract.load(record, source, self.known_ids)
+                loaded = self.contract.load(record.model_dump(), source, self.known_ids)
             except SEQaContractInvalid as error:
                 self._refuse(name, error.cause, refusals)
                 continue

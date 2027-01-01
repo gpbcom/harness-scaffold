@@ -7,6 +7,7 @@ import yaml
 from pydantic import JsonValue
 
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.qa.enums import ContractName
 from hscaffold.model.module.qa.scenario.ambiguity.ambiguity import ScenarioAmbiguity
 from hscaffold.model.module.qa.scenario.answer.answer import ScenarioAnswer
@@ -76,10 +77,13 @@ def scenario_mapping(spec_id: str, title: str, refused: bool = False) -> Dict[st
 
 
 def rule_answer(spec_id: str, rule: str, forbids: bool = False) -> ScenarioRuleAnswer:
-    negative = scenario_mapping(spec_id, f"{rule} is refused", refused=True) if forbids else None
-    return ScenarioRuleAnswer(
-        rule=rule, forbids=forbids, positive=scenario_mapping(spec_id, f"{rule} holds"), negative=negative
-    )
+    negative = None
+    if forbids:
+        refused = scenario_mapping(spec_id, f"{rule} is refused", refused=True)
+        negative = [JsonEntry(key=key, value=value) for key, value in refused.items()]
+    held = scenario_mapping(spec_id, f"{rule} holds")
+    positive = [JsonEntry(key=key, value=value) for key, value in held.items()]
+    return ScenarioRuleAnswer(rule=rule, forbids=forbids, positive=positive, negative=negative)
 
 
 def answer_for(spec_id: str, rules: Optional[List[str]] = None, forbids: Optional[List[str]] = None) -> ScenarioAnswer:

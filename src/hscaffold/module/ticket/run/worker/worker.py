@@ -263,7 +263,8 @@ class TaskWorker(AsyncRunnable):
         if outcome is None:
             self.problem = f"The agent of task {self.task.id} gave no result."
             return
-        answer = outcome.output.result
+        entries = outcome.output.result
+        answer = None if entries is None else {entry.key: entry.value for entry in entries}
         raw = answer.get(AgentRun.STATUS_KEY) if answer else None
         if raw is not None and raw not in {kind.value for kind in AgentStatus}:
             self.logger.warning("The answer of task %s holds an unknown status.", self.task.id)

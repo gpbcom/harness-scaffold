@@ -121,12 +121,13 @@ sequenceDiagram
 
 ### The attributes read after execute()
 
-The exchange has no return value. After `execute()`, a caller reads its attributes:
+The exchange has no return value. After `execute()`, a caller reads its attributes: The requests and the answers themselves are unchanged: only `headers` of the exchange is a list of
+entries, so that no field of a model is a dictionary.
 
 | Attribute | Holds |
 | --- | --- |
 | `status` | The status of the answer, `0` when no answer came |
-| `headers` | The headers of the answer, by lower-case name, empty when no answer came |
+| `headers` | The headers of the answer, a list with one entry per header (its lower-case name and its value), in the order of the answer, empty when no answer came (a list of entries, never a dictionary, D66) |
 | `body` | The body of the answer, empty when no answer came |
 
 ### The errors

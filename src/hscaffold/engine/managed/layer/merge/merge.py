@@ -54,11 +54,11 @@ class ThreeWayPackMerge:
         Returns:
             List[PackOverlap]: One overlap for each field the newer base changed, or whose item it dropped.
         """
-        before: Dict[str, JsonValue] = ancestor.fields if ancestor else {}
-        after: Dict[str, JsonValue] = offered.fields if offered else {}
+        before: Dict[str, JsonValue] = ancestor.serialize_fields(ancestor.fields) if ancestor else {}
+        after: Dict[str, JsonValue] = offered.serialize_fields(offered.fields) if offered else {}
         overlaps = [
             PackOverlap(key=change.key, setting=name, base=before.get(name), extension=value, offered=after.get(name))
-            for name, value in change.fields.items()
+            for name, value in change.serialize_fields(change.fields).items()
             if offered is None or (name in before, before.get(name)) != (name in after, after.get(name))
         ]
         self.logger.debug("Found %d overlapping settings of %s.", len(overlaps), change.key)
@@ -81,9 +81,9 @@ class ThreeWayPackMerge:
         return PackOverlap(
             key=change.key,
             setting=PackOverlap.WHOLE,
-            base=ancestor.fields if ancestor else None,
-            extension=change.fields or None,
-            offered=offered.fields if offered else None,
+            base=ancestor.serialize_fields(ancestor.fields) if ancestor else None,
+            extension=change.serialize_fields(change.fields) or None,
+            offered=offered.serialize_fields(offered.fields) if offered else None,
         )
 
     def _overlaps(
@@ -111,7 +111,11 @@ class ThreeWayPackMerge:
             case LayerOperation.CHANGE | LayerOperation.APPEND:
                 overlaps = self._field_overlaps(change, before, after)
             case LayerOperation.REPLACE | LayerOperation.REMOVE | LayerOperation.OFF:
-                if before is None or after is None or before.fields != after.fields:
+                if (
+                    before is None
+                    or after is None
+                    or before.serialize_fields(before.fields) != after.serialize_fields(after.fields)
+                ):
                     overlaps = [self._whole_overlap(change, before, after)]
             case LayerOperation.ADD:
                 lacks_after = change.after is not None and all(item.key != change.after for item in items)
@@ -148,12 +152,14 @@ class ThreeWayPackMerge:
         else:
             gone = change.key not in current
         if not gone and change.operation is LayerOperation.APPEND:
-            before = ancestor[change.key].fields if change.key in ancestor else {}
-            fields = {
-                name: value
-                for name, value in change.fields.items()
-                if not isinstance(before.get(name), str) or isinstance(current[change.key].fields.get(name), str)
-            }
+            old = ancestor.get(change.key)
+            before = old.serialize_fields(old.fields) if old else {}
+            held = current[change.key].serialize_fields(current[change.key].fields)
+            fields = [
+                entry
+                for entry in change.fields
+                if not isinstance(before.get(entry.key), str) or isinstance(held.get(entry.key), str)
+            ]
             gone = not fields
             change = change.model_copy(update={"fields": fields})
         self.logger.debug("The %s of %s still applies: %s.", change.operation.value, change.key, not gone)
@@ -173,9 +179,10 @@ class ThreeWayPackMerge:
         item = items.get(change.key)
         match change.operation:
             case LayerOperation.ADD:
-                lost = item is None or item.fields != change.fields or overlap.offered == change.fields
+                written = change.serialize_fields(change.fields)
+                lost = item is None or item.serialize_fields(item.fields) != written or overlap.offered == written
             case LayerOperation.APPEND:
-                lost = item is None or not isinstance(item.fields.get(overlap.setting), str)
+                lost = item is None or not isinstance(item.serialize_fields(item.fields).get(overlap.setting), str)
             case LayerOperation.CHANGE | LayerOperation.REPLACE | LayerOperation.REMOVE | LayerOperation.OFF:
                 lost = item is None and overlap.offered is None
         self.logger.debug("The %s of %s is lost: %s.", change.operation.value, change.key, lost)

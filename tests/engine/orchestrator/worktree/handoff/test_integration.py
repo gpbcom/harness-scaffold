@@ -3,19 +3,27 @@ from __future__ import annotations
 import asyncio
 import subprocess
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 import pytest
 
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.core.entry.listing.listing import ListEntry
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 
 TICKET = "T9.99"
 
 
 class TestIntegration:
+    def listed(self, entries: List[ListEntry]) -> Dict[str, List[str]]:
+        return {entry.key: entry.values for entry in entries}
+
+    def texts(self, entries: List[TextEntry]) -> Dict[str, str]:
+        return {entry.key: entry.value for entry in entries}
+
     def _git(self, repository: Path, *arguments: str) -> str:
         done = subprocess.run(
             ["git", *arguments], cwd=repository, capture_output=True, text=True, check=True, encoding="utf-8"
@@ -63,7 +71,7 @@ class TestIntegration:
             self._hand_off(sample_repository, "K02", {"tests/test_app.py": "X = 2\n"})
             ownership = {"K01": ["src/app.py"], "K02": ["tests/test_app.py"]}
             result = asyncio.run(self._integration(sample_repository).integrate(["K01", "K02"], ownership))
-            assert result.refused == {"K01": ["README.md"]}
+            assert self.listed(result.refused) == {"K01": ["README.md"]}
             assert result.integrated == ["K02"]
             assert (sample_repository / "README.md").read_text(encoding="utf-8") == readme
             assert asyncio.run(HandoffFile(sample_repository, TICKET).patch_path("K01")).exists()
@@ -79,7 +87,7 @@ class TestIntegration:
             ownership = {"K01": ["src/app.py"], "K02": ["tests/test_app.py"]}
             result = asyncio.run(self._integration(sample_repository).integrate(["K01"], ownership))
             assert result.integrated == ["K01"]
-            assert result.appended["K01"] == ["src/helper.py"]
+            assert self.listed(result.appended)["K01"] == ["src/helper.py"]
             assert (sample_repository / "src/helper.py").exists()
         finally:
             asyncio.run(folder.remove_all())
@@ -90,7 +98,7 @@ class TestIntegration:
             self._hand_off(sample_repository, "K01", {"docs/note.md": "note\n"})
             ownership = {"K01": ["src/app.py"]}
             result = asyncio.run(self._integration(sample_repository).integrate(["K01"], ownership))
-            assert result.refused == {"K01": ["docs/note.md"]}
+            assert self.listed(result.refused) == {"K01": ["docs/note.md"]}
             assert result.integrated == []
             assert not (sample_repository / "docs/note.md").exists()
         finally:
@@ -107,7 +115,7 @@ class TestIntegration:
             result = asyncio.run(self._integration(sample_repository).integrate(["K01", "K02", "K03"], ownership))
             assert result.integrated == ["K01"]
             assert result.conflict_task == "K02"
-            assert result.conflict_owners == {"src/app.py": "K01"}
+            assert self.texts(result.conflict_owners) == {"src/app.py": "K01"}
             assert result.pending == ["K03"]
             assert result.stopped is True
             assert asyncio.run(HandoffFile(sample_repository, TICKET).patch_path("K02")).exists()
@@ -125,7 +133,7 @@ class TestIntegration:
             self._hand_off(sample_repository, "K01", {})
             result = asyncio.run(self._integration(sample_repository).integrate(["K01"], {"K01": ["src/app.py"]}))
             assert result.integrated == ["K01"]
-            assert result.refused == {}
+            assert self.listed(result.refused) == {}
             assert self._git(sample_repository, "status", "--porcelain") == ""
         finally:
             asyncio.run(folder.remove_all())

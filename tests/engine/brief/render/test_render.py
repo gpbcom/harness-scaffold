@@ -25,7 +25,8 @@ class TestBriefRenderer:
 
     def _renderer(self, folder: Path, templates: Dict[str, List[str]]) -> BriefRenderer:
         path = folder / "app.yaml"
-        path.write_text(yaml.safe_dump({"untrusted-briefs": {"templates": templates}}), encoding="utf-8")
+        entries = [{"path": name, "fields": fields} for name, fields in templates.items()]
+        path.write_text(yaml.safe_dump({"untrusted-briefs": {"templates": entries}}), encoding="utf-8")
         return BriefRenderer(app=AppConfigFile(path))
 
     def _template(self, folder: Path, name: str, text: str) -> Path:
@@ -40,7 +41,7 @@ class TestBriefRenderer:
         catalog = renderer.catalog()
 
         assert isinstance(catalog, UntrustedBriefs)
-        assert catalog.templates == {self.NAME: ["body"]}
+        assert catalog.fields_of(self.NAME) == ["body"]
 
     def test_a_template_below_the_templates_folder_is_named_by_its_posix_path(self, tmp_path: Path) -> None:
         renderer = self._renderer(tmp_path, {})

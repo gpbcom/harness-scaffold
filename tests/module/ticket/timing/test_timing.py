@@ -48,7 +48,8 @@ class TestTicketTimings:
 
     @staticmethod
     def agent_tokens(calls: Sequence[AgentCall]) -> List[Tuple[str, Optional[Dict[str, int]]]]:
-        return [(total.agent, total.tokens) for total in TicketTimings(Path(".")).totals(calls)]
+        totals = TicketTimings(Path(".")).totals(calls)
+        return [(total.agent, total.model_dump()["tokens"]) for total in totals]
 
     def test_an_absent_file_has_no_call(self, tmp_path: Path) -> None:
         assert TicketTimings(tmp_path).calls() == []
@@ -63,7 +64,8 @@ class TestTicketTimings:
         second = self.a_call("c2", "K02", "reviewer", 10, 4, {"sonnet": 50})
         assert timings.record(first) is True
         assert timings.record(second) is True
-        assert timings.calls() == [first, second]
+        read = [call.model_dump() for call in timings.calls()]
+        assert read == [first.model_dump(), second.model_dump()]
 
     def test_the_times_are_kept_in_utc_whole_seconds(self, tmp_path: Path) -> None:
         timings = TicketTimings(tmp_path)

@@ -54,7 +54,7 @@ class TestAntigravityAdapterHeadless:
             "--output-format",
             "json",
         ]
-        assert command.environment == {}
+        assert command.environment == []
         assert command.working_folder == request.worktree
         assert command.stdin_text == ""
 

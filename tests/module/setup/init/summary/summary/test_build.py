@@ -85,26 +85,37 @@ class TestSummaryBuild:
     def test_build_puts_the_answers_in_file_order(self) -> None:
         config = self._config(languages=["python", {"id": "typescript", "toolchain": "npm"}])
         summary = SummaryFlow().build(config, Path("/work/acme"), [])
-        assert list(summary.answers) == ["project", "languages", "git", "project-management", "ai-tools", "modules"]
+        assert [entry.key for entry in summary.answers] == [
+            "project",
+            "languages",
+            "git",
+            "project-management",
+            "ai-tools",
+            "modules",
+        ]
         assert summary.folder == str(Path("/work/acme"))
 
     def test_the_languages_line_shows_a_non_default_toolchain(self) -> None:
         config = self._config(languages=["python", {"id": "typescript", "toolchain": "npm"}])
         summary = SummaryFlow().build(config, Path("/work/acme"), [])
-        assert summary.answers["languages"] == "python, typescript (npm)"
+        assert {entry.key: entry.value for entry in summary.answers}["languages"] == "python, typescript (npm)"
 
     def test_the_other_answers_are_written_as_the_screen_shows_them(self) -> None:
         summary = SummaryFlow().build(self._config(), Path("/work/acme"), [])
-        assert summary.answers["project"] == "acme-api"
-        assert summary.answers["git"] == "github, main: main, development: develop"
-        assert summary.answers["project-management"] == "none"
-        assert summary.answers["ai-tools"] == "claude-code (project)"
-        assert summary.answers["modules"] == "on: tickets, specs, board, rules; off: qa"
+        assert {entry.key: entry.value for entry in summary.answers}["project"] == "acme-api"
+        assert {entry.key: entry.value for entry in summary.answers}[
+            "git"
+        ] == "github, main: main, development: develop"
+        assert {entry.key: entry.value for entry in summary.answers}["project-management"] == "none"
+        assert {entry.key: entry.value for entry in summary.answers}["ai-tools"] == "claude-code (project)"
+        assert {entry.key: entry.value for entry in summary.answers}[
+            "modules"
+        ] == "on: tickets, specs, board, rules; off: qa"
 
     def test_no_language_and_no_ai_tool_read_none(self) -> None:
         summary = SummaryFlow().build(self._config(languages=[], tools=[]), Path("/work/acme"), [])
-        assert summary.answers["languages"] == "none"
-        assert summary.answers["ai-tools"] == "none"
+        assert {entry.key: entry.value for entry in summary.answers}["languages"] == "none"
+        assert {entry.key: entry.value for entry in summary.answers}["ai-tools"] == "none"
 
     def test_the_harness_group_comes_last(self) -> None:
         groups = [self._skeleton("python", ["a.py"]), self._skeleton("typescript", ["b.ts"])]

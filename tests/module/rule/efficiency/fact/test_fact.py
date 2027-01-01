@@ -88,7 +88,7 @@ class TestPhaseFactsReader:
         assert facts.done is True
         assert facts.calls == 2
         assert facts.agent_time_s == 90
-        assert facts.tokens == {"implementer": {"haiku": 2, "opus": 15}}
+        assert facts.model_dump()["tokens"] == {"implementer": {"haiku": 2, "opus": 15}}
         assert facts.events == ["Task K01 integrated."]
         assert facts.pull_request_open_s is None
 

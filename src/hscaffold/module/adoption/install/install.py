@@ -17,6 +17,7 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.entry.entry import ManifestEntry
@@ -264,7 +265,10 @@ class AdoptionInstall:
             by_status[ExtractedRuleStatus.REJECTED.value] += rejected
         by_origin = Counter(rule.origin.value for rule in self.state.rules)
         self.logger.debug("Counted the rules of %d origins.", len(by_origin))
-        return ReportCount(by_status=dict(by_status), by_origin=dict(by_origin))
+        return ReportCount(
+            by_status=[CountEntry(key=key, count=count) for key, count in by_status.items()],
+            by_origin=[CountEntry(key=key, count=count) for key, count in by_origin.items()],
+        )
 
     def _finish(
         self,
@@ -525,7 +529,8 @@ class AdoptionInstall:
         Raises:
             SERuleDraftStageError: If the draft stage cannot be built.
         """
-        texts = AdoptedRuleFiles(self.state.root).render(config, self.state.rules).texts
+        rendered_rules = AdoptedRuleFiles(self.state.root).render(config, self.state.rules)
+        texts = {entry.key: entry.value for entry in rendered_rules.texts}
         files = {
             path: (
                 ManagedFile(path=path, tool=self.RULE_TOOL, kind=ManagedFileKind.RULE, template=RuleRender.TEMPLATE_ID),

@@ -22,6 +22,8 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.setup.interview.panel.ask.ask import PanelAsk
 from hscaffold.model.module.setup.interview.panel.brief.brief import PanelBriefs
+from hscaffold.model.module.setup.interview.panel.brief.role.role import PanelRoleBriefs
+from hscaffold.model.module.setup.interview.panel.brief.technique.technique import PanelTechniqueBriefs
 from hscaffold.model.module.setup.interview.panel.enums import FacilitationTechnique, PanelRole
 from hscaffold.model.module.setup.interview.panel.proposal.proposal import PanelProposal
 from hscaffold.module.setup.interview.facilitation.agent.headless.headless import HeadlessProposalAgent
@@ -36,8 +38,19 @@ class TestHeadlessProposalAgent:
 
     def _briefs(self) -> PanelBriefs:
         return PanelBriefs(
-            roles={role: f"{role.value} {self.ROLE_BRIEF}" for role in PanelRole},
-            techniques={technique: f"{technique.value} {self.TECHNIQUE_BRIEF}" for technique in FacilitationTechnique},
+            roles=PanelRoleBriefs(
+                analyst=f"{PanelRole.ANALYST.value} {self.ROLE_BRIEF}",
+                architect=f"{PanelRole.ARCHITECT.value} {self.ROLE_BRIEF}",
+                product_manager=f"{PanelRole.PRODUCT_MANAGER.value} {self.ROLE_BRIEF}",
+                product_owner=f"{PanelRole.PRODUCT_OWNER.value} {self.ROLE_BRIEF}",
+                ux_designer=f"{PanelRole.UX_DESIGNER.value} {self.ROLE_BRIEF}",
+            ),
+            techniques=PanelTechniqueBriefs(
+                advanced_elicitation=f"{FacilitationTechnique.ADVANCED_ELICITATION.value} {self.TECHNIQUE_BRIEF}",
+                brainstorming=f"{FacilitationTechnique.BRAINSTORMING.value} {self.TECHNIQUE_BRIEF}",
+                prfaq=f"{FacilitationTechnique.PRFAQ.value} {self.TECHNIQUE_BRIEF}",
+                probe=f"{FacilitationTechnique.PROBE.value} {self.TECHNIQUE_BRIEF}",
+            ),
         )
 
     def _item(self, question: str = "Which database?") -> Dict[str, JsonValue]:
@@ -90,8 +103,8 @@ class TestHeadlessProposalAgent:
         self, config: HarnessConfig, project: Path
     ) -> None:
         agent = HeadlessProposalAgent(project, config)
-        assert set(agent.briefs.roles) == set(PanelRole)
-        assert set(agent.briefs.techniques) == set(FacilitationTechnique)
+        assert all(agent.briefs.roles.brief_for_role(role) for role in PanelRole)
+        assert all(agent.briefs.techniques.brief_for_technique(technique) for technique in FacilitationTechnique)
         assert isinstance(agent.routing, AgentRouting)
         assert agent.project_root == project
 

@@ -5,6 +5,7 @@ from typing import Callable, Dict, List, Optional, Union
 import pytest
 from pydantic import BaseModel, JsonValue
 
+from hscaffold.model.core.entry.group.group import CountGroup
 from hscaffold.model.module.qa.bug.filing.entry.entry import FilingEntry
 from hscaffold.model.module.qa.bug.filing.enums import FilingStatus, SinkKind
 from hscaffold.model.module.qa.bug.filing.summary.summary import FilingSummary
@@ -15,6 +16,8 @@ from hscaffold.model.module.qa.enums import (
     ReleaseStatus,
     Severity,
 )
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
 from hscaffold.module.qa.contract.contract import FleetContract
 
@@ -30,7 +33,20 @@ def make_verdict() -> MakeVerdict:
     def build(update: Dict[str, Union[JsonValue, BaseModel]]) -> RunVerdict:
         loaded = FleetContract(ContractName.VERDICT).example()
         assert isinstance(loaded, RunVerdict)
-        return loaded.model_copy(update=update)
+        converted: Dict[str, Union[JsonValue, BaseModel, List[PersonaVerdictEntry], List[CountGroup]]] = {**update}
+        if "persona_verdicts" in update:
+            verdicts = update["persona_verdicts"]
+            assert not isinstance(verdicts, BaseModel)
+            converted["persona_verdicts"] = loaded.validate_persona_verdicts(verdicts)
+        if "counts" in update:
+            counts = update["counts"]
+            assert isinstance(counts, FindingCounts) or not isinstance(counts, BaseModel)
+            converted["counts"] = loaded.validate_counts(counts)
+        if "cost" in update:
+            cost = update["cost"]
+            assert not isinstance(cost, BaseModel)
+            converted["cost"] = loaded.validate_cost(cost)
+        return loaded.model_copy(update=converted)
 
     return build
 

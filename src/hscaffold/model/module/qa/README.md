@@ -49,7 +49,8 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
 | [`scenario/text/`](scenario/text/) | `SpecText` | One specification ID and the text of the pages that carry it |
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
-| [`verdict/count/`](verdict/count/) | `FindingCount` | The number of findings of one kind and rating |
+| [`verdict/count/`](verdict/count/) | `FindingCount`, `FindingCounts` | The number of findings of one kind and rating, and the list of those counts of a run |
+| [`verdict/entry/`](verdict/entry/) | `PersonaVerdictEntry` | The verdict of one persona, as one entry of the run verdict's list, in place of a dictionary keyed by persona |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`runner/`](runner/) | `RunInput`, `RunRecord`, `RunnerSettings` | The inputs of one run, its record in the ledger, and the `qa-runner` settings that start it |
 | [`bug/`](bug/) | `BugReport`, `BugOccurrence`, `BugReplay`, `FilingEntry`, `FilingSummary` | One finding of a run, once classified, the runs that saw it, the replays of the finding, and what the filing of a run did |

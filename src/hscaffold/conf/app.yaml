@@ -8524,12 +8524,18 @@ harness-commands:
     summary: "List the lessons, or only those not closed."
 untrusted-briefs:
   templates:
-    ticket/run/worker.md: [instruction]
-    ticket/planner.md: [problem]
-    ticket/review/full.md: [diff, assumptions, findings]
-    ticket/review/confirm.md: [diff, assumptions, findings]
-    adoption/screen/brief.md: [states]
-    board/watch/classifier.md: [comment, files]
+    - path: ticket/run/worker.md
+      fields: [instruction]
+    - path: ticket/planner.md
+      fields: [problem]
+    - path: ticket/review/full.md
+      fields: [diff, assumptions, findings]
+    - path: ticket/review/confirm.md
+      fields: [diff, assumptions, findings]
+    - path: adoption/screen/brief.md
+      fields: [states]
+    - path: board/watch/classifier.md
+      fields: [comment, files]
 
 mcp:
   tools:

@@ -15,13 +15,14 @@ from hscaffold.model.module.ticket.schedule.size.exception import (
     SESizeCalibrationInvalidEstimateH,
     SESizeCalibrationInvalidMedianH,
     SESizeCalibrationInvalidRule,
+    SESizeCalibrationInvalidSize,
     SESizeCalibrationInvalidTickets,
 )
 from hscaffold.model.module.ticket.schedule.size.size import SizeCalibration
 
 
 def valid_data() -> Dict[str, JsonValue]:
-    return {"tickets": 19, "estimate_h": 0.8, "rule": "median"}
+    return {"size": "M", "tickets": 19, "estimate_h": 0.8, "rule": "median"}
 
 
 class TestSizeCalibration:
@@ -29,12 +30,13 @@ class TestSizeCalibration:
         size = SizeCalibration.model_validate(valid_data())
 
         assert size.median_h is None
-        for name in ("tickets", "estimate_h", "rule"):
+        for name in ("size", "tickets", "estimate_h", "rule"):
             assert SizeCalibration.model_fields[name].is_required(), name
 
     def test_full_valid_construction(self) -> None:
-        size = SizeCalibration(tickets=0, estimate_h=2, median_h=0.57, rule=CalibrationRule.RATIO)
+        size = SizeCalibration(size=" L ", tickets=0, estimate_h=2, median_h=0.57, rule=CalibrationRule.RATIO)
 
+        assert size.size == "L"
         assert size.tickets == 0
         assert size.estimate_h == 2.0
         assert size.median_h == 0.57
@@ -48,6 +50,10 @@ class TestSizeCalibration:
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
         [
+            ("size", "", SESizeCalibrationInvalidSize),
+            ("size", "  ", SESizeCalibrationInvalidSize),
+            ("size", 5, SESizeCalibrationInvalidSize),
+            ("size", None, SESizeCalibrationInvalidSize),
             ("tickets", -1, SESizeCalibrationInvalidTickets),
             ("tickets", True, SESizeCalibrationInvalidTickets),
             ("tickets", 1.5, SESizeCalibrationInvalidTickets),
@@ -91,6 +97,7 @@ class TestSizeCalibration:
             SESizeCalibrationInvalidEstimateH,
             SESizeCalibrationInvalidMedianH,
             SESizeCalibrationInvalidRule,
+            SESizeCalibrationInvalidSize,
             SESizeCalibrationInvalidTickets,
         ],
     )

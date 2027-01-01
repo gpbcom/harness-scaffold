@@ -62,14 +62,18 @@ and delivers the following specifications:
 ```mermaid
 flowchart LR
     section[(call-retry in app.yaml)] -->|mapping| catalog[RetryPolicyCatalog]
-    catalog -->|one entry per key| policy[RetryPolicy]
+    catalog -->|one entry per key| entry[RetryPolicyEntry]
+    entry -->|key and policy| policy[RetryPolicy]
     catalog -->|key missing| default[agent.default or http.default]
     policy -->|retries and wait_for| guard[the call guards of core/call]
 ```
 
 1. **The catalogue is validated.** [`RetryPolicyCatalog`](catalog/catalog.py) checks that the section is a mapping with at
    least one entry, that each key matches `agent.<name>` or `http.<name>`, with the name in kebab-case, and that both
-   defaults are present. Each entry is then validated as a [`RetryPolicy`](policy/policy.py).
+   defaults are present. Each entry is then validated as a [`RetryPolicy`](policy/policy.py) and held as a
+   [`RetryPolicyEntry`](entry/entry.py), a pair of its `key` and its `policy`. The catalogue's `policies` field is a list
+   of these entries, in the order read, and not a mapping: the section keeps its shape in `app.yaml`, and the catalogue
+   serialises the list back to a mapping of keys to policies.
 2. **Each policy is checked field by field.** Each field has a validator that raises its own error, as the
    [configuration below](#-configuration) lists, and a check across fields refuses a `wait-s` above its `wait-s-max`.
 3. **A key gives its policy.** `policy(key)` returns the entry of the key, or the entry of its family's default when the key
@@ -95,6 +99,12 @@ src/hscaffold/model/core/call/
 │   └── exception/                    # The SEInvalidRetryPolicyException family
 │       ├── __init__.py               # Re-exports the exceptions of the policy
 │       └── retry_policy_exceptions.py # The errors of each field of a policy
+├── entry/                            # The pair of a key and its policy, one entry of the catalogue
+│   ├── __init__.py
+│   ├── entry.py                      # RetryPolicyEntry, the key and the policy of one entry
+│   └── exception/                    # The refusals of an entry
+│       ├── __init__.py
+│       └── retry_policy_entry_exceptions.py # The errors of the key and the policy of an entry
 └── catalog/                          # The catalogue of the policies of the section
     ├── __init__.py
     ├── catalog.py                    # RetryPolicyCatalog, the keys and the defaults
@@ -122,6 +132,9 @@ A `bool` is refused where a number is expected, and an unknown key is refused. T
 | --- | --- | --- | --- | --- | --- |
 | `agent.default` | 2 | 0.0 | 1.0 | 0.0 | `SEAdapterOutputUnreadable`, `SEAgentOutputUnreadable` |
 | `http.default` | 4 | 1.0 | 1.0 | 60.0 | `SEGitHostRateLimitedError`, `SEProjectToolRateLimitedError` |
+
+The `call-retry` section keeps its shape: a mapping of keys to policies, as above. In memory the catalogue holds a list of
+`RetryPolicyEntry` models, one per key, so the section is read the same way and no key is repeated.
 
 The catalogue's keys are `agent.<name>` or `http.<name>`, the name in kebab-case, and both `agent.default` and `http.default` are
 required.

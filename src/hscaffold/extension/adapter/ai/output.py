@@ -234,12 +234,14 @@ class AgentOutputReader(ABC, Generic[PayloadT]):
         payload = self._parse(stdout)
         text = self._text(payload)
         try:
-            output = AgentOutput(
-                text=text,
-                result=self._result(payload, text),
-                tokens=self._tokens(payload),
-                tool_calls=self._tool_calls(payload),
-                refusals=self._refusals(payload),
+            output = AgentOutput.model_validate(
+                {
+                    "text": text,
+                    "result": self._result(payload, text),
+                    "tokens": self._tokens(payload),
+                    "tool_calls": self._tool_calls(payload),
+                    "refusals": self._refusals(payload),
+                }
             )
         except SEInvalidAgentOutputException as error:
             self.logger.error("The %s output is not a valid agent output.", self.DISPLAY_NAME)

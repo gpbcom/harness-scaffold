@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 # First-party imports
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.adoption.importer.change.change import ImportedChange
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.importer.map.map import ImportMap
@@ -21,8 +22,8 @@ class TestMap:
     def _map(self, source: ImportSource = ImportSource.BMAD) -> ImportMap:
         return ImportMap(
             source=source,
-            aliases={"FR3": "BR-F1-04"},
-            pages={"BR-F1-04": self.PAGE},
+            aliases=[TextEntry(key="FR3", value="BR-F1-04")],
+            pages=[TextEntry(key="BR-F1-04", value=self.PAGE)],
             changes=[ImportedChange(name="add-2fa", file="openspec/changes/add-2fa", added=["auth/Login"])],
         )
 

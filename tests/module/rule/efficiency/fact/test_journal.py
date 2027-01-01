@@ -54,7 +54,7 @@ class TestPhaseFactsReaderJournal:
 
         assert facts.calls == 2
         assert facts.agent_time_s == 90
-        assert facts.tokens == {"implementer": {"opus": 10}, "reviewer": {"opus": 7}}
+        assert facts.model_dump()["tokens"] == {"implementer": {"opus": 10}, "reviewer": {"opus": 7}}
 
     def test_the_tokens_of_a_kind_add_up_with_those_of_progress(self, tmp_path: Path) -> None:
         records = [
@@ -64,7 +64,7 @@ class TestPhaseFactsReaderJournal:
         reader = self._reader(tmp_path, records)
         with_timings(tmp_path / "project", "T5.01", [a_call("c1", "implementer", 60, {"opus": 10})])
 
-        assert reader.ticket("T5.01", False).tokens == {"implementer": {"haiku": 2, "opus": 16}}
+        assert reader.ticket("T5.01", False).model_dump()["tokens"] == {"implementer": {"haiku": 2, "opus": 16}}
 
     def test_each_journal_call_is_rounded_down_to_whole_seconds(self, tmp_path: Path) -> None:
         records = [a_record(1, seconds=1.6, tokens={"opus": 1}), a_record(2, seconds=1.6, tokens={"opus": 1})]
@@ -77,7 +77,7 @@ class TestPhaseFactsReaderJournal:
         facts = self._reader(tmp_path, [record, record]).ticket("T5.01", False)
 
         assert (facts.calls, facts.agent_time_s, facts.cost) == (1, 30, 0.25)
-        assert facts.tokens == {"reviewer": {"opus": 7}}
+        assert facts.model_dump()["tokens"] == {"reviewer": {"opus": 7}}
 
     @pytest.mark.parametrize("ticket", ["T5.02", None])
     def test_a_line_naming_another_ticket_or_none_is_not_counted(self, tmp_path: Path, ticket: Optional[str]) -> None:
@@ -96,7 +96,7 @@ class TestPhaseFactsReaderJournal:
         facts = self._reader(tmp_path, records).ticket("T5.01", False)
 
         assert (facts.calls, facts.agent_time_s, facts.cost) == (2, 30, 0.75)
-        assert facts.tokens == {"planner": {"opus": 3}, "reviewer": {"opus": 4}}
+        assert facts.model_dump()["tokens"] == {"planner": {"opus": 3}, "reviewer": {"opus": 4}}
 
     def test_the_cost_is_the_sum_of_the_costs_of_the_ticket_only(self, tmp_path: Path) -> None:
         records = [a_record(1, cost=0.25), a_record(2, cost=0.5), a_record(3, ticket="T5.02", cost=4.0)]
@@ -178,7 +178,7 @@ class TestPhaseFactsReaderJournal:
         facts = reader.ticket("T5.01", False)
 
         assert (facts.calls, facts.agent_time_s, facts.cost) == (1, 60, None)
-        assert facts.tokens == {"implementer": {"opus": 1}}
+        assert facts.model_dump()["tokens"] == {"implementer": {"opus": 1}}
 
     def test_an_unreadable_journal_is_reported(self, tmp_path: Path) -> None:
         reader = self._reader(tmp_path, [a_record(1)])

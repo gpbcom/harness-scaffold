@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.engine.managed.layer.item.item import PackItem
 from hscaffold.model.engine.managed.layer.merge.exception import (
     SEInvalidPackMergeException,
@@ -23,7 +24,7 @@ from hscaffold.model.engine.managed.layer.overlap.overlap import PackOverlap
 class TestPackMerge:
     @staticmethod
     def _item(key: str) -> PackItem:
-        return PackItem(key=key, fields={"tier": "standard"}, origin="default")
+        return PackItem(key=key, fields=[JsonEntry(key="tier", value="standard")], origin="default")
 
     def test_defaults(self) -> None:
         merge = PackMerge(items=[])

@@ -2,18 +2,25 @@ from __future__ import annotations
 
 # Standard library imports
 import json
-from typing import Dict, Type
+from typing import Dict, Type, Union
 
 # Third-party imports
 import pytest
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.packaging.marketplace.agent.agent import AgentPluginManifest
 from hscaffold.model.core.packaging.marketplace.agent.exception import (
     SEAgentPluginManifestInvalidExtensions,
     SEInvalidAgentPluginManifestException,
 )
+from hscaffold.model.core.packaging.marketplace.agent.extension.exception import (
+    SEInvalidManifestExtensionException,
+    SEManifestExtensionInvalidNamespace,
+    SEManifestExtensionInvalidSettings,
+)
+from hscaffold.model.core.packaging.marketplace.agent.extension.extension import ManifestExtension
 from hscaffold.model.core.packaging.marketplace.manifest.exception import (
     SEInvalidPluginManifestException,
     SEPluginManifestInvalidDescription,
@@ -48,7 +55,7 @@ class TestAgentPluginManifest:
     def test_defaults(self) -> None:
         manifest = AgentPluginManifest.model_validate(self.INHERITED)
 
-        assert manifest.extensions == {}
+        assert manifest.extensions == []
         with pytest.raises(ValidationError):
             AgentPluginManifest.model_validate({})
 
@@ -58,12 +65,15 @@ class TestAgentPluginManifest:
 
         manifest = AgentPluginManifest.model_validate(padded)
 
+        assert manifest.extensions == [
+            ManifestExtension(namespace="com.openai", settings=[TextEntry(key="onboardingSkill", value=self.SKILL)])
+        ]
         assert manifest.model_dump() == self.DATA
 
     def test_none_becomes_the_default(self) -> None:
         manifest = AgentPluginManifest.model_validate({**self.DATA, "extensions": None})
 
-        assert manifest.extensions == {}
+        assert manifest.extensions == []
 
     @pytest.mark.parametrize("field", ["name", "version", "description", "homepage", "repository", "license"])
     @pytest.mark.parametrize("value", [None, "", "   ", 1, True, ["hscaffold"]])
@@ -91,6 +101,13 @@ class TestAgentPluginManifest:
             {"com.openai": {"onboardingSkill": 1}},
             {"com.openai": {"onboardingSkill": True}},
             {"com.openai": {"onboardingSkill": {"path": "skills"}}},
+            {"com.openai": {}, " com.openai ": {}},
+            {"com.openai": {"a": "b", " a ": "c"}},
+            [5],
+            [
+                ManifestExtension(namespace="com.openai", settings=[]),
+                ManifestExtension(namespace="com.openai", settings=[]),
+            ],
         ],
     )
     def test_rejects_bad_values(self, value: JsonValue) -> None:
@@ -125,6 +142,86 @@ class TestAgentPluginManifest:
 
         assert dumped == self.DATA
 
+    def test_extensions_are_read_from_entries(self) -> None:
+        entry = ManifestExtension(namespace="com.openai", settings=[TextEntry(key="onboardingSkill", value=self.SKILL)])
+
+        from_models = AgentPluginManifest.model_validate({**self.DATA, "extensions": [entry]})
+        from_mappings = AgentPluginManifest.model_validate({**self.DATA, "extensions": [entry.model_dump()]})
+
+        assert from_models.extensions == [entry]
+        assert from_mappings.extensions == [entry]
+        assert from_models.onboarding_skill == self.SKILL
+
+    def test_the_extensions_of_today_are_read_and_dumped_back(self) -> None:
+        data: Dict[str, JsonValue] = {
+            **self.INHERITED,
+            "extensions": {"com.openai": {"onboardingSkill": self.SKILL, "displayName": "H"}, "com.anthropic": {}},
+        }
+
+        manifest = AgentPluginManifest.model_validate(data)
+
+        assert json.dumps(manifest.model_dump()) == json.dumps(data)
+        assert json.dumps(manifest.model_dump(mode="json", by_alias=True)) == json.dumps(data)
+        assert manifest.model_dump_json() == json.dumps(data, separators=(",", ":"))
+
+    def test_a_manifest_extension_has_no_default(self) -> None:
+        assert all(field.is_required() for field in ManifestExtension.model_fields.values())
+        with pytest.raises(ValidationError):
+            ManifestExtension.model_validate({})
+
+    def test_a_manifest_extension_is_built_from_valid_values(self) -> None:
+        extension = ManifestExtension.model_validate(
+            {"namespace": " com.openai ", "settings": [{"key": " onboardingSkill ", "value": f" {self.SKILL}\n"}]}
+        )
+
+        assert extension.namespace == "com.openai"
+        assert extension.settings == [TextEntry(key="onboardingSkill", value=self.SKILL)]
+        assert ManifestExtension(namespace="com.openai", settings=[]).settings == []
+
+    def test_a_manifest_extension_refuses_none_as_a_namespace(self) -> None:
+        with pytest.raises(SEManifestExtensionInvalidNamespace):
+            ManifestExtension.model_validate({"namespace": None, "settings": []})
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("namespace", "", SEManifestExtensionInvalidNamespace),
+            ("namespace", "   ", SEManifestExtensionInvalidNamespace),
+            ("namespace", 1, SEManifestExtensionInvalidNamespace),
+            ("namespace", True, SEManifestExtensionInvalidNamespace),
+            ("settings", "onboardingSkill", SEManifestExtensionInvalidSettings),
+            ("settings", 1, SEManifestExtensionInvalidSettings),
+            ("settings", [5], SEManifestExtensionInvalidSettings),
+            ("settings", [TextEntry(key="  ", value="skills")], SEManifestExtensionInvalidSettings),
+            ("settings", [TextEntry(key="onboardingSkill", value=" ")], SEManifestExtensionInvalidSettings),
+            (
+                "settings",
+                [TextEntry(key="a", value="b"), TextEntry(key="a", value="c")],
+                SEManifestExtensionInvalidSettings,
+            ),
+        ],
+    )
+    def test_a_manifest_extension_refuses_bad_values(
+        self,
+        field: str,
+        value: Union[JsonValue, TextEntry],
+        exception: Type[SEInvalidManifestExtensionException],
+    ) -> None:
+        with pytest.raises(exception) as raised:
+            ManifestExtension.model_validate({"namespace": "com.openai", "settings": [], field: value})
+
+        assert isinstance(raised.value, SEInvalidManifestExtensionException)
+
+    def test_a_manifest_extension_refuses_unknown_keys(self) -> None:
+        with pytest.raises(ValidationError, match="colour"):
+            ManifestExtension.model_validate({"namespace": "com.openai", "settings": [], "colour": "red"})
+
+    def test_a_manifest_extension_round_trips(self) -> None:
+        extension = ManifestExtension(namespace="com.openai", settings=[TextEntry(key="a", value="b")])
+
+        assert ManifestExtension.model_validate(extension.model_dump()) == extension
+        assert ManifestExtension.model_validate_json(extension.model_dump_json()) == extension
+
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError, match="colour"):
             AgentPluginManifest.model_validate({**self.DATA, "colour": "red"})
@@ -141,4 +238,4 @@ class TestAgentPluginManifest:
         manifest = AgentPluginManifest.model_validate(self.DATA)
 
         with pytest.raises(ValidationError):
-            manifest.extensions = {}
+            manifest.extensions = []

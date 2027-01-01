@@ -82,8 +82,12 @@ class WorkflowPackLayering(PackLayering[WorkflowPack]):
             List[PackItem]: One item for each step, keyed by its name, in step order.
         """
         items = [
-            PackItem(
-                key=step.name, fields=step.model_dump(mode="json", by_alias=True, exclude_none=True), origin=origin
+            PackItem.model_validate(
+                {
+                    "key": step.name,
+                    "fields": step.model_dump(mode="json", by_alias=True, exclude_none=True),
+                    "origin": origin,
+                }
             )
             for step in pack.steps
         ]
@@ -100,7 +104,7 @@ class WorkflowPackLayering(PackLayering[WorkflowPack]):
             LayerPolicy: The operations and settings of a workflow, the control steps protected.
         """
         controls = [kind.value for kind in self.CONTROL_KINDS]
-        protected = [item.key for item in base if item.fields.get("kind") in controls]
+        protected = [item.key for item in base if item.serialize_fields(item.fields).get("kind") in controls]
         self.logger.debug("Protected the control steps: %s.", ", ".join(protected))
         return LayerPolicy(operations=list(self.OPERATIONS), settings=list(self.SETTINGS), protected=protected)
 
@@ -122,7 +126,7 @@ class WorkflowPackLayering(PackLayering[WorkflowPack]):
             "name": extension.name,
             "version": extension.version,
             "engine": extension.engine,
-            "steps": [item.fields for item in items],
+            "steps": [item.serialize_fields(item.fields) for item in items],
         }
         try:
             resolved = WorkflowPack.model_validate(raw)

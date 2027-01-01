@@ -9,6 +9,7 @@ import pytest
 
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.module.adoption.report.backup.backup import ReportBackup
 from hscaffold.model.module.adoption.report.count.count import ReportCount
 from hscaffold.model.module.adoption.report.doctor.doctor import ReportDoctor
@@ -76,7 +77,10 @@ class TestInstallView:
             outcome=outcome,
             scan=ReportScan(languages=["python"], front_ends=["web"] if front_ends is None else front_ends),
             rules=rules,
-            counts=ReportCount(by_status={"confirmed": len(rules)}, by_origin={"instruction": len(rules)}),
+            counts=ReportCount(
+                by_status=[CountEntry(key="confirmed", count=len(rules))],
+                by_origin=[CountEntry(key="instruction", count=len(rules))],
+            ),
             unenforced=[rule.id for rule in rules] if unenforced else [],
             not_read=[
                 ScanGap(

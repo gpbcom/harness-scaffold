@@ -11,6 +11,7 @@ import pytest
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.journal.shaping.shaping import StepShapingBuilder
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.shaping.enums import ShapingInputKind
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
@@ -150,22 +151,31 @@ class TestStepShapingBuilder:
         assert (record.company_source, record.company_version) == (source, version)
 
     @pytest.mark.parametrize(
-        ("tool_calls", "refusals"),
+        ("tool_calls", "entries", "refusals"),
         [
-            ({"read": 2, "shell": 1}, [HookRefusal(hook="guard-push", tool=AgentTool.SHELL)]),
-            ({}, []),
-            (None, None),
+            (
+                {"shell": 1, "read": 2},
+                [CountEntry(key="shell", count=1), CountEntry(key="read", count=2)],
+                [HookRefusal(hook="guard-push", tool=AgentTool.SHELL)],
+            ),
+            ({}, [], []),
+            (None, None, None),
         ],
         ids=["some", "none-made", "not-known"],
     )
     def test_the_tool_calls_and_refusals_come_from_the_output(
-        self, tmp_path: Path, tool_calls: Optional[Dict[str, int]], refusals: Optional[List[HookRefusal]]
+        self,
+        tmp_path: Path,
+        tool_calls: Optional[Dict[str, int]],
+        entries: Optional[List[CountEntry]],
+        refusals: Optional[List[HookRefusal]],
     ) -> None:
-        output = AgentOutput(tool_calls=tool_calls, refusals=refusals)
+        output = AgentOutput.model_validate({"tool_calls": tool_calls, "refusals": refusals})
 
         record = StepShapingBuilder(tmp_path).build([], [], [], output=output)
 
-        assert (record.tool_calls, record.refusals) == (tool_calls, refusals)
+        assert (record.tool_calls, record.refusals) == (entries, refusals)
+        assert record.model_dump(mode="json", by_alias=True)["tool-calls"] == tool_calls
 
     def test_a_step_with_no_output_has_tool_calls_and_refusals_not_known(self, tmp_path: Path) -> None:
         record = StepShapingBuilder(tmp_path).build([], [], [])

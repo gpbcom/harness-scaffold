@@ -91,7 +91,7 @@ class TestDoctorProblems:
         diagnostic = asyncio.run(doctor.diagnose())
         assert diagnostic.usage_error
         assert diagnostic.usage_fix
-        assert diagnostic.manifests == {"project": ".hscaffold/manifest.json"}
+        assert diagnostic.manifests.model_dump() == {"project": ".hscaffold/manifest.json"}
         assert not [check for check in diagnostic.checks if check.subject == "claude-code"]
         assert asyncio.run(doctor.doctor()) == ExitCode.USAGE
         assert ".hscaffold/manifest.json" in probe.output.getvalue()
@@ -100,4 +100,4 @@ class TestDoctorProblems:
         (healthy.project / "harness.yaml").write_text("colour: blue\n", encoding="utf-8")
         diagnostic = asyncio.run(a_doctor(healthy)[0].diagnose())
         assert diagnostic.exit_code == ExitCode.USAGE
-        assert diagnostic.manifests == {"project": ".hscaffold/manifest.json"}
+        assert diagnostic.manifests.model_dump() == {"project": ".hscaffold/manifest.json"}

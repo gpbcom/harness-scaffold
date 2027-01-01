@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Type
 
 # Third-party imports
 import pytest
@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.managed.safety.mcp.enums import McpServerOwner
 from hscaffold.model.engine.managed.safety.mcp.server.exception import (
     SEInvalidMcpServerException,
@@ -40,9 +41,9 @@ class TestMcpServer:
         assert server.owner is McpServerOwner.HARNESS
         assert server.command == "npx"
         assert server.args == []
-        assert server.env == {}
+        assert server.env == []
         assert server.url is None
-        assert server.headers == {}
+        assert server.headers == []
         assert server.enabled_tools == []
         assert server.fetches_external is False
 
@@ -53,8 +54,8 @@ class TestMcpServer:
             owner=McpServerOwner.TEAM,
             url=" https://example.com/mcp ",
             args=["--verbose"],
-            env={"MODE": "read"},
-            headers={"Accept": "text/plain"},
+            env=[TextEntry(key="MODE", value="read")],
+            headers=[TextEntry(key="Accept", value="text/plain")],
             enabled_tools=["search", "fetch"],
             fetches_external=True,
         )
@@ -65,8 +66,8 @@ class TestMcpServer:
         assert server.command is None
         assert server.url == "https://example.com/mcp"
         assert server.args == ["--verbose"]
-        assert server.env == {"MODE": "read"}
-        assert server.headers == {"Accept": "text/plain"}
+        assert server.env == [TextEntry(key="MODE", value="read")]
+        assert server.headers == [TextEntry(key="Accept", value="text/plain")]
         assert server.enabled_tools == ["search", "fetch"]
         assert server.fetches_external is True
 
@@ -75,9 +76,9 @@ class TestMcpServer:
         [
             ("owner", McpServerOwner.HARNESS),
             ("args", []),
-            ("env", {}),
+            ("env", []),
             ("url", None),
-            ("headers", {}),
+            ("headers", []),
             ("enabled_tools", []),
             ("fetches_external", False),
         ],
@@ -87,6 +88,50 @@ class TestMcpServer:
         data[field] = None
 
         assert getattr(McpServer.model_validate(data), field) == default
+
+    @pytest.mark.parametrize("field", ["env", "headers"])
+    def test_a_mapping_is_read_into_entries_in_its_order_and_written_back(self, field: str) -> None:
+        mapping = {"ZULU": "1", "ALPHA": "2"}
+
+        server = McpServer.model_validate({**valid_data(), field: mapping})
+
+        assert getattr(server, field) == [TextEntry(key="ZULU", value="1"), TextEntry(key="ALPHA", value="2")]
+        assert list(server.model_dump(mode="json")[field].items()) == list(mapping.items())
+        assert server.model_dump()[field] == mapping
+
+    @pytest.mark.parametrize("field", ["env", "headers"])
+    def test_the_keys_and_values_of_a_mapping_are_stripped(self, field: str) -> None:
+        server = McpServer.model_validate({**valid_data(), field: {" MODE ": " read "}})
+
+        assert getattr(server, field) == [TextEntry(key="MODE", value="read")]
+
+    @pytest.mark.parametrize("field", ["env", "headers"])
+    @pytest.mark.parametrize(
+        "entries",
+        [[TextEntry(key="MODE", value="read")], [{"key": "MODE", "value": "read"}]],
+        ids=["entries", "mappings"],
+    )
+    def test_a_list_of_entries_is_accepted(self, field: str, entries: List[JsonValue]) -> None:
+        server = McpServer.model_validate({**valid_data(), field: entries})
+
+        assert getattr(server, field) == [TextEntry(key="MODE", value="read")]
+
+    @pytest.mark.parametrize(
+        ("field", "exception"),
+        [
+            ("env", SEMcpServerInvalidEnv),
+            ("headers", SEMcpServerInvalidHeaders),
+        ],
+    )
+    def test_a_key_given_twice_is_refused_without_quoting_the_values(
+        self, field: str, exception: Type[Exception]
+    ) -> None:
+        entries = [{"key": "A", "value": "first-secret"}, {"key": "A", "value": "second-secret"}]
+
+        with pytest.raises(exception) as raised:
+            McpServer.model_validate({**valid_data(), field: entries})
+
+        assert "secret" not in str(raised.value)
 
     def test_a_command_given_as_none_beside_an_address_stays_none(self) -> None:
         server = McpServer.model_validate(
@@ -199,11 +244,17 @@ class TestMcpServer:
             ("env", 5, SEMcpServerInvalidEnv),
             ("env", ["A"], SEMcpServerInvalidEnv),
             ("env", {"A": 5}, SEMcpServerInvalidEnv),
+            ("env", {"A": " "}, SEMcpServerInvalidEnv),
+            ("env", {" ": "b"}, SEMcpServerInvalidEnv),
+            ("env", [{"key": "A"}], SEMcpServerInvalidEnv),
             ("headers", "A=b", SEMcpServerInvalidHeaders),
             ("headers", True, SEMcpServerInvalidHeaders),
             ("headers", 5, SEMcpServerInvalidHeaders),
             ("headers", ["A"], SEMcpServerInvalidHeaders),
             ("headers", {"A": 5}, SEMcpServerInvalidHeaders),
+            ("headers", {"A": " "}, SEMcpServerInvalidHeaders),
+            ("headers", {" ": "b"}, SEMcpServerInvalidHeaders),
+            ("headers", [{"key": "A"}], SEMcpServerInvalidHeaders),
             ("fetches_external", "true", SEMcpServerInvalidFetchesExternal),
             ("fetches_external", 1, SEMcpServerInvalidFetchesExternal),
             ("fetches_external", 0, SEMcpServerInvalidFetchesExternal),
@@ -246,7 +297,9 @@ class TestMcpServer:
             McpServer.model_validate(data)
 
     def test_round_trip(self) -> None:
-        server = McpServer.model_validate({**valid_data(), "args": ["-y"], "env": {"MODE": "read"}})
+        server = McpServer.model_validate(
+            {**valid_data(), "args": ["-y"], "env": {"MODE": "read"}, "headers": {"Accept": "text/plain"}}
+        )
 
         assert McpServer.model_validate(server.model_dump()) == server
         assert McpServer.model_validate(server.model_dump(mode="json")) == server

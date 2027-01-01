@@ -131,8 +131,9 @@ class AgentRouting:
             SERoutingToolMissingError: When the kind is not routed and ``ai-tools`` lists no tool.
         """
         section = self.config.orchestrator
-        if section and section.routing and kind.value in section.routing:
-            tool = section.routing[kind.value]
+        routing = (section.routing or []) if section else []
+        tool = next((entry.value for entry in routing if entry.key == kind.value), None)
+        if tool is not None:
             self.logger.debug("The %s agent is routed to %s.", kind.value, tool)
             return tool
         return self.default_tool()

@@ -8,6 +8,7 @@ import pytest
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.enums import EnforcerKind
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.exception import SERuleRegistryUnreadableError
@@ -17,13 +18,19 @@ class TestEnforcementRegistryFile:
     @staticmethod
     def registry() -> EnforcementRegistry:
         return EnforcementRegistry(
-            rules={
-                "RULE-10": [Enforcer(kind=EnforcerKind.TEST, path="tests/b.py", what="b is checked")],
-                "RULE-2": [
-                    Enforcer(kind=EnforcerKind.HOOK, path="hooks/a.py", what="a is checked"),
-                    Enforcer(kind=EnforcerKind.AGENT, path="agents/r.md", what="r reads"),
-                ],
-            }
+            rules=[
+                RuleEnforcement(
+                    rule_id="RULE-10",
+                    enforcers=[Enforcer(kind=EnforcerKind.TEST, path="tests/b.py", what="b is checked")],
+                ),
+                RuleEnforcement(
+                    rule_id="RULE-2",
+                    enforcers=[
+                        Enforcer(kind=EnforcerKind.HOOK, path="hooks/a.py", what="a is checked"),
+                        Enforcer(kind=EnforcerKind.AGENT, path="agents/r.md", what="r reads"),
+                    ],
+                ),
+            ]
         )
 
     def test_invalid_json_is_refused_with_the_line(self) -> None:
@@ -83,7 +90,10 @@ class TestEnforcementRegistryFile:
 
         registry_file.save(path, self.registry())
 
-        assert registry_file.load(path) == self.registry()
+        loaded = registry_file.load(path)
+        assert {entry.rule_id: entry.enforcers for entry in loaded.rules} == {
+            entry.rule_id: entry.enforcers for entry in self.registry().rules
+        }
 
     def test_load_refuses_a_file_of_invalid_json(self, tmp_path: Path) -> None:
         path = tmp_path / "enforcement.json"
@@ -104,7 +114,12 @@ class TestEnforcementRegistryFile:
 
     def test_render_indents_by_two_spaces_and_ends_with_a_newline(self) -> None:
         registry = EnforcementRegistry(
-            rules={"RULE-1": [Enforcer(kind=EnforcerKind.TEST, path="tests/a.py", what="a is é")]}
+            rules=[
+                RuleEnforcement(
+                    rule_id="RULE-1",
+                    enforcers=[Enforcer(kind=EnforcerKind.TEST, path="tests/a.py", what="a is é")],
+                )
+            ]
         )
 
         text = EnforcementRegistryFile().render(registry)

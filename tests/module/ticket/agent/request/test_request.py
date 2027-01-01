@@ -18,15 +18,15 @@ from hscaffold.module.ticket.agent.request.request import TicketRequestBuilder
 class TestTicketRequestBuilder:
     @pytest.mark.parametrize("kind", list(AgentKind))
     def test_an_editing_kind_is_made_read_only_and_every_other_entry_is_kept(self, kind: AgentKind) -> None:
-        shipped = AgentRunRequestBuilder().kind_catalog().kinds[kind]
-        entry = TicketRequestBuilder().kind_catalog().kinds[kind]
+        shipped = AgentRunRequestBuilder().kind_catalog().kinds.entry(kind)
+        entry = TicketRequestBuilder().kind_catalog().kinds.entry(kind)
         expected = AgentToolSet.READ_ONLY if shipped.tools == AgentToolSet.EDITING else shipped.tools
         assert (entry.tier, entry.tools, entry.timeout_s) == (shipped.tier, expected, shipped.timeout_s)
 
     def test_the_catalogue_of_the_engine_is_left_as_shipped(self) -> None:
         TicketRequestBuilder().kind_catalog()
         shipped = AgentRunRequestBuilder().kind_catalog()
-        assert shipped.kinds[AgentKind.EXPLAINER].tools == AgentToolSet.EDITING
+        assert shipped.kinds.entry(AgentKind.EXPLAINER).tools == AgentToolSet.EDITING
 
     def test_the_catalogue_is_built_once(self) -> None:
         builder = TicketRequestBuilder()

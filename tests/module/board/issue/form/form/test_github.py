@@ -161,7 +161,7 @@ class TestGitHubForms:
 
         assert report.host == "github"
         assert report.paths == sorted([self.BUG, self.FEATURE, self.CONFIG])
-        assert report.skipped == {}
+        assert report.skipped == []
         assert report.degradation is None
         assert report.off() is False
 
@@ -174,7 +174,7 @@ class TestGitHubForms:
         report = render.report(config)
         texts = self._texts(config, render)
 
-        assert self.CONFIG in report.skipped
-        assert report.skipped[self.CONFIG]
+        assert [entry.key for entry in report.skipped] == [self.CONFIG]
+        assert report.skipped[0].value
         assert report.paths == sorted([self.BUG, self.FEATURE])
         assert sorted(texts) == [self.BUG, self.FEATURE]

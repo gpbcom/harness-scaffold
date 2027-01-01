@@ -10,12 +10,14 @@ from typing import ClassVar, List, Optional, Sequence, Tuple
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.adoption.install.rendering.rendering import RenderedRuleFiles
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleStatus
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.source.source import RuleSource
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.model.module.rule.page.page import RulePage
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.index.index import RuleIndexFile
@@ -158,9 +160,14 @@ class AdoptedRuleFiles:
             SERuleRegistryUnreadableError: If the existing registry is invalid.
         """
         known = self.registry.load(self.root / settings.registry_path)
-        rules = {entry.id: known.enforcers(entry.id) for entry in entries}
-        self.logger.debug("Listing %d rules in the registry.", len(rules))
-        return self.registry.render(EnforcementRegistry(rules={**known.rules, **rules}))
+        listed = {rule.rule_id for rule in known.rules}
+        missing = [
+            RuleEnforcement(rule_id=rule_id)
+            for rule_id in dict.fromkeys(entry.id for entry in entries)
+            if rule_id not in listed
+        ]
+        self.logger.debug("Adding %d rules to the registry.", len(missing))
+        return self.registry.render(EnforcementRegistry(rules=[*known.rules, *missing]))
 
     ############################
     # Publicly Exposed Methods #
@@ -205,4 +212,4 @@ class AdoptedRuleFiles:
             files[page_path] = self.pages.render_page(self._page(rule, entry))
         files[settings.registry_path] = self._registry_text(settings, entries)
         self.logger.info("Rendered %d rule files for %d rules.", len(files), len(kept))
-        return RenderedRuleFiles(texts=files)
+        return RenderedRuleFiles(texts=[TextEntry(key=path, value=text) for path, text in files.items()])

@@ -13,6 +13,7 @@ from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.importer.item.item import ImportItem
 from hscaffold.model.module.adoption.importer.map.map import ImportMap
@@ -180,19 +181,22 @@ class SourceImport:
         creation = SpecPageCreation(self.roots, self.folder, console=self.console)
         requests = [SpecPageRequest(kind=str(item.kind), owner=item.owner, title=item.title) for item in plan.create]
         created: List[Tuple[str, str]] = creation.create_all(requests)
-        aliases: Dict[str, str] = dict(import_map.aliases)
-        pages: Dict[str, str] = dict(import_map.pages)
+        aliases: Dict[str, str] = {entry.key: entry.value for entry in import_map.aliases}
+        pages: Dict[str, str] = {entry.key: entry.value for entry in import_map.pages}
+        known_paths = dict(pages)
         for item, (page_id, path) in zip(plan.create, created, strict=True):
             aliases[item.source_id] = page_id
             pages[page_id] = path
-        current = ImportMap(source=self.source, aliases=aliases, pages=pages, changes=import_map.changes)
+        alias_entries = [TextEntry(key=key, value=value) for key, value in aliases.items()]
+        page_entries = [TextEntry(key=key, value=value) for key, value in pages.items()]
+        current = ImportMap(source=self.source, aliases=alias_entries, pages=page_entries, changes=import_map.changes)
         map_file.write(current)
         for item, (_, path) in zip(plan.create, created, strict=True):
             self._fill(root / path, item)
         replaced: List[str] = []
         for item in plan.replace:
             page = import_map.page_of(item.source_id)
-            path = import_map.pages[page] if page else ""
+            path = known_paths[page] if page else ""
             answer = approval.confirm(self.REPLACE_QUESTION.format(path=path))
             if approval.settle(answer, self.COMMAND) is not None:
                 self.logger.info("The page %s is left as it is.", path)
@@ -201,7 +205,7 @@ class SourceImport:
             BackupFolder(root).save([path], stamp)
             self._fill(root / path, item)
             replaced.append(path)
-        map_file.write(ImportMap(source=self.source, aliases=aliases, pages=pages, changes=plan.changes))
+        map_file.write(ImportMap(source=self.source, aliases=alias_entries, pages=page_entries, changes=plan.changes))
         code = SpecCheck(self.roots, folder=self.folder, console=self.console).check()
         self.logger.info("The specification check ended with exit code %s.", code)
         view.report(created, replaced, plan)

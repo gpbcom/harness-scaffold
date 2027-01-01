@@ -7,6 +7,7 @@ import pytest
 from hscaffold.core.http.exchange.exchange import HttpExchange
 from hscaffold.core.http.exchange.factory.factory import HttpExchangeFactory
 from hscaffold.core.runnable.factory.factory import RunnableFactory
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.http.enums import HttpMethod
 from hscaffold.model.core.http.request.exception import SEHttpRequestInvalidMethod
 
@@ -38,14 +39,14 @@ class TestHttpExchangeFactory:
         assert request == factory.request
         assert request.method == HttpMethod("post")
         assert request.address == "http://127.0.0.1/thing"
-        assert request.headers == {"X-Custom": "value"}
+        assert request.headers == [TextEntry(key="X-Custom", value="value")]
         assert request.body == b"payload"
         assert request.timeout_s == 5.0
         assert request.trust_env is True
 
     def test_the_fields_left_out_keep_their_defaults(self) -> None:
         request = HttpExchangeFactory("get", "http://127.0.0.1/").request
-        assert (request.headers, request.body, request.timeout_s, request.trust_env) == ({}, None, 30.0, False)
+        assert (request.headers, request.body, request.timeout_s, request.trust_env) == ([], None, 30.0, False)
 
     def test_a_bad_method_is_refused_by_the_constructor(self) -> None:
         with pytest.raises(SEHttpRequestInvalidMethod):

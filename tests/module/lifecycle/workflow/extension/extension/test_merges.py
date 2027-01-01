@@ -43,9 +43,9 @@ class TestWorkflowExtensionMerges:
         assert merges[0].merge.clean is True
         assert merges[0].merge.overlaps == []
         items = {item.key: item for item in merges[0].merge.items}
-        assert items["plan"].fields["max-turns"] == NEWER_TURNS
+        assert items["plan"].serialize_fields(items["plan"].fields)["max-turns"] == NEWER_TURNS
         assert items["plan"].origin == WORKFLOW_NAME
-        assert items["waves"].fields["max-agents"] == 4
+        assert items["waves"].serialize_fields(items["waves"].fields)["max-agents"] == 4
         assert items["waves"].origin == "mine"
 
     def test_a_setting_changed_on_both_sides_is_an_overlap_that_keeps_the_extension(
@@ -64,7 +64,7 @@ class TestWorkflowExtensionMerges:
         assert (overlap.key, overlap.setting) == ("plan", "max-turns")
         assert (overlap.base, overlap.extension, overlap.offered) == (FIRST_TURNS, 70, NEWER_TURNS)
         items = {item.key: item for item in merges[0].merge.items}
-        assert items["plan"].fields["max-turns"] == 70
+        assert items["plan"].serialize_fields(items["plan"].fields)["max-turns"] == 70
 
     def test_only_the_extensions_of_the_offered_pack_are_merged(
         self, root: Path, local_source: Callable[[str], LocalSource]

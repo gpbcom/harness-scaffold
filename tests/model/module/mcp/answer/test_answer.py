@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Type
+from typing import List, Type, Union
 
 # Third-party imports
 import pytest
@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.mcp.answer.answer import McpAnswer
 from hscaffold.model.module.mcp.answer.exception import (
     SEInvalidMcpAnswerException,
@@ -19,6 +20,7 @@ from hscaffold.model.module.mcp.answer.exception import (
 from hscaffold.model.module.mcp.answer.text.text import McpUntrustedText
 
 VALID = {"tool": "ticket-progress", "result": {"ticket": "T9.35", "events": [None]}}
+ENTRIES = [JsonEntry(key="ticket", value="T9.35"), JsonEntry(key="events", value=[None])]
 
 
 class TestMcpAnswer:
@@ -33,8 +35,30 @@ class TestMcpAnswer:
         )
 
         assert answer.tool == "ticket-progress"
-        assert answer.result == {"ticket": "T9.35", "events": [None]}
+        assert answer.result == ENTRIES
         assert answer.untrusted == [text, McpUntrustedText(path="title", text="A title")]
+
+    @pytest.mark.parametrize(
+        "result",
+        [ENTRIES, [{"key": "ticket", "value": "T9.35"}, {"key": "events", "value": [None]}]],
+        ids=["entries", "entry-mappings"],
+    )
+    def test_the_result_is_taken_as_a_list_of_entries(self, result: List[Union[JsonEntry, JsonValue]]) -> None:
+        assert McpAnswer.model_validate({**VALID, "result": result}).result == ENTRIES
+
+    def test_an_empty_result_has_no_entry(self) -> None:
+        answer = McpAnswer.model_validate({**VALID, "result": {}})
+
+        assert answer.result == []
+        assert answer.model_dump()["result"] == {}
+
+    def test_the_result_dumps_as_the_mapping_in_its_order(self) -> None:
+        answer = McpAnswer.model_validate(VALID)
+        written = '{"tool":"ticket-progress","result":{"ticket":"T9.35","events":[null]},"untrusted":[]}'
+
+        assert list(answer.model_dump()["result"].items()) == [("ticket", "T9.35"), ("events", [None])]
+        assert answer.model_dump(mode="json", by_alias=True)["result"] == VALID["result"]
+        assert answer.model_dump_json() == written
 
     def test_none_becomes_the_default(self) -> None:
         assert McpAnswer.model_validate({**VALID, "untrusted": None}).untrusted == []
@@ -54,6 +78,9 @@ class TestMcpAnswer:
             ("result", "ticket", SEMcpAnswerInvalidResult),
             ("result", ["ticket"], SEMcpAnswerInvalidResult),
             ("result", 3, SEMcpAnswerInvalidResult),
+            ("result", True, SEMcpAnswerInvalidResult),
+            ("result", [None], SEMcpAnswerInvalidResult),
+            ("result", [{"key": "a", "value": 1}, {"key": "a", "value": 2}], SEMcpAnswerInvalidResult),
             ("untrusted", "text", SEMcpAnswerInvalidUntrusted),
             ("untrusted", 3, SEMcpAnswerInvalidUntrusted),
             ("untrusted", True, SEMcpAnswerInvalidUntrusted),

@@ -251,7 +251,7 @@ class GuardRoleHook(GuardHook):
         if orchestrator is None or orchestrator.ci_roles is None:
             self.logger.info("The harness file holds no ci-roles.")
             return None
-        return orchestrator.ci_roles
+        return {entry.key: list(entry.values) for entry in orchestrator.ci_roles}
 
     def _judge(self, role: str, tool: str, entries: List[str], command: Optional[str]) -> HookDecision:
         """Judge one call of a known role.

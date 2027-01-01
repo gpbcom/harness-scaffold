@@ -251,6 +251,7 @@ class ScopeRender:
         """
         texts, origins = self._raw(config, chosen)
         report = self.packs.overrides(config, self.scope_root).merge_all(texts)
+        merged = {entry.key: entry.value for entry in report.merged}
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]
@@ -260,8 +261,8 @@ class ScopeRender:
                 kind=kind,
                 template=template_id,
                 override=self.packs.project_override(report, path),
-                layers=report.layers.get(path),
+                layers=report.layers_for(path),
             )
-            files.append((managed, report.merged[path].encode("utf-8")))
+            files.append((managed, merged[path].encode("utf-8")))
         self.logger.info("Rendered %d files for scope %s.", len(files), self.scope.value)
         return files, report

@@ -8,6 +8,7 @@ from typing import ClassVar, Collection, Dict, List, Optional, Pattern, Sequence
 # First-party imports
 from hscaffold.engine.orchestrator.worktree.ownership.ownership import FileOwnership
 from hscaffold.model.engine.orchestrator.fix.blocker.blocker import FixBlocker
+from hscaffold.model.engine.orchestrator.fix.routing.route.route import FixRoute
 from hscaffold.model.engine.orchestrator.fix.routing.routing import FixRouting
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 
@@ -174,7 +175,11 @@ class FixRouter:
             len(ordered_kept),
             len(assumptions),
         )
-        return FixRouting(routes=ordered_routes, kept=ordered_kept, assumptions=assumptions)
+        return FixRouting(
+            routes=[FixRoute(task_id=task_id, blockers=found) for task_id, found in ordered_routes.items()],
+            kept=[FixRoute(task_id=task_id, blockers=found) for task_id, found in ordered_kept.items()],
+            assumptions=assumptions,
+        )
 
     def only_own(self, task_id: str, blocked_by: Sequence[str]) -> bool:
         """Tell whether every blocking entry names only files of one task.

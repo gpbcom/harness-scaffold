@@ -15,6 +15,7 @@ from hscaffold.model.module.rule.enums import EnforcerKind
 from hscaffold.model.module.rule.example.example import RuleExamples
 from hscaffold.model.module.rule.pack.backlog.backlog import RuleBacklog
 from hscaffold.model.module.rule.pack.rule.rule import RulePackRule
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.index.index import RuleIndexFile
@@ -57,7 +58,9 @@ def a_project(root: Path, config: Optional[RulesConfig] = None) -> RulesConfig:
     index = RuleIndexFile(root)
     entry = RuleEntry(id=OWN_RULE, title="Own rule", statement="The project's own rule.")
     index.append(root / config.index_path, entry, index.link(root / config.index_path, page_path))
-    EnforcementRegistryFile().save(root / config.registry_path, EnforcementRegistry(rules={OWN_RULE: [own]}))
+    EnforcementRegistryFile().save(
+        root / config.registry_path, EnforcementRegistry(rules=[RuleEnforcement(rule_id=OWN_RULE, enforcers=[own])])
+    )
     return config
 
 
@@ -120,7 +123,8 @@ def index_ids(root: Path, config: RulesConfig) -> List[str]:
 
 def registry_rules(root: Path, config: RulesConfig) -> Dict[str, List[Enforcer]]:
     """Give the enforcers of the registry of a project, by rule."""
-    return dict(EnforcementRegistryFile().load(root / config.registry_path).rules)
+    registry = EnforcementRegistryFile().load(root / config.registry_path)
+    return {entry.rule_id: entry.enforcers for entry in registry.rules}
 
 
 def write_pack(

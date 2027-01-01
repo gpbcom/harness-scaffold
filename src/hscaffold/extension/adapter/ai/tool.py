@@ -371,7 +371,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             HeadlessCommand: The command.
         """
         return HeadlessCommand(
-            arguments=arguments, environment={}, working_folder=request.worktree, stdin_text=stdin_text
+            arguments=arguments, environment=[], working_folder=request.worktree, stdin_text=stdin_text
         )
 
     def _files(self, config: HarnessConfig, scope: ScopeSpec) -> List[FileSpec]:
@@ -415,7 +415,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         catalog = self.catalog()
         if catalog is not None:
             self.logger.debug("%s takes its tier models from the %s catalogue.", self.ID, self.CATALOG_PROVIDER)
-            return dict(catalog.tiers)
+            return {tier: catalog.tiers.model_for(tier) for tier in AgentTier}
         return dict(self.TIER_MODELS)
 
     def _reasoning_arguments(self, request: AgentRequest) -> List[str]:
@@ -799,10 +799,10 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             SECatalogInvalid: When the catalogue file is not a valid catalogue.
         """
         catalog = self.catalog()
-        if catalog is None or catalog.reasoning_kind is None or level not in catalog.reasoning:
+        if catalog is None or catalog.reasoning_kind is None or catalog.reasoning is None:
             self.logger.warning("%s has no setting for the reasoning level %s.", self.ID, level.value)
             return None
-        return ReasoningSetting(level=level, kind=catalog.reasoning_kind, value=catalog.reasoning[level])
+        return ReasoningSetting(level=level, kind=catalog.reasoning_kind, value=catalog.reasoning.setting_for(level))
 
     def commands(self) -> HarnessCommandCatalog:
         """Give the catalogue of the harness commands, read once.

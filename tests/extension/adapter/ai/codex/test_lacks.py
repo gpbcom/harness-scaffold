@@ -127,7 +127,7 @@ class TestCodexAdapterLacks:
         output = CodexAdapter().read_output(stdout, "", 0)
 
         assert output.text == "Done."
-        assert output.tokens == {"codex": 15}
+        assert output.model_dump()["tokens"] == {"codex": 15}
 
     def test_a_non_zero_exit_code_is_refused(self) -> None:
         with pytest.raises(SEAdapterOutputUnreadable):

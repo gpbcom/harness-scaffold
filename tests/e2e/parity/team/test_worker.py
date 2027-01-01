@@ -123,7 +123,7 @@ class TestWorkerParity:
 
         result = asyncio.run(handoffs.integrate(["K01"], OWNERSHIP))
 
-        assert result.refused == {"K01": ["src/k02.py"]}
+        assert result.model_dump()["refused"] == {"K01": ["src/k02.py"]}
         assert not (repository / "src" / "k01.py").exists()
 
     @pytest.mark.xfail(strict=True, reason="The engine lacks the holding back of a blocked hand-off.")

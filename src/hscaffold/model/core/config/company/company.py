@@ -2,10 +2,10 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import PurePosixPath
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.company.exception import (
@@ -17,6 +17,8 @@ from hscaffold.model.core.config.company.exception import (
 )
 from hscaffold.model.core.config.company.reference.exception import SEInvalidCompanyReferenceException
 from hscaffold.model.core.config.company.reference.reference import CompanyReference
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 
 
 class CompanyConfig(BaseModel):
@@ -30,7 +32,7 @@ class CompanyConfig(BaseModel):
         SHARED_KEYS (ClassVar[Tuple[str, ...]]): The keys of ``harness.yaml`` a company may set or lock.
         source (str): The ``extends`` text the configuration was read for.
         name (str): The name of its pin in the lock.
-        settings (Dict[str, JsonValue]): The shared keys the company sets.
+        settings (List[JsonEntry]): The shared keys the company sets, each once, in the order they were read.
         locked (List[str]): The dotted key paths the project may not set.
         overrides (Optional[str]): The POSIX path, relative to the project root, of the company's overrides folder
             in the pack store.
@@ -49,7 +51,7 @@ class CompanyConfig(BaseModel):
 
     source: str = Field(description="The extends text the configuration was read for, <git-url>@<exact version>.")
     name: str = Field(description="The name of the configuration's pin in the lock.")
-    settings: Dict[str, JsonValue] = Field(default_factory=dict, description="The shared keys the company sets.")
+    settings: List[JsonEntry] = Field(default_factory=list, description="The shared keys the company sets.")
     locked: List[str] = Field(default_factory=list, description="The dotted key paths the project may not set.")
     overrides: Optional[str] = Field(
         default=None, description="The company's overrides folder, a POSIX path relative to the project root."
@@ -96,30 +98,59 @@ class CompanyConfig(BaseModel):
         return text
 
     @field_validator("settings", mode="before")
-    def validate_settings(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that the settings hold shared keys only.
+    def validate_settings(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Check that the settings hold shared keys only, each once.
 
         Args:
-            value (JsonValue): The raw settings.
+            value (Union[JsonValue, List[JsonEntry]]): The raw settings: a mapping of keys to values, or a list of
+                entries or of their mappings.
 
         Returns:
-            Dict[str, JsonValue]: The settings, empty for ``None``.
+            List[JsonEntry]: The entries in the order given, empty for ``None``.
 
         Raises:
-            SECompanyConfigInvalidSettings: If the value is no mapping, or holds a key that is not shared.
+            SECompanyConfigInvalidSettings: If the value is neither, an item is no entry, or a key is not shared or
+                is given twice.
 
         Notes:
-            - **No value of the settings is quoted**, since a refused one may be a credential.
+            - **No value of the settings is quoted**, since a refused one may be a credential. The causes are dropped
+              for the same reason.
         """
         if value is None:
-            return {}
-        allowed = f"Must be one of {', '.join(cls.SHARED_KEYS)}."
-        if not isinstance(value, dict):
-            raise SECompanyConfigInvalidSettings(f"Invalid settings: a {type(value).__name__}.", "Must be a mapping.")
-        for key in value:
+            return []
+        shape = "Must be a mapping, or a list of entries with a key and a JSON value."
+        if not isinstance(value, (dict, list)):
+            raise SECompanyConfigInvalidSettings(f"Invalid settings: a {type(value).__name__}.", shape)
+        items = [{"key": key, "value": item} for key, item in value.items()] if isinstance(value, dict) else value
+        entries: Dict[str, JsonEntry] = {}
+        for item in items:
+            if not isinstance(item, (dict, JsonEntry)):
+                raise SECompanyConfigInvalidSettings(f"Invalid settings: an item is a {type(item).__name__}.", shape)
+            key = item.key if isinstance(item, JsonEntry) else item.get("key")
             if key not in cls.SHARED_KEYS:
-                raise SECompanyConfigInvalidSettings(f"Invalid key: {key!r}.", allowed)
-        return value
+                shown = repr(key) if isinstance(key, str) else f"a {type(key).__name__}"
+                raise SECompanyConfigInvalidSettings(
+                    f"Invalid key: {shown}.", f"Must be one of {', '.join(cls.SHARED_KEYS)}."
+                )
+            if key in entries:
+                raise SECompanyConfigInvalidSettings(f"Invalid key: {key!r} is given twice.", "Give each key once.")
+            try:
+                entries[key] = JsonEntry.model_validate(item)
+            except (ValidationError, SEInvalidJsonEntryException):
+                raise SECompanyConfigInvalidSettings(f"Invalid settings: the entry {key!r}.", shape) from None
+        return list(entries.values())
+
+    @field_serializer("settings")
+    def serialize_settings(self, settings: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write the settings back as the mapping they are read from.
+
+        Args:
+            settings (List[JsonEntry]): The entries.
+
+        Returns:
+            Dict[str, JsonValue]: The values by key, in the order of the entries.
+        """
+        return {entry.key: entry.value for entry in settings}
 
     @field_validator("locked", mode="before")
     def validate_locked(cls, value: JsonValue) -> List[str]:

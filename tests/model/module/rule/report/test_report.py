@@ -16,6 +16,7 @@ from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
 from hscaffold.model.module.rule.enums import EnforcerKind, FindingKind
 from hscaffold.model.module.rule.finding.finding import RuleFinding
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.exception import (
     SEInvalidRuleReportException,
@@ -78,7 +79,11 @@ class TestRuleReport:
 
     def test_full_valid_construction(self) -> None:
         registry = EnforcementRegistry(
-            rules={"RULE-1": [Enforcer(kind=EnforcerKind.TEST, path="tests/a.py", what="checks it")]}
+            rules=[
+                RuleEnforcement(
+                    rule_id="RULE-1", enforcers=[Enforcer(kind=EnforcerKind.TEST, path="tests/a.py", what="checks it")]
+                )
+            ]
         )
         report = RuleReport(
             entries=[an_entry("RULE-1"), an_entry("RULE-2")],
@@ -215,7 +220,12 @@ class TestRuleReport:
             page_count=1,
             registry_path="r.json",
             registry=EnforcementRegistry(
-                rules={"RULE-1": [Enforcer(kind=EnforcerKind.HOOK, path="hooks/a.py", what="guards it")]}
+                rules=[
+                    RuleEnforcement(
+                        rule_id="RULE-1",
+                        enforcers=[Enforcer(kind=EnforcerKind.HOOK, path="hooks/a.py", what="guards it")],
+                    )
+                ]
             ),
             statement_lines_max=4,
             findings=[RuleFinding(kind=FindingKind.PAGE_MISSING, rule_id="RULE-1", file="docs/a.md", line=3)],

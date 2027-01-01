@@ -2,10 +2,19 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, ValidationInfo, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    ValidationInfo,
+    field_serializer,
+    field_validator,
+)
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
@@ -15,6 +24,7 @@ from hscaffold.model.engine.orchestrator.fix.routing.exception import (
     SEFixRoutingInvalidKept,
     SEFixRoutingInvalidRoutes,
 )
+from hscaffold.model.engine.orchestrator.fix.routing.route.route import FixRoute
 
 
 class FixRouting(BaseModel):
@@ -24,8 +34,8 @@ class FixRouting(BaseModel):
         TASK_PATTERN (str): The pattern a task id matches.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
-        routes (Dict[str, List[FixBlocker]]): Each task id with the blockers it fixes now.
-        kept (Dict[str, List[FixBlocker]]): Each owner that has not run yet with the blockers kept for it.
+        routes (List[FixRoute]): Each task id with the blockers it fixes now, dumped as a mapping.
+        kept (List[FixRoute]): Each owner that has not run yet with the blockers kept for it, dumped as a mapping.
         assumptions (List[str]): One sentence per blocking path no task owns.
     """
 
@@ -41,35 +51,46 @@ class FixRouting(BaseModel):
         serialize_by_alias=True,
     )
 
-    routes: Dict[str, List[FixBlocker]] = Field(default={}, description="Each task id with the blockers it fixes now.")
-    kept: Dict[str, List[FixBlocker]] = Field(
-        default={}, description="Each owner that has not run yet with the blockers kept for it."
+    routes: List[FixRoute] = Field(default=[], description="Each task id with the blockers it fixes now.")
+    kept: List[FixRoute] = Field(
+        default=[], description="Each owner that has not run yet with the blockers kept for it."
     )
     assumptions: List[str] = Field(default=[], description="One sentence per blocking path no task owns.")
 
     @field_validator("routes", "kept", mode="before")
-    def validate_routes_and_kept(cls, value: Optional[JsonValue], info: ValidationInfo) -> Dict[str, List[FixBlocker]]:
-        """Check that a field maps task ids to lists of blockers with a file, and turn ``None`` into ``{}``.
+    def validate_routes_and_kept(cls, value: Union[JsonValue, List[FixRoute]], info: ValidationInfo) -> List[FixRoute]:
+        """Check that a field gives each task id a list of blockers with a file, and turn ``None`` into ``[]``.
 
         Args:
-            value (Optional[JsonValue]): The raw input, each blocker a ``FixBlocker`` or a dictionary that is one.
+            value (Union[JsonValue, List[FixRoute]]): The mapping of task id to blockers, each a ``FixBlocker`` or a
+                dictionary that is one, or a list of ``FixRoute`` or of their mappings.
             info (ValidationInfo): The field being validated, ``routes`` or ``kept``.
 
         Returns:
-            Dict[str, List[FixBlocker]]: The blockers of each task.
+            List[FixRoute]: The blockers of each task, in the order given.
 
         Raises:
-            SEFixRoutingInvalidRoutes: If ``routes`` is no such mapping.
-            SEFixRoutingInvalidKept: If ``kept`` is no such mapping.
+            SEFixRoutingInvalidRoutes: If ``routes`` is no such mapping or list, or names a task twice.
+            SEFixRoutingInvalidKept: If ``kept`` is no such mapping or list, or names a task twice.
         """
         field = info.field_name
         exception = SEFixRoutingInvalidKept if field == "kept" else SEFixRoutingInvalidRoutes
         if value is None:
-            return {}
-        if not isinstance(value, dict):
-            raise exception(f"Invalid {field}: {value!r}.", "Must be a dictionary of task ids to lists of blockers.")
-        owners: Dict[str, List[FixBlocker]] = {}
-        for task, items in value.items():
+            return []
+        message = "Must be a dictionary of task ids to lists of blockers."
+        pairs: List[Tuple[str, Union[JsonValue, List[FixBlocker]]]] = []
+        if isinstance(value, dict):
+            pairs.extend(value.items())
+        elif isinstance(value, list):
+            try:
+                routes = [FixRoute.model_validate(item) for item in value]
+            except (SEInvalidModelException, ValidationError) as error:
+                raise exception(f"Invalid {field}: {value!r}.", message) from error
+            pairs.extend((route.task_id, route.blockers) for route in routes)
+        else:
+            raise exception(f"Invalid {field}: {value!r}.", message)
+        owners: List[FixRoute] = []
+        for task, items in pairs:
             if not re.match(cls.TASK_PATTERN, task):
                 raise exception(f"Invalid {field}: task id {task!r}.", f"Must match {cls.TASK_PATTERN}.")
             if not isinstance(items, list):
@@ -102,7 +123,9 @@ class FixRouting(BaseModel):
                         "A routed blocker must name its file.",
                     )
                 blockers.append(blocker)
-            owners[task] = blockers
+            owners.append(FixRoute(task_id=task, blockers=blockers))
+        if len({owner.task_id for owner in owners}) != len(owners):
+            raise exception(f"Invalid {field}: {value!r}.", "Must give each task once.")
         return owners
 
     @field_validator("assumptions", mode="before")
@@ -134,6 +157,30 @@ class FixRouting(BaseModel):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    @field_serializer("routes")
+    def serialize_routes(self, routes: List[FixRoute]) -> Dict[str, List[FixBlocker]]:
+        """Write ``routes`` back as the mapping of task id to blockers.
+
+        Args:
+            routes (List[FixRoute]): The blockers each task fixes now.
+
+        Returns:
+            Dict[str, List[FixBlocker]]: The blockers of each task, in the list's order.
+        """
+        return {route.task_id: route.blockers for route in routes}
+
+    @field_serializer("kept")
+    def serialize_kept(self, kept: List[FixRoute]) -> Dict[str, List[FixBlocker]]:
+        """Write ``kept`` back as the mapping of task id to blockers.
+
+        Args:
+            kept (List[FixRoute]): The blockers kept for each owner.
+
+        Returns:
+            Dict[str, List[FixBlocker]]: The blockers of each task, in the list's order.
+        """
+        return {route.task_id: route.blockers for route in kept}
 
     @property
     def empty(self) -> bool:

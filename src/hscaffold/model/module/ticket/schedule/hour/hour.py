@@ -2,13 +2,24 @@ from __future__ import annotations
 
 # Standard library imports
 from sys import float_info
-from typing import ClassVar, Dict, Optional, Union
+from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
 from hscaffold.model.module.ticket.schedule.calibration.calibration import Calibration
+from hscaffold.model.module.ticket.schedule.entry.hour.exception import SEInvalidHourEntryException
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.hour.exception import (
     SEGraphHoursInvalidAgent,
     SEGraphHoursInvalidCalibration,
@@ -25,8 +36,8 @@ class GraphHours(BaseModel):
         model_config (ConfigDict): Forbids extra keys, freezes the model and validates the defaults.
         HOURS_MIN (ClassVar[float]): The fewest hours of a size.
         PER_DAY_H_MIN (ClassVar[float]): The bound the hours of a day must be greater than.
-        agent (Dict[str, float]): The agent hours of each size.
-        human (Dict[str, float]): The review hours of each size.
+        agent (List[HourEntry]): The agent hours of each size.
+        human (List[HourEntry]): The review hours of each size.
         per_day_h (float): The hours of a working day, written ``per_day``.
         calibration (Optional[Calibration]): The calibration of the agent hours.
     """
@@ -36,8 +47,8 @@ class GraphHours(BaseModel):
     HOURS_MIN: ClassVar[float] = 0.0
     PER_DAY_H_MIN: ClassVar[float] = 0.0
 
-    agent: Dict[str, float] = Field(description="The agent hours of each size.")
-    human: Dict[str, float] = Field(description="The review hours of each size.")
+    agent: List[HourEntry] = Field(description="The agent hours of each size.")
+    human: List[HourEntry] = Field(description="The review hours of each size.")
     per_day_h: float = Field(alias="per_day", description="The hours of a working day.")
     calibration: Optional[Calibration] = Field(default=None, description="The calibration of the agent hours.")
 
@@ -46,18 +57,30 @@ class GraphHours(BaseModel):
     ############################
 
     @field_validator("agent", mode="before")
-    def validate_agent(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``agent`` maps sizes to hours and strip the sizes.
+    def validate_agent(cls, value: Union[JsonValue, List[HourEntry]]) -> List[HourEntry]:
+        """Read ``agent`` from a mapping of size to hours or from a list, and strip the sizes.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[HourEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The mapping with stripped sizes.
+            List[HourEntry]: The hours of each stripped size, in their order.
 
         Raises:
-            SEGraphHoursInvalidAgent: If the value is no non-empty mapping of distinct sizes to hours.
+            SEGraphHoursInvalidAgent: If the value is no non-empty mapping or list of distinct sizes to hours.
         """
+        refusal = SEGraphHoursInvalidAgent(
+            f"Invalid agent: {value!r}.",  # noqa: E501
+            "Must be a non-empty mapping of distinct sizes to finite numbers of 0 or more.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [HourEntry.model_validate(item) for item in value]
+            except (SEInvalidHourEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.hours_h for entry in given}
         entries = value if isinstance(value, dict) else {}
         sizes = [size.strip() for size in entries if isinstance(size, str) and size.strip()]
         if (
@@ -70,25 +93,37 @@ class GraphHours(BaseModel):
                 for hours in entries.values()
             )
         ):
-            raise SEGraphHoursInvalidAgent(
-                f"Invalid agent: {value!r}.",  # noqa: E501
-                "Must be a non-empty mapping of distinct sizes to finite numbers of 0 or more.",
-            )
-        return dict(zip(sizes, entries.values(), strict=True))
+            raise refusal
+        return [
+            HourEntry.model_validate({"key": size, "hours_h": hours})
+            for size, hours in zip(sizes, entries.values(), strict=True)
+        ]
 
     @field_validator("human", mode="before")
-    def validate_human(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``human`` maps sizes to hours and strip the sizes.
+    def validate_human(cls, value: Union[JsonValue, List[HourEntry]]) -> List[HourEntry]:
+        """Read ``human`` from a mapping of size to hours or from a list, and strip the sizes.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[HourEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The mapping with stripped sizes.
+            List[HourEntry]: The hours of each stripped size, in their order.
 
         Raises:
-            SEGraphHoursInvalidHuman: If the value is no non-empty mapping of distinct sizes to hours.
+            SEGraphHoursInvalidHuman: If the value is no non-empty mapping or list of distinct sizes to hours.
         """
+        refusal = SEGraphHoursInvalidHuman(
+            f"Invalid human: {value!r}.",  # noqa: E501
+            "Must be a non-empty mapping of distinct sizes to finite numbers of 0 or more.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [HourEntry.model_validate(item) for item in value]
+            except (SEInvalidHourEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.hours_h for entry in given}
         entries = value if isinstance(value, dict) else {}
         sizes = [size.strip() for size in entries if isinstance(size, str) and size.strip()]
         if (
@@ -101,11 +136,11 @@ class GraphHours(BaseModel):
                 for hours in entries.values()
             )
         ):
-            raise SEGraphHoursInvalidHuman(
-                f"Invalid human: {value!r}.",  # noqa: E501
-                "Must be a non-empty mapping of distinct sizes to finite numbers of 0 or more.",
-            )
-        return dict(zip(sizes, entries.values(), strict=True))
+            raise refusal
+        return [
+            HourEntry.model_validate({"key": size, "hours_h": hours})
+            for size, hours in zip(sizes, entries.values(), strict=True)
+        ]
 
     @field_validator("per_day_h", mode="before")
     def validate_per_day_h(cls, value: JsonValue) -> float:
@@ -161,9 +196,35 @@ class GraphHours(BaseModel):
         Raises:
             SEGraphHoursSizesDiffer: If they name different sizes.
         """
-        if set(self.agent) != set(self.human):
+        agent = {entry.key for entry in self.agent}
+        human = {entry.key for entry in self.human}
+        if agent != human:
             raise SEGraphHoursSizesDiffer(
-                f"The agent hours name the sizes {sorted(self.agent)} and the human hours {sorted(self.human)}.",  # noqa: E501
+                f"The agent hours name the sizes {sorted(agent)} and the human hours {sorted(human)}.",  # noqa: E501
                 "Give both the same sizes.",
             )
         return self
+
+    @field_serializer("agent")
+    def serialize_agent(self, agent: List[HourEntry]) -> Dict[str, float]:
+        """Write ``agent`` back as the mapping of size to hours.
+
+        Args:
+            agent (List[HourEntry]): The entries.
+
+        Returns:
+            Dict[str, float]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.hours_h for entry in agent}
+
+    @field_serializer("human")
+    def serialize_human(self, human: List[HourEntry]) -> Dict[str, float]:
+        """Write ``human`` back as the mapping of size to hours.
+
+        Args:
+            human (List[HourEntry]): The entries.
+
+        Returns:
+            Dict[str, float]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.hours_h for entry in human}

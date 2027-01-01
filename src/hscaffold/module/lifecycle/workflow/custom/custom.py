@@ -339,7 +339,7 @@ class CustomWorkflow:
         if self.extensions.is_extension(name):
             resolved = self.extensions.resolve(name)
             self.console.write(f"Extends {', '.join(resolved.chain[:-1])}.")
-            drawn = self.diagram.draw(resolved.pack, resolved.origins)
+            drawn = self.diagram.draw(resolved.pack, resolved.serialize_origins(resolved.origins))
         else:
             drawn = self.diagram.draw(self.packs(name).read(name))
             self.console.write("Extends nothing.")

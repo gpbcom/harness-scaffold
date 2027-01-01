@@ -9,3 +9,11 @@ class SEInvalidUntrustedBriefsException(SEInvalidModelException):
 
 class SEUntrustedBriefsInvalidTemplates(SEInvalidUntrustedBriefsException):
     """Exception raised when an invalid ``templates`` is provided."""
+
+
+class SEUntrustedTemplateInvalidFields(SEInvalidUntrustedBriefsException):
+    """Exception raised when an invalid ``fields`` is provided."""
+
+
+class SEUntrustedTemplateInvalidPath(SEInvalidUntrustedBriefsException):
+    """Exception raised when an invalid ``path`` is provided."""

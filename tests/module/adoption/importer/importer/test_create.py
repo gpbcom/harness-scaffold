@@ -66,7 +66,7 @@ class TestCreate:
         assert (project.root / ".hscaffold" / "imports" / f"{source.value}.json").is_file()
         for source_id, expected in self.PAGES[source].items():
             assert import_map.page_of(source_id) == expected
-            assert (project.root / import_map.pages[expected]).is_file()
+            assert (project.root / {entry.key: entry.value for entry in import_map.pages}[expected]).is_file()
 
     def test_a_source_id_that_was_not_imported_has_no_page(self, tmp_path: Path) -> None:
         project = ImportProject(tmp_path)

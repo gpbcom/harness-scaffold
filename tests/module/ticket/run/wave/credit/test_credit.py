@@ -283,7 +283,7 @@ class TestWaveCredit:
 
         check = credit.credit_check()
 
-        assert list(check.policy.budgets) == budgets
+        assert [entry.provider for entry in check.policy.budgets] == budgets
         assert credit.credit_check() is check
         assert credit.credit is check
 

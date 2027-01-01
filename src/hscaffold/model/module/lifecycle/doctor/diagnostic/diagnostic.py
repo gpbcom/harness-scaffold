@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -18,6 +18,8 @@ from hscaffold.model.module.lifecycle.doctor.diagnostic.exception import (
     SEDiagnosticInvalidUsageError,
     SEDiagnosticInvalidUsageFix,
 )
+from hscaffold.model.module.lifecycle.doctor.diagnostic.manifest.exception import SEInvalidDiagnosticManifestsException
+from hscaffold.model.module.lifecycle.doctor.diagnostic.manifest.manifest import DiagnosticManifests
 
 
 class Diagnostic(BaseModel):
@@ -25,7 +27,7 @@ class Diagnostic(BaseModel):
 
     Attributes:
         engine_version (str): The version of the engine that ran the checks.
-        manifests (Dict[str, str]): The manifest path shown for each scope value.
+        manifests (DiagnosticManifests): The manifest path shown for each scope.
         checks (List[DoctorCheck]): The lines of the report, in the order they were made.
         usage_error (Optional[str]): Why the run is a usage error, if it is.
         usage_fix (Optional[str]): What to run for the usage error, if any.
@@ -34,8 +36,8 @@ class Diagnostic(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, validate_default=True)
 
     engine_version: str = Field(description="The version of the engine that ran the checks.")
-    manifests: Dict[str, str] = Field(
-        default_factory=dict, description="The manifest path shown for each scope: project or global."
+    manifests: DiagnosticManifests = Field(
+        default_factory=DiagnosticManifests, description="The manifest path shown for each scope: project or global."
     )
     checks: List[DoctorCheck] = Field(default_factory=list, description="The lines of the report, in order.")
     usage_error: Optional[str] = Field(default=None, description="Why the run is a usage error, if it is.")
@@ -63,33 +65,44 @@ class Diagnostic(BaseModel):
         return value.strip()
 
     @field_validator("manifests", mode="before")
-    def validate_manifests(cls, value: JsonValue) -> Dict[str, str]:
-        """Check that ``manifests`` maps scope values to non-empty paths.
+    def validate_manifests(cls, value: Union[JsonValue, DiagnosticManifests]) -> DiagnosticManifests:
+        """Check that ``manifests`` is a ``DiagnosticManifests`` or maps scope values to non-empty paths.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, DiagnosticManifests]): The raw input.
 
         Returns:
-            Dict[str, str]: The manifest paths, stripped.
+            DiagnosticManifests: The manifest paths, stripped, none for ``None``.
 
         Raises:
-            SEDiagnosticInvalidManifests: If the value is no dict, a key is no scope or a path is empty.
+            SEDiagnosticInvalidManifests: If the value is no dict or model, a key is no scope or a path is empty.
         """
         if value is None:
-            return {}
+            return DiagnosticManifests()
+        if isinstance(value, DiagnosticManifests):
+            return value
+        refusal = SEDiagnosticInvalidManifests(
+            f"Invalid manifests: {value!r}.", "Must map project or global to a non-empty path."
+        )
         scopes = [scope.value for scope in AiToolScope]
-        if not isinstance(value, dict):
-            raise SEDiagnosticInvalidManifests(
-                f"Invalid manifests: {value!r}.", "Must map project or global to a non-empty path."
-            )
-        manifests: Dict[str, str] = {}
-        for key, path in value.items():
-            if key not in scopes or not isinstance(path, str) or not path.strip():
-                raise SEDiagnosticInvalidManifests(
-                    f"Invalid manifests: {value!r}.", "Must map project or global to a non-empty path."
-                )
-            manifests[key] = path.strip()
-        return manifests
+        if not isinstance(value, dict) or not all(key in scopes and path is not None for key, path in value.items()):
+            raise refusal
+        try:
+            return DiagnosticManifests.model_validate(value)
+        except (SEInvalidDiagnosticManifestsException, ValidationError) as error:
+            raise refusal from error
+
+    @field_serializer("manifests")
+    def serialize_manifests(self, manifests: DiagnosticManifests) -> Dict[str, str]:
+        """Write ``manifests`` back as the mapping of scope to path.
+
+        Args:
+            manifests (DiagnosticManifests): The manifest paths.
+
+        Returns:
+            Dict[str, str]: The path of each scope that is set.
+        """
+        return manifests.model_dump()
 
     @field_validator("checks", mode="before")
     def validate_checks(cls, value: JsonValue) -> List[DoctorCheck]:

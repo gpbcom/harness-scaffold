@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.engine.brief.report.report import UntrustedReport
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
@@ -19,7 +20,12 @@ class TestUntrustedReport:
         return AgentResult(
             task_id="K01",
             status=AgentStatus.DONE,
-            output=AgentOutput(text="Done.", result=structured),
+            output=AgentOutput(
+                text="Done.",
+                result=None
+                if structured is None
+                else [JsonEntry(key=key, value=value) for key, value in structured.items()],
+            ),
             started=moment,
             ended=moment,
         )

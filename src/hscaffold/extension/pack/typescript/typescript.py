@@ -18,6 +18,7 @@ from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
+from hscaffold.model.extension.pack.description.style.style import ExtensionCommentStyle
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.release.artefact.artefact import ReleaseArtefact
 from hscaffold.model.extension.pack.rule.rule import PackRule
@@ -197,7 +198,10 @@ class TypeScriptPack(LanguagePack):
             extensions=list(TypeScriptToolchain.EXTENSIONS),
             interface_version=self.INTERFACE_VERSION,
             toolchains=self.toolchain.names(),
-            comment_styles=dict(TypeScriptToolchain.COMMENT_STYLES),
+            comment_styles=[
+                ExtensionCommentStyle(extension=extension, style=style)
+                for extension, style in TypeScriptToolchain.COMMENT_STYLES.items()
+            ],
         )
 
     def tree_languages(self) -> List[TreeLanguage]:

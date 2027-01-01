@@ -6,6 +6,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.core.terminal.log.mask import SecretMask
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.mcp.answer.answer import McpAnswer
 from hscaffold.model.module.mcp.answer.text.text import McpUntrustedText
 from hscaffold.model.module.mcp.catalog.entry.entry import McpToolEntry
@@ -46,8 +47,12 @@ class TestMcpAnswerBuilder:
     def _texts(self, answer: McpAnswer) -> Dict[str, str]:
         return {untrusted.path: untrusted.text for untrusted in answer.untrusted}
 
+    def _result(self, answer: McpAnswer) -> Dict[str, JsonValue]:
+        return {entry.key: entry.value for entry in answer.result}
+
     def _answer(self, result: Dict[str, JsonValue], path: str) -> McpAnswer:
-        return McpAnswer(tool="board-show", result=result, untrusted=[McpUntrustedText(path=path, text="Title")])
+        entries = [JsonEntry(key=key, value=value) for key, value in result.items()]
+        return McpAnswer(tool="board-show", result=entries, untrusted=[McpUntrustedText(path=path, text="Title")])
 
     def test_the_answer_names_its_tool(self) -> None:
         assert McpAnswerBuilder().build(self._entry(), self._listing()).tool == "board-show"
@@ -64,7 +69,7 @@ class TestMcpAnswerBuilder:
 
     def test_the_result_holds_null_where_a_text_was_and_keeps_the_rest_by_alias(self) -> None:
         answer = McpAnswerBuilder().build(self._entry(), self._listing())
-        assert answer.result == {
+        assert self._result(answer) == {
             "name": "demo",
             "items": [
                 {"identifier": "T1.01", "title": None, "assignee": None},
@@ -82,13 +87,13 @@ class TestMcpAnswerBuilder:
     def test_a_text_outside_a_list_is_moved_under_its_own_path(self) -> None:
         answer = McpAnswerBuilder().build(self._entry(["name"]), self._listing())
         assert self._texts(answer) == {"name": "demo"}
-        assert answer.result["name"] is None
+        assert self._result(answer)["name"] is None
 
     @pytest.mark.parametrize("path", ["nowhere", "items.*.nowhere", "nowhere.*.title", "total-count", "name.*"])
     def test_a_path_that_holds_no_text_moves_nothing(self, path: str) -> None:
         answer = McpAnswerBuilder().build(self._entry([path]), self._listing())
         assert answer.untrusted == []
-        assert answer.result == self._listing().model_dump(mode="json", by_alias=True)
+        assert self._result(answer) == self._listing().model_dump(mode="json", by_alias=True)
 
     def test_a_registered_secret_is_masked_in_the_result_and_in_the_untrusted_texts(self) -> None:
         mask = SecretMask()
@@ -99,8 +104,8 @@ class TestMcpAnswerBuilder:
         )
         answer = McpAnswerBuilder(mask).build(self._entry(), output)
         assert self._texts(answer) == {"items.0.title": f"Use {SecretMask.MASK} now"}
-        assert answer.result["name"] == f"demo {SecretMask.MASK}"
-        assert answer.result["items"] == [{"identifier": SecretMask.MASK, "title": None, "assignee": None}]
+        assert self._result(answer)["name"] == f"demo {SecretMask.MASK}"
+        assert self._result(answer)["items"] == [{"identifier": SecretMask.MASK, "title": None, "assignee": None}]
         assert self.SECRET not in answer.model_dump_json()
 
     def test_restoring_an_answer_gives_the_original_model_back(self) -> None:

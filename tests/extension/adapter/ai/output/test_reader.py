@@ -10,6 +10,8 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.ai.cursor.output.output import CursorOutputReader
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.refusal.refusal import HookRefusal
@@ -28,8 +30,19 @@ class TestAgentOutputReader:
 
         output = StandInOutputReader().read(stdout, "", 0)
 
-        assert output.tool_calls == {AgentTool.READ.value: 3, AgentTool.SHELL.value: 0}
+        assert output.tool_calls == [
+            CountEntry(key=AgentTool.READ.value, count=3),
+            CountEntry(key=AgentTool.SHELL.value, count=0),
+        ]
         assert output.refusals is None
+
+    def test_the_tool_calls_read_are_written_back_as_the_mapping_in_their_order(self) -> None:
+        stdout = json.dumps({"result": "Done.", "tool-calls": {"shell": 1, "read": 3}})
+
+        output = StandInOutputReader().read(stdout, "", 0)
+
+        dumped = output.model_dump(mode="json", by_alias=True)
+        assert list(dumped["tool_calls"].items()) == [("shell", 1), ("read", 3)]
 
     def test_each_hook_refusal_the_tool_reports_is_read(self) -> None:
         refusals = [{"hook": "guard_git", "tool": "shell"}, {"hook": "guard_files", "tool": "write"}]
@@ -47,12 +60,12 @@ class TestAgentOutputReader:
 
         output = StandInOutputReader().read(stdout, "", 0)
 
-        assert output.tool_calls == {}
+        assert output.tool_calls == []
         assert output.refusals == []
 
     @pytest.mark.parametrize(
         "tool_calls",
-        [{"read": -1}, {"read": True}, {"read": 1.5}, {"read": "two"}, {"browse": 1}],
+        [{"read": -1}, {"read": True}, {"read": 1.5}, {"read": "two"}, {"browse": 1}, {"read": 1, " read ": 2}],
     )
     def test_a_bad_tool_call_count_makes_the_output_unreadable(self, tool_calls: Dict[str, JsonValue]) -> None:
         stdout = json.dumps({"result": "Done.", "tool-calls": tool_calls})
@@ -66,5 +79,5 @@ class TestAgentOutputReader:
         output = StandInOutputReader().read(json.dumps({"result": answer, "tool-calls": {"edit": 1}}), "", 0)
 
         assert output.text == answer
-        assert output.result == {"status": "done"}
+        assert output.result == [JsonEntry(key="status", value="done")]
         assert output.tokens is None

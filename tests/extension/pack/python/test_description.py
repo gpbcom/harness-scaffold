@@ -31,7 +31,7 @@ class TestPythonPackDescription:
         ],
     )
     def test_describe_states_the_python_pack(self, field: str, expected: Union[str, List[str], Dict[str, str]]) -> None:
-        assert getattr(self._description(), field) == expected
+        assert self._description().model_dump()[field] == expected
 
     def test_the_interface_version_is_one(self) -> None:
         assert self._description().interface_version == "1"

@@ -1,12 +1,21 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple, Type, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.engine.managed.safety.mcp.enums import McpServerOwner
 from hscaffold.model.engine.managed.safety.mcp.server.exception import (
     SEMcpServerInvalidArgs,
@@ -33,9 +42,9 @@ class McpServer(BaseModel):
         owner (McpServerOwner): Who the entry comes from.
         command (Optional[str]): The command of a local server.
         args (List[str]): The arguments of the command.
-        env (Dict[str, str]): The environment of the command.
+        env (List[TextEntry]): The environment of the command, written as a mapping.
         url (Optional[str]): The address of a remote server.
-        headers (Dict[str, str]): The headers sent to the address.
+        headers (List[TextEntry]): The headers sent to the address, written as a mapping.
         enabled_tools (List[str]): The tools the server enables.
         fetches_external (bool): Whether the server fetches external content.
     """
@@ -47,11 +56,45 @@ class McpServer(BaseModel):
     owner: McpServerOwner = Field(default=McpServerOwner.HARNESS, description="Who the entry comes from.")
     command: Optional[str] = Field(default=None, description="The command of a local server.")
     args: List[str] = Field(default_factory=list, description="The arguments of the command.")
-    env: Dict[str, str] = Field(default_factory=dict, description="The environment of the command.")
+    env: List[TextEntry] = Field(default_factory=list, description="The environment of the command.")
     url: Optional[str] = Field(default=None, description="The address of a remote server.")
-    headers: Dict[str, str] = Field(default_factory=dict, description="The headers sent to the address.")
+    headers: List[TextEntry] = Field(default_factory=list, description="The headers sent to the address.")
     enabled_tools: List[str] = Field(default_factory=list, description="The tools the server enables.")
     fetches_external: bool = Field(default=False, description="Whether the server fetches external content.")
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _entries(self: Union[McpServer, Type[McpServer]], value: JsonValue) -> Optional[List[TextEntry]]:
+        """Read a mapping, or a list of entries, into stripped entries.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[List[TextEntry]]: The entries in the input's order, empty for ``None``. ``None`` when the input
+                is neither, holds anything but non-empty strings, or gives a key twice.
+        """
+        if value is None:
+            return []
+        if isinstance(value, dict):
+            pairs: List[Tuple[JsonValue, JsonValue]] = list(value.items())
+        elif isinstance(value, list):
+            items = [item.model_dump() if isinstance(item, TextEntry) else item for item in value]
+            if not all(isinstance(item, dict) and set(item) == {"key", "value"} for item in items):
+                return None
+            pairs = [(item["key"], item["value"]) for item in items if isinstance(item, dict)]
+        else:
+            return None
+        stripped: Dict[str, str] = {}
+        for key, text in pairs:
+            if not isinstance(key, str) or not isinstance(text, str) or not key.strip() or not text.strip():
+                return None
+            if key.strip() in stripped:
+                return None
+            stripped[key.strip()] = text.strip()
+        return [TextEntry(key=key, value=text) for key, text in stripped.items()]
 
     ############################
     # Publicly Exposed Methods #
@@ -184,31 +227,41 @@ class McpServer(BaseModel):
         return [str(item).strip() for item in value]
 
     @field_validator("env", mode="before")
-    def validate_env(cls, value: JsonValue) -> Dict[str, str]:
+    def validate_env(cls, value: JsonValue) -> List[TextEntry]:
         """Check that ``env`` maps non-empty strings to non-empty strings and strip them.
 
         Args:
-            value (JsonValue): The raw input.
+            value (JsonValue): The raw input, a mapping or a list of entries.
 
         Returns:
-            Dict[str, str]: The stripped mapping, empty for ``None``.
+            List[TextEntry]: The stripped entries, in the input's order, empty for ``None``.
 
         Raises:
-            SEMcpServerInvalidEnv: If the value is no mapping or holds anything but non-empty strings.
+            SEMcpServerInvalidEnv: If the value is no mapping or list of entries, holds anything but non-empty
+                strings, or gives a key twice.
 
         Notes:
             The message names the type only, since the value may hold a credential.
         """
-        if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            key.strip() and isinstance(item, str) and item.strip() for key, item in value.items()
-        ):
+        entries = McpServer._entries(cls, value)
+        if entries is None:
             raise SEMcpServerInvalidEnv(
                 f"Invalid env: a {type(value).__name__}.",  # noqa: E501
                 "Must be a mapping of non-empty strings to non-empty strings.",
             )
-        return {key.strip(): str(item).strip() for key, item in value.items()}
+        return entries
+
+    @field_serializer("env")
+    def serialize_env(self, entries: List[TextEntry]) -> Dict[str, str]:
+        """Write ``env`` back as the mapping it is read from.
+
+        Args:
+            entries (List[TextEntry]): The entries.
+
+        Returns:
+            Dict[str, str]: The values by key, in the list's order.
+        """
+        return {entry.key: entry.value for entry in entries}
 
     @field_validator("url", mode="before")
     def validate_url(cls, value: JsonValue) -> Optional[str]:
@@ -236,31 +289,41 @@ class McpServer(BaseModel):
         return value.strip()
 
     @field_validator("headers", mode="before")
-    def validate_headers(cls, value: JsonValue) -> Dict[str, str]:
+    def validate_headers(cls, value: JsonValue) -> List[TextEntry]:
         """Check that ``headers`` maps non-empty strings to non-empty strings and strip them.
 
         Args:
-            value (JsonValue): The raw input.
+            value (JsonValue): The raw input, a mapping or a list of entries.
 
         Returns:
-            Dict[str, str]: The stripped mapping, empty for ``None``.
+            List[TextEntry]: The stripped entries, in the input's order, empty for ``None``.
 
         Raises:
-            SEMcpServerInvalidHeaders: If the value is no mapping or holds anything but non-empty strings.
+            SEMcpServerInvalidHeaders: If the value is no mapping or list of entries, holds anything but non-empty
+                strings, or gives a key twice.
 
         Notes:
             The message names the type only, since the value may hold a credential.
         """
-        if value is None:
-            return {}
-        if not isinstance(value, dict) or not all(
-            key.strip() and isinstance(item, str) and item.strip() for key, item in value.items()
-        ):
+        entries = McpServer._entries(cls, value)
+        if entries is None:
             raise SEMcpServerInvalidHeaders(
                 f"Invalid headers: a {type(value).__name__}.",  # noqa: E501
                 "Must be a mapping of non-empty strings to non-empty strings.",
             )
-        return {key.strip(): str(item).strip() for key, item in value.items()}
+        return entries
+
+    @field_serializer("headers")
+    def serialize_headers(self, entries: List[TextEntry]) -> Dict[str, str]:
+        """Write ``headers`` back as the mapping it is read from.
+
+        Args:
+            entries (List[TextEntry]): The entries.
+
+        Returns:
+            Dict[str, str]: The values by key, in the list's order.
+        """
+        return {entry.key: entry.value for entry in entries}
 
     @field_validator("enabled_tools", mode="before")
     def validate_enabled_tools(cls, value: JsonValue) -> List[str]:

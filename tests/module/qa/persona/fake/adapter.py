@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, FrozenSet, List, Sequence, Tuple
 
 # First-party imports
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
@@ -111,7 +112,8 @@ class StandInPersonaAdapter(AiToolAdapter):
             data = json.loads(stdout)
         except json.JSONDecodeError:
             data = None
-        return AgentOutput(text=stdout, result=data if isinstance(data, dict) else None)
+        result = [JsonEntry(key=key, value=value) for key, value in data.items()] if isinstance(data, dict) else None
+        return AgentOutput(text=stdout, result=result)
 
     def forbidden_actions(self) -> List[str]:
         return []

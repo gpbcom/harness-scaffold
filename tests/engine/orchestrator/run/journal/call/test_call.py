@@ -22,6 +22,7 @@ from hscaffold.engine.orchestrator.run.journal.call.exception import (
     SECallJournalUnreadable,
     SECallJournalUnwritable,
 )
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.engine.orchestrator.run.journal.call.call import CallRecord
 from hscaffold.model.engine.orchestrator.run.journal.call.enums import CallStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
@@ -56,7 +57,7 @@ class TestCallJournal:
             attempts=1,
             waited_s=0.5,
             status=CallStatus.DONE,
-            tokens={"a-model": 12},
+            tokens=[CountEntry(key="a-model", count=12)],
             cost=0.25,
         )
 

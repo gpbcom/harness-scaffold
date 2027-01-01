@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.extension.adapter.ai.opencode.output.output import OpenCodeOutputReader
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 
@@ -34,7 +35,7 @@ class TestOpenCodeOutputReader:
     def test_the_events_of_a_run_give_the_text_and_the_tokens(self) -> None:
         stdout = _lines(_start(), _text("Done."), _finish(input=10, output=5))
         output = OpenCodeOutputReader().read(stdout, "", 0)
-        assert output == AgentOutput(text="Done.", result=None, tokens={"opencode": 15})
+        assert output == AgentOutput(text="Done.", result=None, tokens=[CountEntry(key="opencode", count=15)])
 
     def test_the_answer_is_the_text_of_the_last_text_event(self) -> None:
         stdout = _lines(_text("First."), _finish(input=1, output=1), _text("Second."), _finish(input=1, output=1))
@@ -46,14 +47,14 @@ class TestOpenCodeOutputReader:
 
     def test_a_json_object_answer_gives_the_result(self) -> None:
         stdout = _lines(_text(' {"verdict": "ok", "count": 2} '))
-        assert OpenCodeOutputReader().read(stdout, "", 0).result == {"verdict": "ok", "count": 2}
+        assert OpenCodeOutputReader().read(stdout, "", 0).model_dump()["result"] == {"verdict": "ok", "count": 2}
 
     def test_an_answer_that_is_not_an_object_gives_no_result(self) -> None:
         assert OpenCodeOutputReader().read(_lines(_text("[1, 2]")), "", 0).result is None
 
     def test_tokens_add_up_over_every_finished_step(self) -> None:
         stdout = _lines(_text("A."), _finish(input=1, output=2), _finish(input=3, output=4))
-        assert OpenCodeOutputReader().read(stdout, "", 0).tokens == {"opencode": 10}
+        assert OpenCodeOutputReader().read(stdout, "", 0).model_dump()["tokens"] == {"opencode": 10}
 
     def test_no_finished_step_gives_no_tokens(self) -> None:
         assert OpenCodeOutputReader().read(_lines(_start(), _text("A.")), "", 0).tokens is None
@@ -74,7 +75,7 @@ class TestOpenCodeOutputReader:
         self, tokens: Dict[str, JsonValue], expected: Optional[Dict[str, int]]
     ) -> None:
         stdout = _lines(_text("A."), _finish(**tokens))
-        assert OpenCodeOutputReader().read(stdout, "", 0).tokens == expected
+        assert OpenCodeOutputReader().read(stdout, "", 0).model_dump()["tokens"] == expected
 
     @pytest.mark.parametrize(
         ("stdout", "exit_code"),

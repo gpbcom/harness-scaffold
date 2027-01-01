@@ -12,7 +12,7 @@ from tests.module.lifecycle.doctor.helpers import a_doctor
 class TestDoctorScopes:
     def test_both_scopes_are_examined_by_default_and_both_manifests_listed(self, both_scopes: ScopeRoots) -> None:
         diagnostic = asyncio.run(a_doctor(both_scopes)[0].diagnose())
-        assert diagnostic.manifests == {
+        assert diagnostic.manifests.model_dump() == {
             "project": ".hscaffold/manifest.json",
             "global": ".hscaffold/manifest.json",
         }
@@ -27,7 +27,7 @@ class TestDoctorScopes:
 
     def test_the_global_scope_alone_reports_only_the_global_manifest(self, both_scopes: ScopeRoots) -> None:
         diagnostic = asyncio.run(a_doctor(both_scopes, scope=AiToolScope.GLOBAL)[0].diagnose())
-        assert diagnostic.manifests == {"global": ".hscaffold/manifest.json"}
+        assert diagnostic.manifests.model_dump() == {"global": ".hscaffold/manifest.json"}
         sections = {check.section for check in diagnostic.checks}
         assert CheckSection.PROJECT_SCOPE not in sections
         assert CheckSection.BOTH_SCOPES not in sections
@@ -53,7 +53,7 @@ class TestDoctorScopes:
         diagnostic = asyncio.run(a_doctor(roots)[0].diagnose())
         assert diagnostic.usage_error == "Nothing is installed in the project or global scope."
         assert diagnostic.usage_fix == "Run: hscaffold upgrade"
-        assert diagnostic.manifests == {}
+        assert diagnostic.manifests.model_dump() == {}
         assert diagnostic.exit_code == ExitCode.USAGE
 
     def test_nothing_installed_in_one_scope_names_that_scope(self, both_scopes: ScopeRoots) -> None:
@@ -74,4 +74,4 @@ class TestDoctorScopes:
     def test_a_missing_manifest_in_one_scope_is_no_error_when_the_other_is_installed(self, healthy: ScopeRoots) -> None:
         diagnostic = asyncio.run(a_doctor(healthy)[0].diagnose())
         assert diagnostic.usage_error is None
-        assert "global" not in diagnostic.manifests
+        assert "global" not in diagnostic.manifests.model_dump()

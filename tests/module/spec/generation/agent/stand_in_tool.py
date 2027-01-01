@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional
 # First-party imports
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.headless.command.variable.variable import EnvironmentVariable
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from tests.contract.ai.fake.tool import FakeAiToolAdapter
@@ -94,7 +95,9 @@ class StandInGenerationTool(FakeAiToolAdapter):
         )
         return HeadlessCommand(
             arguments=[sys.executable, "-c", code],
-            environment=self._environment(request),
+            environment=[
+                EnvironmentVariable(name=key, value=value) for key, value in self._environment(request).items()
+            ],
             working_folder=request.worktree,
             stdin_text=request.prompt,
         )

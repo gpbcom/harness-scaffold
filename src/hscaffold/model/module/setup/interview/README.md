@@ -53,7 +53,7 @@ asks it.
 | Part | Folders | Models |
 | --- | --- | --- |
 | The catalogue | `catalog/`, `coverage/` (with `row/`), `fragment/` (with `topic/`), `project/fact/`, `topic/` (with `condition/`, `option/`, `question/`) | `Catalog`, `Coverage`, `CoverageRow`, `Fragment`, `FragmentTopic`, `ProjectFacts`, `Topic`, `TopicCondition`, `TopicOption`, `TopicQuestion` |
-| The run | `answer/`, `finding/`, `marker/`, `question/` (with `option/`), `record/` (with `topic/`) | `InterviewAnswer`, `ScanFinding`, `ScanMarker`, `InterviewQuestion`, `QuestionOption`, `InterviewRecord`, `InterviewTopic` |
+| The run | `answer/`, `finding/`, `marker/`, `question/` (with `option/`), `record/` (with `topic/`) | `InterviewAnswer`, `ScanFinding`, `ScanMarker`, `InterviewQuestion`, `QuestionOption`, `InterviewRecord`, `InterviewTopic`. The options of a question are the `QuestionOptions` list of its catalogue entry, not a dictionary |
 | The answers carried to `harness.yaml` and the coverage counts | `answer/carry/`, `count/` | `AnswerCarry`, `PartCount` |
 | The panel and the objectives | `panel/` (with `ask/`, `brief/`, `proposal/`, and the enums of the panel), `objective/` (with the enum `ObjectiveBand`) | `PanelAsk`, `PanelBriefs`, `PanelProposal`, `PanelRole`, `FacilitationTechnique`, `InterviewObjective`, `ObjectiveBand` |
 

@@ -136,4 +136,4 @@ class TestAgentRouting:
 
         assert config == before
         assert config.orchestrator is not None
-        assert config.orchestrator.routing == {"reviewer": "codex"}
+        assert {entry.key: entry.value for entry in config.orchestrator.routing or []} == {"reviewer": "codex"}

@@ -103,7 +103,7 @@ class ImportPlanner:
         Returns:
             Optional[str]: ``"current"`` or ``"differs"``, or ``None`` when the page is missing or unreadable.
         """
-        path = self.root / import_map.pages.get(page_id, "")
+        path = self.root / next((entry.value for entry in import_map.pages if entry.key == page_id), "")
         if not path.is_file():
             self.logger.warning("The page %s is missing.", path)
             return None

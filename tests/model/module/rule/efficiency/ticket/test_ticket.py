@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from typing import Dict, Type
 
 # Third-party imports
@@ -9,6 +10,8 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.group.group import CountGroup
 from hscaffold.model.module.rule.efficiency.ticket import exception as ticket_exceptions
 from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SEInvalidTicketFactsException,
@@ -57,7 +60,9 @@ class TestTicketFacts:
         assert facts.done is True
         assert facts.calls == 42
         assert facts.agent_time_s == 3600
-        assert facts.tokens == {"planner": {"opus": 100, "sonnet": 0}}
+        assert facts.tokens == [
+            CountGroup(key="planner", counts=[CountEntry(key="opus", count=100), CountEntry(key="sonnet", count=0)])
+        ]
         assert facts.events == ["started", "reviewed"]
         assert facts.pull_request_open_s == 120
         assert facts.untrusted_runs == 2
@@ -112,6 +117,15 @@ class TestTicketFacts:
             ("tokens", {"planner": {"  ": 1}}, SETicketFactsInvalidTokens),
             ("tokens", {"planner": {"opus": True}}, SETicketFactsInvalidTokens),
             ("tokens", {"planner": {"opus": -1}}, SETicketFactsInvalidTokens),
+            ("tokens", ["planner"], SETicketFactsInvalidTokens),
+            ("tokens", [5], SETicketFactsInvalidTokens),
+            ("tokens", [{"key": "", "counts": []}], SETicketFactsInvalidTokens),
+            ("tokens", [{"key": "planner", "counts": [{"key": "opus", "count": -1}]}], SETicketFactsInvalidTokens),
+            (
+                "tokens",
+                [{"key": "planner", "counts": []}, {"key": "planner", "counts": []}],
+                SETicketFactsInvalidTokens,
+            ),
             ("events", "started", SETicketFactsInvalidEvents),
             ("events", [""], SETicketFactsInvalidEvents),
             ("events", ["  "], SETicketFactsInvalidEvents),
@@ -162,6 +176,36 @@ class TestTicketFacts:
     def test_every_field_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
         assert issubclass(exception, SEInvalidTicketFactsException)
         assert issubclass(SEInvalidTicketFactsException, SEInvalidModelException)
+
+    def test_the_tokens_are_accepted_as_entries_or_their_mappings(self) -> None:
+        group = CountGroup(key="planner", counts=[CountEntry(key="opus", count=3)])
+        mapping = {"key": "worker", "counts": [{"key": "sonnet", "count": 7}]}
+
+        facts = TicketFacts.model_validate({"ticket": "T5.12", "done": True, "tokens": [group, mapping]})
+
+        assert facts.tokens == [group, CountGroup(key="worker", counts=[CountEntry(key="sonnet", count=7)])]
+        assert facts.model_dump()["tokens"] == {"planner": {"opus": 3}, "worker": {"sonnet": 7}}
+
+    def test_the_efficiency_facts_of_a_ticket_are_dumped_back_unchanged(self) -> None:
+        data = {
+            "ticket": "T5.12",
+            "done": True,
+            "calls": 3,
+            "agent-time-s": 10,
+            "tokens": {"worker": {"sonnet": 7, "haiku": 1}, "planner": {"opus": 100}},
+            "events": ["started"],
+            "pull-request-open-s": 5,
+            "untrusted-runs": 1,
+            "cost": 0.25,
+        }
+        text = json.dumps(data, separators=(",", ":"))
+
+        facts = TicketFacts.model_validate_json(text)
+
+        assert [group.key for group in facts.tokens or []] == ["worker", "planner"]
+        assert facts.model_dump_json() == text
+        assert json.dumps(facts.model_dump(), separators=(",", ":")) == text
+        assert json.dumps(facts.model_dump(mode="json", by_alias=True), separators=(",", ":")) == text
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):

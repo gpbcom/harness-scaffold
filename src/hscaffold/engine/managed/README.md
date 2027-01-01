@@ -339,6 +339,10 @@ its base. Each change is one of six operations, and the policy of the kind decid
 4. `replace` and `remove` (or `off`) replace or delete an item, and are refused when the key is a control of the person.
 5. Every operation names a key the base holds, except `add`, and every item the change sets records the extension as its origin.
 
+The settings of an item are held as a list of entries, each a name and its value, never as a dictionary in a model
+([D66](../../../../docs/specs/06-decisions/technical/d66-a-model-s-field-is-never-a-dictionary.md)). The list is written
+back as a mapping only when the resolved pack is rendered, so the files keep their key order.
+
 [`PackChain.order`](layer/chain/chain.py) orders the chain of a pack from its full base up. It refuses a base that is
 not known, a chain that comes back to a pack, and more than three extensions above the full pack (`DEPTH_MAX`). The
 layered items are then applied one extension after another, from the deepest up, by `PackLayering.layered`, and the

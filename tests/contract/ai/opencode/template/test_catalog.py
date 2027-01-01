@@ -118,7 +118,7 @@ class TestOpenCodeTemplateCatalog:
 
     def test_the_model_catalog_maps_every_tier_to_the_default_model(self) -> None:
         catalog = ProviderCatalogFile().read("opencode")
-        assert catalog.tiers == {tier: "default" for tier in AgentTier}
+        assert catalog.model_dump()["tiers"] == {tier: "default" for tier in AgentTier}
 
     def test_the_model_catalog_has_no_reasoning_setting(self) -> None:
         catalog = ProviderCatalogFile().read("opencode")

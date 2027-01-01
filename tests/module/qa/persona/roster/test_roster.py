@@ -6,6 +6,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.model.module.qa.enums import Surface
+from hscaffold.model.module.qa.persona.answer.record.record import PersonaRecord
 from hscaffold.model.module.qa.persona.enums import PersonaKind, PersonaSkill, PersonaStatus
 from hscaffold.model.module.qa.persona.persona import QaPersona
 from hscaffold.module.qa.persona.roster.roster import PersonaRoster
@@ -15,7 +16,7 @@ class TestPersonaRoster:
     KNOWN_IDS = ["U03", "UC-F8-01", "F08"]
 
     @staticmethod
-    def _record(**changes: Union[str, Sequence[str], None]) -> Dict[str, JsonValue]:
+    def _record(**changes: Union[str, Sequence[str], None]) -> PersonaRecord:
         record: Dict[str, JsonValue] = {
             "id": "field-technician",
             "spec-name": "Field technician",
@@ -30,7 +31,7 @@ class TestPersonaRoster:
                 record[key] = change
             else:
                 record[key] = list(change)
-        return {key: value for key, value in record.items() if value is not None}
+        return PersonaRecord.model_validate({key: value for key, value in record.items() if value is not None})
 
     @staticmethod
     def _persona(
@@ -100,6 +101,15 @@ class TestPersonaRoster:
         assert personas == []
         assert len(refusals) == 1
 
+    def test_a_record_with_an_unknown_key_is_refused_and_the_key_is_named(self) -> None:
+        records = [self._record(colour="blue"), self._record(id="clerk", **{"spec-name": "Clerk"})]
+
+        personas, refusals = self._roster().validate(records)
+
+        assert [persona.id for persona in personas] == ["clerk"]
+        assert len(refusals) == 1
+        assert "colour: Extra inputs are not permitted" in refusals[0]
+
     def test_a_duplicate_id_is_refused(self) -> None:
         records = [self._record(), self._record(**{"spec-name": "Another technician"})]
 
@@ -110,7 +120,14 @@ class TestPersonaRoster:
         assert "field-technician" in refusals[0]
 
     def test_validate_never_raises_on_a_batch_of_bad_records(self) -> None:
-        records: List[JsonValue] = [None, 1, {}, {"id": 4}, self._record(kind="alien"), self._record()]
+        records: List[Union[int, PersonaRecord, None]] = [
+            None,
+            1,
+            PersonaRecord(),
+            PersonaRecord.model_validate({"id": 4}),
+            self._record(kind="alien"),
+            self._record(),
+        ]
 
         personas, refusals = self._roster().validate(records)  # type: ignore[arg-type]
 

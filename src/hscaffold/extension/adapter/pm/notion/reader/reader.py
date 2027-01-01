@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, LinkKind, TicketState
@@ -115,27 +116,39 @@ class NotionReader:
     # Internal Helpers Methods #
     ############################
 
-    def _type_of(self, properties: Dict[str, JsonValue], name: str) -> Optional[str]:
+    def _entry_of(self, properties: List[JsonEntry], name: str) -> JsonValue:
+        """Return the value of the property of a name.
+
+        Args:
+            properties (List[JsonEntry]): The properties of a database or a page.
+            name (str): The name of the property.
+
+        Returns:
+            JsonValue: The value, ``None`` when no property has that name.
+        """
+        return next((entry.value for entry in properties if entry.key == name), None)
+
+    def _type_of(self, properties: List[JsonEntry], name: str) -> Optional[str]:
         """Return the type of a property.
 
         Args:
-            properties (Dict[str, JsonValue]): The properties of the database.
+            properties (List[JsonEntry]): The properties of the database.
             name (str): The name of the property.
 
         Returns:
             Optional[str]: The type, ``None`` when the property is missing.
         """
-        entry = properties.get(name)
+        entry = self._entry_of(properties, name)
         if isinstance(entry, dict) and isinstance(entry.get("type"), str):
             return str(entry["type"])
         self.logger.debug("Property %s has no type.", name)
         return None
 
-    def _has_type(self, properties: Dict[str, JsonValue], name: str, type_name: str) -> bool:
+    def _has_type(self, properties: List[JsonEntry], name: str, type_name: str) -> bool:
         """Tell whether a property exists with a type.
 
         Args:
-            properties (Dict[str, JsonValue]): The properties of the database.
+            properties (List[JsonEntry]): The properties of the database.
             name (str): The name of the property.
             type_name (str): The expected type.
 
@@ -144,35 +157,35 @@ class NotionReader:
         """
         return self._type_of(properties, name) == type_name
 
-    def _first_of_type(self, properties: Dict[str, JsonValue], type_name: str) -> Optional[str]:
+    def _first_of_type(self, properties: List[JsonEntry], type_name: str) -> Optional[str]:
         """Return the name of the first property of a type.
 
         Args:
-            properties (Dict[str, JsonValue]): The properties of the database.
+            properties (List[JsonEntry]): The properties of the database.
             type_name (str): The type looked for.
 
         Returns:
             Optional[str]: The name, ``None`` when no property has that type.
         """
-        for name in properties:
+        for name in [entry.key for entry in properties]:
             if self._type_of(properties, name) == type_name:
                 self.logger.debug("Property %s has the type %s.", name, type_name)
                 return name
         self.logger.debug("No property has the type %s.", type_name)
         return None
 
-    def _options(self, properties: Dict[str, JsonValue], name: str, type_name: Optional[str]) -> List[str]:
+    def _options(self, properties: List[JsonEntry], name: str, type_name: Optional[str]) -> List[str]:
         """Return the option names of a property.
 
         Args:
-            properties (Dict[str, JsonValue]): The properties of the database.
+            properties (List[JsonEntry]): The properties of the database.
             name (str): The name of the property.
             type_name (Optional[str]): The type of the property, which holds its options.
 
         Returns:
             List[str]: The option names, in payload order.
         """
-        entry = properties.get(name)
+        entry = self._entry_of(properties, name)
         if not isinstance(entry, dict) or type_name is None:
             return []
         detail = entry.get(type_name)
@@ -193,7 +206,7 @@ class NotionReader:
         Returns:
             JsonValue: The value, ``None`` when the property or its value is missing.
         """
-        entry = page.properties.get(name) if name else None
+        entry = self._entry_of(page.properties, name) if name else None
         if not isinstance(entry, dict):
             self.logger.debug("The page has no property %s.", name)
             return None

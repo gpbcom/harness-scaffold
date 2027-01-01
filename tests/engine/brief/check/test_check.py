@@ -33,7 +33,8 @@ class TestBriefTemplateCheck:
 
     def _check(self, folder: Path, templates: Dict[str, List[str]]) -> BriefTemplateCheck:
         path = folder / "app.yaml"
-        path.write_text(yaml.safe_dump({"untrusted-briefs": {"templates": templates}}), encoding="utf-8")
+        entries = [{"path": name, "fields": fields} for name, fields in templates.items()]
+        path.write_text(yaml.safe_dump({"untrusted-briefs": {"templates": entries}}), encoding="utf-8")
         return BriefTemplateCheck(renderer=BriefRenderer(app=AppConfigFile(path)))
 
     def _template(self, folder: Path, name: str, text: str) -> None:

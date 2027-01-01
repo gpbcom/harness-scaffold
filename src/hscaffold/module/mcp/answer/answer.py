@@ -11,6 +11,7 @@ from pydantic import BaseModel, JsonValue, ValidationError
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.core.terminal.log.mask import SecretMask
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.mcp.answer.answer import McpAnswer
 from hscaffold.model.module.mcp.answer.text.text import McpUntrustedText
 from hscaffold.model.module.mcp.catalog.entry.entry import McpToolEntry
@@ -198,7 +199,7 @@ class McpAnswerBuilder:
         untrusted: List[McpUntrustedText] = []
         for pattern in entry.untrusted:
             self._move(result, pattern.split("."), [], untrusted)
-        masked = {self.mask.mask(key): self._masked(value) for key, value in result.items()}
+        masked = [JsonEntry(key=self.mask.mask(key), value=self._masked(value)) for key, value in result.items()]
         answer = McpAnswer(tool=entry.name, result=masked, untrusted=untrusted)
         self.logger.info("Built the answer of %s with %d untrusted texts.", entry.name, len(untrusted))
         return answer
@@ -216,7 +217,7 @@ class McpAnswerBuilder:
         Raises:
             SEMcpAnswerUnrestorable: If a path does not exist in the result or the model refuses it.
         """
-        result = deepcopy(answer.result)
+        result: JsonValue = {entry.key: deepcopy(entry.value) for entry in answer.result}
         for untrusted in answer.untrusted:
             self._put_back(result, answer.tool, untrusted)
         try:

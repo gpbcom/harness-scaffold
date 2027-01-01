@@ -9,6 +9,7 @@ from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.enforcer.enforcer import Enforcer
 from hscaffold.model.module.rule.entry.entry import RuleEntry
+from hscaffold.model.module.rule.registry.enforcement.enforcement import RuleEnforcement
 from hscaffold.model.module.rule.registry.registry import EnforcementRegistry
 from hscaffold.model.module.rule.report.report import RuleReport
 from hscaffold.module.rule.check.check import RuleCheck
@@ -35,7 +36,7 @@ class TestEnforcerNames:
             definitions=[rule],
             page_count=0,
             registry_path=".harness/rules/enforcement.json",
-            registry=EnforcementRegistry(rules={"RULE-1": registry}),
+            registry=EnforcementRegistry(rules=[RuleEnforcement(rule_id="RULE-1", enforcers=registry)]),
             findings=[],
         )
         stream = io.StringIO()

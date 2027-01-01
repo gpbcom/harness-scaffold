@@ -164,8 +164,8 @@ class PipelineRender:
         """
         tools: Dict[str, str] = {}
         for step in steps:
-            for tool, version in step.tool_versions.items():
-                tools.setdefault(tool, version)
+            for entry in step.tool_versions:
+                tools.setdefault(entry.key, entry.value)
         self.logger.debug("Found %d tools.", len(tools))
         return tools
 

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator, model_validator
+from pydantic import Field, JsonValue, ValidationError, field_serializer, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.core.entry.value.exception import SEInvalidJsonEntryException
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.module.qa.model import QaModel
 from hscaffold.model.module.qa.scenario.answer.rule.exception import (
     SEScenarioRuleAnswerInvalidForbids,
@@ -23,34 +25,41 @@ class ScenarioRuleAnswer(QaModel):
     Attributes:
         rule (str): The ID or name of the rule.
         forbids (bool): Whether the rule forbids an action.
-        positive (Dict[str, JsonValue]): The positive scenario, a non-empty mapping of scenario keys.
-        negative (Optional[Dict[str, JsonValue]]): The negative scenario mapping, if any.
+        positive (List[JsonEntry]): The positive scenario, one entry per scenario key, dumped as a mapping.
+        negative (Optional[List[JsonEntry]]): The negative scenario, if any, dumped as a mapping.
     """
 
     rule: str = Field(description="The ID or name of the rule.")
     forbids: bool = Field(default=False, description="Whether the rule forbids an action.")
-    positive: Dict[str, JsonValue] = Field(description="The positive scenario.")
-    negative: Optional[Dict[str, JsonValue]] = Field(default=None, description="The negative scenario.")
+    positive: List[JsonEntry] = Field(description="The positive scenario.")
+    negative: Optional[List[JsonEntry]] = Field(default=None, description="The negative scenario.")
 
     ############################
     # Internal Helpers Methods #
     ############################
 
     @staticmethod
-    def _mapping(value: JsonValue) -> Optional[Dict[str, JsonValue]]:
-        """Check a non-empty mapping with string keys.
+    def _mapping(value: Union[JsonValue, List[JsonEntry]]) -> Optional[List[JsonEntry]]:
+        """Read a non-empty scenario from a mapping or from a list of entries, each key once.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The mapping, or ``None`` for a refused value.
+            Optional[List[JsonEntry]]: The entries, in their order, or ``None`` for a refused value.
         """
-        if not isinstance(value, dict) or not value:
+        items: List[Union[JsonValue, JsonEntry]] = []
+        if isinstance(value, dict):
+            items.extend({"key": key, "value": item} for key, item in value.items())
+        elif isinstance(value, list):
+            items.extend(value)
+        try:
+            entries = [JsonEntry.model_validate(item) for item in items]
+        except (SEInvalidJsonEntryException, ValidationError):
             return None
-        if any(not isinstance(key, str) for key in value):
+        if not entries or len({entry.key for entry in entries}) != len(entries):
             return None
-        return value
+        return entries
 
     ############################
     # Publicly Exposed Methods #
@@ -94,14 +103,14 @@ class ScenarioRuleAnswer(QaModel):
         return value
 
     @field_validator("positive", mode="before")
-    def validate_positive(cls, value: JsonValue) -> Dict[str, JsonValue]:
-        """Check that ``positive`` is a non-empty mapping.
+    def validate_positive(cls, value: Union[JsonValue, List[JsonEntry]]) -> List[JsonEntry]:
+        """Check that ``positive`` is a non-empty mapping or list of entries.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Dict[str, JsonValue]: The mapping.
+            List[JsonEntry]: The entries.
 
         Raises:
             SEScenarioRuleAnswerInvalidPositive: If the value is no non-empty mapping.
@@ -112,14 +121,14 @@ class ScenarioRuleAnswer(QaModel):
         return mapping
 
     @field_validator("negative", mode="before")
-    def validate_negative(cls, value: JsonValue) -> Optional[Dict[str, JsonValue]]:
-        """Check that ``negative`` is a non-empty mapping or ``None``.
+    def validate_negative(cls, value: Union[JsonValue, List[JsonEntry]]) -> Optional[List[JsonEntry]]:
+        """Check that ``negative`` is a non-empty mapping, a list of entries or ``None``.
 
         Args:
-            value (JsonValue): The raw input.
+            value (Union[JsonValue, List[JsonEntry]]): The raw input.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The mapping, or ``None``.
+            Optional[List[JsonEntry]]: The entries, or ``None``.
 
         Raises:
             SEScenarioRuleAnswerInvalidNegative: If the value is neither ``None`` nor a non-empty mapping.
@@ -132,6 +141,32 @@ class ScenarioRuleAnswer(QaModel):
                 f"Invalid negative: {value!r}.", "Must be a non-empty mapping or None."
             )
         return mapping
+
+    @field_serializer("positive")
+    def serialize_positive(self, positive: List[JsonEntry]) -> Dict[str, JsonValue]:
+        """Write ``positive`` back as the mapping of the scenario.
+
+        Args:
+            positive (List[JsonEntry]): The entries of the scenario.
+
+        Returns:
+            Dict[str, JsonValue]: The value of each key, in the list's order.
+        """
+        return {entry.key: entry.value for entry in positive}
+
+    @field_serializer("negative")
+    def serialize_negative(self, negative: Optional[List[JsonEntry]]) -> Optional[Dict[str, JsonValue]]:
+        """Write ``negative`` back as the mapping of the scenario, keeping ``None``.
+
+        Args:
+            negative (Optional[List[JsonEntry]]): The entries of the scenario, if any.
+
+        Returns:
+            Optional[Dict[str, JsonValue]]: The value of each key in the list's order, or ``None``.
+        """
+        if negative is None:
+            return None
+        return {entry.key: entry.value for entry in negative}
 
     @model_validator(mode="after")
     def validate_rule_answer(self) -> ScenarioRuleAnswer:  # noqa: N804

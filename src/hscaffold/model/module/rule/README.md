@@ -90,6 +90,7 @@ one folder per entity (D580) rule asks:
 | [`definition/`](definition/) | `RuleDefinition` | The rule file of the new format, beside the page: its id, its scope, its severity, its examples and its enforcers |
 | [`scope/`](scope/) | `RuleScope` | The globs of the files a rule covers and the languages it applies to |
 | [`example/`](example/) | `RuleExamples` | The broken and the clean example of a rule, each a project-relative path |
+| [`registry/enforcement/`](registry/enforcement/) | `RuleEnforcement` | One enforcer of a rule, as one entry of its list of enforcers, in place of a dictionary keyed by the enforcer |
 | [`draft/`](draft/) | `RuleDraft` | A rule drafted from the chat, before it is saved: its title, statement, why, check, scope, severity, enforcers and two examples |
 | [`draft/example/`](draft/example/) | `RuleDraftExample` | One example file of a draft: its relative name and its text |
 | [`enforcer/`](enforcer/) | `Enforcer` | One thing that enforces a rule: its kind, its path, what it does, and its `command` or `pattern` when it runs one |

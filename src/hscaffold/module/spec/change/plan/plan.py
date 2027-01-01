@@ -398,12 +398,13 @@ class SpecChangePlan:
                 ID, the page relative to the specifications folder with ``/``, and the current digest.
         """
         found: List[Tuple[str, str, str]] = []
+        base = {entry.key: entry.value for entry in proposal.base}
         for spec_id in [item.id for item in proposal.modified] + list(proposal.removed):
             holders = tree.holders(spec_id)
             if not holders:
                 continue
             digest = self.page.digest(holders[0])
-            if proposal.base.get(spec_id) != digest:
+            if base.get(spec_id) != digest:
                 found.append((spec_id, holders[0].relative, digest))
         self.logger.info("Found %d stale pages for %s.", len(found), proposal.ticket)
         return found

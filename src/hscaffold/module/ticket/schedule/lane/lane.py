@@ -5,6 +5,7 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.scenario.scenario import GraphScenario
 from hscaffold.model.module.ticket.schedule.timeline.timeline import ScenarioSchedule
 from hscaffold.module.ticket.schedule.area.area import TicketAreas
@@ -97,6 +98,6 @@ class LaneSchedule:
             name=scenario.name,
             lanes=scenario.lanes,
             review_factor=scenario.review_factor,
-            starts_h=starts,
-            ends_h=ends,
+            starts_h=[HourEntry(key=ticket, hours_h=hour) for ticket, hour in starts.items()],
+            ends_h=[HourEntry(key=ticket, hours_h=hour) for ticket, hour in ends.items()],
         )

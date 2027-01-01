@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from typing import Dict, Optional, Type
 
 # Third-party imports
@@ -9,8 +10,12 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.model.module.qa.enums import FindingKind, PersonaVerdict, ReleaseStatus
+from hscaffold.model.core.entry.count.count import CountEntry
+from hscaffold.model.core.entry.group.group import CountGroup
+from hscaffold.model.module.qa.enums import PersonaVerdict, ReleaseStatus
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
 from hscaffold.model.module.qa.verdict.coverage.coverage import VerdictCoverage
+from hscaffold.model.module.qa.verdict.entry.entry import PersonaVerdictEntry
 from hscaffold.model.module.qa.verdict.enums import ScriptStatus
 from hscaffold.model.module.qa.verdict.exception import (
     SEInvalidRunVerdictException,
@@ -28,6 +33,7 @@ from hscaffold.model.module.qa.verdict.exception import (
 from hscaffold.model.module.qa.verdict.model import VerdictModel
 from hscaffold.model.module.qa.verdict.result.result import ScriptResult
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
+from hscaffold.module.qa.verdict.store.store import VerdictStore
 
 RUN_ID = "1.4-7c21e0a94b1f-a1"
 RUN_KEY = "7c21e0a94b1f"
@@ -46,6 +52,21 @@ def a_verdict(changes: Optional[Dict[str, JsonValue]] = None) -> RunVerdict:
     }
     data.update(changes or {})
     return RunVerdict.model_validate(data)
+
+
+def a_written_verdict() -> Dict[str, JsonValue]:
+    return {
+        "run-id": RUN_ID,
+        "persona-verdicts": {"clerk": "usable", "buyer": "usable-with-workarounds"},
+        "release-status": "pass-with-findings",
+        "counts": {"bug": {"S4": 2, "S2": 1}, "usability-issue": {"low": 2}},
+        "run-key": RUN_KEY,
+        "script-results": [],
+        "provisional": ["buyer"],
+        "degraded": False,
+        "coverage": {"covered": 22, "delivered": 25},
+        "cost": {"judge": {"model-b": 100, "model-a": 5}, "compiler": {"model-a": 7}},
+    }
 
 
 class TestRunVerdict:
@@ -95,19 +116,22 @@ class TestRunVerdict:
             run_id=RUN_ID,
             run_key=RUN_KEY,
             script_results=[ScriptResult(id="sc-login", status=ScriptStatus.PASS, attempts=1)],
-            persona_verdicts={"buyer": PersonaVerdict.USABLE_WITH_WORKAROUNDS},
+            persona_verdicts=[PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE_WITH_WORKAROUNDS)],
             provisional=["buyer"],
             release_status=ReleaseStatus.PASS_WITH_FINDINGS,
             degraded=False,
-            counts={FindingKind.BUG: {"S2": 1}},
+            counts=FindingCounts(bug=[CountEntry(key="S2", count=1)]),
             coverage=VerdictCoverage(covered=22, delivered=25),
-            cost={"judge": {"model-a": 100}},
+            cost=[CountGroup(key="judge", counts=[CountEntry(key="model-a", count=100)])],
         )
         assert verdict.run_key == RUN_KEY
         assert verdict.script_results[0].status is ScriptStatus.PASS
         assert verdict.provisional == ["buyer"]
         assert verdict.coverage.ratio == 0.88
-        assert verdict.cost == {"judge": {"model-a": 100}}
+        assert verdict.cost == [CountGroup(key="judge", counts=[CountEntry(key="model-a", count=100)])]
+        assert verdict.persona_verdicts == [
+            PersonaVerdictEntry(persona_id="buyer", verdict=PersonaVerdict.USABLE_WITH_WORKAROUNDS)
+        ]
 
     def test_none_becomes_the_default(self) -> None:
         verdict = a_verdict({"provisional": None, "cost": None})
@@ -148,7 +172,11 @@ class TestRunVerdict:
             ("coverage", 0.88, SERunVerdictInvalidCoverage),
             ("coverage", {"covered": 26, "delivered": 25}, SERunVerdictInvalidCoverage),
             ("coverage", {"covered": -1, "delivered": 25}, SERunVerdictInvalidCoverage),
-            ("cost", [], SERunVerdictInvalidCost),
+            ("cost", "judge", SERunVerdictInvalidCost),
+            ("cost", ["judge"], SERunVerdictInvalidCost),
+            ("cost", [{"key": "judge"}], SERunVerdictInvalidCost),
+            ("cost", [{"key": "judge", "counts": [{"key": "model-a", "count": -1}]}], SERunVerdictInvalidCost),
+            ("cost", [{"key": "judge", "counts": []}, {"key": "judge", "counts": []}], SERunVerdictInvalidCost),
             ("cost", {"judge": 3}, SERunVerdictInvalidCost),
             ("cost", {"judge": {"model-a": -1}}, SERunVerdictInvalidCost),
             ("cost", {"judge": {"model-a": True}}, SERunVerdictInvalidCost),
@@ -159,6 +187,34 @@ class TestRunVerdict:
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
         with pytest.raises(exception):
             a_verdict({field: bad})
+
+    @pytest.mark.parametrize(
+        "cost",
+        [
+            {" judge ": {" model-a ": 100}},
+            [CountGroup(key="judge", counts=[CountEntry(key="model-a", count=100)])],
+            [{"key": "judge", "counts": [{"key": "model-a", "count": 100}]}],
+        ],
+    )
+    def test_cost_is_read_from_a_mapping_or_from_groups(self, cost: JsonValue) -> None:
+        data = a_verdict().model_dump(mode="json", by_alias=True)
+        verdict = RunVerdict.model_validate({**data, "cost": cost})
+        assert verdict.cost == [CountGroup(key="judge", counts=[CountEntry(key="model-a", count=100)])]
+
+    def test_a_verdict_is_dumped_back_byte_for_byte_in_the_order_of_the_file(self) -> None:
+        text = json.dumps(a_written_verdict(), separators=(",", ":"))
+        verdict = RunVerdict.model_validate_json(text)
+        assert verdict.model_dump_json() == text
+        assert verdict.model_dump(mode="json", by_alias=True) == a_written_verdict()
+
+    def test_a_verdict_file_is_written_back_byte_for_byte(self) -> None:
+        text = json.dumps(a_written_verdict(), sort_keys=True, indent=2) + "\n"
+        verdict = RunVerdict.model_validate_json(text)
+        assert VerdictStore().dump(verdict) == text.encode("utf-8")
+
+    def test_a_verdict_without_cost_or_findings_keeps_both_empty(self) -> None:
+        dumped = a_verdict().model_dump(mode="json", by_alias=True)
+        assert (dumped["counts"], dumped["cost"]) == ({}, None)
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):

@@ -106,7 +106,7 @@ class BriefRenderer(TemplateRenderer):
         name = self.name_of(path)
         if not name:
             return []
-        fields = self.catalog().templates.get(name, [])
+        fields = self.catalog().fields_of(name)
         self.logger.debug("The template %s has %d untrusted fields.", name, len(fields))
         return fields
 

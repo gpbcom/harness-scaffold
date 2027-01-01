@@ -169,6 +169,7 @@ class StepFiles:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
         """
         report = self.packs.overrides(config, scope_root).merge_all(texts)
+        merged = {entry.key: entry.value for entry in report.merged}
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]
@@ -178,9 +179,9 @@ class StepFiles:
                 kind=kind,
                 template=template_id,
                 override=self.packs.project_override(report, path),
-                layers=report.layers.get(path),
+                layers=report.layers_for(path),
             )
-            files.append((managed, report.merged[path].encode("utf-8")))
+            files.append((managed, merged[path].encode("utf-8")))
         self.logger.info("Rendered %d files under %s.", len(files), scope_root)
         return files
 

@@ -212,7 +212,7 @@ class TestLimit:
 
         def read_marking_the_limit(stdout: str, stderr: str, exit_code: int) -> AgentOutput:
             output = read(stdout, stderr, exit_code)
-            limited = bool(output.result and output.result.get("limited"))
+            limited = any(entry.key == "limited" and entry.value for entry in output.result or [])
             return output.model_copy(update={"rate_limited": limited})
 
         monkeypatch.setattr(adapter, "read_output", read_marking_the_limit)

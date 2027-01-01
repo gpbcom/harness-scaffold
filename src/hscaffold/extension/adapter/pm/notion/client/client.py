@@ -13,6 +13,7 @@ from pydantic import JsonValue
 from hscaffold.core.credential.store import CredentialStore
 from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
+from hscaffold.model.core.entry.value.value import JsonEntry
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolError,
     SEProjectToolRefusedError,
@@ -150,19 +151,19 @@ class NotionClient(ProjectToolClient):
         self.logger.debug("Read the key %s of an answer.", key)
         return value if isinstance(value, str) and value.strip() else None
 
-    def _named_values(self, value: JsonValue) -> Dict[str, JsonValue]:
+    def _named_values(self, value: JsonValue) -> List[JsonEntry]:
         """Return the entries of a ``properties`` object that have a name.
 
         Args:
             value (JsonValue): The ``properties`` of an answer.
 
         Returns:
-            Dict[str, JsonValue]: The entries keyed by a non-blank name, empty when the value is no object.
+            List[JsonEntry]: The entries with a non-blank name, empty when the value is no object.
         """
         if not isinstance(value, dict):
             self.logger.debug("The answer has no properties.")
-            return {}
-        return {name: entry for name, entry in value.items() if name.strip()}
+            return []
+        return [JsonEntry(key=name, value=entry) for name, entry in value.items() if name.strip()]
 
     def _plain_text(self, rich_text: JsonValue) -> str:
         """Join the plain text of a rich text list.

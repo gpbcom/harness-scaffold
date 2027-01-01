@@ -208,7 +208,8 @@ class TestHttpClient:
     def test_each_client_has_its_call_retry_entry(self, client_class: AdapterClient) -> None:
         key = "http." + client_class.ADAPTER_ID
         reader = RetryPolicyFile()
-        assert key in reader.read().policies
+        keys = reader.read().keys()
+        assert key in keys
         policy = reader.policy(key)
         assert policy.attempts == client_class.RETRIES_MAX + 1
         assert policy.max_wait_s == client_class.RETRY_WAIT_S_MAX

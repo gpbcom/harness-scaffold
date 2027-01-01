@@ -86,7 +86,7 @@ class PilotFinder:
                 "Write the phase as P5, for example.",
             )
         number = int(phase[1:])
-        if not any(self._key(ticket)[0] == number for ticket in graph.tickets):
+        if not any(self._key(ticket.id)[0] == number for ticket in graph.tickets):
             self.logger.error("The ticket graph holds no ticket of %s.", phase)
             raise SETicketSchedulePhaseError(
                 f"The ticket graph holds no ticket of {phase}.",
@@ -109,7 +109,8 @@ class PilotFinder:
             SETicketScheduleRoadmapError: When the prerequisites of the phase form a cycle.
         """
         inside = set(members)
-        deps = {ticket: [dep for dep in graph.tickets[ticket].deps if dep in inside] for ticket in members}
+        needs = {node.id: node.deps for node in graph.tickets}
+        deps = {ticket: [dep for dep in needs[ticket] if dep in inside] for ticket in members}
         try:
             order = list(TopologicalSorter(deps).static_order())
         except CycleError as error:
@@ -148,7 +149,7 @@ class PilotFinder:
             then the lowest ID.
         """
         number = self._number(phase, graph)
-        named = {ticket: self.areas.areas(node.area) for ticket, node in graph.tickets.items()}
+        named = {node.id: self.areas.areas(node.area) for node in graph.tickets}
         earlier = {area for ticket, found in named.items() if self._key(ticket)[0] < number for area in found}
         members = sorted((ticket for ticket in named if self._key(ticket)[0] == number), key=self._key)
         labels: Dict[str, str] = {}

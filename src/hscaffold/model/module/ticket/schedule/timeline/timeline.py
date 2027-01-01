@@ -3,12 +3,24 @@ from __future__ import annotations
 # Standard library imports
 import re
 from sys import float_info
-from typing import ClassVar, Dict
+from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationInfo, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    ValidationInfo,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.model.module.ticket.schedule.entry.hour.exception import SEInvalidHourEntryException
+from hscaffold.model.module.ticket.schedule.entry.hour.hour import HourEntry
 from hscaffold.model.module.ticket.schedule.timeline.exception import (
     SEScenarioScheduleInvalidEndsH,
     SEScenarioScheduleInvalidLanes,
@@ -32,8 +44,8 @@ class ScenarioSchedule(BaseModel):
         name (str): The name of the scenario.
         lanes (int): The number of tickets worked at once.
         review_factor (float): The factor applied to the review hours.
-        starts_h (Dict[str, float]): The start hour of each ticket, by id.
-        ends_h (Dict[str, float]): The merge hour of each ticket, by id.
+        starts_h (List[HourEntry]): The start hour of each ticket, by id.
+        ends_h (List[HourEntry]): The merge hour of each ticket, by id.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True, validate_default=True)
@@ -47,8 +59,8 @@ class ScenarioSchedule(BaseModel):
     name: str = Field(description="The name of the scenario.")
     lanes: int = Field(description="The number of tickets worked at once.")
     review_factor: float = Field(description="The factor applied to the review hours.")
-    starts_h: Dict[str, float] = Field(default={}, description="The start hour of each ticket, by id.")
-    ends_h: Dict[str, float] = Field(default={}, description="The merge hour of each ticket, by id.")
+    starts_h: List[HourEntry] = Field(default=[], description="The start hour of each ticket, by id.")
+    ends_h: List[HourEntry] = Field(default=[], description="The merge hour of each ticket, by id.")
 
     ############################
     # Publicly Exposed Methods #
@@ -120,24 +132,37 @@ class ScenarioSchedule(BaseModel):
         return float(value)
 
     @field_validator("starts_h", "ends_h", mode="before")
-    def validate_hours(cls, value: JsonValue, info: ValidationInfo) -> Dict[str, float]:
-        """Check that ``starts_h`` or ``ends_h`` maps ticket ids to finite hours of zero or more.
+    def validate_hours(cls, value: Union[JsonValue, List[HourEntry]], info: ValidationInfo) -> List[HourEntry]:
+        """Read ``starts_h`` or ``ends_h``, ticket ids to finite hours of zero or more, from a mapping or a list.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[HourEntry]]): The raw input.
             info (ValidationInfo): Names the field being checked.
 
         Returns:
-            Dict[str, float]: The hours by id, empty for ``None``.
+            List[HourEntry]: The hours by id, empty for ``None``.
 
         Raises:
             SEScenarioScheduleInvalidStartsH: If ``starts_h`` has another shape.
             SEScenarioScheduleInvalidEndsH: If ``ends_h`` has another shape.
         """
         if value is None:
-            return {}
+            return []
         starting = info.field_name == "starts_h"
         lowest = cls.STARTS_H_MIN if starting else cls.ENDS_H_MIN
+        refused = SEScenarioScheduleInvalidStartsH if starting else SEScenarioScheduleInvalidEndsH
+        refusal = refused(
+            f"Invalid {info.field_name}: {value!r}.",  # noqa: E501
+            f"Must be a mapping of ticket ids to finite hours of {lowest} or more.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [HourEntry.model_validate(item) for item in value]
+            except (SEInvalidHourEntryException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.hours_h for entry in given}
         entries = value if isinstance(value, dict) else {}
         hours = {
             key: float(hour)
@@ -148,12 +173,8 @@ class ScenarioSchedule(BaseModel):
             and lowest <= hour <= float_info.max
         }
         if not isinstance(value, dict) or len(hours) != len(entries):
-            refused = SEScenarioScheduleInvalidStartsH if starting else SEScenarioScheduleInvalidEndsH
-            raise refused(
-                f"Invalid {info.field_name}: {value!r}.",  # noqa: E501
-                f"Must be a mapping of ticket ids to finite hours of {lowest} or more.",
-            )
-        return hours
+            raise refusal
+        return [HourEntry(key=key, hours_h=hour) for key, hour in hours.items()]
 
     @model_validator(mode="after")
     def validate_tickets(self) -> ScenarioSchedule:  # noqa: N804
@@ -165,11 +186,35 @@ class ScenarioSchedule(BaseModel):
         Raises:
             SEScenarioScheduleTicketsDiffer: If the tickets differ or an end is before its start.
         """
-        if self.starts_h.keys() != self.ends_h.keys() or any(
-            self.ends_h[ticket_id] < start_h for ticket_id, start_h in self.starts_h.items()
-        ):
+        starts = {entry.key: entry.hours_h for entry in self.starts_h}
+        ends = {entry.key: entry.hours_h for entry in self.ends_h}
+        if starts.keys() != ends.keys() or any(ends[ticket_id] < start_h for ticket_id, start_h in starts.items()):
             raise SEScenarioScheduleTicketsDiffer(
                 f"The starts and the ends of scenario {self.name} do not match.",  # noqa: E501
                 "Give each ticket one start and one end that is not before it.",
             )
         return self
+
+    @field_serializer("starts_h")
+    def serialize_starts_h(self, starts_h: List[HourEntry]) -> Dict[str, float]:
+        """Write ``starts_h`` back as the mapping of ticket id to hour.
+
+        Args:
+            starts_h (List[HourEntry]): The entries.
+
+        Returns:
+            Dict[str, float]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.hours_h for entry in starts_h}
+
+    @field_serializer("ends_h")
+    def serialize_ends_h(self, ends_h: List[HourEntry]) -> Dict[str, float]:
+        """Write ``ends_h`` back as the mapping of ticket id to hour.
+
+        Args:
+            ends_h (List[HourEntry]): The entries.
+
+        Returns:
+            Dict[str, float]: The mapping, in the list's order.
+        """
+        return {entry.key: entry.hours_h for entry in ends_h}

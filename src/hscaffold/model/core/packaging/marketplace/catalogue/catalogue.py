@@ -5,7 +5,7 @@ import re
 from typing import ClassVar, Dict, List, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_serializer, field_validator
 
 # First-party imports
 from hscaffold.model.core.packaging.marketplace.catalogue.exception import (
@@ -13,6 +13,8 @@ from hscaffold.model.core.packaging.marketplace.catalogue.exception import (
     SEMarketplaceCatalogueInvalidOwner,
     SEMarketplaceCatalogueInvalidPlugins,
 )
+from hscaffold.model.core.packaging.marketplace.catalogue.owner.exception import SEInvalidMarketplaceOwnerException
+from hscaffold.model.core.packaging.marketplace.catalogue.owner.owner import MarketplaceOwner
 from hscaffold.model.core.packaging.marketplace.entry.entry import CatalogueEntry
 
 
@@ -23,7 +25,7 @@ class MarketplaceCatalogue(BaseModel):
         KEBAB_CASE (ClassVar[re.Pattern[str]]): Pattern of a kebab-case word.
         model_config (ClassVar[ConfigDict]): Unknown keys are refused and the model cannot be changed.
         name (str): Name of the marketplace.
-        owner (Dict[str, str]): Owner of the marketplace, under the key ``name``.
+        owner (MarketplaceOwner): Owner of the marketplace, dumped under the key ``name``.
         plugins (List[CatalogueEntry]): The plugins listed.
     """
 
@@ -31,7 +33,7 @@ class MarketplaceCatalogue(BaseModel):
     model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", frozen=True)
 
     name: str = Field(description="Name of the marketplace.")
-    owner: Dict[str, str] = Field(description="Owner of the marketplace, under the key 'name'.")
+    owner: MarketplaceOwner = Field(description="Owner of the marketplace.")
     plugins: List[CatalogueEntry] = Field(description="The plugins the marketplace lists.")
 
     @field_validator("name", mode="before")
@@ -57,26 +59,38 @@ class MarketplaceCatalogue(BaseModel):
         )
 
     @field_validator("owner", mode="before")
-    def validate_owner(cls, value: JsonValue) -> Dict[str, str]:
+    def validate_owner(cls, value: Union[JsonValue, MarketplaceOwner]) -> MarketplaceOwner:
         """Check that the owner holds one non-blank name and nothing else.
 
         Args:
-            value (JsonValue): The raw owner.
+            value (Union[JsonValue, MarketplaceOwner]): The raw owner.
 
         Returns:
-            Dict[str, str]: The owner, its name stripped.
+            MarketplaceOwner: The owner, its name stripped.
 
         Raises:
-            SEMarketplaceCatalogueInvalidOwner: If the value is not a mapping of ``name`` alone to a non-blank string.
+            SEMarketplaceCatalogueInvalidOwner: If the value is neither an owner nor a mapping of ``name`` alone to a
+                non-blank string.
         """
-        if isinstance(value, dict) and set(value) == {"name"}:
-            name = value["name"]
-            if isinstance(name, str) and name.strip():
-                return {"name": name.strip()}
-        raise SEMarketplaceCatalogueInvalidOwner(
-            f"Invalid owner: {value!r}.",
-            "Must be a mapping of 'name' alone to a non-blank string.",
-        )
+        try:
+            return MarketplaceOwner.model_validate(value)
+        except (SEInvalidMarketplaceOwnerException, ValidationError) as error:
+            raise SEMarketplaceCatalogueInvalidOwner(
+                f"Invalid owner: {value!r}.",
+                "Must be a mapping of 'name' alone to a non-blank string.",
+            ) from error
+
+    @field_serializer("owner")
+    def serialize_owner(self, owner: MarketplaceOwner) -> Dict[str, str]:
+        """Write the owner back as the mapping of ``name``.
+
+        Args:
+            owner (MarketplaceOwner): The owner of the marketplace.
+
+        Returns:
+            Dict[str, str]: The owner's name under the key ``name``.
+        """
+        return {"name": owner.name}
 
     @field_validator("plugins", mode="before")
     def validate_plugins(cls, value: Union[JsonValue, List[CatalogueEntry]]) -> List[CatalogueEntry]:

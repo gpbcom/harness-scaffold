@@ -81,7 +81,7 @@ class TestFile:
         assert [item.id for item in proposal.modified] == ["UC-F4-03"]
         assert proposal.removed == ["BR-F4-99"]
         assert proposal.added[0].text.strip() == PAGE
-        assert proposal.base == BASE
+        assert {entry.key: entry.value for entry in proposal.base} == BASE
 
     def test_a_merged_proposal_keeps_its_date(self) -> None:
         text = a_proposal(blocks=a_block("BR-F4-12"), state="merged", extra="- merged-at: 2026-12-11\n", modified="")

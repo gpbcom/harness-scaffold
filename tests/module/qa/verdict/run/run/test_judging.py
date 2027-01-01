@@ -8,6 +8,7 @@ import pytest
 
 from hscaffold.model.module.qa.enums import FindingKind, PersonaVerdict, ReleaseStatus
 from hscaffold.model.module.qa.judge.enums import MissionOutcome
+from hscaffold.model.module.qa.verdict.count.kind.kind import FindingCounts
 from hscaffold.model.module.qa.verdict.enums import ScriptStatus
 from hscaffold.model.module.qa.verdict.result.result import ScriptResult
 from tests.module.qa.verdict.run.run.helpers import (
@@ -47,9 +48,11 @@ class TestJudging:
         assert runner.played == [SCENARIO_A, SCENARIO_A]
         assert agent.asked == [SCENARIO_A]
         assert run.verdict is not None
-        assert run.verdict.counts == {FindingKind.BUG: {"S1": 1}}
+        assert run.verdict.counts == FindingCounts.model_validate({"bug": {"S1": 1}})
         assert run.verdict.release_status is ReleaseStatus.BLOCKED
-        assert run.verdict.persona_verdicts[TECHNICIAN] is PersonaVerdict.NOT_USABLE
+        assert {item.persona_id: item.verdict for item in run.verdict.persona_verdicts}[
+            TECHNICIAN
+        ] is PersonaVerdict.NOT_USABLE
         assert statuses(run.results)[SCENARIO_A] is ScriptStatus.FAIL
         assert {result.id: result.attempts for result in run.results}[SCENARIO_A] == 3
 
@@ -60,8 +63,8 @@ class TestJudging:
         run = judge(build_run(folder, runner, agent, findings=[agent_finding("F-1")]))
 
         assert run.verdict is not None
-        assert FindingKind.BUG not in run.verdict.counts
-        assert run.verdict.counts == {FindingKind.USABILITY_ISSUE: {"high": 1}}
+        assert run.verdict.counts.counts_for(FindingKind.BUG) == []
+        assert run.verdict.counts == FindingCounts.model_validate({"usability-issue": {"high": 1}})
         assert run.verdict.release_status is not ReleaseStatus.BLOCKED
         assert runner.played == []
 
@@ -74,7 +77,7 @@ class TestJudging:
 
         assert agent.asked == []
         assert run.verdict is not None
-        assert run.verdict.counts == {FindingKind.TEST_DEFECT: {"unrated": 1}}
+        assert run.verdict.counts == FindingCounts.model_validate({"test-defect": {"unrated": 1}})
         assert statuses(run.results)[SCENARIO_B] is ScriptStatus.FLAKY
 
     def test_a_quarantined_script_creates_no_finding_but_keeps_its_script_result(self, folder: Path) -> None:
@@ -88,7 +91,7 @@ class TestJudging:
         assert agent.asked == []
         assert run.outcomes == []
         assert run.verdict is not None
-        assert run.verdict.counts == {}
+        assert run.verdict.counts == FindingCounts()
         assert statuses(run.results)[SCENARIO_A] is ScriptStatus.FAIL
 
     def test_a_degraded_record_is_never_pass(self, folder: Path) -> None:
@@ -108,8 +111,12 @@ class TestJudging:
         run = judge(build_run(folder, runner, agent))
 
         assert run.verdict is not None
-        assert run.verdict.persona_verdicts[GUARD] is PersonaVerdict.NOT_APPLICABLE
-        assert run.verdict.persona_verdicts[TECHNICIAN] is PersonaVerdict.USABLE
+        assert {item.persona_id: item.verdict for item in run.verdict.persona_verdicts}[
+            GUARD
+        ] is PersonaVerdict.NOT_APPLICABLE
+        assert {item.persona_id: item.verdict for item in run.verdict.persona_verdicts}[
+            TECHNICIAN
+        ] is PersonaVerdict.USABLE
         assert run.verdict.release_status is ReleaseStatus.PASS
 
     @pytest.mark.parametrize(
@@ -134,7 +141,9 @@ class TestJudging:
         run = judge(build_run(folder, runner, agent, missions=missions))
 
         assert run.verdict is not None
-        assert run.verdict.persona_verdicts[CLERK] is PersonaVerdict.NOT_USABLE
+        assert {item.persona_id: item.verdict for item in run.verdict.persona_verdicts}[
+            CLERK
+        ] is PersonaVerdict.NOT_USABLE
         assert run.verdict.release_status is ReleaseStatus.BLOCKED
 
     def test_verdicts_json_is_written_in_the_folder(self, folder: Path) -> None:

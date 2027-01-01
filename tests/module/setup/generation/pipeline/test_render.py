@@ -13,6 +13,7 @@ from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.module.setup.generation.raw.file.file import RawFile
@@ -36,7 +37,12 @@ class TestPipelineRender:
     def _step(
         self, *arguments: str, name: str = "check", folder: str = ".", tools: Optional[Dict[str, str]] = None
     ) -> CiStep:
-        return CiStep(name=name, arguments=list(arguments), tool_versions=tools or {}, working_folder=folder)
+        return CiStep(
+            name=name,
+            arguments=list(arguments),
+            tool_versions=[TextEntry(key=key, value=value) for key, value in (tools or {}).items()],
+            working_folder=folder,
+        )
 
     def _render(
         self,

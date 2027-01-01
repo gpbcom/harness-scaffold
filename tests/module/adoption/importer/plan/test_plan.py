@@ -4,6 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 # First-party imports
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.adoption.importer.change.change import ImportedChange
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.importer.item.item import ImportItem
@@ -23,8 +24,8 @@ class TestPlan:
         project.write(PlanProject.PAGE, text)
         return ImportMap(
             source=ImportSource.BMAD,
-            aliases={"FR1": "BR-F1-01"},
-            pages={"BR-F1-01": PlanProject.PAGE},
+            aliases=[TextEntry(key="FR1", value="BR-F1-01")],
+            pages=[TextEntry(key="BR-F1-01", value=PlanProject.PAGE)],
         )
 
     def _empty(self) -> ImportMap:

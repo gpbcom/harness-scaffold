@@ -2,12 +2,25 @@ from __future__ import annotations
 
 # Standard library imports
 import re
+from datetime import date
 from typing import ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SerializationInfo,
+    ValidationError,
+    field_serializer,
+    field_validator,
+    model_validator,
+)
 
 # First-party imports
+from hscaffold.model.module.ticket.schedule.external.exception import SEInvalidExternalGroupException
+from hscaffold.model.module.ticket.schedule.external.external import ExternalGroup
 from hscaffold.model.module.ticket.schedule.graph.exception import (
     SETicketGraphDuplicateScenario,
     SETicketGraphInvalidAbout,
@@ -32,11 +45,12 @@ class TicketGraph(BaseModel):
         about (Optional[str]): What the graph is.
         hours (GraphHours): The hours of each size.
         lanes (List[GraphScenario]): The scenarios of the schedule.
-        external_items (Dict[str, List[List[str]]]): The external items of each group.
-        tickets (Dict[str, GraphTicket]): The tickets by ID, in the graph's order.
+        external_items (List[ExternalGroup]): The external items of each group.
+        tickets (List[GraphTicket]): The tickets, in the graph's order.
 
     Notes:
         The keys are read as the roadmap writes them, and a scenario as the triple ``[name, lanes, review_factor]``.
+        ``external_items`` and ``tickets`` are read from and written back as mappings by group and by ID (D66).
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True, populate_by_name=True, validate_default=True)
@@ -46,8 +60,8 @@ class TicketGraph(BaseModel):
     about: Optional[str] = Field(default=None, description="What the graph is.")
     hours: GraphHours = Field(description="The hours of each size.")
     lanes: List[GraphScenario] = Field(description="The scenarios of the schedule.")
-    external_items: Dict[str, List[List[str]]] = Field(default={}, description="The external items of each group.")
-    tickets: Dict[str, GraphTicket] = Field(description="The tickets by ID, in the graph's order.")
+    external_items: List[ExternalGroup] = Field(default=[], description="The external items of each group.")
+    tickets: List[GraphTicket] = Field(description="The tickets, in the graph's order.")
 
     ############################
     # Publicly Exposed Methods #
@@ -123,20 +137,32 @@ class TicketGraph(BaseModel):
         ]
 
     @field_validator("external_items", mode="before")
-    def validate_external_items(cls, value: JsonValue) -> Dict[str, List[List[str]]]:
-        """Check that ``external_items`` maps groups to lists of lists of strings, or default it.
+    def validate_external_items(cls, value: Union[JsonValue, List[ExternalGroup]]) -> List[ExternalGroup]:
+        """Read ``external_items``, groups to lists of lists of strings, from a mapping or a list, or default it.
 
         Args:
-            value (JsonValue): The raw mapping.
+            value (Union[JsonValue, List[ExternalGroup]]): The raw input.
 
         Returns:
-            Dict[str, List[List[str]]]: The stripped mapping, empty for ``None``.
+            List[ExternalGroup]: The stripped groups, empty for ``None``.
 
         Raises:
             SETicketGraphInvalidExternalItems: If the value has another shape or holds an empty string.
         """
         if value is None:
-            return {}
+            return []
+        refusal = SETicketGraphInvalidExternalItems(
+            f"Invalid external_items: {value!r}.",  # noqa: E501
+            "Must be a mapping of groups to lists of lists of non-empty strings.",
+        )
+        if isinstance(value, list):
+            try:
+                given = [ExternalGroup.model_validate(item) for item in value]
+            except (SEInvalidExternalGroupException, ValidationError) as error:
+                raise refusal from error
+            if len({entry.key for entry in given}) != len(given):
+                raise refusal
+            value = {entry.key: entry.model_dump()["items"] for entry in given}
         entries = value if isinstance(value, dict) else {}
         items: Dict[str, List[List[str]]] = {}
         refused = not isinstance(value, dict)
@@ -149,42 +175,44 @@ class TicketGraph(BaseModel):
             refused = refused or not whole or not name or name in items
             items[name] = texts
         if refused:
-            raise SETicketGraphInvalidExternalItems(
-                f"Invalid external_items: {value!r}.",  # noqa: E501
-                "Must be a mapping of groups to lists of lists of non-empty strings.",
-            )
-        return items
+            raise refusal
+        return [ExternalGroup(key=name, items=texts) for name, texts in items.items()]
 
     @field_validator("tickets", mode="before")
-    def validate_tickets(
-        cls, value: Union[JsonValue, Dict[str, GraphTicket]]
-    ) -> Union[JsonValue, Dict[str, GraphTicket]]:
-        """Check that ``tickets`` is a non-empty mapping of ticket IDs to tickets.
+    def validate_tickets(cls, value: Union[JsonValue, List[GraphTicket]]) -> List[Union[JsonValue, GraphTicket]]:
+        """Read ``tickets`` from a non-empty mapping of ticket ID to ticket or from a list, each ID once.
 
         Args:
-            value (Union[JsonValue, Dict[str, GraphTicket]]): The raw mapping.
+            value (Union[JsonValue, List[GraphTicket]]): The raw input.
 
         Returns:
-            Union[JsonValue, Dict[str, GraphTicket]]: The mapping, in its order, which Pydantic then validates.
+            List[Union[JsonValue, GraphTicket]]: The tickets, each holding its ID, in their order.
 
         Raises:
-            SETicketGraphInvalidTickets: If the value is no such mapping.
+            SETicketGraphInvalidTickets: If the value is no such mapping or list.
         """
+        refusal = SETicketGraphInvalidTickets(
+            f"Invalid tickets: {value!r}.",  # noqa: E501
+            "Must be a non-empty mapping of ticket IDs, as T0.01, to tickets.",
+        )
+        if isinstance(value, list) and value and all(isinstance(item, (dict, GraphTicket)) for item in value):
+            given = [GraphTicket.model_validate(item) for item in value]
+            if len({ticket.id for ticket in given}) != len(given):
+                raise refusal
+            return [*given]
         if (
             not isinstance(value, dict)
             or not value
             or not all(
                 isinstance(key, str)
                 and re.fullmatch(cls.ID_PATTERN, key, re.ASCII)
-                and isinstance(ticket, (dict, GraphTicket))
+                and isinstance(ticket, dict)
+                and "id" not in ticket
                 for key, ticket in value.items()
             )
         ):
-            raise SETicketGraphInvalidTickets(
-                f"Invalid tickets: {value!r}.",  # noqa: E501
-                "Must be a non-empty mapping of ticket IDs, as T0.01, to tickets.",
-            )
-        return value
+            raise refusal
+        return [{**ticket, "id": key} for key, ticket in value.items() if isinstance(ticket, dict)]
 
     @model_validator(mode="after")
     def validate_references(self) -> TicketGraph:  # noqa: N804
@@ -198,14 +226,17 @@ class TicketGraph(BaseModel):
             SETicketGraphUnknownPrerequisite: If a prerequisite names no ticket of the graph.
             SETicketGraphDuplicateScenario: If two scenarios have one name.
         """
-        for ticket_id, ticket in self.tickets.items():
-            if ticket.size not in self.hours.agent:
+        sizes = {entry.key for entry in self.hours.agent}
+        ids = {ticket.id for ticket in self.tickets}
+        for ticket in self.tickets:
+            ticket_id = ticket.id
+            if ticket.size not in sizes:
                 raise SETicketGraphUnknownSize(
                     f"Ticket {ticket_id} has the unknown size {ticket.size!r}.",  # noqa: E501
                     "Give it a size of hours.agent.",
                 )
             for dep in ticket.deps:
-                if dep not in self.tickets:
+                if dep not in ids:
                     raise SETicketGraphUnknownPrerequisite(
                         f"Ticket {ticket_id} needs {dep}, which is no ticket of the graph.",  # noqa: E501
                         "Correct its deps.",
@@ -217,3 +248,33 @@ class TicketGraph(BaseModel):
                 "Give each scenario its own name.",
             )
         return self
+
+    @field_serializer("external_items")
+    def serialize_external_items(self, external_items: List[ExternalGroup]) -> Dict[str, List[List[str]]]:
+        """Write ``external_items`` back as the mapping of group to items.
+
+        Args:
+            external_items (List[ExternalGroup]): The groups.
+
+        Returns:
+            Dict[str, List[List[str]]]: The items of each group, in the list's order.
+        """
+        return {group.key: group.items for group in external_items}
+
+    @field_serializer("tickets")
+    def serialize_tickets(
+        self, tickets: List[GraphTicket], info: SerializationInfo
+    ) -> Dict[str, Dict[str, Union[str, List[str], Dict[str, Union[str, date]], None]]]:
+        """Write ``tickets`` back as the mapping of ID to ticket.
+
+        Args:
+            tickets (List[GraphTicket]): The tickets.
+            info (``SerializationInfo``): Holds the mode and the aliases of the call.
+
+        Returns:
+            Dict[str, Dict[str, Union[str, List[str], Dict[str, Union[str, date]], None]]]: Each ticket without its
+            ID, in the list's order.
+        """
+        return {
+            ticket.id: ticket.model_dump(mode=info.mode, by_alias=info.by_alias, exclude={"id"}) for ticket in tickets
+        }

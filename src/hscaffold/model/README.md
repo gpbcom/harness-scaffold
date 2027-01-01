@@ -1139,11 +1139,14 @@ In [`violation/enums.py`](engine/brief/violation/enums.py).
 #### `UntrustedBriefs`
 
 The catalogue of the brief templates that take outside text, read from the section `untrusted-briefs` of `app.yaml`, in
-[`untrusted/untrusted.py`](engine/brief/untrusted/untrusted.py). Its one field is `templates`, a mapping from the path
-of a template below `conf/templates` (a relative POSIX path of a `.md` file, with no `..` segment) to the list of its
-untrusted placeholder names. A placeholder name is kebab-case, the list is non-empty and holds no name twice, and no two
-keys are the same path once stripped. An absent value is an empty catalogue. A bad value raises
-`SEUntrustedBriefsInvalidTemplates` (its exceptions are in [`untrusted/exception/`](engine/brief/untrusted/exception/)).
+[`untrusted/untrusted.py`](engine/brief/untrusted/untrusted.py). Its one field is `templates`, a list of
+`UntrustedTemplate` entries, in [`untrusted/template/template.py`](engine/brief/untrusted/template/template.py). Each
+entry has a `path`, the path of a template below `conf/templates` (a relative POSIX path of a `.md` file, with no `..`
+segment), and `fields`, the list of its untrusted placeholder names. A placeholder name is kebab-case, the list is
+non-empty and holds no name twice, and no two entries have the same path once stripped. `fields_of(path)` gives the
+names of one template, none when it is not listed. An absent value is an empty catalogue. A bad value raises
+`SEUntrustedBriefsInvalidTemplates`, `SEUntrustedTemplateInvalidPath` or `SEUntrustedTemplateInvalidFields` (in
+[`untrusted/exception/`](engine/brief/untrusted/exception/)).
 
 #### `BriefViolation`
 
@@ -1207,7 +1210,7 @@ model/
 │   ├── file/                     # CommentStyle, ManagedFileKind, template/ Template
 │   └── packaging/                # marketplace/ agent, layout, mcp, server (own section above)
 ├── engine/
-│   ├── brief/                    # untrusted/ UntrustedBriefs, violation/ BriefViolation and BriefViolationKind
+│   ├── brief/                    # untrusted/ UntrustedBriefs and UntrustedTemplate, violation/ BriefViolation and BriefViolationKind
 │   ├── managed/                  # The managed files, MCP and settings (own README)
 │   └── orchestrator/             # Runs, limits and worktrees (own README)
 ├── extension/

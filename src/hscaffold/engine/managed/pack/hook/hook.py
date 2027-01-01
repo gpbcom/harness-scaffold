@@ -159,7 +159,7 @@ class PackHookRender:
         if not written:
             self.logger.debug("No pack hook is written to %s.", path)
             return text
-        data = dict(self.settings.parse(path, text).data)
+        data = self.settings.parse(path, text).model_dump()["data"]
         current = data.get("hooks")
         events: Dict[str, JsonValue] = dict(current) if isinstance(current, dict) else {}
         for hook in written:

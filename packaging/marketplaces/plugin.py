@@ -21,9 +21,11 @@ import hscaffold
 from hscaffold.core.exception.base_exceptions import SEInvalidModelException
 from hscaffold.model.core.packaging.marketplace.agent.agent import AgentPluginManifest
 from hscaffold.model.core.packaging.marketplace.catalogue.catalogue import MarketplaceCatalogue
+from hscaffold.model.core.packaging.marketplace.catalogue.owner.owner import MarketplaceOwner
 from hscaffold.model.core.packaging.marketplace.entry.entry import CatalogueEntry
 from hscaffold.model.core.packaging.marketplace.layout.layout import ToolLayout
 from hscaffold.model.core.packaging.marketplace.manifest.manifest import PluginManifest
+from hscaffold.model.core.packaging.marketplace.mcp.entry.entry import McpServerEntry
 from hscaffold.model.core.packaging.marketplace.mcp.mcp import McpDocument
 from hscaffold.model.core.packaging.marketplace.server.server import McpServer
 from hscaffold.model.core.packaging.marketplace.skill.skill import PluginSkill
@@ -370,7 +372,7 @@ class MarketplacePlugin:
         """
         extensions = {AgentPluginManifest.OPENAI: {AgentPluginManifest.ONBOARDING: onboarding}}
         self.logger.debug("Named the onboarding skill %s.", onboarding)
-        return AgentPluginManifest(**self.manifest().model_dump(), extensions=extensions)
+        return AgentPluginManifest.model_validate({**self.manifest().model_dump(), "extensions": extensions})
 
     def servers(self) -> McpDocument:
         """Build the MCP file of the plugin.
@@ -380,7 +382,7 @@ class MarketplacePlugin:
         """
         server = McpServer(command=self.SERVER_COMMAND, args=list(self.SERVER_ARGS))
         self.logger.debug("Declared the server %s.", self.SERVER)
-        return McpDocument(mcpServers={self.SERVER: server})
+        return McpDocument(mcpServers=[McpServerEntry(name=self.SERVER, server=server)])
 
     def catalogue(self) -> MarketplaceCatalogue:
         """Build the marketplace catalogue that lists the plugin.
@@ -395,7 +397,7 @@ class MarketplacePlugin:
             name=self.PROGRAM, source=f"./{self.PROGRAM}", description=self.DESCRIPTION, version=self.version
         )
         self.logger.debug("Listed %s in the catalogue.", entry.name)
-        return MarketplaceCatalogue(name=self.PROGRAM, owner={"name": self.OWNER}, plugins=[entry])
+        return MarketplaceCatalogue(name=self.PROGRAM, owner=MarketplaceOwner(name=self.OWNER), plugins=[entry])
 
     def write(self, folder: Path) -> Path:
         """Write the bundle, in place of an earlier build.

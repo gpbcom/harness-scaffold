@@ -41,7 +41,7 @@ class TestMcpServerCheckServers:
 
         assert alpha.command == "npx"
         assert alpha.args == ["-y", "notes@1.2.3"]
-        assert alpha.env == {"NOTES_HOME": "${NOTES_HOME}"}
+        assert alpha.model_dump()["env"] == {"NOTES_HOME": "${NOTES_HOME}"}
         assert alpha.url is None
         assert alpha.shown == "npx -y notes@1.2.3"
 
@@ -50,7 +50,7 @@ class TestMcpServerCheckServers:
         zulu = McpServerCheck().servers(path, server_files[path], McpServerOwner.HARNESS)[1]
 
         assert zulu.url == "https://mcp.example.com/mcp"
-        assert zulu.headers == {"Authorization": "${TOKEN}"}
+        assert zulu.model_dump()["headers"] == {"Authorization": "${TOKEN}"}
         assert zulu.command is None
 
     def test_the_enabled_tools_of_an_entry_are_read(self, server_files: Dict[str, str]) -> None:

@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.extension.adapter.ai.gemini.output.output import GeminiOutputReader
+from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.extension.adapter.ai.exception import SEAdapterOutputUnreadable
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
 
@@ -26,11 +27,11 @@ class TestGeminiOutputReader:
     def test_a_valid_output_gives_the_text_and_the_tokens(self) -> None:
         stdout = _stdout(response="Done.", stats=_stats(15))
         output = GeminiOutputReader().read(stdout, "", 0)
-        assert output == AgentOutput(text="Done.", result=None, tokens={"gemini-2.5-pro": 15})
+        assert output == AgentOutput(text="Done.", result=None, tokens=[CountEntry(key="gemini-2.5-pro", count=15)])
 
     def test_a_response_that_is_a_json_object_gives_the_result(self) -> None:
         stdout = _stdout(response='{"verdict": "approved"}')
-        assert GeminiOutputReader().read(stdout, "", 0).result == {"verdict": "approved"}
+        assert GeminiOutputReader().read(stdout, "", 0).model_dump()["result"] == {"verdict": "approved"}
 
     def test_a_response_that_is_not_an_object_gives_no_result(self) -> None:
         assert GeminiOutputReader().read(_stdout(response="[1, 2]"), "", 0).result is None
@@ -45,7 +46,7 @@ class TestGeminiOutputReader:
     )
     def test_only_an_int_total_is_counted(self, total: JsonValue, expected: Optional[Dict[str, int]]) -> None:
         stdout = _stdout(response="Done.", stats=_stats(total))
-        assert GeminiOutputReader().read(stdout, "", 0).tokens == expected
+        assert GeminiOutputReader().read(stdout, "", 0).model_dump()["tokens"] == expected
 
     def test_every_model_with_a_total_is_counted(self) -> None:
         models: Dict[str, JsonValue] = {
@@ -54,7 +55,7 @@ class TestGeminiOutputReader:
             "c": {"tokens": {"total": 3}},
         }
         stdout = _stdout(response="Done.", stats={"models": models})
-        assert GeminiOutputReader().read(stdout, "", 0).tokens == {"a": 1, "c": 3}
+        assert GeminiOutputReader().read(stdout, "", 0).model_dump()["tokens"] == {"a": 1, "c": 3}
 
     @pytest.mark.parametrize(
         ("stdout", "exit_code"),

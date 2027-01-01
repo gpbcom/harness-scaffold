@@ -10,6 +10,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.entry.text.text import TextEntry
 from hscaffold.model.module.qa.release.manifest.exception import (
     SEInvalidReleaseManifestException,
     SEReleaseManifestInvalidBuild,
@@ -44,7 +45,7 @@ class TestReleaseManifest:
         manifest = ReleaseManifest.model_validate(
             {"release": "2026.1", "build": "build-42", "spec-checksum": ("a" * 64), "delivers": ["UC-F8-02"]}
         )
-        assert manifest.later == {}
+        assert manifest.later == []
 
     @pytest.mark.parametrize("key", ["release", "build", "spec-checksum", "delivers"])
     def test_a_missing_required_key_is_located_at_its_kebab_case_key(self, key: str) -> None:
@@ -60,13 +61,13 @@ class TestReleaseManifest:
             build="build-42",
             spec_checksum=("a" * 64),
             delivers=["UC-F8-02", "BR-F8-03"],
-            later={"UC-F8-03": "2026.2"},
+            later=[TextEntry(key="UC-F8-03", value="2026.2")],
         )
         assert manifest.release == "2026.1"
         assert manifest.build == "build-42"
         assert manifest.spec_checksum == ("a" * 64)
         assert manifest.delivers == ["UC-F8-02", "BR-F8-03"]
-        assert manifest.later == {"UC-F8-03": "2026.2"}
+        assert manifest.later == [TextEntry(key="UC-F8-03", value="2026.2")]
 
     @pytest.mark.parametrize(
         ("field", "exception"),
@@ -84,7 +85,7 @@ class TestReleaseManifest:
             a_manifest(**{field: None})
 
     def test_none_becomes_the_default(self) -> None:
-        assert a_manifest(later=None).later == {}
+        assert a_manifest(later=None).later == []
 
     @pytest.mark.parametrize(
         ("field", "bad", "exception"),
@@ -110,6 +111,14 @@ class TestReleaseManifest:
             ("delivers", [3], SEReleaseManifestInvalidDelivers),
             ("delivers", [""], SEReleaseManifestInvalidDelivers),
             ("later", ["UC-F8-03"], SEReleaseManifestInvalidLater),
+            ("later", [{"key": "UC-F8-03"}], SEReleaseManifestInvalidLater),
+            ("later", [{"key": "not an id", "value": "2026.2"}], SEReleaseManifestInvalidLater),
+            ("later", [{"key": "UC-F8-03", "value": "two words"}], SEReleaseManifestInvalidLater),
+            (
+                "later",
+                [{"key": "UC-F8-03", "value": "2026.2"}, {"key": "UC-F8-03", "value": "2026.3"}],
+                SEReleaseManifestInvalidLater,
+            ),
             ("later", "2026.2", SEReleaseManifestInvalidLater),
             ("later", {"not an id": "2026.2"}, SEReleaseManifestInvalidLater),
             ("later", {"UC-F8-03": ""}, SEReleaseManifestInvalidLater),
@@ -129,6 +138,37 @@ class TestReleaseManifest:
         with pytest.raises(SEInvalidReleaseManifestException) as caught:
             a_manifest(**{field: bad})
         assert field in str(caught.value)
+
+    @pytest.mark.parametrize(
+        "later",
+        [
+            {" UC-F8-03 ": " 2026.2 "},
+            [TextEntry(key="UC-F8-03", value="2026.2")],
+            [{"key": "UC-F8-03", "value": "2026.2"}],
+        ],
+    )
+    def test_later_is_read_from_a_mapping_or_from_entries(self, later: JsonValue) -> None:
+        manifest = ReleaseManifest.model_validate({**a_manifest_data(), "later": later})
+        assert manifest.later == [TextEntry(key="UC-F8-03", value="2026.2")]
+
+    def test_later_keeps_the_order_of_the_file_and_is_dumped_as_a_mapping(self) -> None:
+        manifest = a_manifest(later={"UC-F8-05": "2026.3", "UC-F8-04": "2026.2"})
+        assert [entry.key for entry in manifest.later] == ["UC-F8-05", "UC-F8-04"]
+        assert list(manifest.model_dump()["later"].items()) == [("UC-F8-05", "2026.3"), ("UC-F8-04", "2026.2")]
+
+    def test_a_manifest_file_is_dumped_back_byte_for_byte(self) -> None:
+        document = {
+            "release": "1.4",
+            "build": "sha256:bbbbbbbbbbbb4e1f",
+            "spec-checksum": ("9f2c" * 16),
+            "delivers": ["UC-A1-04"],
+            "later": {"UC-A1-06": "1.6", "UC-A1-05": "1.5"},
+        }
+        text = json.dumps(document, indent=2) + "\n"
+        manifest = ReleaseManifest.model_validate_json(text)
+        assert json.dumps(manifest.model_dump(mode="json", by_alias=True), indent=2) + "\n" == text
+        compact = json.dumps(document, separators=(",", ":"))
+        assert manifest.model_dump_json(by_alias=True) == compact
 
     def test_rejects_unknown_keys(self) -> None:
         with pytest.raises(ValidationError):

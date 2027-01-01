@@ -38,6 +38,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     hooks refuse its `Write`, `Edit`, `MultiEdit` and `NotebookEdit` there (`guard_ownership.py`) and its Bash
     redirections and writing commands (`guard_git.py`), through `ScratchGuard`, which tells a worker by the payload's
     `agent_type`. The main session keeps its scratchpad.
+  - **no Bash command waits on the tool's standard input** (L-220): the Bash tool's stdin is a socket that never
+    closes, so `guard_git.py` refuses, for every caller, a simple command whose program is `cat` with no file operand
+    (or `-`), no `<`, `<<` or `<<<` input and no pipe feeding it, such as `cat > x 2>/dev/null;` (`StdinGuard`). A file
+    is written with a heredoc, `cat > x <<'EOF'`, or the Write tool; a heredoc body and a quoted text are no commands.
 - After each wave, the **integrator** runs `ticket_tree.py integrate` with the wave's task ids in task order: it applies
   each patch to the main checkout, adds the files it changes to the ticket's own files, stops at the first conflict for
   the integrator to resolve, removes the integrated worktrees and records the task ids (TKT-11). `ticket_tree.py diff`,
@@ -133,13 +137,17 @@ unmerged code, to the public repository (L-123). On 2026-12-24 a test-writer of 
 `scratchpad/probe/test_probe.py` into the coordinator's scratchpad, the folder Claude Code gives every subagent of the
 session, and wiped the coordinator's log of the live runs there (L-192). On 2027-01-01 a commit in a `feature/harness-*`
 worktree written `(cd <worktree> && git commit)` was refused as a hand commit on `feature/tickets`, while
-`git -C <worktree> commit` passed: the guard did not follow a `cd` inside a subshell (L-217).
+`git -C <worktree> commit` passed: the guard did not follow a `cd` inside a subshell (L-217). The same day two implementers of T9.50 each began a command
+with a bare `cat > .scratch_k10.py 2>/dev/null;` or `cat > /dev/null &&` before their heredoc: that `cat` read the Bash
+tool's standard input, which never closes, and each worker lost 10 minutes to the tool's timeout (L-220).
 
 **Check:** `tests/harness/gitflow/test_guard_follows_cd.py` fails when a write after a `cd` in its own subshell
 (nested or not) is not judged on that subshell's folder, or a `cd` in a subshell reaches a write after it closes;
 `tests/harness/scratch_guard/test_scratch_guard.py` fails when a worker's write or Bash command into a
 session's folder is let through, the main session's is refused, or a worker agent's instructions or `.gitignore` lose its
-`.scratch/` folder (L-192); `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
+`.scratch/` folder (L-192); `tests/harness/stdin_guard/test_stdin_guard.py` fails when a `cat` that reads the Bash
+tool's standard input runs, the two commands of T9.50 included, or when a `cat` given a file, a `<` or heredoc input or a
+pipe, or a `cat` only quoted or in a heredoc body, is refused (L-220); `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
 `finish_locks/` (the committed `uv.lock` and `pnpm-lock.yaml` hold the ticket's package and not the other ticket's,
 and a missing tool leaves the lock with a note), `finish_trailers/` (the commit and the local merge end with the

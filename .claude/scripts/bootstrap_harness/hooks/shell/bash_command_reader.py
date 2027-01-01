@@ -163,7 +163,7 @@ class BashCommandReader:
         return self.QUOTED.sub("''", self.logical(command))
 
     def segments(self, command: str) -> Optional[List[ShellSegment]]:
-        """Return the simple commands of a command line, each with its words and whether it runs in the session.
+        """Return the simple commands of a command line, each with its words, its shell and whether a pipe feeds it.
 
         Args:
             command (str): The command line.
@@ -184,7 +184,7 @@ class BashCommandReader:
                 continue
             subshell = token.strip("\n") in self.SUBSHELL_SEPARATORS
             if words:
-                segments.append(ShellSegment(words, not (piped or subshell)))
+                segments.append(ShellSegment(words, not (piped or subshell), (), piped))
             words = []
             piped = token.strip("\n") in ("|", "|&")
         self.logger.debug("Read %d simple commands.", len(segments))
@@ -236,7 +236,7 @@ class BashCommandReader:
                     self.logger.debug("A parenthesis closes no subshell.")
                     return None
                 if words:
-                    segments.append(ShellSegment(words, not (piped or tail), tuple(scope)))
+                    segments.append(ShellSegment(words, not (piped or tail), tuple(scope), piped))
                 outer, piped, tail, start = frames.pop()
                 scope.pop()
                 words = [*outer[:-1], outer[-1] + " ".join(tokens[start : index + 1])] if outer else []
@@ -244,7 +244,7 @@ class BashCommandReader:
             elif set(token) <= set(self.SEPARATORS):
                 subshell = token.strip("\n") in self.SUBSHELL_SEPARATORS
                 if words:
-                    segments.append(ShellSegment(words, not (piped or subshell or tail), tuple(scope)))
+                    segments.append(ShellSegment(words, not (piped or subshell or tail), tuple(scope), piped))
                 words, tail = [], False
                 piped = token.strip("\n") in ("|", "|&")
             else:

@@ -1,0 +1,2 @@
+Type "hscaffold init"
+Enter

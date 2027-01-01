@@ -94,4 +94,4 @@ the publication opt-in per artefact are proposed by Claude (Proposed), as the mo
 
 ---
 
-⬅️ [D61 Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md) · ⬆️ [Up](README.md)
+⬅️ [D61 Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md) · ⬆️ [Up](README.md) · ➡️ [D68 Every command in the catalogue, and specifications that follow the code](d68-every-command-in-the-catalogue-and-specifications-that-follow-the-code.md)

@@ -1,0 +1,161 @@
+== 01 opening card ==
+caption: Harness-Scaffold: a harness for AI
+caption: coding, driven by your specifications.
+card: opening.svg
+
+== 02 version terminal ==
+caption: Check which version you have.
+$ hscaffold --version
+hscaffold <version>
+
+== 03 health terminal ==
+caption: The doctor finds what is missing
+caption: and names the next step.
+$ hscaffold doctor
+doctor: engine <version>
+--------------------------------------------------------------------------------
+[x] failed Nothing is installed in the project or global scope.
+[next] next step Run: hscaffold upgrade
+Git host
+[i] information info  plain  not read: The hosting feature accounts is off: the Git host is plain Git. Do it by hand: plain Git has no hosting features.
+Result: 0 problems, 0 warnings, exit code 2
+
+== 04 specification-setup terminal ==
+caption: Set up the specification folders
+caption: and their page templates.
+$ hscaffold spec init --yes
+spec init: project scope · engine none -> <version>
+--------------------------------------------------------------------------------
+Changes to 19 managed files (0 unchanged)
+[ok] done added  docs/specs/00-vision/README.md  new managed file
+[ok] done added  docs/specs/01-users/README.md  new managed file
+[ok] done added  docs/specs/02-functional/README.md  new managed file
+[ok] done added  docs/specs/03-technical/README.md  new managed file
+[ok] done added  docs/specs/06-decisions/README.md  new managed file
+[ok] done added  docs/specs/07-questions/README.md  new managed file
+[ok] done added  docs/specs/README.md  new managed file
+[ok] done added  docs/specs/_templates/README.md  new managed file
+[ok] done added  docs/specs/_templates/business-rule.md  new managed file
+[ok] done added  docs/specs/_templates/decision.md  new managed file
+[ok] done added  docs/specs/_templates/entity.md  new managed file
+[ok] done added  docs/specs/_templates/flow.md  new managed file
+[ok] done added  docs/specs/_templates/interface.md  new managed file
+[ok] done added  docs/specs/_templates/persona.md  new managed file
+[ok] done added  docs/specs/_templates/question.md  new managed file
+[ok] done added  docs/specs/_templates/releases.md  new managed file
+[ok] done added  docs/specs/_templates/requirement.md  new managed file
+[ok] done added  docs/specs/_templates/screen.md  new managed file
+[ok] done added  docs/specs/_templates/use-case.md  new managed file
+Overrides kept: 0     Scope: project     Manifest: .hscaffold/manifest.json
+[i] information Graphical interfaces: off, none is declared in harness.yaml.
+[ok] done docs/specs/00-vision/README.md
+[ok] done docs/specs/01-users/README.md
+[ok] done docs/specs/02-functional/README.md
+[ok] done docs/specs/03-technical/README.md
+[ok] done docs/specs/06-decisions/README.md
+[ok] done docs/specs/07-questions/README.md
+[ok] done docs/specs/README.md
+[ok] done docs/specs/_templates/README.md
+[ok] done docs/specs/_templates/business-rule.md
+[ok] done docs/specs/_templates/decision.md
+[ok] done docs/specs/_templates/entity.md
+[ok] done docs/specs/_templates/flow.md
+[ok] done docs/specs/_templates/interface.md
+[ok] done docs/specs/_templates/persona.md
+[ok] done docs/specs/_templates/question.md
+[ok] done docs/specs/_templates/releases.md
+[ok] done docs/specs/_templates/requirement.md
+[ok] done docs/specs/_templates/screen.md
+[ok] done docs/specs/_templates/use-case.md
+[i] information Next: hscaffold spec new, to create a page.
+
+== 05 specification-page terminal ==
+caption: Create a decision page with its ID.
+$ hscaffold spec new d --title "Use Python 3.13 and Linux"
+D1 docs/specs/06-decisions/d1-use-python-3-13-and-linux.md
+
+== 06 specification-check terminal ==
+caption: Check every page. Silence means
+caption: no problem was found.
+$ hscaffold spec check
+
+== 07 impact terminal ==
+caption: See what a change to D1 would reach.
+$ hscaffold spec impact D1
+docs/specs/06-decisions/README.md  line 11  page  D1
+
+== 08 rule terminal ==
+caption: Write rules, name their enforcers
+caption: and check them.
+$ hscaffold rule --help
+Usage: hscaffold rule [OPTIONS] COMMAND [ARGS]...
+
+  Write the rules of the project, name their enforcers and check them.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  new      Write a rule with its page and its index entry.
+  enforce  Name, or remove, an enforcer of a rule.
+  check    Check that every rule has its page, its index entry and an...
+  budget   Measure what every session loads against its byte budget.
+  add      Save a drafted rule once it proves itself and you approve it.
+  pack     Choose the rule packs of the project: add, turn a rule off,...
+  lesson   Record the lessons of the harness and close them with their...
+
+== 09 workflow terminal ==
+caption: The workflow explains each step,
+caption: with the stops for a person.
+$ hscaffold workflow explain
+Extends nothing.
+flowchart TD
+    s1["plan (run-agent, planner, strong, high, 40 turns)"]
+    s2["plan-approval (stop-for-person)"]
+    s3["start-gate (run-gate)"]
+    s4["waves (run-agent)"]
+    s5["integrate (integrate-handoffs)"]
+    s6["done-check (run-gate)"]
+    s7["review (run-agent, reviewer, strong)"]
+    s8["explain (run-agent, explainer, mid)"]
+    s9["code-review (stop-for-person)"]
+    s10["finish (commit-and-publish)"]
+    s1 --> s2
+    s2 --> s3
+    s3 --> s4
+    s4 --> s5
+    s5 --> s6
+    s6 --> s7
+    s7 --> s8
+    s8 --> s9
+    s9 --> s10
+
+== 10 ticket terminal ==
+caption: Tickets run by parallel agents are not
+caption: run here. Read the tickets chapter.
+$ hscaffold ticket open --help
+Usage: hscaffold ticket open [OPTIONS] {ID}
+
+  Write the TICKET.md of a ticket of the roadmap.
+
+Arguments:
+  ID <str>  Id of the ticket, such as T1.01.  [required]
+
+Options:
+  --help  Show this message and exit.
+
+== 11 upgrade terminal ==
+caption: Preview an upgrade before it writes.
+$ hscaffold upgrade --dry-run
+[i] information No AI tool is configured in harness.yaml: nothing to upgrade.
+
+== 12 adoption terminal ==
+caption: Adopt an existing project.
+caption: A dry run changes nothing.
+$ hscaffold adopt --dry-run
+[i] information Nothing to change. The project is already adopted.
+[i] information This project is already managed. Run "hscaffold upgrade" to update it, or "hscaffold doctor" to check it.
+
+== 13 closing card ==
+caption: Install it, then read the user manual.
+card: closing.svg

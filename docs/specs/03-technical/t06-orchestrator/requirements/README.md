@@ -45,6 +45,9 @@ One page per item.
 | 📌 | REQ-T06-33 | [The queues of a run are measured](req-t06-33-the-queues-of-a-run-are-measured.md) | 🔄 |
 | 📌 | REQ-T06-34 | [Between full runs only what a fix changed is verified](req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md) | 🔄 |
 | 📌 | REQ-T06-35 | [A plan owns every file its tasks need](req-t06-35-a-plan-owns-every-file-its-tasks-need.md) | 🔄 |
+| 📌 | REQ-T06-36 | [The done check fails on a page that names what the ticket's tree lacks](req-t06-36-the-done-check-fails-on-a-page-that-names-what-the-ticket-s-tree-lacks.md) | 🔄 |
+| 📌 | REQ-T06-37 | [A ticket that moves a name rewrites every page that names it](req-t06-37-a-ticket-that-moves-a-name-rewrites-every-page-that-names-it.md) | 🔄 |
+| 📌 | REQ-T06-38 | [A merged ticket updates the statuses of the specifications](req-t06-38-a-merged-ticket-updates-the-statuses-of-the-specifications.md) | 🔄 |
 
 ---
 

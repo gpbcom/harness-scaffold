@@ -66,6 +66,7 @@ package and never changes it. Its entry scripts import the engine's command line
 | One release pipeline for every channel: the plan of the run, the assets of the release, the summary and the push of each channel ([`release/`](release/)) | [REQ-T10-07](../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md) |
 | Nothing is published twice: a second run for one tag publishes nothing | [REQ-T01-03](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | The documentation site is published at each release, and a test tag can push it to a test repository first ([`site/`](site/)) | [REQ-T11-02](../docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md) and [D18](../docs/specs/06-decisions/distribution/d18-mkdocs-material-site.md) |
+| The promotional screencast, rendered from a script into a GIF, a text record and an MP4 ([`demo/`](demo/README.md)) | [REQ-T11-09](../docs/specs/03-technical/t11-documentation/requirements/req-t11-09-a-promotional-screencast-rendered-from-a-script.md) |
 | The whole distribution technical capability | [T10](../docs/specs/03-technical/t10-distribution/README.md) |
 
 ## 💼 Business logic
@@ -361,6 +362,26 @@ flowchart LR
    `none` for every other run. The release pipeline uses it to deploy to GitHub Pages or to push the site alone to the
    test repository, as [`release.yml`](../.github/workflows/release.yml) describes.
 
+### The screencast
+
+```mermaid
+flowchart LR
+    board[demo/storyboard.yaml] --> render[demo/render.sh]
+    render --> record[text record and sample project]
+    render --> vhs[VHS, the tape of the terminal scenes]
+    render --> cards[Playwright, the title cards]
+    vhs --> ffmpeg[ffmpeg, the captions burnt in]
+    cards --> ffmpeg
+    ffmpeg --> gif[GIF, committed to assets/demo/]
+    ffmpeg --> mp4[MP4, a CI artefact]
+```
+
+1. **The script is the source.** [`storyboard.yaml`](demo/storyboard.yaml) holds the scenes, their captions and
+   commands. [`render.sh`](demo/render.sh) writes the text record, the cards, the terminal recording and the two cuts.
+2. **The outputs.** The GIF and the text record are committed in [`assets/demo/`](../assets/demo/README.md), and the
+   MP4 is a CI artefact only. [`demo.yml`](../.github/workflows/demo.yml) renders them on each pull request that
+   changes the film, and runs the checks of [`tests/layout/documentation/demo/`](../tests/layout/documentation/demo/README.md).
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -441,6 +462,13 @@ packaging/
 │   ├── assets.py                      # ReleaseAssets: is the list of files complete, which are still to attach
 │   ├── summary.py                     # ReleaseSummary: the channel table and the failures of the pipeline
 │   └── push.sh                        # Idempotent push of a channel's files to its destination repository
+├── demo/
+│   ├── README.md                      # The screencast: its sources, its render and its outputs
+│   ├── storyboard.yaml                # The script of the screencast: scenes, captions, commands, style
+│   ├── hscaffold-demo.tape            # The VHS tape of the terminal scenes, generated from the storyboard
+│   ├── hscaffold-demo.vtt             # The captions, generated from the storyboard
+│   ├── render.sh                      # Renders the cuts, the poster and the text record
+│   └── card/                          # The title cards, as SVG
 └── site/
     ├── link.py                        # SiteLinkCheck: the internal links of the built site, exit 0, 1 or 2
     ├── parser.py                      # LinkParser: collects the links, images and scripts of one HTML page

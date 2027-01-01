@@ -143,6 +143,7 @@ flowchart LR
 | [`documentation/benchmark/test_render.py`](documentation/benchmark/test_render.py) | `TestBenchmarkRender` | the rendering, on the clean benchmark | Rendering the same data twice gives the same bytes, and the page is rewritten only when `HSCAFFOLD_BENCHMARK_RENDER=1` is set |
 | [`documentation/benchmark/test_content.py`](documentation/benchmark/test_content.py) | `TestPublishedBenchmark` | the content of the page and its data | The sections of the page come in order, each source was read from 3 December to the page date, the weak points are framed, and the page and its data hold no private framing and no em dash |
 | [`documentation/benchmark/data/`](documentation/benchmark/data/) | `Benchmark`, `Cell`, `Contender`, `Criterion`, `Source` | none (data holders) | The published benchmark as `docs/benchmark/benchmark.yaml` states it: its contenders, its criteria, and each cell with its score, its words and its sources |
+| The screencast, rendered from a script: its storyboard, tape, captions, cards, text record and cuts | [REQ-T11-09](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-09-a-promotional-screencast-rendered-from-a-script.md) |
 | [`documentation/benchmark/data/section/`](documentation/benchmark/data/section/) | `Combination`, `Context`, `Figure`, `Need`, `Profile` | none (data holders) | The optional sections of the data file as they are read: the tools used together, the contexts, the measured figures, the needs another tool fits better and the profile of each contender but the engine (REQ-T11-10) |
 | [`documentation/benchmark/schema/`](documentation/benchmark/schema/) | `BenchmarkFile` | `TestBenchmarkFile` | Reads and validates `docs/benchmark/benchmark.yaml` (D38 kebab-case keys) |
 | [`documentation/benchmark/schema/field/`](documentation/benchmark/schema/field/) | `YamlFields` | `TestYamlFields` | The checks of the raw YAML values, written once for every reader of the benchmark data |
@@ -173,6 +174,20 @@ flowchart LR
 | [`documentation/manual/test_install.py`](documentation/manual/test_install.py) | `TestInstallPage` | the install page | The channels, each with its command, then the check of the install and the signing note |
 | [`documentation/manual/test_credential.py`](documentation/manual/test_credential.py) | `TestManualCredentials` | the pages that name a credential | A page naming a credential links its specification, points to the keyring, names an environment variable and shows no token |
 | [`documentation/manual/test_navigation.py`](documentation/manual/test_navigation.py) | `TestManualNavigation` | the navigation of `mkdocs.yml` | Each page of the manual is in the navigation, and the navigation lists no other page |
+| [`documentation/demo/test_demo.py`](documentation/demo/test_demo.py) | `TestDemoSources` | the committed sources of the screencast | See below |
+| [`documentation/demo/check.py`](documentation/demo/check.py) | `DemoCheck` | `TestDemoSources` | Lists every problem of the screencast's sources and outputs, for REQ-T11-09 criteria 1 and 5 to 21 |
+| [`documentation/demo/test_check.py`](documentation/demo/test_check.py) | `TestDemoCheck` | the check, on the clean sources and on each broken fixture | The clean sources have no problem, and each broken fixture fails its rule once and names its file |
+| [`documentation/demo/storyboard/`](documentation/demo/storyboard/) | `Storyboard`, `Scene`, `Style` | `TestStoryboard` | The script of the screencast, read and validated: its scenes, captions, commands and style |
+| [`documentation/demo/tape/`](documentation/demo/tape/) | `RecordingTape` | `TestRecordingTape` | The VHS tape of the terminal scenes, generated from the storyboard |
+| [`documentation/demo/caption/`](documentation/demo/caption/) | `CaptionTrack`, `Cue` | `TestCaptionTrack` | The WebVTT captions of the storyboard |
+| [`documentation/demo/card/`](documentation/demo/card/) | `TitleCard` | `TestTitleCard` | The title cards, as SVG, with their text and colours |
+| [`documentation/demo/contrast/`](documentation/demo/contrast/) | `ColourContrast` | `TestColourContrast` | The contrast of the colour pairs of the film |
+| [`documentation/demo/record/`](documentation/demo/record/) | `TextRecord`, `RecordEntry` | `TestTextRecord` | The text record of the terminal scenes |
+| [`documentation/demo/scan/`](documentation/demo/scan/) | `RecordScan` | `TestRecordScan` | The scan of the text record |
+| [`documentation/demo/page/`](documentation/demo/page/) | `DemoPage` | `TestDemoPage` | The site page of the screencast |
+| [`documentation/demo/workflow/`](documentation/demo/workflow/) | none | `TestDemoWorkflow` | The workflow `demo.yml`: its triggers, its pinned tools and its steps |
+| [`documentation/demo/probe/`](documentation/demo/probe/) | `CutProbe` | `TestCutProbe`, `TestCutRender` | The probe of the two rendered cuts, with the render's own test of them |
+| [`documentation/demo/fixture/`](documentation/demo/fixture/) | none (broken fixtures, `*.txt`) | used by the tests above | One clean set of sources and one broken fixture per rule, copied without their `.txt` suffix before a test uses them |
 | [`documentation/manual/transcript/transcript.py`](documentation/manual/transcript/transcript.py) | `ManualTranscript` | none (a reader) | Reads the `console` blocks of one page, each command with its expected output (`commands()`), the other programs of those blocks (`foreign()`) and the `hscaffold` lines of its `shell` blocks (`shell_commands()`) |
 | [`documentation/manual/transcript/command.py`](documentation/manual/transcript/command.py) | `TranscriptCommand` | none (a data holder) | One command of a block: its page, its line, its text, its arguments and its expected output |
 | [`documentation/manual/transcript/test_transcript.py`](documentation/manual/transcript/test_transcript.py) | `TestManualTranscript` | the reader, on small pages | The blocks come in page order, the commands are split as a shell splits them, a block that is not a `hscaffold` command is reported, and an `hscaffold` line in a shell block is reported |
@@ -453,6 +468,21 @@ tests/layout/
 │   │       ├── command.py          # TranscriptCommand: one command of a console block
 │   │       ├── test_transcript.py  # TestManualTranscript: the console blocks, on small pages of their own
 │   │       └── transcript.py       # ManualTranscript: reads the console blocks of one page
+│   ├── demo/
+│   │   ├── test_demo.py            # TestDemoSources: the committed sources pass the check, and no MP4 is committed
+│   │   ├── test_check.py           # TestDemoCheck: the check, on the clean sources and the broken fixtures
+│   │   ├── check.py                # DemoCheck: lists the problems of the screencast, in order
+│   │   ├── storyboard/             # Storyboard, Scene, Style: the script of the screencast
+│   │   ├── tape/                   # RecordingTape: the VHS tape, generated from the storyboard
+│   │   ├── caption/                # CaptionTrack, Cue: the captions
+│   │   ├── card/                   # TitleCard: the title cards, as SVG
+│   │   ├── contrast/               # ColourContrast: the contrast of the colour pairs
+│   │   ├── record/                 # TextRecord, RecordEntry: the text record
+│   │   ├── scan/                   # RecordScan: no credential in the record
+│   │   ├── page/                   # DemoPage: the site page of the screencast
+│   │   ├── workflow/               # TestDemoWorkflow: the workflow of demo.yml
+│   │   ├── probe/                  # CutProbe: the two cuts once rendered
+│   │   └── fixture/                # one clean set and one broken fixture per rule
 │   ├── benchmark/
 │   │   ├── check.py                # BenchmarkCheck: lists the problems of the published benchmark, in order
 │   │   ├── test_benchmark.py       # TestBenchmarkCheck: the check, on the clean benchmark and the broken fixtures

@@ -31,12 +31,13 @@
 ## 🔭 Overview
 
 The folder sits at the root of the repository, beside `src/`, as the [repository layout](../docs/specs/03-technical/repository-layout.md)
-says. Two things read it:
+says. Three things read it:
 
 | Reader | What it takes | Where it is set |
 | --- | --- | --- |
 | The [root README](../README.md) | `logo.svg`, shown at a width of 760 pixels | `<img src="assets/logo.svg" ...>` on its third line |
 | The documentation site, built by MkDocs Material | `logo-mark.svg`, for the header logo and the favicon | `custom_dir: assets`, `logo: logo-mark.svg` and `favicon: logo-mark.svg` in [`mkdocs.yml`](../mkdocs.yml) |
+| The documentation site, built by MkDocs Material | `demo/`, the committed GIF and text record of the screencast, which the site copies with the rest of the folder | `custom_dir: assets` in [`mkdocs.yml`](../mkdocs.yml), which copies the folder into the site |
 
 Delivered by T0.11, with [D23](../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md) as its
 decision and [REQ-T11-01](../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
@@ -86,7 +87,10 @@ flowchart LR
 assets/
 ├── README.md        # This page
 ├── logo-mark.svg    # The mark alone, 256 by 256: the header logo and favicon of the documentation site
-└── logo.svg         # The mark and the wordmark with its tagline, 1080 by 256: the logo of the root README
+├── logo.svg         # The mark and the wordmark with its tagline, 1080 by 256: the logo of the root README
+└── demo/
+    ├── hscaffold-demo.gif   # The short cut of the screencast, written by render.sh --update
+    └── hscaffold-demo.txt   # The text record of the terminal scenes, compared at each render
 ```
 
 ## 📖 Related documentation

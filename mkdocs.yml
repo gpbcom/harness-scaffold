@@ -83,3 +83,5 @@ nav:
       - head-to-head/result.md
   - Benchmark:
       - benchmark/index.md
+  - Demo:
+      - demo/index.md

@@ -54,7 +54,7 @@ Once per plan, and again for each change to an approved plan.
 ## 🚨 Error flows
 
 1. The plan's json block was edited after the view was rendered (step 4): `run` refuses, says the view is stale and asks for `hscaffold ticket plan <ID> --render` and a new approval.
-2. An approved plan is changed (a task's brief or check): the approval is void, the line goes back to awaiting approval and the change is an event. A new file a fixer adds under its task's own folders is no such change ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
+2. An approved plan is changed (a task's brief or check): the approval is void, the line goes back to awaiting approval and the change is an event. A new file a fixer adds under its task's own folders is no such change ([E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)). Nor is a plan carried over from another harness, or a link whose page moved, when the plan means the same ([BR-F2-09](../../f02-project-adoption/business-rules/br-f2-09-moving-onto-the-engine-never-restarts-a-ticket.md)).
 3. An agent writes the approval line: the engine refuses it, because approving is reserved to a person ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 4. The approver is not one of the people named for approvals (step 5): the approval is refused ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 

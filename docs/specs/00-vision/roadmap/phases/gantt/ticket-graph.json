@@ -2527,6 +2527,25 @@
       "size": "L",
       "sprint": "S35"
     },
+    "T9.79": {
+      "deps": [
+        "T9.78"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/conversion/, src/hscaffold/model/module/adoption/conversion/, src/hscaffold/module/spec/tree/, src/hscaffold/module/spec/check/, src/hscaffold/model/module/spec/template/, src/hscaffold/model/core/config/spec/, src/hscaffold/command/adoption/, tests/module/adoption/conversion/, tests/model/module/adoption/conversion/, tests/module/spec/tree/, tests/module/spec/check/, tests/model/core/config/spec/, tests/command/adoption/",
+      "size": "L",
+      "sprint": "S35"
+    },
+    "T9.80": {
+      "deps": [
+        "T9.55",
+        "T9.60"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/ticket/, src/hscaffold/model/module/adoption/ticket/, src/hscaffold/command/adoption/, tests/module/adoption/ticket/, tests/model/module/adoption/ticket/, tests/command/adoption/",
+      "size": "L",
+      "sprint": "S35"
+    },
     "T9.70": {
       "deps": [
         "T9.16",
@@ -2590,7 +2609,9 @@
         "T9.75",
         "T9.76",
         "T9.77",
-        "T9.78"
+        "T9.78",
+        "T9.79",
+        "T9.80"
       ],
       "external": [],
       "area": "CHANGELOG.md, docs/releases/, docs/head-to-head/",
@@ -2641,7 +2662,8 @@
     "T10.03": {
       "deps": [
         "T10.01",
-        "T10.02"
+        "T10.02",
+        "T10.07"
       ],
       "external": [],
       "area": ".claude/scripts/, .claude/hooks/, .claude/workflows/, .claude/agents/, .claude/skills/, .github/scripts/, tests/harness/",
@@ -2663,10 +2685,30 @@
         "T6.04",
         "T6.09",
         "T6.13",
-        "T10.03"
+        "T10.03",
+        "T10.06"
       ],
       "external": [],
       "area": "docs/tickets/<ID>/, tests/e2e/simpleerp/ticket/",
+      "size": "M",
+      "sprint": "S37"
+    },
+    "T10.06": {
+      "deps": [
+        "T10.03"
+      ],
+      "external": [],
+      "area": "docs/specs/, harness.yaml",
+      "size": "L",
+      "sprint": "S37"
+    },
+    "T10.07": {
+      "deps": [
+        "T10.01",
+        "T10.02"
+      ],
+      "external": [],
+      "area": "docs/migration/",
       "size": "M",
       "sprint": "S37"
     }

@@ -23,6 +23,7 @@ The owner, in the brief of the founding interview of 2026-12-03 ([record](../../
 ## 🌱 Consequences
 
 - The last phase, P10, migrates SimpleERP and removes what becomes redundant.
+- The move is seamless: the specifications are converted and the open tickets carried over ([D69](../product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md)).
 
 ## 🔗 Related
 

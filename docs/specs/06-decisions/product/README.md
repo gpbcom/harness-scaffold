@@ -44,6 +44,7 @@ One file per decision.
 | 📜 | D61 | [Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md) | ✅ |
 | 📜 | D62 | [Optional releases defined in the roadmap](d62-optional-releases-defined-in-the-roadmap.md) | ✅ |
 | 📜 | D68 | [Every command in the catalogue, and specifications that follow the code](d68-every-command-in-the-catalogue-and-specifications-that-follow-the-code.md) | ✅ |
+| 📜 | D69 | [A seamless move of SimpleERP onto the engine](d69-a-seamless-move-of-simpleerp-onto-the-engine.md) | ✅ |
 
 ---
 

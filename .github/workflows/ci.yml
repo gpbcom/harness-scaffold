@@ -53,7 +53,8 @@ jobs:
         run: |
           # code: the engine's checks and the freeze. Every test of tests/ but the harness's reads the engine, AGENT.md,
           # README.md, pyproject.toml, mkdocs.yml, assets/ or the site's pages, and ruff and the convention tests read
-          # every Python file; only the pages the site excludes and the harness's other files are left out.
+          # every Python file, and the spec drift test of tests/layout reads docs/specs/ (D68); only the pages the site
+          # excludes and the harness's other files are left out.
           # harness: the bootstrap harness's job. Its tests read .claude/, .github/, .githooks/, .vscode/, .gitignore,
           # docs/harness/, the root's Markdown, the packaging files and every enforcer of enforcement.json.
           full=false; upload=false; code=true; harness=true
@@ -69,7 +70,7 @@ jobs:
                 [ -n "$file" ] || continue
                 case "$file" in
                   *.py|*.py.txt) code=true ;;
-                  docs/specs/*|docs/tickets/*|docs/harness/*|.claude/*|.githooks/*) ;;
+                  docs/tickets/*|docs/harness/*|.claude/*|.githooks/*) ;;
                   *) code=true ;;
                 esac
                 case "$file" in

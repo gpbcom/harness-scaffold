@@ -79,7 +79,7 @@ class TestCiWorkflow:
     @pytest.mark.parametrize(
         ("changed", "code", "harness"),
         [
-            (["docs/specs/02-functional/f01-project-setup/README.md"], "false", "false"),
+            (["docs/specs/02-functional/f01-project-setup/README.md"], "true", "false"),
             (["docs/tickets/T2.02/PLAN.md"], "false", "false"),
             (["docs/harness/rules/tkt-1.md"], "false", "true"),
             ([".claude/rules/tickets.md"], "false", "true"),

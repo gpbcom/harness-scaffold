@@ -13,16 +13,21 @@ from hscaffold.model.extension.registry.source.enums import PackKind
 
 class TestEnums:
     @pytest.mark.parametrize(
-        ("member", "value"),
+        ("name", "value"),
         [
-            (PackKind.AGENT, "agent"),
-            (PackKind.CATALOGUE, "catalogue"),
-            (PackKind.LANGUAGE, "language"),
-            (PackKind.RULE, "rule"),
-            (PackKind.WORKFLOW, "workflow"),
+            ("AGENT", "agent"),
+            ("CATALOGUE", "catalogue"),
+            ("HOOK", "hook"),
+            ("LANGUAGE", "language"),
+            ("MCP_SERVER", "mcp-server"),
+            ("RULE", "rule"),
+            ("SKILL", "skill"),
+            ("WORKFLOW", "workflow"),
         ],
     )
-    def test_a_pack_kind_has_its_kebab_case_value(self, member: PackKind, value: str) -> None:
+    def test_a_pack_kind_has_its_kebab_case_value(self, name: str, value: str) -> None:
+        member: PackKind = PackKind[name]
+
         assert member.value == value
         assert "_" not in member.value
         assert PackKind(value) is member
@@ -31,16 +36,26 @@ class TestEnums:
         assert PackKind.COMPANY.value == "company"
         assert PackKind("company") is PackKind.COMPANY
 
-    def test_a_pack_kind_has_six_unique_members(self) -> None:
+    def test_a_pack_kind_has_nine_unique_members(self) -> None:
         values: List[str] = [kind.value for kind in PackKind]
 
-        assert len(values) == 6
-        assert len(set(values)) == 6
+        assert len(values) == 9
+        assert len(set(values)) == 9
 
     def test_the_pack_kinds_are_sorted_by_name(self) -> None:
         names: List[str] = [kind.name for kind in PackKind]
 
-        assert names == ["AGENT", "CATALOGUE", "COMPANY", "LANGUAGE", "RULE", "WORKFLOW"]
+        assert names == [
+            "AGENT",
+            "CATALOGUE",
+            "COMPANY",
+            "HOOK",
+            "LANGUAGE",
+            "MCP_SERVER",
+            "RULE",
+            "SKILL",
+            "WORKFLOW",
+        ]
 
     def test_an_unknown_pack_kind_is_refused(self) -> None:
         with pytest.raises(ValueError, match="adapter"):

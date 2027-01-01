@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from hscaffold.extension.registry.source.exception.pack_source_errors import (
     SEPackSourceBaseError,
+    SEPackSourceClashError,
+    SEPackSourceContentError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
@@ -9,6 +11,7 @@ from hscaffold.extension.registry.source.exception.pack_source_errors import (
     SEPackSourceIndexMissingError,
     SEPackSourceIndexNameError,
     SEPackSourceIndexUnsignedError,
+    SEPackSourceLayoutError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -22,6 +25,8 @@ from hscaffold.extension.registry.source.exception.pack_source_errors import (
 
 __all__ = [
     "SEPackSourceBaseError",
+    "SEPackSourceClashError",
+    "SEPackSourceContentError",
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",
@@ -29,6 +34,7 @@ __all__ = [
     "SEPackSourceIndexMissingError",
     "SEPackSourceIndexNameError",
     "SEPackSourceIndexUnsignedError",
+    "SEPackSourceLayoutError",
     "SEPackSourceLockError",
     "SEPackSourceManifestError",
     "SEPackSourceNotNeutralError",

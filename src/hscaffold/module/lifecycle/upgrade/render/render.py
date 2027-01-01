@@ -45,6 +45,8 @@ class ScopeRender:
 
     Notes:
         - Nothing is written.
+        - The files of an adapter include those the pinned skill, hook and MCP-server packs of the scope add, so
+          they are written through ``Generation``, which scans them first.
         - Agents come from the resolved neutral pack, and the neutral overrides apply before the tool's shaping.
         - The commands block, then the rules, are placed in the instruction files before the overrides merge, as
           ``init`` does, so an override still applies.
@@ -189,7 +191,7 @@ class ScopeRender:
         adapters = self.lookup.ai_tools(config, self.scope, chosen)
         for adapter in adapters:
             folder = self.lookup.templates_folder(adapter)
-            for spec in adapter.files(config, self.scope):
+            for spec in self.files.files(adapter, config, self.scope):
                 known = self._known(adapter, folder, spec.template, spec.template_version)
                 texts[spec.path] = self.files.render(adapter, spec, known, config)
                 origins[spec.path] = (adapter.ID, spec.template, ManagedFileKind(spec.kind.value))

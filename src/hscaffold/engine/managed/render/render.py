@@ -3,19 +3,25 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Dict, List, Optional, Sequence
 
 # First-party imports
 from hscaffold.engine.managed.agent.agent import AgentPackResolver
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.engine.managed.override.neutral.neutral import NeutralOverride
+from hscaffold.engine.managed.pack.hook.hook import PackHookRender
+from hscaffold.engine.managed.pack.pack import PinnedPacks
+from hscaffold.engine.managed.pack.server.server import PackServerRender
+from hscaffold.engine.managed.pack.skill.skill import PackSkillRender
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.agent.definition.definition import AgentDefinition
 from hscaffold.model.core.agent.pack.pack import AgentPack
+from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.extension.adapter.ai.enums import FileKind
 from hscaffold.model.extension.adapter.ai.file.spec.spec import FileSpec
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
@@ -25,6 +31,10 @@ class AdapterFileRender:
     Attributes:
         agents (AgentPackResolver): The agent pack of the project.
         neutral (NeutralOverride): The overrides of the neutral source.
+        packs (PinnedPacks): The pinned packs of the scope.
+        skills (PackSkillRender): The skill files of the packs.
+        hooks (PackHookRender): The hooks of the packs.
+        servers (PackServerRender): The MCP servers of the packs.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -37,6 +47,7 @@ class AdapterFileRender:
         scope_root: Path,
         agents: Optional[AgentPackResolver] = None,
         neutral: Optional[NeutralOverride] = None,
+        packs: Optional[PinnedPacks] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the render of a scope, reading nothing.
@@ -45,10 +56,15 @@ class AdapterFileRender:
             scope_root (Path): The root of the scope.
             agents (Optional[AgentPackResolver]): The agent pack, the one of ``scope_root`` by default.
             neutral (Optional[NeutralOverride]): The neutral overrides, those of ``scope_root`` by default.
+            packs (Optional[PinnedPacks]): The pinned packs, those of ``scope_root`` by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.agents = agents if agents else AgentPackResolver(scope_root)
         self.neutral = neutral if neutral else NeutralOverride(scope_root)
+        self.packs = packs if packs else PinnedPacks(scope_root)
+        self.skills = PackSkillRender(self.packs)
+        self.hooks = PackHookRender(self.packs)
+        self.servers = PackServerRender(self.packs)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -109,6 +125,40 @@ class AdapterFileRender:
         self.logger.debug("Applying the neutral override of the skill %s.", name)
         return self.neutral.skill(name, text)
 
+    def _source(
+        self, adapter: AiToolAdapter, spec: FileSpec, templates: Sequence[Template], config: HarnessConfig
+    ) -> str:
+        """Give the text of a file before the packs are added to it.
+
+        Args:
+            adapter (AiToolAdapter): The adapter of the file.
+            spec (FileSpec): The file.
+            templates (Sequence[Template]): The templates of the adapter.
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            str: The pack skill, the empty MCP document, the agent or the rendered template.
+
+        Raises:
+            SEPackSourceError: When the pinned packs cannot be read.
+            SESettingsFileUnsupported: If a pack-server file is neither JSON nor TOML.
+            SEAgentPackSectionInvalid: If the shipped section is invalid.
+            SEAdapterTierUnknown: When the tool has tiers but no model for the agent's tier.
+            SETemplateNotFound: If no template has the id of the file's template.
+            SEOverrideInvalid: If a neutral override cannot be read or merged.
+        """
+        skill = self.skills.text(spec)
+        if skill is not None:
+            self.logger.debug("%s is written from a skill pack.", spec.path)
+            return skill
+        if spec.template.partition("/")[0] == self.servers.TEMPLATE_PREFIX:
+            self.logger.debug("%s starts from an empty document.", spec.path)
+            return self.servers.key_files.handler(spec.path).to_text({})
+        definition = self._definition(adapter, spec)
+        if definition is None:
+            return self._templated(adapter, spec, templates, config)
+        return adapter.render_agent(self.neutral.agent(definition))
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -127,6 +177,57 @@ class AdapterFileRender:
             SEAgentPackFileInvalid: If a pinned pack is invalid.
         """
         return self.agents.resolve()
+
+    def files(self, adapter: AiToolAdapter, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]:
+        """List the files of an adapter at a scope, with those the pinned packs add.
+
+        Args:
+            adapter (AiToolAdapter): The adapter.
+            config (HarnessConfig): The validated ``harness.yaml``.
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: The files of the adapter, then the pack skills, then the MCP files only the pack servers
+                write, each path once.
+
+        Raises:
+            SEAdapterKindUnsupported: When a file has a kind the scope lacks.
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SEPackSourceError: When the pinned packs cannot be read.
+            SESettingsSpecUnreadable: If the key-managed files cannot be read.
+        """
+        specs: Dict[str, FileSpec] = {}
+        for spec in [*adapter.files(config, scope), *self.skills.files(adapter, scope)]:
+            specs.setdefault(spec.path, spec)
+        for path in self.servers.paths(adapter, scope) if self.packs.servers() else []:
+            specs.setdefault(
+                path,
+                FileSpec(
+                    kind=FileKind.PERMISSIONS,
+                    path=path,
+                    template=f"{self.servers.TEMPLATE_PREFIX}/{path}",
+                    template_version=adapter.TEMPLATE_VERSION,
+                ),
+            )
+        self.logger.debug("%d files for %s at %s with the packs.", len(specs), adapter.ID, scope.value)
+        return list(specs.values())
+
+    def lacks(self, adapter: AiToolAdapter) -> List[Lack]:
+        """List what a tool lacks of the pinned packs.
+
+        Args:
+            adapter (AiToolAdapter): The adapter.
+
+        Returns:
+            List[Lack]: The lacks of the pack hooks.
+
+        Raises:
+            SEPackSourceError: When the pinned packs cannot be read.
+            SEAdapterError: If the hook mapping neither wires nor lacks an event.
+        """
+        lacks = self.hooks.lacks(adapter)
+        self.logger.debug("%s lacks %d things of the packs.", adapter.ID, len(lacks))
+        return lacks
 
     def render(
         self, adapter: AiToolAdapter, spec: FileSpec, templates: Sequence[Template], config: HarnessConfig
@@ -156,12 +257,12 @@ class AdapterFileRender:
             SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
             SESkillPackUnreadable: When the skills cannot be read.
             SESkillPackInvalid: When a skill is invalid.
+            SEPackSourceError: When the pinned packs cannot be read.
+            SESettingsFileUnparsable: If a file the packs are added to cannot be parsed.
         """
-        definition = self._definition(adapter, spec)
-        if definition is None:
-            text = self._templated(adapter, spec, templates, config)
-        else:
-            text = adapter.render_agent(self.neutral.agent(definition))
+        text = self._source(adapter, spec, templates, config)
+        text = self.hooks.apply(adapter, spec.path, text)
+        text = self.servers.apply(adapter, spec.path, text)
         finished = adapter.finish_file(spec, text)
         self.logger.info("Rendered %s.", spec.path)
         return finished

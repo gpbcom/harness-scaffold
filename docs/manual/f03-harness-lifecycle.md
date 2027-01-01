@@ -191,6 +191,35 @@ The sub-commands of `hscaffold workflow` are:
 
 Every sub-command accepts `--help`, which shows its options and exits.
 
+The skill, hook and MCP server packs of a project are chosen with `hscaffold pack`, which has three sub-commands: `add`,
+`update` and `remove`. Each one previews its change, scans the pack, and writes only after the person's confirmation,
+unless `--yes` is given. See [UC-F3-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)
+and [BR-F3-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md).
+
+Remove a pack without `--yes` and nothing is written. On the sample project the pack `x` is not installed, and the
+command refuses to write:
+
+```console
+$ hscaffold pack remove skill x
+[lock] refused Nothing written. Pass --yes to write without asking.
+WARNING No terminal to ask, and --yes was not given.
+```
+
+> **In a terminal:** the same refusal, and the question asked before anything is written.
+
+Add a pack from a git URL or a registry name with `hscaffold pack add`. The command previews the pack first. A source
+that the Git host cannot reach stops it before anything is written. `hscaffold pack update` updates an installed pack
+after a preview, and its `--version` option installs that version of the pack.
+
+The options of `hscaffold pack` are:
+
+- `add KIND SOURCE` adds a pack of the kind `skill`, `hook` or `mcp-server`, from a git URL or a registry name.
+  Its options are `--version`, which installs that version of the pack (the latest when omitted), `--yes`, which applies
+  without asking and is for a person only, and `--help`, which shows the help of the command and exits.
+- `update KIND NAME` updates an installed pack, after a preview. Its options are `--version`, which installs that
+  version (the latest when omitted), `--yes`, which applies without asking, and `--help`.
+- `remove KIND NAME` removes an installed pack. Its options are `--yes`, which removes without asking, and `--help`.
+
 ## Serve the read-only MCP server
 
 Use `hscaffold mcp serve` to let an AI coding tool read the state of the project: the board, the status of a ticket, its

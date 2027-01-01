@@ -102,12 +102,12 @@ class TestRootReadme:
         diagram = "\n".join(line for block in blocks for line in block.lines).lower()
         assert [word for word in ("engine", "pack", "adapter") if word not in diagram] == []
 
-    def test_the_documentation_section_links_the_documentation_site(self) -> None:
+    def test_the_documentation_section_names_the_documentation_site(self) -> None:
         settings = (self.ROOT / "mkdocs.yml").read_text(encoding="utf-8")
         configured = re.search(r"^site_url:[ \t]*[\"']?([^\"'\s#]+)", settings, re.MULTILINE)
         site = configured.group(1) if configured else self.SITE_URL
-        targets = [target.rstrip("/") for target in self._targets(self._section("Documentation"))]
-        assert site.rstrip("/") in targets
+        named = re.findall(r"`([^`\s]+)`", self._section("Documentation"))
+        assert site.rstrip("/") in [address.rstrip("/") for address in named]
 
     def test_the_roadmap_table_has_one_row_linking_each_phase_page(self) -> None:
         pages = sorted(f"{self.PHASES}/{page.name}" for page in (self.ROOT / self.PHASES).glob("[0-9][0-9]-p*-*.md"))

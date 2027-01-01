@@ -123,7 +123,7 @@ class TestPublishedLinks:
         assert PublishedLinks(self.readme(tmp_path, self.PAGE)).failures(probe) == []
         assert probe.asked == [self.MANUAL, self.VIDEO, self.GIF, self.MP4, self.BENCHMARK]
 
-    def test_every_link_of_the_repository_readme_points_to_the_site_or_to_a_release(self) -> None:
+    def test_every_link_the_repository_readme_publishes_points_to_the_site_or_to_a_release(self) -> None:
+        """Until 1.0.0 the README names these addresses as text (REQ-T11-08): the release commit links them."""
         links = PublishedLinks(self.ROOT / "README.md").links()
-        assert links
         assert [link for link in links if not link.startswith((SITE_URL, RELEASES_URL))] == []

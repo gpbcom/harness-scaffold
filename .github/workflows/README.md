@@ -583,6 +583,25 @@ minutes, in this order:
 3. Uploads the `documentation-site` artifact, kept for 7 days, which the release's `test-site` job reuses.
 4. When `pages` is set, uploads the same folder as the GitHub Pages artifact, which `publish-site` deploys.
 
+### 17. `demo.yml`, job `render`
+
+Runs on a pull request that changes the screencast (`packaging/demo/**`, `docs/manual/**`, `docs/demo/**`, the logo
+files, `assets/demo/**`, `src/hscaffold/command/**`, its tests or the workflow itself), and by `workflow_call` and by
+hand. Permissions: `contents: read`. It uses no secret (NFR-SEC-02). Its one job, `render`, runs on `ubuntu-24.04` for
+30 minutes, in this order:
+
+1. Installs the pinned tools of the run: VHS 0.10.0 and ttyd 1.7.7, and the static ffmpeg and ffprobe 7.0.2, each
+   downloaded and checked against its SHA-256 digest, and the JetBrains Mono font 2.304. The tools are installed in
+   `/usr/local/bin`, and the run checks the ffmpeg version it printed.
+2. Installs the locked Python environment, and Playwright's Chromium.
+3. Renders the screencast with [`render.sh`](../../packaging/demo/render.sh) into `build/demo`, without `--update`, so
+   the committed files are not written. It fails when the text record differs from the committed one.
+4. Checks the rendered folder with `uv run pytest tests/layout/documentation/demo -n 2`.
+5. Uploads the MP4, the GIF, the poster and the text record as the `screencast` artifact, kept for 7 days, and fails
+   when one is missing.
+
+The film is described in [`packaging/demo/README.md`](../../packaging/demo/README.md).
+
 ## 🕸️ Code graph
 
 ![graphify graph of .github/workflows](.graphify/graph.svg)
@@ -635,7 +654,8 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── docs-site.yml    # Builds the documentation site in strict mode, checks its links, and keeps it as an artifact
 ├── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
 ├── package-homebrew.yml # Freezes and archives the engine on Linux and macOS, then tests the Homebrew formula in a throw-away tap
-└── package-winget-scoop.yml # Writes the winget and Scoop manifests, refuses a changed archive, and installs on Windows
+├── package-winget-scoop.yml # Writes the winget and Scoop manifests, refuses a changed archive, and installs on Windows
+└── demo.yml         # Renders the screencast from its script, checks it against the committed record, and uploads it
 ```
 
 ## 🚀 Usage

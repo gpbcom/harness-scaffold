@@ -1,0 +1,118 @@
+{
+ "ticket": "T9.68",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude tests/ci/workflows/test_gitflow_workflows.py tests/layout/documentation/demo/caption/caption.py tests/layout/documentation/demo/caption/cue.py tests/layout/documentation/demo/caption/test_caption.py tests/layout/documentation/demo/card/card.py tests/layout/documentation/demo/card/test_card.py tests/layout/documentation/demo/check.py tests/layout/documentation/demo/contrast/contrast.py tests/layout/documentation/demo/contrast/test_contrast.py tests/layout/documentation/demo/page/page.py tests/layout/documentation/demo/page/test_page.py tests/layout/documentation/demo/probe/probe.py tests/layout/documentation/demo/probe/test_probe.py tests/layout/documentation/demo/probe/test_render.py tests/layout/documentation/demo/record/entry.py tests/layout/documentation/demo/record/record.py tests/layout/documentation/demo/record/test_record.py tests/layout/documentation/demo/scan/scan.py tests/layout/documentation/demo/scan/test_scan.py tests/layout/documentation/demo/storyboard/scene.py tests/layout/documentation/demo/storyboard/storyboard.py tests/layout/documentation/demo/storyboard/style.py tests/layout/documentation/demo/storyboard/test_storyboard.py tests/layout/documentation/demo/tape/tape.py tests/layout/documentation/demo/tape/test_tape.py tests/layout/documentation/demo/test_check.py tests/layout/documentation/demo/test_demo.py tests/layout/documentation/demo/workflow/test_workflow.py tests/layout/documentation/test_site.py .github/workflows/README.md assets/README.md docs/README.md docs/demo/index.md docs/tickets/T9.68/EXPLAIN.md docs/tickets/T9.68/IMPLEMENTATION.md docs/tickets/T9.68/PLAN.md docs/tickets/T9.68/PROGRESS.md docs/tickets/T9.68/REVIEW.md docs/tickets/T9.68/TICKET.md docs/tickets/T9.68/tests-evidences/planner-facts.md packaging/README.md packaging/demo/README.md tests/layout/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T14:35:17+01:00",
+   "ended": "2027-01-01T14:35:18+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/ci/workflows/test_gitflow_workflows.py tests/layout/documentation/demo/caption/caption.py tests/layout/documentation/demo/caption/cue.py tests/layout/documentation/demo/caption/test_caption.py tests/layout/documentation/demo/card/card.py tests/layout/documentation/demo/card/test_card.py tests/layout/documentation/demo/check.py tests/layout/documentation/demo/contrast/contrast.py tests/layout/documentation/demo/contrast/test_contrast.py tests/layout/documentation/demo/page/page.py tests/layout/documentation/demo/page/test_page.py tests/layout/documentation/demo/probe/probe.py tests/layout/documentation/demo/probe/test_probe.py tests/layout/documentation/demo/probe/test_render.py tests/layout/documentation/demo/record/entry.py tests/layout/documentation/demo/record/record.py tests/layout/documentation/demo/record/test_record.py tests/layout/documentation/demo/scan/scan.py tests/layout/documentation/demo/scan/test_scan.py tests/layout/documentation/demo/storyboard/scene.py tests/layout/documentation/demo/storyboard/storyboard.py tests/layout/documentation/demo/storyboard/style.py tests/layout/documentation/demo/storyboard/test_storyboard.py tests/layout/documentation/demo/tape/tape.py tests/layout/documentation/demo/tape/test_tape.py tests/layout/documentation/demo/test_check.py tests/layout/documentation/demo/test_demo.py tests/layout/documentation/demo/workflow/test_workflow.py tests/layout/documentation/test_site.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T14:35:18+01:00",
+   "ended": "2027-01-01T14:35:18+01:00",
+   "duration_s": 0.1
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T14:35:18+01:00",
+   "ended": "2027-01-01T14:35:51+01:00",
+   "duration_s": 33.7
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-84928-n8dzf3tu-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T14:35:51+01:00",
+   "ended": "2027-01-01T15:05:03+01:00",
+   "duration_s": 1752.1
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-84928-n8dzf3tu-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T15:05:03+01:00",
+   "ended": "2027-01-01T15:10:39+01:00",
+   "duration_s": 335.6
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.68",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T15:10:41+01:00",
+   "ended": "2027-01-01T15:10:41+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.68",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.68/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T15:10:41+01:00",
+   "ended": "2027-01-01T15:10:41+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

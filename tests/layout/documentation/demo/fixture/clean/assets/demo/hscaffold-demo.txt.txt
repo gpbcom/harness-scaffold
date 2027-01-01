@@ -1,0 +1,53 @@
+== 01 opening card ==
+caption: Harness-Scaffold in one minute.
+card: opening.svg
+
+== 02 version terminal ==
+caption: Check which release is installed.
+$ hscaffold --version
+Harness-Scaffold is installed.
+
+== 03 health terminal ==
+caption: Check the health of your project.
+$ hscaffold doctor
+Every check passed.
+
+== 04 specification terminal ==
+caption: Check every specification page.
+$ hscaffold spec check
+No specification problem.
+
+== 05 impact terminal ==
+caption: See what a change would reach.
+$ hscaffold spec impact REQ-DEMO-01
+One page links to REQ-DEMO-01.
+
+== 06 rule terminal ==
+caption: Add a rule and check it.
+$ hscaffold rule add greeting
+Rule greeting added.
+
+== 07 workflow terminal ==
+caption: Ask how the workflow runs.
+$ hscaffold workflow explain
+Plan, approve, run and review.
+
+== 08 ticket terminal ==
+caption: Open a ticket for the work.
+$ hscaffold ticket new "Add a greeting"
+Ticket T1.01 opened.
+
+== 09 upgrade terminal ==
+caption: Preview an upgrade first.
+$ hscaffold upgrade --dry-run
+Nothing would change.
+
+== 10 adoption terminal ==
+caption: Adopt a project as a dry run.
+$ hscaffold adopt --dry-run
+Two files would be added.
+
+== 11 closing card ==
+caption: Not shown live:
+caption: tickets run by agents.
+card: closing.svg

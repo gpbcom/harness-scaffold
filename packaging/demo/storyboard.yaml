@@ -1,0 +1,132 @@
+version: "1.0.0"
+typing-ms: 50
+short-cut:
+  start-s: 0
+  end-s: 23
+style:
+  font: JetBrains Mono
+  font-version: "2.304"
+  font-licence: OFL-1.1
+  font-size-px: 24
+  columns: 100
+  width-px: 1920
+  height-px: 1080
+  frame-rate: 30
+  background: "#05061a"
+  foreground: "#ffffff"
+  accent: "#00e5ff"
+  caption-foreground: "#ffffff"
+  caption-background: "#120a33"
+  prompt: "$ "
+scenes:
+  - id: opening
+    kind: card
+    duration-s: 5
+    caption:
+      - "Harness-Scaffold: a harness for AI"
+      - "coding, driven by your specifications."
+    chapter: index.md
+    card: opening.svg
+  - id: version
+    kind: terminal
+    duration-s: 5
+    caption:
+      - "Check which version you have."
+    chapter: install.md
+    command: 'hscaffold --version'
+    topic: version
+  - id: health
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "The doctor finds what is missing"
+      - "and names the next step."
+    chapter: f03-harness-lifecycle.md
+    command: 'hscaffold doctor'
+    topic: health
+  - id: specification-setup
+    kind: terminal
+    duration-s: 6
+    caption:
+      - "Set up the specification folders"
+      - "and their page templates."
+    chapter: f04-specifications.md
+    command: 'hscaffold spec init --yes'
+    topic: specification
+  - id: specification-page
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Create a decision page with its ID."
+    chapter: f04-specifications.md
+    command: 'hscaffold spec new d --title "Use Python 3.13 and Linux"'
+    topic: specification
+  - id: specification-check
+    kind: terminal
+    duration-s: 5
+    caption:
+      - "Check every page. Silence means"
+      - "no problem was found."
+    chapter: f04-specifications.md
+    command: 'hscaffold spec check'
+    topic: specification
+  - id: impact
+    kind: terminal
+    duration-s: 6
+    caption:
+      - "See what a change to D1 would reach."
+    chapter: f04-specifications.md
+    command: 'hscaffold spec impact D1'
+    topic: impact
+  - id: rule
+    kind: terminal
+    duration-s: 8
+    caption:
+      - "Write rules, name their enforcers"
+      - "and check them."
+    chapter: f07-rules-and-enforcement.md
+    command: 'hscaffold rule --help'
+    topic: rule
+  - id: workflow
+    kind: terminal
+    duration-s: 8
+    caption:
+      - "The workflow explains each step,"
+      - "with the stops for a person."
+    chapter: f03-harness-lifecycle.md
+    command: 'hscaffold workflow explain'
+    topic: workflow
+  - id: ticket
+    kind: terminal
+    duration-s: 8
+    caption:
+      - "Tickets run by parallel agents are not"
+      - "run here. Read the tickets chapter."
+    chapter: f05-tickets.md
+    command: 'hscaffold ticket open --help'
+    topic: ticket
+    not-live: Tickets run by parallel agents
+  - id: upgrade
+    kind: terminal
+    duration-s: 6
+    caption:
+      - "Preview an upgrade before it writes."
+    chapter: f03-harness-lifecycle.md
+    command: 'hscaffold upgrade --dry-run'
+    topic: upgrade
+  - id: adoption
+    kind: terminal
+    duration-s: 7
+    caption:
+      - "Adopt an existing project."
+      - "A dry run changes nothing."
+    chapter: f02-project-adoption.md
+    command: 'hscaffold adopt --dry-run'
+    topic: adoption
+  - id: closing
+    kind: card
+    duration-s: 7
+    caption:
+      - "Install it, then read the user manual."
+    chapter: install.md
+    card: closing.svg

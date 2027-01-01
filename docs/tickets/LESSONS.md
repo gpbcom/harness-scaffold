@@ -222,6 +222,7 @@ happened, so that each problem is closed once and never met twice
 | [L-220](#l-220) | 2027-01-01 | A bare cat waited on the Bash tool's standard input until its timeout | 🟢 Closed |
 | [L-221](#l-221) | 2027-01-01 | A guard test was re-run in the shared checkout, where another ticket's tests first failed it | 🟢 Closed |
 | [L-222](#l-222) | 2027-01-01 | A worker started from another running ticket's unfinished files of the shared checkout | 🟢 Closed |
+| [L-223](#l-223) | 2027-01-01 | A file given to one fixer of a round stopped the run for another fixer it blocked | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3445,3 +3446,24 @@ happened, so that each problem is closed once and never met twice
   work.
 - **Test:** `tests/harness/ticket_tree/own_work/test_ticket_tree_worker_own_work.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-223"></a>L-223: A file given to one fixer of a round stopped the run for another fixer it blocked
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.71, Verify fix round of run wf_e74c33b0-59a, 16:33 (2027-01-01)
+- **What happened:** Fixers K66 and K56 (a test-writer) were both blocked by tests/e2e/parity/team/test_worker.py, which
+  no task of the plan owned. adopt gave it to K66 and K66 was retried (LV-P0-02), but the run then stopped with
+  'tests/e2e/parity/team/test_worker.py blocks K56 and no task of the plan owns it, plan change needed', although K66
+  owned it by then.
+- **Cause:** adoptUnowned runs one ticket_tree.py adopt per blocked task, one after the other in one runner step. The
+  first gave the file to K66 in PLAN.md, the second refused it to K56 as owned by K66, and the workflow kept every
+  refused file that carried no special flag as a file no task owns, so holdUnowned stopped the run for a plan change
+  (TKT-19).
+- **Fix:** adoptUnowned reads the files every adopt step of the call gave; a file refused to one task as owned by the
+  task given it in the same call is passed on (passedOn), never kept nor given, with a 📨 event. fixRound leaves it out
+  of givenNow, so blockersOf routes the blocked fixer's problem to the new owner (routeBlocker, now that its files hold
+  it) and retries the fixer; reportedItems routes a finished task's report the same way. A file refused for any other
+  owner, or given once that blocks again, still stops the run. Proof:
+  test_a_file_given_to_one_fixer_goes_to_it_for_another_fixer_it_blocks_in_the_same_round.
+- **Test:** `tests/harness/workflows/adoption/test_same_round_adoptions.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

@@ -840,6 +840,13 @@ const areaGifts = new Set()
 const regivenOnce = new Set()
 const notInRepository = new Set()
 const planProblems = []
+// TKT-19 (T9.71, 2027-01-01): a file adopt gave one task of a round and refused another task of the same round, as the
+// first one's now, is no file no task owns. In T9.71's Verify K66 and the test-writer K56 were both blocked by
+// tests/e2e/parity/team/test_worker.py; the adopt steps of the round ran one after the other, the first gave it to K66,
+// the second refused it to K56 as K66's, and that refusal stopped the run for a plan change the plan no longer needed.
+// Such a blocker is passed on (task and file, to the new owner): never kept, never given, and its problem is routed to
+// that owner as any blocking file's (routeBlocker, now that the owner's files hold it).
+const passedOn = new Map()
 async function adoptUnowned(stuck, label) {
   const kept = stuck.filter(u => given.has(`${u.task}\n${u.file}`))
   const claimed = await disprovedClaims(stuck.filter(u => !kept.includes(u)), label)
@@ -858,13 +865,19 @@ async function adoptUnowned(stuck, label) {
       [...new Set(g.items.map(u => u.file))].map(f => `--path ${JSON.stringify(f)}`).join(' ') + (g.checked ? ' --present-only' : ''),
   }))
   const ran = await runSteps(HOME, steps, { phase: label, label: `adopt ${label}` })
-  list.forEach((g, i) => {
-    const id = g.id
+  const printedOf = list.map((g, i) => {
     const step = ran && ran[`adopt${i}`]
     const verdict = step ? verdictOf(step, { exit: 0, quiet: false }) : null
-    const printed = verdict && verdict.passed ? jsonOf(verdict.problems) : null
+    return verdict && verdict.passed ? jsonOf(verdict.problems) : null
+  })
+  const givenHere = new Map(printedOf.flatMap(p => (p && Array.isArray(p.adopted) ? p.adopted : []))
+    .map(a => [normalise(a.file), String(a.task)]))
+  list.forEach((g, i) => {
+    const id = g.id
+    const printed = printedOf[i]
     if (!printed || !Array.isArray(printed.adopted)) { kept.push(...g.items); return }
     const refused = new Set((printed.refused || []).map(r => r.file))
+    const ownedBy = new Map((printed.refused || []).filter(r => r.owner).map(r => [r.file, String(r.owner)]))
     const guards = new Map((printed.refused || []).filter(r => r.guard).map(r => [r.file, String(r.reason || '')]))
     const documents = new Map((printed.refused || []).filter(r => r.document).map(r => [r.file, String(r.reason || '')]))
     const behind = new Map((printed.refused || []).filter(r => r.behind).map(r => [r.file, String(r.reason || '')]))
@@ -899,6 +912,13 @@ async function adoptUnowned(stuck, label) {
       if (testsOnly.has(u.file)) { kept.push({ ...u, testsOnly: true, reason: testsOnly.get(u.file) }); continue }
       if (heldBy.has(u.file)) { heldElsewhere(u, heldBy.get(u.file), label); continue } // L-221: another ticket's work
       if (guards.has(u.file)) { kept.push({ ...u, guard: true, reason: guards.get(u.file) }); continue }
+      const newOwner = ownedBy.get(u.file)
+      if (refused.has(u.file) && newOwner && newOwner !== u.task && givenHere.get(normalise(u.file)) === newOwner) {
+        passedOn.set(claimKey(u), newOwner) // T9.71: given to another task of this round, its problem goes to it
+        note(`${label}: ${u.file} blocks ${u.task}, given to ${newOwner} in the same round: its problem goes to ${newOwner}, ` +
+          `then ${u.task} is retried (TKT-19)`, 'ticket_tree.py', '📨')
+        continue
+      }
       if (refused.has(u.file)) { kept.push(u); continue }
       if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
       given.add(`${u.task}\n${u.file}`)
@@ -1342,8 +1362,9 @@ async function reportedItems(results, label) {
   for (const u of open) {
     if (guards.some(g => g.task === u.task && g.file === u.file)) continue
     const t = tasks.find(x => x.id === u.task)
-    if (notInRepository.has(u.file) && t) {
+    if ((notInRepository.has(u.file) || passedOn.has(claimKey(u))) && t) {
       // TKT-19 (T3.28): a path in no file of the repository: the failing test its problem names goes to its owner.
+      // TKT-19 (T9.71): a file given to another task of the same round goes to that task, its owner now.
       const routed = routeBlocker({ file: u.file, problem: u.problem }, t, lastWave)
       keepWaiting(routed.kept)
       items.push(...routed.sent.map(s => ({ file: s.file, check, detail: `${s.problem} (reported by ${u.task})` })))
@@ -1518,7 +1539,8 @@ async function fixRound(items, label) {
   const held = holdUnowned(await adoptUnowned(stuck, label), label)
   // TKT-19 (T3.28): a path in no file of the repository is given to no one: its failing test goes to its owner below.
   // L-135: a disproved claim gives no file, but its fixer is retried once, as one given its file.
-  const givenNow = stuck.filter(u => !notInRepository.has(u.file) && !disprovedClaim(u))
+  // TKT-19 (T9.71): a file given to another fixer of this round is that fixer's: the blocked one is routed, never given it.
+  const givenNow = stuck.filter(u => !notInRepository.has(u.file) && !disprovedClaim(u) && !passedOn.has(claimKey(u)))
   const adopters = groups.filter(g => stuck.some(u => u.task === g.task.id && (givenNow.includes(u) || disprovedClaim(u))) && !held.has(g.task.id))
   for (const g of adopters) {
     givenNow.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))

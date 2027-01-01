@@ -108,6 +108,8 @@ class VerdictRecordBuilder:
         code: Optional[str] = None,
         files: Optional[Sequence[str]] = None,
         base_commit: Optional[str] = None,
+        suite: Optional[str] = None,
+        run: Optional[str] = None,
     ) -> VerdictRecord:
         """Build the record of a report, one check per verdict in order.
 
@@ -118,15 +120,23 @@ class VerdictRecordBuilder:
             code (Optional[str]): The fingerprint of the code files judged.
             files (Optional[Sequence[str]]): The paths the fingerprint covers, none when ``None``.
             base_commit (Optional[str]): The commit the checked tree started at.
+            suite (Optional[str]): The fingerprint of the check suite that ran.
+            run (Optional[str]): The identifier of the run that gave the report.
 
         Returns:
-            VerdictRecord: The record.
+            VerdictRecord: The record, reusing no earlier verdict.
+
+        Raises:
+            SEVerdictRecordInvalidSuite: When ``suite`` is not a fingerprint.
+            SEVerdictRecordInvalidRun: When ``run`` is not a run identifier.
         """
         checks = [
             self.check(verdict, commands.get(verdict.name, []), outputs.get(verdict.name))
             for verdict in report.verdicts
         ]
-        self.logger.debug("Built the verdict of %s with %d checks.", report.ticket, len(checks))
+        self.logger.debug(
+            "Built the verdict of %s with %d checks, suite %s and run %s.", report.ticket, len(checks), suite, run
+        )
         return VerdictRecord(
             ticket=report.ticket,
             passed=report.passed,
@@ -134,4 +144,6 @@ class VerdictRecordBuilder:
             code=code,
             files=list(files or []),
             base_commit=base_commit,
+            suite=suite,
+            run=run,
         )

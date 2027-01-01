@@ -9,6 +9,10 @@ from hscaffold.model.module.ticket.done.report.report import DoneReport
 from hscaffold.model.module.ticket.done.verdict.verdict import DoneVerdict
 from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
 from hscaffold.model.module.ticket.verdict.enums import CheckStatus
+from hscaffold.model.module.ticket.verdict.record.exception import (
+    SEVerdictRecordInvalidRun,
+    SEVerdictRecordInvalidSuite,
+)
 from hscaffold.module.ticket.verdict.record.record import VerdictRecordBuilder
 from tests.module.ticket.verdict.verdict.helpers import (
     TICKET,
@@ -92,6 +96,33 @@ class TestVerdictRecordBuilder:
         assert record.code is None
         assert record.files == []
         assert record.base_commit is None
+
+    def test_build_copies_the_suite_and_the_run_and_leaves_no_reuse(self) -> None:
+        record = VerdictRecordBuilder().build(sample_report(), {}, {}, suite="c" * 64, run="20270101T120000123456Z")
+
+        assert record.suite == "c" * 64
+        assert record.run == "20270101T120000123456Z"
+        assert record.reuse is None
+
+    def test_build_without_a_suite_and_a_run_has_neither(self) -> None:
+        record = VerdictRecordBuilder().build(sample_report(), {}, {})
+
+        assert record.suite is None
+        assert record.run is None
+        assert record.reuse is None
+
+    @pytest.mark.parametrize("suite", ["", "c" * 63, "c" * 65, "C" * 64, "g" * 64])
+    def test_build_refuses_a_bad_suite(self, suite: str) -> None:
+        with pytest.raises(SEVerdictRecordInvalidSuite):
+            VerdictRecordBuilder().build(sample_report(), {}, {}, suite=suite)
+
+    @pytest.mark.parametrize(
+        "run",
+        ["", "20270101", "20270101T120000Z", "20270101T120000123456", "2027-01-01T12:00:00.123456Z"],
+    )
+    def test_build_refuses_a_bad_run(self, run: str) -> None:
+        with pytest.raises(SEVerdictRecordInvalidRun):
+            VerdictRecordBuilder().build(sample_report(), {}, {}, run=run)
 
     @pytest.mark.parametrize("output", ["docs/tickets/T1.01/tests-evidences/lint.txt", None])
     def test_check_gives_one_check_of_a_verdict(self, output: Optional[str]) -> None:

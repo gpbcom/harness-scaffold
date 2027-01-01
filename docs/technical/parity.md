@@ -160,6 +160,18 @@ The engine also does the following, which the bootstrap harness did not do as a 
   - A brief that waits for a ticket already done is flagged by the plan check, with the task and the ticket, as a
     warning shown with the plan and never a refusal.
 
+## Speed-ups already built
+
+The push run reuses the passing verdict of the ticket's own tree
+([REQ-T06-32](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md),
+built by T9.72, beside `TKT-6` and `TKT-18`). After the push approval, the engine reuses the passing verdict while the
+ticket's own files and the code of its checks are unchanged, even when the base branch has moved, provided the project's
+CI runs the whole suite on the merge. It still checks the merge, the documents and the convention suite, and otherwise
+runs every check again ([D67](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md),
+[D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+The reuse is decided by [`DoneCheck`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/ticket/done/check/check.py) and the push run is built by
+[`pipeline.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/ticket/push/pipeline/pipeline.py).
+
 ## Speed-ups still to build
 
 Five speed-ups of the ticket flow, decided by the owner
@@ -167,9 +179,6 @@ Five speed-ups of the ticket flow, decided by the owner
 below. Each keeps every quality gate. They have no row in the table above, which lists only what the bootstrap harness
 holds and names a test for each row.
 
-- The push run reuses the passing verdict of the ticket's own tree: T9.72,
-  [REQ-T06-32](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md),
-  beside `TKT-6` and `TKT-18`.
 - The queues of a run are measured: T9.73,
   [REQ-T06-33](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md), beside `TKT-10` and
   `TKT-35`.

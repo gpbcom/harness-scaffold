@@ -840,10 +840,14 @@ in order:
 ```mermaid
 flowchart TD
     A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
-    B --> C{Merge onto origin develop}
+    B --> R{Passing record with the same code, suite and base?}
+    R -- no --> C{Merge onto origin develop}
+    R -- yes, push run --> M[Merge again, then the convention steps only]
+    R -- yes, other run --> I
     C -- conflicts --> F[Failed merge verdict, no check runs]
     C -- applies or no base --> D[Select the steps of each pack]
     D --> E[Take a heavy slot when a step is heavy, then the end-to-end lock for an e2e step]
+    M --> E
     E --> G[Run the steps, one verdict per step]
     G --> H[Evidence file per step, secrets masked]
     H --> I[Event in PROGRESS.md and the report]
@@ -903,34 +907,65 @@ flowchart LR
 
 ### Reusing a passed verdict
 
-A done check that runs again on code it has already passed does not run its checks twice.
-[`CodeFingerprint`](verdict/fingerprint/fingerprint.py) hashes the code files of the ticket, which are its own files
-outside the ticket's folder: each file's relative POSIX path, its size and its exact bytes, in sorted order, so the same
-files always give the same SHA-256 on every platform. [`VerdictFile`](verdict/verdict.py) keeps the record of the last
-run beside the ticket's state, in the common Git directory that every checkout of the repository shares.
+A done check that runs again on code it has already passed does not run its checks twice, and the push run reuses the
+passing verdict of the ticket's own tree even when the base branch has moved on
+([REQ-T06-32](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-32-the-push-run-reuses-the-passing-verdict-of-the-ticket-s-own-tree.md),
+[D67](../../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)). Two fingerprints, the
+file list and two commits are compared with the record of the last run, which [`VerdictFile`](verdict/verdict.py) keeps beside the
+ticket's state, in the common Git directory that every checkout of the repository shares.
 
-[`DoneCheck`](done/check/check.py) reuses that record only when all three hold: it passed, its code digest is the digest
-of the files now, and its file list and the commit the clean tree starts at are the same
-([BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
-Then the merge, the steps of each pack and the gate do not run, and the checks of the record are kept as they are.
-Only the documents are checked again, by [`DocumentLinkCheck`](done/check/link/link.py), because a document can change
-while the code does not. Its previous check is replaced, the others stay.
+- **The own files.** [`CodeFingerprint`](verdict/fingerprint/fingerprint.py) hashes the code files of the ticket, which
+  are its own files outside the ticket's folder: each file's relative POSIX path, its size and its exact bytes, in sorted
+  order. The record must hold the same digest and the same file list
+  ([BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
+- **The checks' own code.** [`SuiteFingerprint`](verdict/fingerprint/suite/suite.py) hashes the code of the checks
+  themselves: the version of the engine, the commands of each language pack, and the configuration files the checks are
+  configured by, found directly in the root or in a folder of the pack. A change to a check therefore runs the whole
+  suite, even when no byte of the ticket's code changed.
+- **The starting commit.** The record names the commit the clean tree started at. When it is the same commit, the base
+  has not moved and the verdict can be reused.
+- **The moved base.** When `origin/<development branch>` has moved on since, the verdict is reused only by the push run,
+  and only when the project's CI runs the whole suite on the merge before it merges. [`MergePipeline`](push/pipeline/pipeline.py)
+  reads the CI files of the host's tree and tells whether they run the test command of every selected pack that has one.
+  Each pack's command may sit in any job of any CI file. A selection with no test step counts as covered, once a CI file
+  exists. The reuse is refused, and every check runs again, when the CI cannot be shown to run the suite: plain Git, a
+  host whose pipeline files cannot be read, no reader for the host, no CI file, an unreadable or unparsable CI file, or a
+  selected test command that no job runs. That is the fallback of
+  [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): when in
+  doubt, run the suite.
 
-The reuse is refused, and every check runs again, when the last run failed, when one byte of the code changed, when the
-starting commit moved, or when the own files conflict (then there is no digest at all). A record that cannot be read is
-refused too, with a warning. The new record then overwrites the old one. The report says that the verdict was reused, so
-the person sees which verdict they are reading.
+What still runs on a reuse. The documents are always checked again by
+[`DocumentLinkCheck`](done/check/link/link.py), because a document can change while the code does not. On the push run
+the merge verdict is checked again onto the moved base, and the convention checks of each pack are selected by
+[`ConventionSelection`](done/check/convention/convention.py) and run on the merged tree, through the gate. The other
+checks of the record are kept as they are. On any other run with a reuse, no step runs.
+
+What runs the whole suite again. Every check runs when the reuse is refused: the last run failed, one byte of the own
+files or the file list changed, the checks' own code changed, the starting commit moved and the CI cannot be shown to
+run the suite, or the own files conflict (then there is no digest at all). A record that cannot be read is refused too,
+with a warning.
+
+How the files name the reuse. The new `verdict.json` takes the ID of the run that wrote it as `run`. Its `code`,
+`files`, `base-commit` and `suite` stay those of the reused run, and `reuse` names where the checks came from: `run`,
+the run whose checks were kept, and `merge-commit`, the commit of the base the merge was checked onto. The
+`PROGRESS.md` event then reads `Done check: verdict reused, ...`, followed by the reused run and the merge commit, and
+the report says that the verdict was reused, so the person sees which verdict they are reading.
 
 ```mermaid
 flowchart TD
     S[Done check starts] --> T[DoneTree: clean tree, own files merged]
-    T --> D[CodeFingerprint: digest of the code files]
-    D --> R{Last record passed, same digest, files and starting commit?}
-    R -- yes --> K[Reuse: the record's checks, no step runs]
+    T --> D[CodeFingerprint and SuiteFingerprint of the checks' code]
+    D --> R{Last record passed, same digests, files, suite and starting commit?}
     R -- no --> N[Merge verdict and each pack's steps, then the record is written]
+    R -- yes, same commit --> K[Reuse: the record's checks, no step runs]
+    R -- yes, base moved, push run --> P{MergePipeline: the CI runs the whole suite?}
+    R -- yes, base moved, other run --> N
+    P -- yes --> Q[Reuse: merge again, then the convention steps]
+    P -- no --> N
     K --> L[DocumentLinkCheck: the documents, always]
+    Q --> L
     N --> L
-    L --> P[DoneReport, reused when the record was kept]
+    L --> V[verdict.json: run, reuse with run and merge-commit]
 ```
 
 ### Retrying a worker, its fixer and its final state
@@ -1807,7 +1842,8 @@ ticket/
 │   ├── approval/
 │   │   ├── gate.py                 # PushApprovalGate: the person's approval of the push, and the awaiting line
 │   │   └── exception/ticket_push_errors.py # SETicketPushError and its family, each with its exit code
-│   └── diff/diff.py                # TicketDiff: the diff of the own files, printed before the push is approved
+│   ├── diff/diff.py                # TicketDiff: the diff of the own files, printed before the push is approved
+│   └── pipeline/pipeline.py        # MergePipeline: tells whether the project's CI runs the whole suite on the merge
 ├── finish/                         # Finishing a ticket (UC-F5-08), see Finishing a ticket
 │   ├── finish.py                   # TicketFinish: the gate, the done check, the one commit, the push and the pull request
 │   ├── exception/ticket_finish_errors.py # SETicketFinishError and its family, each with its exit code
@@ -1847,6 +1883,7 @@ ticket/
 ├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
 │   ├── check.py                    # DoneCheck: the flow, from the own files to the report
 │   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch
+│   ├── convention/convention.py     # ConventionSelection: the convention steps the push run still runs for each pack
 │   ├── selection/selection.py      # DoneSelection: the steps of each language pack
 │   ├── gate/gate.py                # DoneGate: runs the steps as fixed commands, their exit codes deciding
 │   ├── output/output.py            # ToolOutput: the first failures a tool reports
@@ -1856,9 +1893,12 @@ ticket/
 ├── explanation/                    # The explanation documents of a ticket (TKT-14), see Explaining a ticket
 │   ├── explanation.py              # TicketExplanation: asks the explainer, checks the links, writes EXPLAIN.md and IMPLEMENTATION.md
 │   └── exception/ticket_explanation_errors.py # SETicketExplanationError and its family, each with its exit code
-├── verdict/                        # The verdict file of a done check (REQ-T06-12)
+├── verdict/                        # The verdict file of a done check (REQ-T06-12) and its reuse (REQ-T06-32)
 │   ├── verdict.py                  # VerdictFile: writes, reads and pages verdict.json beside state.json
 │   ├── exception/verdict_errors.py # SEVerdictError and its family, each with its exit code
+│   ├── fingerprint/
+│   │   ├── fingerprint.py          # CodeFingerprint: the SHA-256 of the own code files, path, size and bytes
+│   │   └── suite/suite.py          # SuiteFingerprint: the SHA-256 of the checks' own code, engine, commands and configuration
 │   └── record/record.py            # VerdictRecordBuilder: builds the verdict of a done check's report
 ├── run/                            # Running a ticket in waves (UC-F5-04)
 │   ├── run.py                      # TicketRun: the gate, the journal, the waves and the clean-up

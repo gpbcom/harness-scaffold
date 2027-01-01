@@ -30,6 +30,7 @@ from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.push.approval.exception import SETicketPushAwaiting
 from hscaffold.module.ticket.push.approval.gate import PushApprovalGate
+from hscaffold.module.ticket.push.pipeline.pipeline import MergePipeline
 from hscaffold.module.ticket.start.rule.mergeable.set import MergeableFileSet
 
 
@@ -73,6 +74,9 @@ class TicketFinish(AsyncRunnable):
         - **Nothing is committed before ``initialize`` returns.**
         - **Nothing is committed unless the done check passes.** It runs each time the commit is still to be made,
           and never once the commit exists.
+        - That check is the push run (REQ-T06-32): it may reuse the last passing verdict, even when the base branch
+          moved, provided the project's CI runs the whole suite on the merge. A host whose hosting features are off
+          keeps every check (D47).
         - With no changed own file there is no code to check: the commit is refused without a check, which would
           otherwise write its evidence in the ticket's folder and give the commit something to hold.
         - The commit and the push run under the finish lock, so that two runs of one checkout never push at once.
@@ -169,20 +173,25 @@ class TicketFinish(AsyncRunnable):
         self.logger.debug("Recorded an event of %s.", self.ticket_id)
 
     async def _check(self) -> None:
-        """Run the done check on the code about to be committed, when an own file changed.
+        """Run the done check as the push run on the code about to be committed, when an own file changed.
 
         Raises:
             SETicketFinishCheckFailed: When the check did not pass.
             SETicketToolMissing: When a program of a check is not installed.
             SEGitError: When Git fails.
+
+        Notes:
+            - The push run runs every check, unless the last passing verdict can be reused. Then it runs only the merge
+              onto the development branch, the install and convention steps, and the documents.
         """
         selection = FinishSelection(self.root, self.git)
         own, _ = selection.split(await selection.changed(), self.own_files)
         if not own:
             self.logger.debug("No own file of %s changed, so no check runs.", self.ticket_id)
             return
-        check = DoneCheck(self.root, self.console, self.packs)
-        self.report = await check.check(self.ticket_id, self.own_files)
+        check = DoneCheck(self.root, self.console, self.packs, MergePipeline(host=self.host))
+        self.logger.debug("Checking %s as the push run.", self.ticket_id)
+        self.report = await check.check(self.ticket_id, self.own_files, push=True)
         if not self.report.passed:
             self.logger.error("The done check of %s failed.", self.ticket_id)
             raise SETicketFinishCheckFailed(

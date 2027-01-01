@@ -37,6 +37,8 @@ T5.24 adds `VerdictRecord`, the whole verdict of a done check (the content of `v
 
 T9.23 adds `IntegratorAnswer`, the integrator agent's answer: the paths that block the integration, its assumptions and its problem, read in kebab-case, with its exceptions. The ticket module asks for it through the one-shot agent call, as it asks for every answer.
 
+T9.72 adds `suite`, `run` and `reuse` to `VerdictRecord`, with `VerdictReuse`, where a reused verdict comes from: the run whose checks were kept and the merge commit the merge was checked onto (REQ-T06-32), with their exceptions.
+
 T9.59 adds `code`, `files` and `base-commit` to `VerdictRecord`, which bind a passed verdict to the code it judged, `reused` to `DoneReport`, which tells that the verdict of the last passing run was reused, and `ExplanationAnswer`, the explainer's answer holding the Markdown of `EXPLAIN.md` and `IMPLEMENTATION.md`, with their exceptions.
 
 ## 📑 Table of contents
@@ -85,7 +87,8 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`done/pack/`](done/pack/) | `DonePack` | The steps of one language pack, one per pack, as the done check selects them |
 | [`done/verdict/`](done/verdict/) | `DoneVerdict` | The verdict of one check, its exit code, its evidence, its reason and its failures |
 | [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check, and whether the last passing verdict was reused |
-| [`verdict/record/`](verdict/record/) | `VerdictRecord` | The whole verdict of a done check, the content of `verdict.json`, bound to the code fingerprint and the base commit it judged |
+| [`verdict/record/`](verdict/record/) | `VerdictRecord` | The whole verdict of a done check, the content of `verdict.json`, bound to the code fingerprint, the suite fingerprint and the base commit it judged |
+| [`verdict/reuse/`](verdict/reuse/) | `VerdictReuse` | Where a reused verdict comes from: the run whose checks were kept and the merge commit the merge was checked onto |
 | [`explanation/answer/`](explanation/answer/) | `ExplanationAnswer` | The explainer's answer: the Markdown of `EXPLAIN.md` and the Markdown of `IMPLEMENTATION.md` |
 | [`timing/call/`](timing/call/) | `AgentCall` | One agent call of a ticket run: its id, its task, its agent kind, its start and end in UTC, and its tokens per model, or none when not known |
 | [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
@@ -190,7 +193,9 @@ flowchart LR
     Step -. "refuses a bad value" .-> Errors
     Kind["ApprovalKind<br/>plan, push or release"] -->|kind| Approval["ApprovalRecord<br/>subject, person, role, at, account, subject-hash"]
     Approval -. "refuses a bad value" .-> Errors
-    Check["Done check passed"] -->|ticket, checks, code, files, base-commit| Record["VerdictRecord<br/>verdict.json"]
+    Check["Done check passed"] -->|ticket, checks, code, files, base-commit, suite, run| Record["VerdictRecord<br/>verdict.json"]
+    Reuse["VerdictReuse<br/>run, merge-commit"] -->|reuse| Record
+    Reuse -. "refuses a bad value" .-> Errors
     Record -. "refuses a bad value" .-> Errors
     Explainer["Explainer answer"] -->|explain, implementation| Explanation["ExplanationAnswer<br/>EXPLAIN.md, IMPLEMENTATION.md"]
     Explanation -. "refuses a bad value" .-> Errors
@@ -234,10 +239,14 @@ flowchart LR
     `recommended` property is the first option, and its `key` is the kind and the subject joined by a space. The
     question forbids an unknown key and is frozen, with kebab-case keys.
 12. **A verdict record is bound to its code.** [`verdict/record/record.py`](verdict/record/record.py) reads `verdict.json`
-    with the `code` fingerprint, the `files` it covers and the `base-commit`, each checked against `CODE_PATTERN`,
-    `COMMIT_PATTERN` and the relative-path rule. A `passed` record that holds a failing check raises
-    `SEVerdictRecordPassedMismatch`. The keys are kebab-case, as `verdict.json` is written.
-13. **An explanation is two documents.** [`explanation/answer/answer.py`](explanation/answer/answer.py) holds the Markdown of
+    with the `code` fingerprint, the `files` it covers, the `base-commit` and the `suite` fingerprint of the checks' own
+    code, each checked against `CODE_PATTERN`, `COMMIT_PATTERN` and the relative-path rule. Its `run` is the ID of the
+    run that wrote it, and its `reuse`, when set, is a `VerdictReuse`. A `passed` record that holds a failing check
+    raises `SEVerdictRecordPassedMismatch`. The keys are kebab-case, as `verdict.json` is written.
+13. **A reused verdict names its source.** [`verdict/reuse/reuse.py`](verdict/reuse/reuse.py) holds the `run` whose
+    passing checks were kept and the `merge-commit` the merge was checked onto, each checked against `RUN_PATTERN` and
+    `COMMIT_PATTERN`. The keys are `run` and `merge-commit` only.
+14. **An explanation is two documents.** [`explanation/answer/answer.py`](explanation/answer/answer.py) holds the Markdown of
     `EXPLAIN.md` and of `IMPLEMENTATION.md`, each stripped and refused when blank.
 12. **The catalogue holds the patterns of the plan check.** [`plan/catalog/catalog.py`](plan/catalog/catalog.py) is the
     plan-questions section of `app.yaml`. Its `compose`, `data-model`, `image` and `storage` lists are non-empty and
@@ -319,6 +328,11 @@ models are in
 | | `code` | A SHA-256 fingerprint of 64 lowercase hexadecimal characters (`CODE_PATTERN`), or none when no fingerprint was taken | `None` |
 | | `files` | A list of relative POSIX paths with no `..` part and no backslash, in the order given, a path ending in `/` being a folder | `[]` |
 | | `base-commit` | A commit ID of 40 or 64 lowercase hexadecimal characters (`COMMIT_PATTERN`), or none | `None` |
+| | `suite` | A SHA-256 fingerprint of 64 lowercase hexadecimal characters (`CODE_PATTERN`) of the checks' own code, or none when none was taken | `None` |
+| | `run` | The ID of the done-check run that wrote the record, a run ID matching `VerdictReuse.RUN_PATTERN` (`^\d{8}T\d{12}Z$`), or none | `None` |
+| | `reuse` | A `VerdictReuse` in kebab-case keys (`run`, `merge-commit`), or none when the checks ran | `None` |
+| `VerdictReuse` | `run` | A run ID matching `RUN_PATTERN`, stripped: the run whose passing verdict was reused | none, required |
+| | `merge-commit` | A commit ID of 40 or 64 lowercase hexadecimal characters (`COMMIT_PATTERN`), stripped: the commit of the base the merge was checked onto | none, required |
 | `ExplanationAnswer` | `explain` | A non-empty string of Markdown, stripped: the text of `EXPLAIN.md` | none, required |
 | | `implementation` | A non-empty string of Markdown, stripped: the text of `IMPLEMENTATION.md` | none, required |
 | `AgentCall` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
@@ -353,7 +367,8 @@ and each other class is named after one field and raised by its validator.
 | `DonePack` | [`SEInvalidDonePackException`](done/pack/exception/done_pack_exceptions.py) and `SEDonePackInvalidPack`, `SEDonePackInvalidSteps`, `SEDonePackStepMismatch` |
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
 | `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidReused`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
-| `VerdictRecord` | [`SEInvalidVerdictRecordException`](verdict/record/exception/verdict_record_exceptions.py) and `SEVerdictRecordInvalidBaseCommit`, `SEVerdictRecordInvalidChecks`, `SEVerdictRecordInvalidCode`, `SEVerdictRecordInvalidFiles`, `SEVerdictRecordInvalidPassed`, `SEVerdictRecordInvalidTicket`, `SEVerdictRecordPassedMismatch` |
+| `VerdictRecord` | [`SEInvalidVerdictRecordException`](verdict/record/exception/verdict_record_exceptions.py) and `SEVerdictRecordInvalidBaseCommit`, `SEVerdictRecordInvalidChecks`, `SEVerdictRecordInvalidCode`, `SEVerdictRecordInvalidFiles`, `SEVerdictRecordInvalidPassed`, `SEVerdictRecordInvalidReuse`, `SEVerdictRecordInvalidRun`, `SEVerdictRecordInvalidSuite`, `SEVerdictRecordInvalidTicket`, `SEVerdictRecordPassedMismatch` |
+| `VerdictReuse` | [`SEInvalidVerdictReuseException`](verdict/reuse/exception/verdict_reuse_exceptions.py) and `SEVerdictReuseInvalidMergeCommit`, `SEVerdictReuseInvalidRun` |
 | `ExplanationAnswer` | [`SEInvalidExplanationAnswerException`](explanation/answer/exception/explanation_answer_exceptions.py) and `SEExplanationAnswerInvalidExplain`, `SEExplanationAnswerInvalidImplementation` |
 | `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
 | `AgentStep` | [`SEInvalidAgentStepException`](timing/step/exception/agent_step_exceptions.py) and `SEAgentStepInvalidAgent`, `SEAgentStepInvalidCallId`, `SEAgentStepInvalidModel`, `SEAgentStepInvalidProvider`, `SEAgentStepInvalidReasoning`, `SEAgentStepInvalidTask`, `SEAgentStepInvalidTurns` |
@@ -563,7 +578,8 @@ ticket/
 │   ├── enums.py                              # CheckStatus: failed, passed, skipped, timed-out
 │   ├── check/                                # VerdictCheck, one check of the verdict, with exception/
 │   ├── page/                                 # VerdictPage, one page of whole checks, with exception/
-│   └── record/                               # VerdictRecord, the whole verdict bound to its code, with exception/
+│   ├── record/                               # VerdictRecord, the whole verdict bound to its code, with exception/
+│   └── reuse/                                # VerdictReuse, the run and merge commit a reused verdict comes from, with exception/
 ├── explanation/answer/                       # ExplanationAnswer, the Markdown of EXPLAIN.md and IMPLEMENTATION.md
 │   ├── __init__.py                           # Package marker, no code
 │   ├── answer.py                             # ExplanationAnswer and its validators, each text stripped and non-empty

@@ -723,6 +723,47 @@ flowchart LR
     LO --> LK[resolve: locked keys]
 ```
 
+### Installing a pack
+
+`hscaffold pack add|update|remove <kind>` adds, updates or removes a pack of skills (`skill`), hooks (`hook`) or MCP
+servers (`mcp-server`) ([UC-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md),
+[REQ-T01-12](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-12-pack-kinds-for-skills-hooks-and-mcp-servers.md)).
+`PackInstall` ([`pack/install/install.py`](pack/install/install.py)) runs the flow, and the engine reads and checks the
+pack ([`engine/`](../../engine/README.md) and [`extension/registry/`](../../extension/registry/README.md)).
+
+```mermaid
+sequenceDiagram
+    actor Person
+    participant Install as PackInstall
+    participant Source as PackSource
+    participant Scan as PackScan
+    Person->>Install: hscaffold pack add skill
+    Install->>Source: preview the tag
+    Source-->>Install: the pack, its files and its checks
+    Install-->>Person: the preview, then the findings of the scan
+    Person->>Scan: answer each question about a finding
+    Person->>Install: confirm the write
+    Install->>Install: pin, store and lock the pack
+```
+
+1. **Preview.** The pack is fetched and checked (layout, neutral check, clash check). Nothing is written in the project:
+   the person sees what the pack brings.
+2. **Hooks first.** A hook pack is refused unless the program of each of its hooks is installed on the machine.
+3. **Questions about the findings.** `PackScan` shows each finding of a skill, a hook or a server (commands, network
+   access, secrets) and asks about it ([REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+   A finding the person does not accept stops the install.
+4. **Confirmation.** Nothing is written before the person confirms, or `--yes` answers for them. An unsigned pack
+   also needs its name typed again.
+5. **Write.** The pin, the stored copy and the lock are written. A pack already pinned at that version is reported and
+   left as it is.
+
+`update` reviews the pack again from the source of its pin before it replaces the pin. `remove` takes the pin and the
+stored folder away, once confirmed.
+
+**The upgrade renders the pinned packs.** `ScopeRender` ([`upgrade/render/render.py`](upgrade/render/render.py)) renders
+the managed files of a scope, and the skills, hooks and MCP servers of the pinned packs are rendered through the
+engine's renders ([`engine/managed/`](../../engine/managed/README.md)), so that a tool receives what the project pins.
+
 ## 🕸️ Code graph
 
 ![graphify graph of lifecycle](.graphify/graph.svg)

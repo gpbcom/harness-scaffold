@@ -12,6 +12,14 @@ class SEPackSourceBaseError(SEPackSourceError):
     """Raised when the base of an extension is not pinned, or is pinned outside its range."""
 
 
+class SEPackSourceClashError(SEPackSourceError):
+    """Raised when a pack hook would replace or disable a harness guard, or a pack takes a name of the harness."""
+
+
+class SEPackSourceContentError(SEPackSourceError):
+    """Raised when a content file of a skill, hook or MCP server pack is missing, unreadable or invalid."""
+
+
 class SEPackSourceCredentialError(SEPackSourceError):
     """Raised when a source holds a credential."""
 
@@ -36,6 +44,10 @@ class SEPackSourceIndexUnsignedError(SEPackSourceError):
     """Raised when the tag of an index is unsigned or does not verify."""
 
 
+class SEPackSourceLayoutError(SEPackSourceError):
+    """Raised when a pack holds a script, a binary or a file outside the layout of its kind."""
+
+
 class SEPackSourceLockError(SEPackSourceError):
     """Raised when the lock is unreadable or invalid, a pin is missing, or the store does not match it."""
 
@@ -45,7 +57,7 @@ class SEPackSourceManifestError(SEPackSourceError):
 
 
 class SEPackSourceNotNeutralError(SEPackSourceError):
-    """Raised when a workflow pack names a provider, a tool or a model."""
+    """Raised when a workflow, skill, hook or MCP server pack names a provider, a tool or a model."""
 
 
 class SEPackSourceReadError(SEPackSourceError):

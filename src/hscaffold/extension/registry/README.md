@@ -257,6 +257,58 @@ and a pack has the kind `company` as well as the kinds of the other packs (D61, 
 digest, so a changed company repository is seen before it is used. The pin and the lock of a company are described in
 [`E-F3-04`](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md).
 
+### Skill, hook and MCP server packs
+
+Besides language packs and adapters, a pack can now bring three kinds of data: `skill`, `hook` and `mcp-server`
+([REQ-T01-12](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-12-pack-kinds-for-skills-hooks-and-mcp-servers.md)).
+Each is a Git repository, fetched and pinned like any other pack ([REQ-T01-07](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)),
+and each holds only data. The kinds are read by `PackContentFile`, which runs no code of a pack (D43).
+
+| Kind | Layout of the pack | Read by |
+| --- | --- | --- |
+| `skill` | `skills/<name>/SKILL.md`, one folder per skill, in the Agent Skills layout | [`source/skill/skill.py`](source/skill/skill.py) (`PackSkillFile`) |
+| `hook` | `hooks.yaml`, the hooks of the pack as YAML | [`source/hook/hook.py`](source/hook/hook.py) (`PackHookFile`) |
+| `mcp-server` | `servers.yaml`, the MCP servers of the pack as YAML | [`source/server/server.py`](source/server/server.py) (`PackServerFile`) |
+
+Every kind may also hold the common files of the pack (`hscaffold-pack.yaml`, `README.md`, `LICENSE`, `LICENCE`),
+listed by `PackLayout.COMMON`.
+
+**What is refused**
+
+- **`PackLayout`** refuses a script (a file starting with `#!`), a binary file (not UTF-8 text) and any file outside
+  the layout of the kind. The refusal is `SEPackSourceLayoutError`, and the pack must be tagged again.
+- **The neutral check** (`PackManifestFile`) refuses a skill, hook or server pack that names a provider, a tool or a
+  model: `SEPackSourceNotNeutralError`.
+- **`PackClash`** refuses a pack that takes a name of the harness (a skill or a server whose name is a shipped
+  skill, or that starts with `hscaffold`), or a hook that would replace or disable a guard of the harness. The
+  refusal is `SEPackSourceClashError`. No pack hook runs before a guard: the renders append them after the harness's
+  own hooks (BR-F5-12).
+
+**From preview to content**
+
+```mermaid
+flowchart LR
+    source["PackSource: the checkout of a tag"] --> layout["PackLayout: data files only"]
+    layout --> neutral["PackManifestFile: neutral check"]
+    neutral --> preview["PackPreview: what the pack brings"]
+    preview --> content["PackContentFile: skills, hooks and servers read"]
+    content --> skill["PackSkillFile / PackHookFile / PackServerFile"]
+    skill --> clash["PackClash: no name or guard clash"]
+    clash --> pack["PackContent: the pin and its items"]
+```
+
+1. **Preview.** `PackSource` checks out the tag, and checks the layout and the neutral check. It returns a
+   `PackPreview` of what the pack brings, and writes nothing in the project.
+2. **Read.** `PackContentFile` reads the files of the kind with `PackSkillFile`, `PackHookFile` or `PackServerFile`,
+   each validated by its model, then runs `PackClash` on the items it read. `PackDocumentFile` reads the two YAML files
+   with `yaml.safe_load`, so no code runs (D43).
+3. **Assemble.** The items are joined to their pin as a `PackContent`. Its validator refuses a pin of another kind
+   (`SEPackContentInvalidPin`), and items that do not match the kind of the pin (`SEPackContentMixedKinds`).
+
+The scan of skills and hooks for commands, network access and secrets ([REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md))
+is not here: it runs in the engine, on the `PackContent` this package returns (see
+[`engine/managed/`](../../engine/managed/README.md)).
+
 ## 🕸️ Code graph
 
 ![Code graph of the registry](.graphify/graph.svg)

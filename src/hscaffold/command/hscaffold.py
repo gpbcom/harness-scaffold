@@ -19,6 +19,7 @@ from hscaffold.command.lifecycle.own import OwnCommand
 from hscaffold.command.lifecycle.uninstall import UninstallCommand
 from hscaffold.command.lifecycle.upgrade import UpgradeCommand
 from hscaffold.command.mcp.mcp import McpCommand
+from hscaffold.command.pack import PackCommand
 from hscaffold.command.qa.qa import QaCommand
 from hscaffold.command.rule.git.git import GitHookCommand
 from hscaffold.command.rule.hook import HookCommand
@@ -109,7 +110,7 @@ class HscaffoldCommand:
             commands,
             the rule group, the hook command, the git-hook command, the status-line command, the credentials
             group, the spec group, the ticket group, the board group, the claim group, the telemetry group, the qa
-            group, the workflow group, the mcp group, the own group and the company group.
+            group, the workflow group, the pack group, the mcp group, the own group and the company group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -143,6 +144,7 @@ class HscaffoldCommand:
         TelemetryCommand(self.telemetry).register(app)
         QaCommand().register(app)
         WorkflowCommand().register(app)
+        PackCommand().register(app)
         McpCommand(version=self.version).register(app)
         CompanyCommand().register(app)
         self.logger.debug("Built the %s application.", self.NAME)

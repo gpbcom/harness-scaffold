@@ -84,6 +84,7 @@ class Upgrade(LifecycleFlow):
         - **A file edited by hand is never overwritten unless the person confirms that file**, and a backup is saved.
         - A key-managed file of the manifest is merged key by key instead, the team's keys kept, without a question.
         - **No file content is logged**, only paths and counts.
+        - What a tool lacks of the pinned packs is printed as a warning, on a dry run and an up-to-date scope too.
         - A second run on the same input changes nothing.
         - **The override file under ``.hscaffold/overrides/`` is never written**, only the managed file.
         - A base is recorded only with a confirmed write.
@@ -615,6 +616,24 @@ class Upgrade(LifecycleFlow):
         sentence = f"Written: {written} files. Removed: {removed}. Skipped: {skipped}. Manifest updated."
         return f"{sentence} Merged: {count}." if count else sentence
 
+    def _show_lacks(self, renderer: ScopeRender, config: HarnessConfig) -> None:
+        """Print what each tool of a scope lacks of the pinned packs, one warning line per lack.
+
+        Args:
+            renderer (ScopeRender): The renderer of the scope.
+            config (HarnessConfig): The validated configuration.
+
+        Raises:
+            SEPackSourceError: When the pinned packs cannot be read.
+            SEAdapterError: If the hook mapping neither wires nor lacks an event.
+        """
+        shown = 0
+        for adapter in self.lookup.ai_tools(config, renderer.scope, self.scope):
+            for lack in renderer.files.lacks(adapter):
+                self.console.line(LineKind.WARNING, lack.message)
+                shown += 1
+        self.logger.info("Showed %d lacks of the packs for the %s scope.", shown, renderer.scope.value)
+
     def _upgrade_scope(self, config: HarnessConfig, scope: AiToolScope) -> ExitCode:
         """Preview, confirm and write one scope.
 
@@ -647,6 +666,7 @@ class Upgrade(LifecycleFlow):
         switched = self._switched(files, manifest)
         self.screen.display_key_switch(switched)
         self.screen.display_merges(offered)
+        self._show_lacks(renderer, config)
         names = NameClashResolver(root, self.console)
         folders = ToolFolderSet(self.lookup).folders(config, scope)
         found = names.find(files, manifest, folders)

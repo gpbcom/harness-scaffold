@@ -23,6 +23,7 @@ from hscaffold.extension.registry.source.exception import (
     SEPackSourceWriteError,
 )
 from hscaffold.extension.registry.source.index.index import PackIndexFile
+from hscaffold.extension.registry.source.layout.layout import PackLayout
 from hscaffold.extension.registry.source.lock.lock import PackLockFile
 from hscaffold.extension.registry.source.manifest.manifest import PackManifestFile
 from hscaffold.extension.registry.source.repository.repository import PackRepository
@@ -47,7 +48,8 @@ class PackSource:
         engine_version (Optional[str]): The engine's version, read on first need when ``None``.
         repository (PackRepository): Lists the tags of a source, clones one and checks its signature.
         index (PackIndexFile): Resolves a pack name through the pack indexes.
-        manifests (PackManifestFile): Loads the manifest of a checkout, and checks that a workflow pack is neutral.
+        manifests (PackManifestFile): Loads the manifest of a checkout, and checks that a pack is neutral.
+        layout (PackLayout): Checks that a pack of skills, hooks or MCP servers holds only data.
         store (PackStore): The pack store of the project, which lists and hashes the files of a pack.
         lock (PackLockFile): The lock file of the project.
         tree (FileTree): What removes a checkout, the read-only files of Git included.
@@ -76,6 +78,7 @@ class PackSource:
         self.repository = PackRepository()
         self.index = PackIndexFile(root, self.repository)
         self.manifests = PackManifestFile()
+        self.layout = PackLayout()
         self.store = PackStore(root)
         self.lock = PackLockFile()
         self.tree = FileTree()
@@ -336,6 +339,8 @@ class PackSource:
             SEPackSourceManifestError: When the manifest is of another kind, or names another pack than the one asked.
             SEPackSourceEngineRangeError: When the engine range excludes the engine.
             SEPackSourceBaseError: When the pack extends a base that is not pinned in its range.
+            SEPackSourceLayoutError: When a skill, hook or MCP server pack holds more than the data of its layout.
+            SEPackSourceNotNeutralError: When a workflow, skill, hook or MCP server pack names a vendor word.
         """
         if version is None:
             tag, manifest = await self._newest_fit(source, folder)
@@ -363,8 +368,11 @@ class PackSource:
                 f"but the engine is {self._engine()}.",
                 "Choose a version of the pack that fits the engine, or change the engine.",
             )
-        if kind == PackKind.WORKFLOW:
-            self.manifests.ensure_neutral(folder, self.store.files(folder))
+        match kind:
+            case PackKind.HOOK | PackKind.MCP_SERVER | PackKind.SKILL | PackKind.WORKFLOW:
+                names = self.store.files(folder)
+                self.layout.check(kind, folder, names)
+                self.manifests.ensure_neutral(folder, names)
         return self._describe(kind, source, tag, manifest, signature, folder, match.index if match else None)
 
     ############################
@@ -501,6 +509,8 @@ class PackSource:
             SEPackSourceIndexError: When the entry is of another kind, or an index file is invalid.
             SEPackSourceIndexUnsignedError: When an index read does not verify.
             SEPackSourceWithdrawnError: When the entry is withdrawn.
+            SEPackSourceLayoutError: When a skill, hook or MCP server pack holds more than the data of its layout.
+            SEPackSourceNotNeutralError: When a workflow, skill, hook or MCP server pack names a vendor word.
 
         Notes:
             - It writes nothing but temporary folders, which it removes before any failure.

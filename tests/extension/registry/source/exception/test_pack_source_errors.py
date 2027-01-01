@@ -12,6 +12,8 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.extension.registry.source import exception as source_exceptions
 from hscaffold.extension.registry.source.exception import (
     SEPackSourceBaseError,
+    SEPackSourceClashError,
+    SEPackSourceContentError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceError,
@@ -19,6 +21,7 @@ from hscaffold.extension.registry.source.exception import (
     SEPackSourceIndexMissingError,
     SEPackSourceIndexNameError,
     SEPackSourceIndexUnsignedError,
+    SEPackSourceLayoutError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,
@@ -32,6 +35,8 @@ from hscaffold.extension.registry.source.exception import (
 
 NAMES: List[str] = [
     "SEPackSourceBaseError",
+    "SEPackSourceClashError",
+    "SEPackSourceContentError",
     "SEPackSourceCredentialError",
     "SEPackSourceEngineRangeError",
     "SEPackSourceError",
@@ -39,6 +44,7 @@ NAMES: List[str] = [
     "SEPackSourceIndexMissingError",
     "SEPackSourceIndexNameError",
     "SEPackSourceIndexUnsignedError",
+    "SEPackSourceLayoutError",
     "SEPackSourceLockError",
     "SEPackSourceManifestError",
     "SEPackSourceNotNeutralError",
@@ -51,12 +57,15 @@ NAMES: List[str] = [
 ]
 FAMILY: List[Type[SEPackSourceError]] = [
     SEPackSourceBaseError,
+    SEPackSourceClashError,
+    SEPackSourceContentError,
     SEPackSourceCredentialError,
     SEPackSourceEngineRangeError,
     SEPackSourceIndexError,
     SEPackSourceIndexMissingError,
     SEPackSourceIndexNameError,
     SEPackSourceIndexUnsignedError,
+    SEPackSourceLayoutError,
     SEPackSourceLockError,
     SEPackSourceManifestError,
     SEPackSourceNotNeutralError,

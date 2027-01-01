@@ -898,6 +898,52 @@ flowchart LR
     P --> F[Managed file]
 ```
 
+### Rendering the pinned packs
+
+`PinnedPacks` ([`pack/pack.py`](pack/pack.py)) reads the skills, hooks and MCP servers of the packs a project pins
+([REQ-T01-12](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-12-pack-kinds-for-skills-hooks-and-mcp-servers.md),
+[D61](../../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)).
+It runs no Git and no network: it reads the store of the scope, once. Three renders then write each kind into the
+files of each AI tool:
+
+| Render | Kind | Written into | Refused |
+| --- | --- | --- | --- |
+| [`PackSkillRender`](pack/skill/skill.py) | `skill` | The skills folder that each tool declares for the scope, one file per pinned skill | Nothing: a tool without the skills capability gets none |
+| [`PackHookRender`](pack/hook/hook.py) | `hook` | The hook file of the tool, after the harness's own entries, so that no pack hook runs before a guard | A tool with no hook file, an event it lacks, a time-out it does not know, a matcher it cannot take |
+| [`PackServerRender`](pack/server/server.py) | `mcp-server` | Each MCP file of the tool, with each pinned server set under its `servers` key, the other keys left as they are | Nothing |
+
+1. **Skills.** `PackSkillRender.files` lists one file per pinned skill, for a tool and a scope. A tool without the
+   skills capability, or a scope that does not list skills, gets no file.
+2. **Hooks.** `PackHookRender.apply` appends the pack hooks to the hook file of the tool. `PackHookRender.lacks`
+   lists those it cannot take, each with its reason, so that `AdapterFileRender.lacks` can report them.
+3. **MCP servers.** `PackServerRender.paths` lists the files of the tool that hold servers at the scope, and
+   `PackServerRender.apply` merges each server key by key, so that a server the person wrote by hand stays.
+
+`AdapterFileRender` ([`render/render.py`](render/render.py)) renders one file of an adapter, the same way for an
+upgrade and an init. Its `files` lists the files of an adapter at a scope, with those the pinned packs add, and its
+`lacks` lists what the tool cannot take of them. The upgrade of [`module/lifecycle/`](../../module/lifecycle/README.md)
+renders the pinned packs through the same renders.
+
+```mermaid
+flowchart LR
+    pins["PinnedPacks: the pins of the scope"] --> skill["PackSkillRender: skills folder"]
+    pins --> hook["PackHookRender: hook file, after the guards"]
+    pins --> server["PackServerRender: MCP files, key by key"]
+    skill --> files["AdapterFileRender.files"]
+    hook --> files
+    server --> files
+    hook --> lacks["AdapterFileRender.lacks: what a tool cannot take"]
+```
+
+### Scanning a pack before it is written
+
+`PackScan` ([`generation/scan/pack/pack.py`](generation/scan/pack/pack.py)) scans the skills and hooks of a pack for
+commands, network access and secrets, and checks each MCP server. It shows every finding and asks about each one, and
+nothing is written before the person answers ([REQ-T08-06](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+A skill's description is scanned together with its body (`_skill_text`), so that a finding in either is seen.
+The install flow of [`module/lifecycle/`](../../module/lifecycle/README.md) calls `PackScan.review` before its
+confirmation.
+
 ## 🕸️ Code graph
 
 ![graphify graph of managed](.graphify/graph.svg)

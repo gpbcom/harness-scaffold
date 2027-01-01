@@ -1,0 +1,110 @@
+{
+ "ticket": "T9.47",
+ "passed": true,
+ "checks": [
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-01 03:38:49",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-01 03:38:49",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-01 03:38:49",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-01 03:38:49",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.47/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/convention -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-585798-T9.47-pytest/tests-convention",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.47/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T03:44:30+01:00",
+   "ended": "2027-01-01T03:46:06+01:00",
+   "duration_s": 95.9
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.47",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.47/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T03:46:06+01:00",
+   "ended": "2027-01-01T03:46:07+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.47",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.47/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-01T03:46:07+01:00",
+   "ended": "2027-01-01T03:46:07+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "reused": {
+  "tree": "cfb6e34db6e55a7eee5b683ef25131baf0494bbc",
+  "at": "2027-01-01 03:38:49"
+ },
+ "mode": "push",
+ "selection": {
+  "mode": "full",
+  "reason": "push: reused the full verdict of 2027-01-01 03:38:49",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

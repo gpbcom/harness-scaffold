@@ -154,4 +154,9 @@ class ClaimJudgement(BaseModel):
         Returns:
             bool: True for the stop decisions.
         """
-        return self.decision in (ClaimDecision.STOP_PLAN, ClaimDecision.STOP_REBUILD, ClaimDecision.STOP_UNOWNED)
+        return self.decision in (
+            ClaimDecision.STOP_OUTSIDE,
+            ClaimDecision.STOP_PLAN,
+            ClaimDecision.STOP_REBUILD,
+            ClaimDecision.STOP_UNOWNED,
+        )

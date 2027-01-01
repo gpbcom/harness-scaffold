@@ -3,8 +3,8 @@ from __future__ import annotations
 # Standard library imports
 import re
 from logging import Logger, getLogger
-from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from pathlib import Path, PurePosixPath
+from typing import ClassVar, Dict, List, Optional, Set
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
@@ -12,6 +12,7 @@ from hscaffold.model.module.ticket.plan.holding.holding import TicketHolding
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.plan.importer.importer import PlanImporters
 
 
 class PlannerFacts:
@@ -20,9 +21,13 @@ class PlannerFacts:
     Attributes:
         FILE_NAME (ClassVar[str]): The file, relative to the folder of the ticket.
         WHERE_PATH (ClassVar[re.Pattern[str]]): A path between backticks in the ``where`` of a row.
+        IMPORTERS_TITLE (ClassVar[str]): The title of the section of the importers.
+        IMPORTERS_RULE (ClassVar[str]): What the planner must do about the listed names.
+        NO_PACK_LINE (ClassVar[str]): The line of the section when no importers reader was given.
         root (Path): The root of the project.
         tickets (Path): The folder of the tickets.
         text_file (TextFile): The writer of the file.
+        importers (Optional[PlanImporters]): Lists the importers, ``None`` when no language pack was given.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -36,12 +41,20 @@ class PlannerFacts:
 
     FILE_NAME: ClassVar[str] = "tests-evidences/planner-facts.md"
     WHERE_PATH: ClassVar[re.Pattern[str]] = re.compile(r"`([^`]+)`")
+    IMPORTERS_TITLE: ClassVar[str] = "## Importers"
+    IMPORTERS_RULE: ClassVar[str] = (
+        "A task that renames, moves or removes one of these names, or gives it another signature, lists it in its "
+        "`changes`, and every file that imports it inside the ticket's areas is given to a task, "
+        "or the plan is refused."
+    )
+    NO_PACK_LINE: ClassVar[str] = "No language pack was given, so no importer is listed."
 
     def __init__(
         self,
         root: Path,
         tickets: Path,
         text_file: Optional[TextFile] = None,
+        importers: Optional[PlanImporters] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the writer.
@@ -50,11 +63,13 @@ class PlannerFacts:
             root (Path): The root of the project.
             tickets (Path): The folder of the tickets.
             text_file (Optional[TextFile]): The text file to use, a new one when ``None``.
+            importers (Optional[PlanImporters]): Lists the importers, none listed when ``None``.
             logger (Optional[Logger]): The logger of the class.
         """
         self.root = root
         self.tickets = tickets
         self.text_file = text_file if text_file else TextFile()
+        self.importers = importers
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -115,6 +130,45 @@ class PlannerFacts:
                 lines.append(f"- `{path.rstrip('/')}`: new")
         self.logger.debug("Writing %d folders.", len(lines) - 2)
         return lines if len(lines) > 2 else [*lines, "None."]
+
+    def _areas(self, row: RoadmapTicketRow) -> List[str]:
+        """Read the areas of the row's ``where``, as ``StartArea`` cannot be imported here.
+
+        Args:
+            row (RoadmapTicketRow): The ticket's row.
+
+        Returns:
+            List[str]: The sorted paths, a folder below the root written with one trailing ``/``.
+        """
+        areas: Set[str] = set()
+        for found in self.WHERE_PATH.findall(row.where):
+            path = found.replace("\\", "/")
+            relative = PurePosixPath(path)
+            below = bool(relative.parts) and not relative.is_absolute() and ".." not in relative.parts
+            areas.add(f"{relative}/" if below and (self.root / relative).is_dir() else path)
+        self.logger.debug("Read %d areas.", len(areas))
+        return sorted(areas)
+
+    def _imported(self, row: RoadmapTicketRow) -> List[str]:
+        """Write the section of the importers of the names of the row's areas.
+
+        Args:
+            row (RoadmapTicketRow): The ticket's row.
+
+        Returns:
+            List[str]: The lines.
+        """
+        lines = [self.IMPORTERS_TITLE, "", self.IMPORTERS_RULE, ""]
+        if self.importers is None:
+            self.logger.debug("No language pack was given.")
+            return [*lines, self.NO_PACK_LINE]
+        listed: List[str] = []
+        for entry in self.importers.listing(self._areas(row)):
+            users = ", ".join(f"`{path}`" for path in entry.importers) if entry.importers else "no importer"
+            listed.append(f"- `{entry.name}` (`{entry.file}`): {users}")
+        listed += [f"- {self.importers.UNLISTED_LINE.format(pack=pack)}" for pack in self.importers.unlisted()]
+        self.logger.debug("Writing %d lines of importers.", len(listed))
+        return [*lines, *listed] if listed else [*lines, "None."]
 
     def _interfaces(self, folder: Path) -> Optional[List[str]]:
         """Read the interfaces a plan pins.
@@ -238,7 +292,14 @@ class PlannerFacts:
         """
         held = self.held(row.id)
         lines = [f"# Planner facts of {row.id}", ""]
-        for section in (self._open(held), self._shared(held), self._folders(row), self._prerequisites(row)):
+        sections = (
+            self._open(held),
+            self._shared(held),
+            self._folders(row),
+            self._prerequisites(row),
+            self._imported(row),
+        )
+        for section in sections:
             lines += [*section, ""]
         path = self.tickets / row.id / self.FILE_NAME
         self.text_file.write(path, "\n".join(lines))

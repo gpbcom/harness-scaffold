@@ -20,6 +20,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.assignee.assignee import TicketAssignee
 from hscaffold.module.ticket.exception import (
@@ -37,9 +38,13 @@ from hscaffold.module.ticket.pack.selection.selection import TicketPackSelection
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
+from hscaffold.module.ticket.plan.importer.importer import PlanImporters
 from hscaffold.module.ticket.plan.question.review.review import PlanQuestionReview
 from hscaffold.module.ticket.plan.variant.variant import PersonalVariantResolver
+from hscaffold.module.ticket.plan.wait.wait import PlanWaitCheck
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.start.rule.area.area import StartArea
+from hscaffold.module.ticket.start.rule.done.done import DoneTickets
 
 
 class TicketPlanning(TicketFlow):
@@ -60,8 +65,11 @@ class TicketPlanning(TicketFlow):
 
     Notes:
         - The order is: the ID, the configuration, the roadmap row, the page of the ticket, its claim, its check, the
-          plan already there, the personal variant, its workflow pack, the facts, the planner, the answer, the plan,
-          its progress, then its view and its questions.
+          plan already there, the personal variant, its workflow pack, the facts, the planner, the answer, its
+          arrangement, its importer check, the plan, its progress, then its view, its warnings and its questions.
+        - An importer of a changed name inside the ticket's areas with no owner task refuses the answer
+          (REQ-T06-35).
+        - The warnings follow every view: they never refuse the plan and never change the exit code.
         - The personal variant applies to the person's own claimed ticket only: its brief additions reach the planner,
           its pack is used when none is named, and ``PLAN.md`` lists every part, or that there is none (BR-F3-11).
         - **A refused variant writes nothing and costs no call of the planner.**
@@ -153,50 +161,39 @@ class TicketPlanning(TicketFlow):
             "problem": problem,
         }
 
-    def _arrange(self, answer: PlanAnswer) -> Tuple[List[PlanTask], List[str], List[str]]:
-        """Arrange the tasks of an answer.
+    def _importers(self, config: HarnessConfig) -> PlanImporters:
+        """Give the importer check of the configuration's languages.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            PlanImporters: The check of the project.
+        """
+        pack_ids = [pack_id for pack_id, _ in PackSet().entries(config)]
+        self.logger.debug("Checking the importers of %d languages.", len(pack_ids))
+        return PlanImporters(self.root, pack_ids)
+
+    def _arrange(
+        self, answer: PlanAnswer, importers: PlanImporters, areas: List[str]
+    ) -> Tuple[List[PlanTask], List[str], List[str]]:
+        """Arrange the tasks of an answer, then check that their changed names have owners.
 
         Args:
             answer (PlanAnswer): The validated answer of the planner.
+            importers (PlanImporters): The importer check.
+            areas (List[str]): The areas of the ticket.
 
         Returns:
             Tuple[List[PlanTask], List[str], List[str]]: The tasks, one sentence per move and the assumptions.
+
+        Raises:
+            SEPlanImporterUnownedError: When a file inside the areas imports a changed name and no task owns it.
         """
         tasks, moves = PlanArrangement().arrange(answer.tasks)
+        importers.check(tasks, areas)
         self.logger.debug("Arranged %d tasks with %d moves.", len(tasks), len(moves))
         return tasks, moves, answer.assumptions
-
-    def _show(self, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
-        """Print the plan view.
-
-        Args:
-            row (RoadmapTicketRow): The roadmap row.
-            folder (Path): The ticket's folder.
-            plan (TicketPlanFile): The plan file.
-        """
-        files = sorted({path for task in plan.tasks() for path in task.files})
-        holders = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).holders(row.id, files)
-        assumptions = TicketProgressFile(folder).assumptions()
-        self.logger.debug("Showing the plan of %s held by %d tickets.", row.id, len(holders))
-        plan.show(row.title, self.relative(folder / self.PLAN_FILE), holders, assumptions)
-
-    def _present(self, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
-        """Print the plan view, then ask what the plan seems to miss.
-
-        Args:
-            row (RoadmapTicketRow): The roadmap row.
-            folder (Path): The ticket's folder.
-            plan (TicketPlanFile): The plan file.
-
-        Notes:
-            - An answer writes the plan again, and that write keeps the recorded personal variant (REQ-T01-14).
-        """
-        self._show(row, folder, plan)
-        review = PlanQuestionReview(self.root, folder, self.console)
-        review.plan = TicketPlanFile(folder, keeps_variant=True)
-        if review.review(row.title):
-            self.logger.debug("The plan of %s was written again, showing it again.", row.id)
-            self._show(row, folder, plan)
 
     def _warn_kept_pack(self, ticket_id: str, plan: TicketPlanFile, workflow: Optional[str]) -> None:
         """Warn that a plan already there keeps its pack, when another one is named.
@@ -220,6 +217,47 @@ class TicketPlanning(TicketFlow):
         self.console.line(
             LineKind.WARNING, self.KEPT_PACK_LINE.format(ticket=ticket_id, kept=kept, named=workflow.strip())
         )
+
+    async def _show(self, config: HarnessConfig, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
+        """Print the plan view, then its warnings.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            row (RoadmapTicketRow): The roadmap row.
+            folder (Path): The ticket's folder.
+            plan (TicketPlanFile): The plan file.
+        """
+        tasks = plan.tasks()
+        files = sorted({path for task in tasks for path in task.files})
+        holders = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).holders(row.id, files)
+        assumptions = TicketProgressFile(folder).assumptions()
+        self.logger.debug("Showing the plan of %s held by %d tickets.", row.id, len(holders))
+        plan.show(row.title, self.relative(folder / self.PLAN_FILE), holders, assumptions)
+        warnings = self._importers(config).warnings(tasks, StartArea(self.root).paths(row))
+        done = await DoneTickets(self.root, config.git.development_branch).done()
+        warnings += PlanWaitCheck().warnings(row.id, tasks, done)
+        self.logger.debug("Showing %d warnings of %s.", len(warnings), row.id)
+        for warning in warnings:
+            self.console.line(LineKind.WARNING, warning)
+
+    async def _present(self, config: HarnessConfig, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
+        """Print the plan view and its warnings, then ask what the plan seems to miss.
+
+        Args:
+            config (HarnessConfig): The configuration.
+            row (RoadmapTicketRow): The roadmap row.
+            folder (Path): The ticket's folder.
+            plan (TicketPlanFile): The plan file.
+
+        Notes:
+            - An answer writes the plan again, and that write keeps the recorded personal variant (REQ-T01-14).
+        """
+        await self._show(config, row, folder, plan)
+        review = PlanQuestionReview(self.root, folder, self.console)
+        review.plan = TicketPlanFile(folder, keeps_variant=True)
+        if review.review(row.title):
+            self.logger.debug("The plan of %s was written again, showing it again.", row.id)
+            await self._show(config, row, folder, plan)
 
     async def _plan(
         self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path, variant: Optional[PersonalVariant]
@@ -246,6 +284,8 @@ class TicketPlanning(TicketFlow):
             self.logger.debug("Adding %d personal briefs for %s.", len(variant.briefs), row.id)
             agent.requests.apply_briefs({brief.kind: brief.text for brief in variant.briefs})
         template = AppConfigFile().templates(TicketOpening.TEMPLATE_OWNER) / self.PROMPT_FILE
+        importers = self._importers(config)
+        areas = StartArea(self.root).paths(row)
         problem = self.NO_PROBLEM
         refusal: Optional[Exception] = None
         for attempt in range(1, self.ANSWERS_MAX + 1):
@@ -254,7 +294,7 @@ class TicketPlanning(TicketFlow):
                 answer = await agent.ask(
                     config, AgentKind.PLANNER, row.id, template, self._values(row, facts, problem), PlanAnswer
                 )
-                return self._arrange(answer)
+                return self._arrange(answer, importers, areas)
             except (SETicketAgentAnswerInvalid, SEGraphError) as error:
                 problem = error.cause
                 refusal = error
@@ -320,7 +360,7 @@ class TicketPlanning(TicketFlow):
                     "Run the plan with hscaffold ticket run.",
                 )
             self.logger.info("The plan of %s awaits approval, showing it.", identifier)
-            self._present(row, folder, plan)
+            await self._present(config, row, folder, plan)
             self._warn_kept_pack(identifier, plan, workflow)
             return ExitCode.SUCCESS
         variant = self.variants.for_ticket(identifier, config)
@@ -329,7 +369,8 @@ class TicketPlanning(TicketFlow):
             pack = variant.pack
         else:
             pack = TicketPackSelection(self.root, self.console).select(identifier, config.orchestrator, workflow, ask)
-        facts = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).write(row)
+        tickets = self.root.joinpath(*self.TICKETS_FOLDER.split("/"))
+        facts = PlannerFacts(self.root, tickets, importers=self._importers(config)).write(row)
         tasks, moves, assumptions = await self._plan(config, row, facts, variant)
         plan.write(row.title, tasks, pack if pack.name != WorkflowPackChoice.DEFAULT else None, variant)
         progress = TicketProgressFile(folder)
@@ -338,7 +379,7 @@ class TicketPlanning(TicketFlow):
         for move in moves:
             progress.add_event(move)
         progress.add_event(self.WRITTEN_EVENT.format(tasks=len(tasks), waves=len(plan.waves())))
-        self._present(row, folder, plan)
+        await self._present(config, row, folder, plan)
         profile = self.adapter.desktop_profile() if self.adapter else None
         await TicketMomentNotifier(self.root).notify(
             NotifyEvent.PLAN_TO_APPROVE, identifier, profile, moment=plan.digest()

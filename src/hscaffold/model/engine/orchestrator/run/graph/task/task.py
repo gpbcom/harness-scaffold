@@ -2,15 +2,24 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, List
+from typing import ClassVar, Dict, List
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+)
 
 # First-party imports
 from hscaffold.model.engine.orchestrator.run.graph.task.exception import (
     SEPlanTaskInvalidAgent,
     SEPlanTaskInvalidBrief,
+    SEPlanTaskInvalidChanges,
     SEPlanTaskInvalidCovers,
     SEPlanTaskInvalidDependsOn,
     SEPlanTaskInvalidDoneWhen,
@@ -28,6 +37,7 @@ class PlanTask(BaseModel):
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         ID_PATTERN (ClassVar[str]): The shape of a task id and of each id of ``depends_on``.
+        CHANGE_PATTERN (ClassVar[str]): The shape of a dotted public name of ``changes``.
         id (str): The task's id, as ``K01``.
         title (str): The task's title.
         agent (str): The agent kind that works the task.
@@ -37,6 +47,8 @@ class PlanTask(BaseModel):
         done_when (str): How the task is accepted.
         covers (List[str]): The requirements of the ticket the task meets.
         interface (str): The interface the tests and the code meet on, possibly empty.
+        changes (List[str]): The public names the task renames, moves, removes or gives another signature, for
+            their importers. Left out of every dump while empty.
     """
 
     model_config = ConfigDict(
@@ -50,6 +62,7 @@ class PlanTask(BaseModel):
     )
 
     ID_PATTERN: ClassVar[str] = r"^K\d{2,}$"
+    CHANGE_PATTERN: ClassVar[str] = r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)+$"
 
     id: str = Field(description="The task's id, as K01.")
     title: str = Field(description="The task's title.")
@@ -60,6 +73,12 @@ class PlanTask(BaseModel):
     done_when: str = Field(description="How the task is accepted.")
     covers: List[str] = Field(default=[], description="The requirements of the ticket the task meets.")
     interface: str = Field(default="", description="The interface the tests and the code meet on.")
+    changes: List[str] = Field(
+        default=[],
+        description=(
+            "The public names the task renames, moves, removes or gives another signature, for their importers."
+        ),
+    )
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> str:
@@ -247,3 +266,45 @@ class PlanTask(BaseModel):
         if not isinstance(value, str):
             raise SEPlanTaskInvalidInterface(f"Invalid interface: {value!r}.", "Must be a string.")
         return value.strip()
+
+    @field_validator("changes", mode="before")
+    def validate_changes(cls, value: JsonValue) -> List[str]:
+        """Check that ``changes`` is a list of dotted public names, and drop the repeated ones.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[str]: The names, stripped of spaces and backticks, each listed once in its first place.
+
+        Raises:
+            SEPlanTaskInvalidChanges: If the value is no list of names matching ``CHANGE_PATTERN``.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise SEPlanTaskInvalidChanges(f"Invalid changes: {value!r}.", "Must be a list of dotted public names.")
+        names = [item.strip().strip("`") if isinstance(item, str) else "" for item in value]
+        if any(not re.fullmatch(cls.CHANGE_PATTERN, name) for name in names):
+            raise SEPlanTaskInvalidChanges(
+                f"Invalid changes: {value!r}.", "Must be a list of dotted public names, as package.module.Name."
+            )
+        return list(dict.fromkeys(names))
+
+    @model_serializer(mode="wrap")
+    def serialize_task(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
+        """Dump the task, leaving out the ``changes`` key while it holds no name.
+
+        Args:
+            handler (Callable): The default serialiser of the model.
+
+        Returns:
+            Dict[str, JsonValue]: The dumped task.
+
+        Notes:
+            - A task written before the field keeps its dump, so its plan keeps its digest and its approval.
+        """
+        data: Dict[str, JsonValue] = handler(self)
+        if not self.changes:
+            data.pop("changes", None)
+        return data

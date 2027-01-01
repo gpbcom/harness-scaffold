@@ -19,6 +19,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.run.check.check import PackClaimCheck
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
+from hscaffold.module.ticket.start.rule.area.area import StartArea
 
 
 class TicketClaims:
@@ -35,6 +36,7 @@ class TicketClaims:
         prover (ClaimProver): The prover of the claims, which keeps the proofs of each round.
         handoffs (HandoffFile): The hand-offs of the ticket.
         round_number (int): The round of the run, 0 before the first one.
+        areas (Optional[List[str]]): The areas of the ticket, ``None`` until given or first read when judging.
         logger (Logger): The logger of the class.
     """
 
@@ -48,6 +50,7 @@ class TicketClaims:
         integration: TicketIntegration,
         load: TicketTestLoad,
         check: Optional[ClaimCheck] = None,
+        areas: Optional[Sequence[str]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the claims of a ticket's run.
@@ -59,6 +62,7 @@ class TicketClaims:
             integration (TicketIntegration): The integration of the run.
             load (TicketTestLoad): The loading of tests, whose configuration and language packs are used.
             check (Optional[ClaimCheck]): The check of a claim, the one of the language packs when ``None``.
+            areas (Optional[Sequence[str]]): The areas of the ticket, those of its roadmap row when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
@@ -71,6 +75,25 @@ class TicketClaims:
         self.prover = ClaimProver(root, ticket_id, self.check, ClaimTarget(tasks, integration.ownership))
         self.handoffs = HandoffFile(root, ticket_id)
         self.round_number = 0
+        self.areas: Optional[List[str]] = None if areas is None else list(areas)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _ticket_areas(self) -> List[str]:
+        """Give the areas of the ticket, reading its roadmap row once when none were given.
+
+        Returns:
+            List[str]: The areas, empty when the ticket has none, so that no file lies inside them.
+        """
+        if self.areas is None:
+            self.areas = StartArea(self.root).held(self.ticket_id)
+            if self.areas:
+                self.logger.debug("The areas of %s are %s.", self.ticket_id, self.areas)
+            else:
+                self.logger.warning("No area was read for %s, so no unowned file can be given.", self.ticket_id)
+        return self.areas
 
     ############################
     # Publicly Exposed Methods #
@@ -118,7 +141,7 @@ class TicketClaims:
         """
         ownership = self.integration.ownership
         self.prover.target = ClaimTarget(self.tasks, ownership)
-        judge = ClaimJudge(self.tasks, ownership, self.prover, self.drift)
+        judge = ClaimJudge(self.tasks, ownership, self.prover, self.drift, areas=self._ticket_areas())
         patch = await self.handoffs.patch_path(task_id)
         pending = patch if patch.is_file() else None
         judgements: List[ClaimJudgement] = []

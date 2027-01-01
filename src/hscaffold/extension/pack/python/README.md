@@ -313,6 +313,22 @@ reported.
 the function `language` of the module `tree_sitter_python`. A `structure` rule may query Python files with it. The list
 is a constant of the pack, `TREE_LANGUAGES`, and a new list is returned on each call.
 
+### The importers
+
+[`PythonImporterScanner`](importer/importer.py) is the pack's reading of the importers of each public name, the optional
+[`ImporterScanner`](../importer.py) interface of a language pack. It reads the files of a tree with the standard `ast`
+module, never imports them, and answers for each name that the files of the given paths define: the files of the tree
+that import it, by their paths relative to the tree. Only a class or a function at module level is public, and a name
+with a leading underscore is never listed.
+
+It reads only `from <module> import <name>` among the module-level statements and their `if` and `try` blocks. A name
+a package's `__init__.py` re-exports is followed to the file that defines it. The folders `__pycache__`, `build`,
+`dist`, `node_modules` and `venv`, and every hidden folder, are not read, and a file that cannot be read or parsed
+defines and imports nothing. A name whose dotted form is no `NameImporters` name, such as one in a hyphenated folder,
+is not listed. When two files share a module name, each is listed with the importers of that module.
+
+This scanner is the one the engine uses for REQ-T06-35 ([REQ-T06-35](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)). The planner's facts ([`PlannerFacts`](../../../module/ticket/plan/fact/fact.py)) list these importers in the `## Importers` section, and the plan check ([`PlanImporters`](../../../module/ticket/plan/importer/importer.py)) compares the `changes` of the plan with them, so that every file importing a changed public name has an owner task. The interface is optional: a pack without it lists no importers, and the engine is then told so in the facts (see [the orchestrator](../../../engine/orchestrator/README.md)).
+
 ### The CI steps
 
 `ci_steps(config)` gives the CI steps of the selected toolchain, and the pipeline of the Git host is rendered from them
@@ -627,6 +643,7 @@ python/
 │   ├── editorconfig/editorconfig.py # EditorConfigSettingReader: the line length of .editorconfig
 │   └── source/source.py            # KeyLines: the line of each key of a TOML or INI file
 ├── code/                           # PythonCodeItemScanner: the code items of a Python file
+├── importer/importer.py            # PythonImporterScanner: the importers of each public name of a tree
 │   ├── model/model.py              # PythonModelReader: the data models of a Python file
 │   └── migration/migration.py      # PythonMigrationReader: the columns a migration adds
 └── (src/hscaffold/conf/)           # Shipped with the engine, beside this folder's parent

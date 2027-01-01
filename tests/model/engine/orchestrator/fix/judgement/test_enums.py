@@ -11,6 +11,7 @@ class TestEnums:
             "GIVE": "give",
             "NEEDLESS": "needless",
             "RETURN": "return",
+            "STOP_OUTSIDE": "stop-outside",
             "STOP_PLAN": "stop-plan",
             "STOP_REBUILD": "stop-rebuild",
             "STOP_UNOWNED": "stop-unowned",

@@ -143,6 +143,28 @@ Run them from the repository root, one folder at a time:
 uv run pytest tests/contract/language/pack -n 2
 ```
 
+## Companion interface: importer scanner
+
+The importer scanner is the optional companion of a language pack: `ImporterScanner`, in
+[`importer.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/pack/importer.py), matched
+to a pack by its `PACK_ID`. It lists, for each public name defined in the files of the given paths, the files of the tree
+that import it, as `NameImporters` models. The planner's facts and the plan check use it to find the importers a plan must
+own ([REQ-T06-35](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md)).
+
+The Python pack provides one, `PythonImporterScanner`. A pack without one cannot list importers, so the plan check
+refuses nothing for its files, and the check says so in a warning shown with the plan.
+
+```python
+class ImporterScanner(ABC):
+    PACK_ID: ClassVar[str]
+
+    def importers(self, root: Path, paths: Sequence[str]) -> List[NameImporters]: ...
+```
+
+| Model | Module |
+| --- | --- |
+| `NameImporters` | `hscaffold.model.extension.pack.importer.importer` |
+
 ## Related pages
 
 - [Git host interface](git-host.md), the other adapter interface of the engine.

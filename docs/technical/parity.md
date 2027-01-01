@@ -142,6 +142,24 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/workflows/ticket-run.js` | `hscaffold.module.ticket.plan.document.document.TicketPlanFile` | `tests/e2e/parity/run/test_wave.py` | `TestWaveParity.test_an_approved_plan_runs_to_the_person_s_code_review_with_nothing_committed` | carried |  |  |
 | script | `.github/scripts/releases/close_done.py` | `hscaffold.module.board.sync.sync.BoardSync` | `tests/e2e/parity/git/test_release.py` | `TestReleaseParity.test_the_merged_work_closes_its_tickets_epics_phase_and_milestone_once` | carried |  |  |
 
+## Built beyond the checklist
+
+The engine also does the following, which the bootstrap harness did not do as a row of the checklist.
+
+- A plan owns every file its tasks need, beside `TKT-4` and `TKT-19`: T9.75,
+  [REQ-T06-35](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md).
+  - The planner's facts list, for each public name a ticket may change, the files that import it. A language pack
+    lists them through its `ImporterScanner` ([language pack interface](interfaces/language-pack.md)); the Python pack
+    provides one, and a pack without one lists none, so the plan check refuses nothing for its files.
+  - The plan check refuses a plan whose task changes a name and leaves an importer inside the ticket's areas with no
+    owner, and names the name and the file. An unowned importer outside the areas is a warning shown with the plan, and
+    the plan is not refused.
+  - A proved blocking file inside the areas is given to the blocked task, which is retried, with no question to the
+    person; the approval of the plan stands and `PROGRESS.md` names the file and the task. A proved blocking file
+    outside the areas stops the run and is named for the person.
+  - A brief that waits for a ticket already done is flagged by the plan check, with the task and the ticket, as a
+    warning shown with the plan and never a refusal.
+
 ## Speed-ups still to build
 
 Five speed-ups of the ticket flow, decided by the owner
@@ -158,9 +176,6 @@ holds and names a test for each row.
 - Only what a fix changed is verified between full runs: T9.74,
   [REQ-T06-34](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md),
   beside `TKT-6`.
-- A plan owns every file its tasks need: T9.75,
-  [REQ-T06-35](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-35-a-plan-owns-every-file-its-tasks-need.md), beside `TKT-4`
-  and `TKT-19`.
 - The test job of a generated pipeline is split into shards: T9.76,
   [REQ-T03-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md),
   beside `TKT-15`.

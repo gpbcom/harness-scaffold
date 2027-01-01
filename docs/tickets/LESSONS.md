@@ -217,6 +217,7 @@ happened, so that each problem is closed once and never met twice
 | [L-215](#l-215) | 2026-12-31 | An outline part whose task lost its wave skipped every wave | 🟢 Closed |
 | [L-216](#l-216) | 2027-01-01 | A root file CI's harness job watches selected no harness test in the verifier | 🟢 Closed |
 | [L-217](#l-217) | 2027-01-01 | The git guard ignored a cd inside a subshell | 🟢 Closed |
+| [L-218](#l-218) | 2027-01-01 | A fix task for an unowned failure was refused every file no task owns | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3345,3 +3346,23 @@ happened, so that each problem is closed once and never met twice
   with certainty (quoted or escaped alone, unbalanced, a case pattern) is read as before, with no subshell cd followed.
 - **Test:** `tests/harness/gitflow/test_guard_follows_cd.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-218"></a>L-218: A fix task for an unowned failure was refused every file no task owns
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.47, run wf_b6cb93d7-85a (2027-01-01)
+- **What happened:** In Verify, tests/layout/documentation/manual/help/test_coverage.py failed and no task owned it, so
+  the round made the fix task FIX-tests/layout/documentation/manual/help/test_coverage.py. Its worker was blocked by
+  docs/manual/f03-harness-lifecycle.md, which no task owned either; ticket_tree.py adopt refused it as no task of the
+  plan of T9.47, and the run ended without a review.
+- **Cause:** TaskScope.adopt found the plan tasks of a fix task only in an ID of task IDs (FIX-K01+K02): a fix task
+  named after a failing file had none, and every path was refused before any of adopt's checks.
+- **Fix:** TaskScope.adopt reads a fix task named after a failing file (FIX-<file>, as ownersOf of ticket-run.js makes
+  it) as a task owning that file, a test-writer when it is a test (as agentFor makes it), and judges each path under the
+  same checks as any task's: another task's or open ticket's file, a guard test, a document of the ticket, a path
+  outside the repository, a file develop changed and, for a test-writer, a file that is no test are still refused. A
+  file given goes to the fix task itself and is tracked as the ticket's own (TicketIntegrator._give), so the checks'
+  clean tree and finish take it, with PLAN.md left as approved, as the fix task's failing file is; run again it gives
+  nothing twice. A fix task of task IDs the plan does not know, or one merged with another, still gets nothing.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

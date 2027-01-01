@@ -19,6 +19,11 @@ ticket's merged file. ``adopt`` refuses it with ``behind`` true, and the shared 
 A test-writer is never given a file that is no test (TKT-4, TKT-19): in T5.26 the test-writer K02 was given
 ``agent.py`` of ``src/``. ``adopt`` refuses it with ``tests_only`` true, naming the tasks whose folder holds it, and
 a fix task of a test-writer and a coding task gives it to the coding task.
+
+A fix task the Verify round made for a failing file no task owns (``FIX-<file>``) is given a file no task owns, as the
+ticket's own file, under the same checks (TKT-19): in T9.47 the fix task of the failing
+``tests/layout/documentation/manual/help/test_coverage.py`` was blocked by a manual page no task owned, and ``adopt``
+refused it only because the fix task was no task of the plan.
 """
 
 from __future__ import annotations
@@ -62,6 +67,11 @@ WORKER_TREE = ".claude/worktrees/wf_6c3cddeb-d77-54"
 FRESH = "backend/svc/src/erp_svc/other/fresh.py"
 TEST_HELPER = "tests/harness/layout/moves/conftest.py"
 DOCUMENTS = ["PLAN.md", "TICKET.md", "PROGRESS.md", "REVIEW.md", "EXPLAIN.md", "IMPLEMENTATION.md"]
+FAILING_TEST = "tests/layout/manual/help/test_coverage.py"
+FAILING_HELPER = "tests/layout/manual/help/helpers.py"
+FAILING_SOURCE = "backend/svc/src/erp_svc/orphan/orphan.py"
+TEST_FIX = f"FIX-{FAILING_TEST}"
+SOURCE_FIX = f"FIX-{FAILING_SOURCE}"
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -172,11 +182,13 @@ class TestTicketTreeAdopt:
         result = adopt(main, "K02", HELD_BY_OTHER)
         assert refused_owners(result) == [[HELD_BY_OTHER, OTHER]]
 
-    def test_a_task_the_plan_does_not_know_gets_nothing(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize("task", ["K09", "FIX-K02+K09", f"FIX-FIX-{FAILING_TEST}+K02", "FIX-"])
+    def test_a_task_the_plan_does_not_know_gets_nothing(self, tmp_path: Path, task: str) -> None:
         main = readme_repo(tmp_path)
-        result = adopt(main, f"FIX-{README}", README)
+        result = adopt(main, task, README)
         assert result["adopted"] == []
         assert refused_owners(result) == [[README, ""]]
+        assert README not in own_paths(main)
 
     def test_a_fix_task_of_several_tasks_gives_the_file_to_the_first(self, tmp_path: Path) -> None:
         main = readme_repo(tmp_path)
@@ -370,3 +382,80 @@ class TestTicketTreeAdopt:
         result = adopt(main, "FIX-K03+K02", OLD_SUB_FOLDER_FILE)
         assert result["adopted"] == [{"task": "K02", "file": OLD_SUB_FOLDER_FILE}]
         assert OLD_SUB_FOLDER_FILE in plan_files(main, "K02")
+
+    def test_a_fix_task_of_a_failing_file_no_task_owns_is_given_a_file_no_task_owns_as_the_ticket_s_own(
+        self, tmp_path: Path
+    ) -> None:
+        main = readme_repo(tmp_path)
+        plan_before = (main / TICKET_FOLDER / "PLAN.md").read_text(encoding="utf-8")
+        write(main, {README: "# svc, with the new command\n"})
+        result = adopt(main, SOURCE_FIX, README)
+        assert result["adopted"] == [{"task": SOURCE_FIX, "file": README}]
+        assert result["refused"] == []
+        assert result["tracked"] == [README]
+        assert README in own_paths(main)
+        assert README in CheckRepository().changed_files("develop", TICKET, main)
+        assert (main / TICKET_FOLDER / "PLAN.md").read_text(encoding="utf-8") == plan_before
+
+    def test_a_test_fix_task_of_a_failing_test_no_task_owns_is_given_a_test_file(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        write(main, {FAILING_TEST: "def test_a() -> None:\n    pass\n", FAILING_HELPER: "NAMES = []\n"})
+        git(main, "add", "--", FAILING_TEST, FAILING_HELPER)
+        git(main, "commit", "-q", "-m", "manual tests")
+        result = adopt(main, TEST_FIX, FAILING_HELPER, FAILING_TEST)
+        assert result["adopted"] == [{"task": TEST_FIX, "file": FAILING_HELPER}]
+        assert result["refused"] == []
+        assert FAILING_HELPER in own_paths(main)
+
+    def test_a_fix_task_of_a_failing_file_gives_nothing_twice(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        assert adopt(main, SOURCE_FIX, README)["adopted"] == [{"task": SOURCE_FIX, "file": README}]
+        again = adopt(main, SOURCE_FIX, README)
+        assert again["adopted"] == []
+        assert again["refused"] == []
+        assert own_paths(main).count(README) == 1
+
+    def test_a_test_fix_task_of_a_failing_test_is_never_given_a_file_that_is_no_test(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, TEST_FIX, README)
+        assert result["adopted"] == []
+        tests_only = refused_flags(result, "tests_only")
+        assert [name for name, _ in tests_only] == [README]
+        assert f"{TEST_FIX} is a test-writer, which writes tests only" in tests_only[0][1]
+        assert README not in own_paths(main)
+
+    def test_a_fix_task_of_a_failing_file_is_refused_another_task_s_file_a_document_and_a_path_outside(
+        self, tmp_path: Path
+    ) -> None:
+        main = readme_repo(tmp_path)
+        plan = f"{TICKET_FOLDER}/PLAN.md"
+        elsewhere = str(tmp_path / "elsewhere" / MKDOCS)
+        result = adopt(main, SOURCE_FIX, BASE_SERVICE, plan, elsewhere)
+        assert result["adopted"] == []
+        assert sorted(refused_owners(result)) == sorted([[BASE_SERVICE, "K01"], [plan, ""], [elsewhere, ""]])
+        assert [name for name, _ in refused_flags(result, "document")] == [plan]
+        assert BASE_SERVICE not in own_paths(main)
+
+    def test_a_fix_task_of_a_failing_file_is_never_given_a_guard_test(self, tmp_path: Path) -> None:
+        main = guard_repo(tmp_path)
+        result = adopt(main, SOURCE_FIX, LANGUAGE_GUARD, ORDINARY)
+        assert result["adopted"] == [{"task": SOURCE_FIX, "file": ORDINARY}]
+        guards = refused_guards(result)
+        assert [name for name, _ in guards] == [LANGUAGE_GUARD]
+        assert guards[0][1].startswith("a guard test that walks the whole source tree, which no task of the plan owns")
+        assert LANGUAGE_GUARD not in own_paths(main)
+
+    def test_a_fix_task_of_a_failing_file_is_never_given_a_file_develop_changed(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        develop_changes(main, {OLD_SUB_FOLDER_FILE: "OLD = 2\n"})
+        result = adopt(main, SOURCE_FIX, OLD_SUB_FOLDER_FILE)
+        assert result["adopted"] == []
+        assert [name for name, _ in refused_flags(result, "behind")] == [OLD_SUB_FOLDER_FILE]
+        assert OLD_SUB_FOLDER_FILE not in own_paths(main)
+
+    def test_a_fix_task_of_a_failing_file_is_never_given_a_file_another_open_ticket_holds(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        other_ticket_holds(main, HELD_BY_OTHER)
+        result = adopt(main, SOURCE_FIX, HELD_BY_OTHER)
+        assert result["adopted"] == []
+        assert refused_owners(result) == [[HELD_BY_OTHER, OTHER]]

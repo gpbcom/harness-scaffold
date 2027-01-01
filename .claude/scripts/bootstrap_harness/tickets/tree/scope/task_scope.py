@@ -9,6 +9,7 @@ from typing import ClassVar, List, Optional, Set, Tuple
 from bootstrap_harness.layout.mergeable_files import MergeableFiles
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
+from bootstrap_harness.plans.plan_graph import PlanGraph
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
 from bootstrap_harness.tickets.start.ticket_plans import TicketPlans
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
@@ -23,7 +24,8 @@ class TaskScope:
     """The judgement of a hand-off's files against its task in the plan: listed, added, or refused (TKT-19).
 
     Attributes:
-        FIX_PREFIX (str): What starts the ID of a fix task the workflow made of several tasks (``FIX-K01+K02``).
+        FIX_PREFIX (str): What starts the ID of a fix task the workflow made of several tasks (``FIX-K01+K02``), or
+            for a failing file no task of the plan owns (``FIX-tests/x/test_a.py``).
         FIX_JOIN (str): What joins their IDs.
         NEW_STATUSES (str): The ``git diff --name-status`` letters whose last path is new in the ticket.
         MARKER (str): The name of the file that makes a folder a Python package.
@@ -62,6 +64,14 @@ class TaskScope:
           applied as before (a lock file a manifest rewrote), but a guard test.
         - A task the plan does not know (a fix task named after a file no task owns) is not judged: its files are
           applied as before.
+        - **A fix task named after a failing file no task owns is given a file no task owns, under the same checks**
+          (TKT-19, T9.47): the Verify round makes ``FIX-<file>`` for such a failure (``ownersOf`` of
+          ``ticket-run.js``), and its worker was blocked by ``docs/manual/f03-harness-lifecycle.md``, which no task
+          owned either. ``adopt`` refused it, and every other path, as given to no task of the plan, and the run ended
+          without a review. ``adopt`` now reads that fix task as owning its failing file, a test-writer when the file
+          is a test (as ``agentFor`` makes it), and gives it what it may be given as to any task; the file is the
+          ticket's own, not a task's of ``PLAN.md``, exactly as the fix task's failing file is. A fix task of IDs
+          (``FIX-K09``) the plan does not know, or one merged with another, still gets nothing.
         - **A file no task of the plan owns that a task needs is given to it by ``adopt``** (LV-P0-02): before, the
           run stopped for a plan change (five stops in P0, T0.06 and T0.07 on the README of a parent folder). A file
           another task owns, or one another open ticket holds, is never given.
@@ -376,6 +386,45 @@ class TaskScope:
                 return other
         return ""
 
+    def _failure_task(self, top: Path, task: str, graph: List[JsonTypes.Object]) -> Optional[JsonTypes.Object]:
+        """Return the fix task the workflow made for a failing file no task of the plan owns, as ``adopt`` judges it.
+
+        Args:
+            top (Path): The ticket's home.
+            task (str): The task ID, such as ``FIX-tests/x/test_a.py``.
+            graph (List[JsonTypes.Object]): The tasks of the plan.
+
+        Returns:
+            Optional[JsonTypes.Object]: The fix task, with its ``id``, the failing file as its one file and the
+                test-writer as its ``agent`` when that file is a test; ``None`` for a task of the plan, an ID that is
+                no fix task, one of task IDs (``FIX-K09``), one merged with others, or a file outside the repository.
+
+        Notes:
+            - ``ticket-run.js`` names such a fix task ``FIX-<file>`` (``ownersOf``) and gives it to the test-writer
+              when the file is in a test folder (``agentFor``). ``WeakeningFinder.is_test_file`` reads every such file
+              as a test, and a few more, so that a test-writer's fix task is never taken for a coding one: at worst a
+              coding fixer is refused a file that is no test, the conservative side (TKT-8).
+            - **A merged ID is never read as a file** (``FIX-FIX-<file>+K02``): ``+`` joins tasks, and such a fix task
+              gets nothing, as before.
+        """
+        rest = task[len(self.FIX_PREFIX) :] if task.startswith(self.FIX_PREFIX) else ""
+        if (
+            not rest
+            or any(str(item.get("id")) == task for item in graph)
+            or rest.startswith(self.FIX_PREFIX)
+            or self.FIX_JOIN in rest
+            or PlanGraph.TASK_ID_PATTERN.match(rest)
+        ):
+            self.logger.debug("%s is no fix task of a failing file.", task)
+            return None
+        failing = self.paths.relative(top, rest)
+        if failing is None:
+            self.logger.info("%s names no file of the repository: no fix task of a failing file (TKT-19).", task)
+            return None
+        agent = self.TEST_AGENT if self.tests.is_test_file(failing) else ""
+        self.logger.debug("%s is the fix task of %s, a test-writer: %s.", task, failing, bool(agent))
+        return {"id": task, "agent": agent, "files": [failing]}
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -557,19 +606,25 @@ class TaskScope:
         Args:
             top (Path): The ticket's home.
             ticket (str): The ticket ID.
-            task (str): The task that needs them, a fix task of several tasks included (``FIX-K01+K02``).
+            task (str): The task that needs them, a fix task of several tasks included (``FIX-K01+K02``), or the fix
+                task of a failing file no task owns (``FIX-tests/x/test_a.py``).
             paths (List[str]): The files, relative to the repository, absolute under the home or in a worker worktree.
 
         Returns:
-            ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's), as the repository
-                names it; under ``refused``, each path another task of the plan or another open ticket holds, with it,
-                each guard test no task owns, each document of the ticket no task lists, each path outside the
-                repository, as given, each path ``origin/develop`` changed after the base of ``HEAD`` (also under
-                ``behind``), each path that is no test for a task that only writes tests (also under ``tests_only``),
-                or every path when the plan does not know the task. A path the task already lists is in neither.
+            ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's, the fix task itself
+                for a failing file's), as the repository names it; under ``refused``, each path another task of the
+                plan or another open ticket holds, with it, each guard test no task owns, each document of the ticket
+                no task lists, each path outside the repository, as given, each path ``origin/develop`` changed after
+                the base of ``HEAD`` (also under ``behind``), each path that is no test for a task that only writes
+                tests (also under ``tests_only``), or every path when the plan does not know the task. A path the task
+                already lists is in neither.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
+        failure = None if mine else self._failure_task(top, task, graph)
+        if failure is not None:
+            self.logger.info("%s is the fix task of a failing file no task owns: its files are judged (TKT-19).", task)
+            mine = [failure]
         verdict = ScopeVerdict()
         own = [entry for item in mine for entry in self._files(item)]
         others = [item for item in graph if item not in mine]

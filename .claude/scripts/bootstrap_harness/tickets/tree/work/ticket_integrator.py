@@ -439,11 +439,28 @@ class TicketIntegrator:
             current (List[str]): The integrated tasks whose definition was current before.
 
         Returns:
-            Tuple[List[Dict[str, str]], List[JsonTypes.Value]]: The files written to the plan, and those tracked.
+            Tuple[List[Dict[str, str]], List[JsonTypes.Value]]: The files written to the plan, then those given to a
+                fix task of a failing file, and those tracked.
+
+        Notes:
+            - **A file given to the fix task of a failing file no task owns is the ticket's own, not a task's of
+              ``PLAN.md``** (TKT-19, T9.47): that fix task is no task of the plan, so nothing is written there and the
+              approval stays; it is listed after the plan's files unless it was the ticket's own already, so that run
+              again it is given nothing twice (TKT-23).
         """
+        plan = {str(item.get("id")) for item in self.scope.plan_tasks(top, ticket)}
+        before = {path: ticket for path in self.states.ticket_paths(self.states.load_state(top, ticket), ticket)}
         own = [name for name in sorted(added) if self.tracker.names_a_file(top, name)]
         tracked = self.tracker.track(top, ticket, own).get("added") if own else []
         adopted = self.additions.record(top, ticket, added, PlanAdditions.ADOPTED)
+        fixed = [
+            {"task": task, "file": name}
+            for name, task in sorted(added.items())
+            if task not in plan and not self.states.owner_of(name, before)
+        ]
+        if fixed:
+            self.logger.info("Gave %d files of %s to a fix task of a failing file, as its own.", len(fixed), ticket)
+        adopted = [*adopted, *fixed]
         followed = [entry["task"] for entry in adopted if entry["task"] in current]
         if followed:
             self.states.definitions.record(self.states.plan_file(top, ticket, state), state, followed)
@@ -504,6 +521,11 @@ class TicketIntegrator:
               the run for ``ticket_tree.py refresh``, which brings develop's version to the shared branch.
             - **A test-writer is never given a file that is no test** (TKT-4, T5.26): it is refused with ``tests_only``
               true, and the workflow stops the run for the plan change that gives it to a coding task.
+            - **The fix task of a failing file no task owns is given a file no task owns, under the same checks**
+              (TKT-19, T9.47): the Verify round's ``FIX-tests/x/test_a.py`` was refused every path as no task of the
+              plan, and the run ended without a review. The file is recorded as the ticket's own, so that the checks'
+              clean tree and ``finish`` take it, and ``PLAN.md`` is left as approved, as for the fix task's failing
+              file; a test-writer's fix task is still refused a file that is no test.
             - **A path that names no file or folder of the repository is never a guard test** (TKT-19, T3.28): K14 of
               T3.28 named a path the Python pack's skeleton writes into a user's project, under ``tests/convention/``,
               and the run stopped on it as a guard. With ``present_only`` such a path is not given either: it is listed

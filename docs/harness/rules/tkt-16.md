@@ -78,7 +78,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
   - a ticket whose `ticket-run` workflow is live (read from the workflows' journals under `CLAUDE_CONFIG_DIR`)
     counts as running even before its `prepare` records it: `next` and `watch` never offer it again, and an approved
-    ticket that shares one of its areas or plan files waits for it, as for an open ticket, in `check` too.
+    ticket that shares one of its areas or plan files waits for it, as for an open ticket, in `check` too. **Of two
+    tickets whose runs are both at their gate on one area or plan file, only the later in roadmap order (phase, then
+    number) waits** (`StartRule._goes_first`), so that they never both yield (L-219).
 
   **`check`, `next`, `resolve` and `watch` take one decision**, `StartRule.problems` then `TicketGroups.rows`: of
   the approved tickets of a group that `check` lets start, a ticket whose run is live (open, or its `ticket-run` at
@@ -215,7 +217,8 @@ On 2026-12-23 T3.11 was merged by #473, so `check --ticket T3.12` printed nothin
 but the main checkout's `feature/tickets` sat 11 commits behind `origin/develop`, other tickets running there, so
 `prepare` did not move it: the workers' worktrees were made without T3.11, and the test-writer stopped, blocked by a
 file of T3.11 its base did not hold. On 2026-12-25 a refresh onto `develop` wrote `develop`'s README graph over the
-one the person had drawn again by hand, uncommitted, without a word (L-179).
+one the person had drawn again by hand, uncommitted, without a word (L-179). On 2027-01-01 the runs of T9.50 and T9.71,
+started in the same minute on one area, each refused itself at its gate for the other, and neither ran (L-219).
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -245,7 +248,7 @@ conflict, or no `--mark-readmes`, changes nothing), `tests/harness/workflows/rea
 (the integrator finishes with `--mark-readmes`, keeps both sides on exit 3 with the gate's one brief and finishes
 again with them resolved; any other refusal is blocked and nothing is published),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
-ticket of a fixture graph and of the real ticket graph),
+ticket of a fixture graph and of the real ticket graph; of two runs at their gate on one area, only the later waits),
 `tests/harness/tickets/start_rule/test_start_rule_stale_base.py` (a ticket whose checkout lacks a prerequisite merged on
 `origin/develop` is refused with the prerequisite, the checkout and `ticket_tree.py refresh --ticket <ID>`; it starts
 once the checkout follows `develop`, when `prepare` fast-forwards the shared branch itself, when the prerequisite is

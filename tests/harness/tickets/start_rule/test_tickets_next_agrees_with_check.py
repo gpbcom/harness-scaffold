@@ -23,6 +23,7 @@ from bootstrap_harness.tickets.start.start_rule import StartRule
 from bootstrap_harness.tickets.start.ticket_graph_file import TicketGraphFile
 from tests.harness.tickets.helpers import (
     APPROVED,
+    DONE,
     FIELD,
     GRAPH_ENV,
     NEXT,
@@ -44,6 +45,8 @@ TICKETS = (NEXT, SAME_AREA, OTHER_AREA, FIELD)
 CONFIG_ENV = "CLAUDE_CONFIG_DIR"
 CLOSED_ENV = "HS_CLOSED_ISSUES"
 WAITS_FOR = re.compile(r"note: (T\d+\.\d{2}) waits for (T\d+\.\d{2}), which starts now")
+ORCHESTRATOR = "src/hscaffold/model/core/config/orchestrator"
+NOT_STARTING = "T9.06"
 
 
 def nothing_runs(config: Path, main: Path) -> Set[str]:
@@ -135,6 +138,27 @@ class TestTicketsNextAgreesWithCheck:
         assert result.returncode == 1
         assert lines(result) == [f"{NEXT} starts now and changes the same area: wait for it (area lock)."]
         assert lines(run(main, "next", SAME_AREA)) == []
+
+    @pytest.mark.parametrize(("earlier", "later"), [("T9.50", "T9.71"), ("T9.99", "T10.01")])
+    def test_of_two_runs_at_their_gate_on_one_area_only_the_later_one_waits(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, earlier: str, later: str
+    ) -> None:
+        main = make_repo(tmp_path)
+        entry: JsonTypes.Object = {"deps": [], "external": [], "area": ORCHESTRATOR, "size": "S"}
+        graph = {"tickets": {ticket: entry for ticket in (DONE, NOT_STARTING, earlier, later)}}
+        (tmp_path / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
+        monkeypatch.setenv(GRAPH_ENV, str(tmp_path / "graph.json"))
+        monkeypatch.setenv(CLOSED_ENV, "")
+        rule, starting = StartRule(), {earlier, later}
+
+        def problems(ticket: str) -> List[str]:
+            return rule.problems(main, ticket, done={DONE}, merged={DONE}, finished={DONE}, starting=starting)
+
+        assert problems(earlier) == []
+        assert problems(later) == [f"{earlier} starts now and changes the same area: wait for it (area lock)."]
+        assert problems(NOT_STARTING) == [
+            f"{other} starts now and changes the same area: wait for it (area lock)." for other in sorted(starting)
+        ]
 
     def test_watch_offers_only_the_tickets_next_returns(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         main = make_repo(tmp_path)

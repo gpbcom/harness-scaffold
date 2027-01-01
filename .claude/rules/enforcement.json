@@ -1280,7 +1280,7 @@
    {
     "kind": "test",
     "path": "tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py",
-    "what": "next, watch and check give one answer for every ticket, of a fixture graph and of the real ticket graph: check refuses a ticket sharing an area with a run at its gate, watch offers only what next returns, a ticket next holds back waits only for one it returns"
+    "what": "next, watch and check give one answer for every ticket, of a fixture graph and of the real ticket graph: check refuses a ticket sharing an area with a run at its gate, watch offers only what next returns, a ticket next holds back waits only for one it returns, of two runs at their gate on one area only the later in roadmap order waits (L-219)"
    },
    {
     "kind": "test",

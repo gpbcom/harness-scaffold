@@ -94,6 +94,27 @@ class StartRule:
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _goes_first(self, ticket: str, other: str, starting: Set[str]) -> bool:
+        """Return whether a ticket starting now goes before another one starting now: it comes first in roadmap order.
+
+        Args:
+            ticket (str): The ticket checked.
+            other (str): The other ticket starting now.
+            starting (Set[str]): The tickets whose run starts now.
+
+        Returns:
+            bool: Whether both start now and ``ticket`` comes before ``other`` by phase, then number.
+
+        Notes:
+            - **Two runs at their gate on one area do not both yield**: on 2027-01-01 T9.50 and T9.71 each refused
+              itself for the other, and neither ran. The earlier one starts, and the later one waits for it.
+        """
+        return ticket in starting and other in starting and self.ledger.key(ticket) < self.ledger.key(other)
+
+    ############################
     # Publicly Exposed Methods #
     ############################
 
@@ -380,10 +401,17 @@ class StartRule:
 
         Returns:
             List[str]: One sentence per such ticket.
+
+        Notes:
+            - When the ticket starts now too (its own run at its gate), only the one later in roadmap order waits
+              (``_goes_first``); a ticket not starting waits for every one.
         """
         self.logger.debug("Starting overlaps: main %s, ticket %s.", main, ticket)
         found: List[str] = []
         for other in sorted(starting - {ticket}):
+            if self._goes_first(ticket, other, starting):
+                self.logger.debug("%s goes before %s, which also starts now.", ticket, other)
+                continue
             what = self.overlap(main, ticket, other)
             if what:
                 lock = "area lock" if what == self.SAME_AREA else "file lock"

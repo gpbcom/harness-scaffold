@@ -11,6 +11,8 @@ from typing import ClassVar, Dict, List, Optional
 # First-party imports
 from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
+from bootstrap_harness.checks.kinds.guard_checks import GuardChecks
+from bootstrap_harness.checks.kinds.python_packages import PythonPackages
 from bootstrap_harness.checks.load.heavy_slots import HeavySlots
 from bootstrap_harness.checks.models.check_base import CheckBase
 from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, SESlotWaitError, SEVerdictFileError
@@ -43,6 +45,7 @@ class ChecksCommand(HarnessCommand):
         PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
         RENDER_PLAN_OPTION (str): The option that draws the view of ``PLAN.md`` in the tree of the checks.
         SELECT_OPTION (str): The option that runs only the tests the files changed since the last full run reach.
+        GUARD_OPTION (str): The option that names a guard test to run again in the tree of the checks, and no check.
         FULL_REASON (str): Why a run without ``SELECT_OPTION`` runs the whole suite.
         DEFAULT_BASE (str): The base branch when none is given.
         runner (CheckCommands): Runs the commands of the checks.
@@ -56,6 +59,7 @@ class ChecksCommand(HarnessCommand):
         slots (HeavySlots): The machine-wide queue the code checks wait in, at most ``HS_HEAVY_SLOTS`` at once.
         verdict_file (VerdictFile): The verdict file of a ticket, cleared by a run and read by ``--page``.
         plan_view (PlanView): Draws the view of ``PLAN.md`` in the tree its check runs in.
+        guard_checks (GuardChecks): Runs the guard tests of ``GUARD_OPTION`` in the tree of the checks.
         selector (SuiteSelector): Chooses the tests of a selected round.
         baseline (FullBaseline): The last full run of the ticket, that a selected round follows.
         open_failures (OpenFailures): Reads the files a verdict's failed code checks name.
@@ -124,6 +128,16 @@ class ChecksCommand(HarnessCommand):
           The verdict names its ``selection`` (``full`` or ``selected``, with its test paths), and a selected verdict
           is never recorded for reuse. The engine suite took 19 to 31 minutes at each of about four and a half rounds
           per ticket, its cap at its ceiling (L-163, L-207, L-208).
+        - **A guard test is judged on the ticket's own tree, never on the shared checkout** (TKT-19, TKT-6, L-221):
+          ``--ticket <ID> --guard <path> [--guard <path> ...]`` runs no other check. In the tree of the code checks,
+          made and removed as theirs, in a heavy-work slot, a test file the tree holds runs alone
+          (``uv run pytest <path> -q -n 2``), a path under ``tests/convention/`` that is no test file, or a test file
+          of it the tree lacks, runs ``tests/convention`` once, and any other path the tree lacks is another ticket's
+          file and passes, ``absent from the ticket's own tree``. The last line printed is
+          ``{"guards": [{"path", "target", "passed", "exit_code", "reason"}], "passed": bool}``, and it exits 0
+          whatever the guards gave: ``ticket-run.js`` reads the JSON. On 2027-01-01 T9.68 stopped in wave 3 on two
+          tests that failed in the shared checkout only on T9.71's uncommitted tests first, and passed on T9.68's own
+          tree.
     """
 
     USAGE: ClassVar[
@@ -135,6 +149,7 @@ Usage, from the repository root, on the ticket branch:
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --render-plan [--base develop]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --select [--base develop]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 --guard <path> [--guard <path> ...] [--base develop]
 
 Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no Python source for
 mypy) is reported under
@@ -193,6 +208,14 @@ them, with ``tests/convention`` and ``tests/layout``. The whole suite runs inste
 ``pyproject.toml``, ``uv.lock``, a ``conftest.py`` or under ``src/hscaffold/core/``, ``src/hscaffold/conf/`` or the
 checks' own code. The verdict names its ``selection``: ``full``, or ``selected`` with its test paths and the changed
 modules imported by more than one package (``wide``). A selected verdict is never recorded for reuse.
+
+``--guard <path>``, once per guard test, runs no other check: it runs each guard test again in the tree of the code
+checks (the ticket's own changes, onto ``origin/develop`` when it moved), never in the main checkout, where another
+ticket's uncommitted work may fail it. A test file the tree holds runs alone, a path under ``tests/convention/`` that
+is no test file, or a test file of it the tree lacks, runs ``tests/convention`` once, and any other path the tree lacks
+is another ticket's file and passes, ``absent from the ticket's own tree``. The last line printed is
+``{"guards": [{"path", "target", "passed", "exit_code", "reason"}], "passed": bool}``, and it exits 0 whatever the
+guards gave.
 """  # noqa: E501
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
@@ -202,6 +225,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
     PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
     RENDER_PLAN_OPTION: ClassVar[str] = "--render-plan"
     SELECT_OPTION: ClassVar[str] = "--select"
+    GUARD_OPTION: ClassVar[str] = "--guard"
     FULL_REASON: ClassVar[str] = "a full run was asked for"
     DEFAULT_BASE: ClassVar[str] = "develop"
 
@@ -223,6 +247,7 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         self.slots = HeavySlots(self.repository)
         self.verdict_file = VerdictFile(self.repository.ROOT)
         self.plan_view = PlanView(self.runner)
+        self.guard_checks = GuardChecks(self.runner, PythonPackages(self.trees))
         self.selector = SuiteSelector()
         self.baseline = FullBaseline(self.runner, self.repository)
         self.open_failures = OpenFailures()
@@ -383,6 +408,63 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         print(f"docs/tickets/{ticket}/PLAN.md: the readable view is drawn, in {where}.")
         return 0
 
+    def _guard_paths(self, args: List[str]) -> List[str]:
+        """Return the guard tests the command line names, one after each ``GUARD_OPTION``.
+
+        Args:
+            args (List[str]): The arguments.
+
+        Returns:
+            List[str]: The paths, in the order given, none when an option has no path after it.
+        """
+        places = [index for index, arg in enumerate(args) if arg == self.GUARD_OPTION]
+        if any(index + 1 >= len(args) or args[index + 1].startswith("--") for index in places):
+            self.logger.debug("A guard option of checks.py names no path.")
+            return []
+        return [args[index + 1] for index in places]
+
+    def _guards(self, ticket: str, base: str, paths: List[str]) -> int:
+        """Run the guard tests again in the tree of the ticket's code checks and print what each gave, as JSON.
+
+        Args:
+            ticket (str): The ticket ID.
+            base (str): The branch the ticket's branch left.
+            paths (List[str]): The guard tests.
+
+        Returns:
+            int: 0 once the JSON is printed, whatever the guards gave.
+
+        Notes:
+            - The tree is the code checks' (``_tree``), made in a heavy-work slot and removed whatever happens
+              (TKT-27). Changes that do not merge onto ``origin/develop``, or no slot before the deadline, judge no
+              guard: each fails with the reason.
+        """
+        root = self.repository.ROOT
+        onto = self.develop.resolve()
+        changed = self.repository.changed_files(base, ticket)
+        self.trees.sweep_stale_trees()
+        try:
+            with self.slots.held(root, f"checks.py {ticket} --guard", self.runner.left_s()):
+                try:
+                    tree = self._tree(ticket, changed, onto)
+                except SEDevelopConflictError as error:
+                    self.logger.warning("%s does not merge onto origin/develop: no guard test is judged.", ticket)
+                    reason = f"the ticket's changes do not merge onto origin/develop: {', '.join(error.files)}"
+                    verdict = self.guard_checks.refused_guards(paths, reason)
+                else:
+                    try:
+                        if tree != root:
+                            self._refresh_derived(tree, changed)
+                        verdict = self.guard_checks.judge_guards(tree, root, paths)
+                    finally:
+                        if tree != root:
+                            self.trees.remove_tree(tree)
+        except SESlotWaitError as error:
+            self.logger.warning("The guard tests of %s waited for a heavy-work slot until their deadline.", ticket)
+            verdict = self.guard_checks.refused_guards(paths, f"no heavy-work slot before the deadline: {error}")
+        print(json.dumps(verdict))
+        return 0
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -453,11 +535,12 @@ modules imported by more than one package (``wide``). A selected verdict is neve
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--push] [--select] [--render-plan]``, or
-                ``--ticket <ID> --page <offset>``.
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--push] [--select] [--render-plan]``,
+                ``--ticket <ID> --page <offset>``, or ``--ticket <ID> --guard <path> [--guard <path> ...]``.
 
         Returns:
-            int: 0 when every check passed (or the view was drawn), 1 when one failed, 2 on a usage error.
+            int: 0 when every check passed (or the view was drawn, or the guard tests were judged), 1 when one failed,
+            2 on a usage error.
 
         Raises:
             Exception: Any error that stops a check, after it is reported on stderr and the clean tree is removed.
@@ -480,6 +563,13 @@ modules imported by more than one package (``wide``). A selected verdict is neve
             return self._page(ticket, args)
         if self.RENDER_PLAN_OPTION in args:
             return self._render_plan(ticket, base)
+        if self.GUARD_OPTION in args:
+            guards = self._guard_paths(args)
+            if not guards:
+                self.logger.info("Refused the guard arguments of checks.py.")
+                print(self.USAGE, file=sys.stderr)
+                return 2
+            return self._guards(ticket, base, guards)
         self.verdict_file.clear(ticket)
         root = self.repository.ROOT
         onto = self.develop.resolve()

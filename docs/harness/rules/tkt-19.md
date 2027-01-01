@@ -101,11 +101,24 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   to dodge the scanner): every worker's brief and the coding agents' definitions say so, and a worker that cannot
   change its design reports the test in `blocked_by`.
 - **A guard test that passes again after the round's fixes no longer stops the run** (L-133). Before a wave stops on
-  a guard test, the workflow runs it again in the ticket's home once the round's fixes are integrated, one fixed runner
-  step each (`uv run pytest <test> -q -n 2`, a guard file that is no test run as `tests/convention`; TKT-7). One that
-  passes now holds nothing: its blocker is dropped with a 🔄 event saying so, and the task it blocked is retried once,
-  as any task whose blocker was cleared. One that still fails stops the run as above. The test is still never changed,
-  exempted or given to a fixer.
+  a guard test, the workflow runs it again once the round's fixes are integrated. One that passes now holds nothing:
+  its blocker is dropped with a 🔄 event saying so, and the task it blocked is retried once, as any task whose blocker
+  was cleared. One that still fails stops the run as above. The test is still never changed, exempted or given to a
+  fixer.
+- **A guard test is judged on the ticket's own tree, never on the shared checkout** (TKT-6, L-221). The run again is
+  `checks.py --ticket <ID> --guard <path> [--guard <path> ...]`, every guard of the wave in one fixed runner step
+  (TKT-7), in the clean tree the checks build: `HEAD` with only the ticket's own changes, onto `origin/develop` when it
+  moved, beside the main checkout and removed afterwards (TKT-27). A test file that tree holds runs alone, a path under
+  `tests/convention/` that is no test file, or a test file of it the tree lacks, runs `tests/convention` once, and any
+  other path the tree lacks is another ticket's file and passes. The retried task is told that the file fails only on
+  another open ticket's uncommitted work in the shared checkout, and must not be reported again or changed. On
+  2027-01-01 T9.68's K10 named T9.71's new `test_model_dict.py`, written first for a scanner not written yet, and
+  `test_broken_fixtures.py`, failing on T9.71's new fixture folder: both were re-run in the shared checkout and T9.68
+  stopped in wave 3 for a plan change it never needed.
+- **A file another open ticket holds never stops the run as a plan change** (TKT-16, L-221): `adopt` asks whether
+  another open ticket holds a path before it judges it a guard test, and refuses it with `held` true and the holder as
+  its owner, never as this ticket's guard. The workflow drops such a blocker as a disproved claim: not given, and the
+  task retried once with the same note.
 - **A blocking file is checked before it is given on a worker's word** (L-135). Before `adopt` gives a task a file
   no task owns, the workflow runs, in the ticket's home and in one fixed runner step (TKT-7), `ticket_tree.py
   unchanged --ticket <ID> --path <file>`, which tells whether the file is in `HEAD`, has no change in the home, is the
@@ -288,6 +301,15 @@ the task that owns it before its retry, or when the run stops on it as a guard t
 `tests/harness/workflows/blockers/test_adopted_blockers.py` also fails when a guard test is not run again before the
 wave stops on it, when one that passes after the round's fixes still stops the run or its blocked task is not retried
 once, or when one that still fails no longer stops it (L-133).
+A guard test is re-checked in the ticket's clean tree, never in the shared checkout (L-221):
+`tests/harness/checks/guards/test_checks_guards.py` fails when `checks.py --guard` fails a convention test that fails
+only on another open ticket's uncommitted file in the main checkout, passes one that breaks on the ticket's own file,
+runs the convention suite more than once, runs a test of another ticket absent from the ticket's tree or leaves its tree
+behind; `tests/harness/ticket_tree/held/test_ticket_tree_adopt_held.py` when `adopt` refuses a test another open
+ticket's plan holds as a guard rather than `held` with its holder; and
+`tests/harness/workflows/adoption/test_guards_on_own_tree.py` when `passingGuards` runs anything but one
+`checks.py --ticket <ID> --guard` step, when a guard passing on the ticket's own tree or a file another open ticket holds
+stops the run or leaves its task unretried or untold, or when a guard failing there no longer stops it.
 `tests/harness/workflows/claims/test_claim_targets.py` fails when a blocker claim runs `tests/` or a top-level suite,
 no longer runs a test file or a folder below a suite, or asks a claim whose runner gave no exit code again (L-185);
 `tests/harness/workflows/adoption/test_refused_adoptions.py` fails when a file `adopt` refused with `behind` or

@@ -487,7 +487,8 @@ class TicketIntegrator:
                 test no task owns, or a document of the ticket no task lists, or a path outside the repository, as
                 given, with its ``owner``, ``reason``, ``guard``, true for a guard test, ``document``, true for a
                 document of the ticket, ``behind``, true for a file ``origin/develop`` changed after the shared
-                branch's base, and ``tests_only``, true for a file that is no test asked for a test-writer), ``derived``
+                branch's base, ``tests_only``, true for a file that is no test asked for a test-writer, and ``held``,
+                true for a file another open ticket holds, its ``owner``, which is then never a ``guard``), ``derived``
                 (the derived files, which block nothing: the importers map is written again by ``integrate``, and the
                 README graphs are drawn when the phase ends) and ``problems`` (what
                 ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
@@ -513,6 +514,9 @@ class TicketIntegrator:
               its graph files, or not at all (L-92).
             - **A guard test no task of the plan owns is never given** (TKT-19, T3.24): a convention test, or a test
               that walks the whole source tree, is refused with ``guard`` true, and the workflow stops the run.
+            - **A file another open ticket holds is refused with ``held`` true, never as a guard** (TKT-16, L-221):
+              what fails there comes from that ticket's uncommitted work, so the workflow drops the blocker and
+              retries the task once, told so, instead of stopping the run for a plan change.
             - **A document of the ticket its task does not list is never given** (TKT-11, T7.07): ``PLAN.md``,
               ``TICKET.md`` and the documents the scribe and the explainer write are refused with ``document`` true,
               and the workflow stops the run for the plan change the person approves.
@@ -570,10 +574,11 @@ class TicketIntegrator:
                 "file": name,
                 "owner": owner,
                 "reason": verdict.reasons.get(name, ""),
-                "guard": bool(self.scope.guards.kind(top, name)),
+                "guard": name not in verdict.held and bool(self.scope.guards.kind(top, name)),
                 "document": bool(self.scope.document_of(ticket, name)),
                 "behind": name in verdict.behind,
                 "tests_only": name in verdict.tests_only,
+                "held": name in verdict.held,
             }
             for name, owner in sorted(verdict.refused.items())
         ]

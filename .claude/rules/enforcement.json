@@ -1685,6 +1685,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt gives the fix task of a failing file no task owns (FIX-<file>) a file no task owns as the ticket's own, PLAN.md unchanged and nothing twice, and still refuses it a file another task or open ticket holds, a guard test, a document of the ticket, a path outside the repository, a file develop changed and, for a test's fix task, a file that is no test (L-218)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/workflows/routing/test_routing_cases.py",
     "what": "routeBlocker reads a blocker named by its absolute path under the home or in a worker worktree of any checkout, or by a path under .claude/worktrees/<name>/, as its repository path before it judges its owner (L-170)"
    },

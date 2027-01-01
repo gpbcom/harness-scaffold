@@ -145,6 +145,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   in `blocked_by` and is given it as above, or the run stops for a plan change that names it. It never weakens, skips
   or deletes a test. A failure of the environment goes to no one (TKT-6). One that names no file has nothing to send:
   `stopped` and an event name it. Whenever the checks still fail at the end, `next` names each failure.
+- **The fix task of a failing file no task owns is given a file no task owns, as any task is** (L-218). The fixer
+  the Verify round makes for such a file, `FIX-<file>`, is read by `adopt` as owning that file, a test-writer when it
+  is a test (`agentFor`), and judged under the same checks: a file another task of the plan or another open ticket
+  holds, a guard test, a document of the ticket, a path outside the repository, a file `develop` changed and, for a
+  test-writer, a file that is no test are still refused and stop the run as above. A file it is given is the ticket's
+  own, so that the checks' clean tree and the ticket's one commit hold it, and `PLAN.md` stays as approved, since the
+  fix task is no task of it, as its failing file is; run again, it is given nothing twice (TKT-23). A fix task of task
+  IDs the plan does not know, or one merged with another, is still given nothing.
 - **A finished task that reports a problem in another file is heard.** A worker or a fixer that ends `done` with a
   `blocked_by` did its own work: it is integrated and never run again. Each problem goes, once its wave is integrated
   or in the same fix round, to the file's owner, to the task of a later wave that will write the file, or, when no task
@@ -209,7 +217,10 @@ run stopped for a plan change the ticket never needed. On 2026-12-24, in T7.05's
 `SEInferenceFolderChangedError(changed, cause, action)`. K02 and K08 followed the request, K11 kept the plan's order,
 and the fixers of K08 (the exception) and K11 (its one raise) were each blocked by the other's file. A blocked
 hand-off is never integrated, so neither half reached the other: the progress report showed 🪢, but the workflow sent
-each its own retry, and the cycle stayed.
+each its own retry, and the cycle stayed. On 2027-01-01, in T9.47's Verify, the fix task of the failing
+`tests/layout/documentation/manual/help/test_coverage.py`, which no task owned, was blocked by
+`docs/manual/f03-harness-lifecycle.md`, owned by no task either: `adopt` refused it, as every path of a task it could
+not find in the plan, before any of its checks, and the run ended without a review.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -265,7 +276,11 @@ test `adopt` refused lets a task or a fixer be retried, or another verifier roun
 the test, the ticket's file and the two fixes; `tests/harness/workflows/blockers/test_fixer_new_files.py` when a
 fixer's prompt does not say a guard test is never exempted, changed or dodged; and
 `tests/harness/wiring/test_agent_definitions.py` when a coding agent's definition does not say so.
-`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when `adopt` takes a path that names no
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when the fix task of a failing file no
+task owns is not given a file no task owns as the ticket's own, with `PLAN.md` unchanged, is given it twice, or is
+given a file another task or another open ticket holds, a guard test, a document of the ticket, a path outside the
+repository, a file `develop` changed, or, for a test's fix task, a file that is no test (L-218); it
+also fails when `adopt` takes a path that names no
 file or folder of the repository for a guard test, gives one with `--present-only` or leaves it out of `absent`, or no
 longer refuses a convention test deleted in the home; and `tests/harness/workflows/blockers/test_adopted_blockers.py`
 when a task, a fixer or a finished task blocked by such a path does not have the failing test its problem names sent to

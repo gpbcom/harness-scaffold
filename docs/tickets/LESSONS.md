@@ -226,6 +226,7 @@ happened, so that each problem is closed once and never met twice
 | [L-224](#l-224) | 2027-01-02 | The report skips a worktree that git is still creating or removing | 🟢 Closed |
 | [L-225](#l-225) | 2027-01-02 | checks.py never built the documentation site, so a ticket's broken site links failed only in CI | 🟢 Closed |
 | [L-226](#l-226) | 2027-01-02 | The suite reached 2111 s, past a third of the 6000 s check cap, and stopped T9.81 at Verify | 🟢 Closed |
+| [L-227](#l-227) | 2027-01-02 | One failed agent ended a whole run in the live-run check | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3521,3 +3522,17 @@ happened, so that each problem is closed once and never met twice
   growth past 2200 s needs the suite split, not a larger cap (L-163, L-214).
 - **Test:** `tests/harness/checks/load/test_timeout_room.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-227"></a>L-227: One failed agent ended a whole run in the live-run check
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.86, 2027-01-02: a verdict page agent failed and was retried; the report showed T9.86 as stopped while its
+  fix agents worked
+- **What happened:** LiveWorkflows read the journal's failed event of one agent as an end event, so watch and check
+  counted the live run as over
+- **Cause:** JOURNAL_TYPES listed only launched, started and result; a failed event, which the workflow writes for one
+  agent it then retries or reports, fell in the end events
+- **Fix:** failed joins the events of a run that goes on, and counts its agent as returned, so a run that ends on it is
+  dead once its journal stays quiet for 90 seconds
+- **Test:** `tests/harness/tickets/live_run/test_check_live_run.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

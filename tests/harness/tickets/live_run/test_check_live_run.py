@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
+import os
+import time
 from pathlib import Path
 from typing import List
 
@@ -55,6 +58,26 @@ class TestCheckLiveRun:
     ) -> None:
         a_run(config, main, "wf_over", [(f"verifier {NEXT}", "Verify", returned)], age_s=age_s, end=end)
         a_session(config, SESSION, alive)
+        result = run(main, "check", "--ticket", NEXT)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_run_that_retries_after_a_failed_agent_is_still_live(self, main: Path, config: Path) -> None:
+        journal = a_run(config, main, "wf_retry", [(f"verdict page 0 {NEXT}", "Verify", False)]) / "journal.jsonl"
+        with journal.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"type": "failed", "key": "k0", "marksFollowers": True}) + "\n")
+            handle.write(json.dumps({"type": "started", "key": "k1", "label": f"K01 test-writer {NEXT}"}) + "\n")
+        a_session(config, SESSION, alive=True)
+        result = run(main, "check", "--ticket", NEXT)
+        assert result.returncode == 1
+        assert f"{NEXT} has a live ticket-run (wf_retry)" in result.stdout
+
+    def test_a_run_whose_last_agent_failed_long_ago_has_ended(self, main: Path, config: Path) -> None:
+        journal = a_run(config, main, "wf_failed", [(f"verifier {NEXT}", "Verify", False)]) / "journal.jsonl"
+        with journal.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps({"type": "failed", "key": "k0", "marksFollowers": True}) + "\n")
+        moment = time.time() - 200
+        os.utime(journal, (moment, moment))
+        a_session(config, SESSION, alive=True)
         result = run(main, "check", "--ticket", NEXT)
         assert (result.returncode, result.stdout) == (0, "")
 

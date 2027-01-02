@@ -19,10 +19,11 @@ from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.module.adoption.instruction.document.document import InstructionDocument
 from hscaffold.module.adoption.instruction.rule.rule import InstructionRules
+from hscaffold.module.adoption.instruction.setting.setting import SettingDocument
 
 
 class InstructionExtractor:
-    """Extract the rules of the AI coding tool instructions of one project (UC-F2-02).
+    """Extract the rules of the AI coding tool instructions and settings of one project (UC-F2-02).
 
     Attributes:
         root (Path): The resolved root of the project.
@@ -30,7 +31,7 @@ class InstructionExtractor:
         logger (Logger): The logger of the extractor.
 
     Notes:
-        - **Only counts and paths are logged, never an instruction's text.**
+        - **Only counts and paths are logged, never the text of an instruction or a setting.**
         - Nothing is written in the project, and an unreadable file raises nothing.
     """
 
@@ -85,7 +86,7 @@ class InstructionExtractor:
     ############################
 
     def extract(self, scan: Optional[ScanResult], existing: Sequence[ExtractedRule]) -> InstructionExtraction:
-        """Read the instruction files the scan found and build the rules.
+        """Read the instruction files the scan found and the settings files of their tools, and build the rules.
 
         Args:
             scan (Optional[ScanResult]): The scan of the project.
@@ -114,6 +115,14 @@ class InstructionExtractor:
                 instructions.extend(document.read(path))
             files_read.extend(document.files_read)
             gaps.extend(document.gaps)
+            setting_reader = reader.setting_reader()
+            if setting_reader is None:
+                continue
+            settings = SettingDocument(self.root, setting_reader, seen)
+            for path in setting_reader.setting_files(self.root):
+                instructions.extend(settings.read(path))
+            files_read.extend(settings.files_read)
+            gaps.extend(settings.gaps)
         for tool_id, path in kept:
             relative = self._relative(path)
             if relative is None:
@@ -125,5 +134,7 @@ class InstructionExtractor:
         rules_builder = InstructionRules()
         rules = rules_builder.build(instructions, rules_builder.next_number(existing))
         context = rules_builder.context(instructions)
-        self.logger.info("Read %d instruction files: %d rules, %d gaps.", len(files_read), len(rules), len(gaps))
+        self.logger.info(
+            "Read %d instruction and settings files: %d rules, %d gaps.", len(files_read), len(rules), len(gaps)
+        )
         return InstructionExtraction(files_read=files_read, rules=rules, context=context, gaps=gaps)

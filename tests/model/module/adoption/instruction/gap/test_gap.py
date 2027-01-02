@@ -134,6 +134,16 @@ class TestInstructionGap:
     def test_other_reasons_need_no_line_target_or_size(self, reason: str) -> None:
         assert a_gap(reason=reason).reason == InstructionGapReason(reason)
 
+    def test_an_unparsable_gap_with_only_a_path_and_a_reader_is_valid_and_round_trips(self) -> None:
+        gap = InstructionGap.model_validate(
+            {"path": ".claude/settings.json", "reason": "unparsable", "read-by": "claude-code"}
+        )
+        assert gap.reason is InstructionGapReason.UNPARSABLE
+        assert gap.read_by == "claude-code"
+        assert (gap.line, gap.target, gap.size_bytes) == (None, None, None)
+        assert InstructionGap.model_validate(gap.model_dump(by_alias=True)) == gap
+        assert InstructionGap.model_validate_json(gap.model_dump_json(by_alias=True)) == gap
+
     def test_a_reason_is_accepted_as_its_enum_member(self) -> None:
         assert a_gap(reason=InstructionGapReason.BINARY).reason is InstructionGapReason.BINARY
 

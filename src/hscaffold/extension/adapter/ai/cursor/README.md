@@ -257,7 +257,11 @@ flowchart LR
     C[.grok/rules] --> D
     E[.cursor/agents] --> D
     D -->|no include followed| F[rules of the project]
+    F[.cursor and .grok settings] --> G[CursorSettingReader]
+    G --> H[permission.deny and hook commands]
 ```
+
+The reader's `setting_reader()` gives a `CursorSettingReader`, which reads `.cursor/hooks.json`, `.grok/hooks` and `.grok/config.toml`: the list `permission.deny[]` of denied actions and the hook commands at `hooks.*[].command`.
 
 ### Classes and methods
 
@@ -290,6 +294,7 @@ for the turns.
 | Rate-limit answer: Cursor does not tell a rate-limit answer. | A rate-limited run ends as a failed run, and no hold is reported from the tool. |
 | Reasoning levels: Cursor has no reasoning option on its command line. | The level is ignored, and Cursor uses the model's own default. |
 | Turn limit: Cursor has no turn-limit option on its command line. | The engine's time limit, the `timeout_s` of the request, stands in for the turns. |
+| `CursorSettingReader` | [`instruction/setting.py`](instruction/setting.py) | Reads `.cursor/hooks.json`, `.grok/hooks` and `.grok/config.toml`: the list `permission.deny[]` of denied actions, and the hook commands at `hooks.*[].command` |
 
 The first four lacks are declared in `LACKS`. The reasoning and turn-limit lacks are added by the base class, because
 `CAPABILITIES` leaves those two out. `lacks()` returns all six, so the engine reports them to the person.
@@ -317,7 +322,8 @@ src/hscaffold/extension/adapter/ai/cursor/
 ├── cursor.py                   # CursorAdapter: the scope, the 17 files, the headless command and the lacks
 ├── instruction/                # The reader of the instruction files of Cursor: AGENTS.md, .mdc rules and agents, no include
 │   ├── __init__.py             # Package marker, no code
-│   └── reader.py               # CursorInstructionReader: reads .md and .mdc files, skips the front matter
+│   ├── reader.py               # CursorInstructionReader: reads .md and .mdc files, skips the front matter
+│   └── setting.py             # CursorSettingReader: the denied actions and the hook commands of .cursor and .grok
 ├── output/                     # The reader of a headless run's output
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CursorOutputReader: the text, and the structured result when it is JSON

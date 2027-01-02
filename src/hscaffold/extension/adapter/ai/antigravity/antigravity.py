@@ -8,6 +8,8 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 import yaml
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
+from hscaffold.extension.adapter.ai.antigravity.instruction.reader import AntigravityInstructionReader
 from hscaffold.extension.adapter.ai.antigravity.output.output import AntigravityOutputReader
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.agent.definition.definition import AgentDefinition
@@ -57,6 +59,8 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``AntigravityInstructionReader``, whose ``setting_reader`` reads
+          ``.agents/hooks.json``.
         - No folder exception. ``.agents/mcp_config.json`` is merged key by key with the team's keys at the project
           scope, and the user's settings are never a target.
     """
@@ -228,6 +232,14 @@ class AntigravityAdapter(AiToolAdapter[AntigravityOutputReader]):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``AntigravityInstructionReader``.
+        """
+        return AntigravityInstructionReader()
 
     def render_agent(self, agent: AgentDefinition) -> str:
         """Render the file of one agent, its tools listed one by one in the front matter.

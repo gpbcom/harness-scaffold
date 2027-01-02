@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.extension.adapter.ai.claude.instruction.reader import ClaudeCodeInstructionReader
+from hscaffold.extension.adapter.ai.claude.instruction.setting import ClaudeCodeSettingReader
 from hscaffold.model.extension.adapter.ai.instruction.enums import InstructionKind
 
 
@@ -50,3 +51,6 @@ class TestClaudeCodeInstructionReader:
         files: List[Path] = ClaudeCodeInstructionReader().files(tmp_path, adapter.instruction_files(tmp_path))
         names = sorted(path.relative_to(tmp_path).as_posix() for path in files)
         assert names == [".claude/agents/reviewer.md", ".claude/rules/style.md", "CLAUDE.md"]
+
+    def test_the_reader_gives_its_setting_reader(self) -> None:
+        assert isinstance(ClaudeCodeInstructionReader().setting_reader(), ClaudeCodeSettingReader)

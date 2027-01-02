@@ -1,0 +1,15 @@
+$ uv run pytest tests/convention -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-849790-T9.83-pytest/tests-convention
+(cwd ., on the main checkout)
+
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+........................................................................ [ 42%]
+........................................................................ [ 57%]
+........................................................................ [ 71%]
+........................................................................ [ 85%]
+........................................................................ [100%]
+504 passed in 114.02s (0:01:54)
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

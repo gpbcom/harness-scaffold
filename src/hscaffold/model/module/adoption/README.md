@@ -364,7 +364,7 @@ The mechanism, in the order the flow runs:
    holds the paths of the files read, the `ExtractedRule`s, the `RuleSource`s of the paragraphs that state no behaviour
    (its `context`) and the `InstructionGap`s. Each [`InstructionGap`](instruction/gap/gap.py) names one file not read or
    one include not followed, with its `InstructionGapReason` (`binary`, `encoding`, `missing-include`,
-   `outside-project`, `too-large`, `unclaimed` or `unreadable`), the adapter that found it, and, when it is an include,
+   `outside-project`, `too-large`, `unclaimed`, `unparsable` or `unreadable`), the adapter that found it, and, when it is an include,
    the line and the target as written. Its size is kept for a file too large to read, and it never holds the content of
    the file.
 10. **The linter step reports what it read.** [`UnreadFile`](linter/file/file.py) validates its `path` (relative, with `/`),

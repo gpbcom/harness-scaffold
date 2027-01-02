@@ -9,6 +9,7 @@ import pytest
 
 # First-party imports
 from hscaffold.core.agent.pack.pack import AgentPackFile
+from hscaffold.extension.adapter.ai.opencode.instruction.reader import OpenCodeInstructionReader
 from hscaffold.extension.adapter.ai.opencode.opencode import OpenCodeAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -166,12 +167,12 @@ class TestOpenCodeScopes:
             "git push",
         ]
 
-    def test_there_is_no_rule_layout_hook_mapping_or_instruction_reader(self) -> None:
+    def test_there_is_no_rule_layout_or_hook_mapping_but_an_instruction_reader(self) -> None:
         adapter = OpenCodeAdapter()
 
         assert adapter.rule_layout() is None
         assert adapter.hook_mapping() is None
-        assert adapter.instruction_reader() is None
+        assert isinstance(adapter.instruction_reader(), OpenCodeInstructionReader)
 
     def test_the_contract_accepts_the_scopes_of_opencode(self) -> None:
         AiAdapterContract().check_scopes(OpenCodeAdapter())

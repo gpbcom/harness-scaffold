@@ -153,6 +153,34 @@ class TestInstructionRules:
         assert rules[0].enforcers == ["scripts/check.py", "tests/"]
         assert rules[0].enforced is True
 
+    @pytest.mark.parametrize(
+        ("enforcer", "expected", "secret"),
+        [
+            ("deploy password=Hunter2-Tango", "deploy password=[removed]", "Hunter2-Tango"),
+            ("push ghp_Marker123456", "push [removed]", "ghp_Marker123456"),
+        ],
+        ids=["key-word-value", "access-token"],
+    )
+    def test_a_secret_in_an_enforcer_never_reaches_the_rule(self, enforcer: str, expected: str, secret: str) -> None:
+        instruction = self._instruction(f"Run {enforcer} on Stop.", enforcers=[enforcer])
+
+        rules = InstructionRules().build([instruction], 1)
+
+        assert rules[0].enforcers == [expected]
+        assert rules[0].enforced is True
+        assert secret not in rules[0].statement
+        assert secret not in rules[0].model_dump_json()
+
+    def test_enforcers_that_differ_only_by_a_secret_are_merged_once(self) -> None:
+        instructions = [
+            self._instruction("Deploy often.", line_start=1, enforcers=["deploy password=Hunter2-Tango"]),
+            self._instruction("Deploy often.", line_start=2, enforcers=["deploy password=Zebra-Quartz"]),
+        ]
+
+        rules = InstructionRules().build(instructions, 1)
+
+        assert rules[0].enforcers == ["deploy password=[removed]"]
+
     def test_no_instruction_gives_no_rule(self) -> None:
         assert InstructionRules().build([], 1) == []
 

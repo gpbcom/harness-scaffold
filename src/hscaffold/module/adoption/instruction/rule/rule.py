@@ -24,7 +24,7 @@ class InstructionRules:
         logger (Logger): The logger of the builder.
 
     Notes:
-        - **Only counts are logged, never a statement.**
+        - **Only counts are logged, never a statement or an enforcer.**
     """
 
     ID_FORMAT: ClassVar[str] = "AR-{number:02d}"
@@ -100,7 +100,8 @@ class InstructionRules:
             first_number (int): The number of the first rule.
 
         Returns:
-            List[ExtractedRule]: The rules, identical statements merged, in order of first appearance.
+            List[ExtractedRule]: The rules, identical statements merged, in order of first appearance, with no secret
+                in a statement or an enforcer.
         """
         statements: Dict[str, str] = {}
         sources: Dict[str, List[RuleSource]] = {}
@@ -118,7 +119,10 @@ class InstructionRules:
             ):
                 known.append(source)
             merged = enforcers.setdefault(key, [])
-            merged.extend(name for name in instruction.enforcers if name not in merged)
+            for enforcer in instruction.enforcers:
+                name = self.removal.remove(enforcer)
+                if name not in merged:
+                    merged.append(name)
         rules = [
             ExtractedRule(
                 id=self.ID_FORMAT.format(number=first_number + index),

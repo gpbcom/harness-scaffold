@@ -15,6 +15,8 @@ class InstructionGapReason(StrEnum):
         OUTSIDE_PROJECT: An include points outside the project.
         TOO_LARGE: The file is larger than the engine reads.
         UNCLAIMED: Found by an adapter that reads no instruction, never parsed.
+        UNPARSABLE: A settings, hook or enforcers file that is not valid JSON or TOML, or not of the shape its
+            reader expects.
         UNREADABLE: Permission or any other OS error.
     """
 
@@ -24,4 +26,5 @@ class InstructionGapReason(StrEnum):
     OUTSIDE_PROJECT = "outside-project"
     TOO_LARGE = "too-large"
     UNCLAIMED = "unclaimed"
+    UNPARSABLE = "unparsable"
     UNREADABLE = "unreadable"

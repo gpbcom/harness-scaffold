@@ -9,6 +9,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.gemini.gemini import GeminiAdapter
 from hscaffold.extension.adapter.ai.gemini.instruction.reader import GeminiInstructionReader
+from hscaffold.extension.adapter.ai.gemini.instruction.setting import GeminiSettingReader
 from hscaffold.model.extension.adapter.ai.instruction.enums import InstructionKind
 
 
@@ -36,3 +37,6 @@ class TestGeminiInstructionReader:
     def test_an_at_include_is_one_include_with_its_target(self) -> None:
         found = GeminiInstructionReader().includes("@./docs/style.md\n")
         assert [(item.line, item.target) for item in found] == [(1, "./docs/style.md")]
+
+    def test_the_reader_gives_its_setting_reader(self) -> None:
+        assert isinstance(GeminiInstructionReader().setting_reader(), GeminiSettingReader)

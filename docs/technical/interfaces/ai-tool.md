@@ -143,6 +143,29 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     async def check_available(self) -> ToolAvailability: ...
 ```
 
+## Instructions and settings
+
+`instruction_reader` gives the reader of a tool's instruction files, the `InstructionReader` of `core/instruction/`, which
+extracts the rules of [UC-F2-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
+Each of the six adapters of the AI coding tools gives one: Antigravity CLI and OpenCode read their `AGENTS.md`, so their
+`instruction_reader()` no longer returns nothing.
+
+The reader's `setting_reader()` gives the `SettingReader` of the tool's settings and hook files, or nothing when the tool
+has none. Each adapter owns the reading of its settings and hook files through it, so that the denied actions and the hook
+commands of one tool are read by that tool's own class
+([REQ-T13-09](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
+A `SettingReader` declares:
+
+| Attribute | What it names |
+| --- | --- |
+| `SETTING_PATHS` | The settings and hook files, relative to the project root. |
+| `DENY_LISTS` | The key paths of the lists of denied actions. |
+| `DENY_MAPS` | The key paths of the tables of denied actions. |
+| `HOOK_PATHS` | The key paths of the hook commands. |
+
+The reader's `ENFORCER_INDEX_NAMES` names the files that index the enforcers of the rules, `enforcement.json`, which the
+reader reads to link each rule to the files that enforce it.
+
 ## Scopes
 
 An adapter declares two scopes, the project and the global one ([REQ-T05-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).

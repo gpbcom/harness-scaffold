@@ -87,7 +87,7 @@ class TestToolFinder:
         finding = self._by_id(ToolFinder(Registry(), ProjectTree(project)).find(), "claude-code")
         assert finding.name == "Claude Code"
         counts = {file.path: file.file_count for file in finding.files}
-        assert counts == {"CLAUDE.md": 1, ".claude/": 2}
+        assert counts == {"CLAUDE.md": 1, ".claude/": 2, ".claude/settings.json": 1}
         assert {file.found_by for file in finding.files} == {"Claude Code"}
 
     def test_a_project_without_instruction_files_has_no_tool(self, project: Path) -> None:

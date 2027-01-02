@@ -321,6 +321,9 @@ The output of a headless run is `json`. The version of the tool is read by the b
 [REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) (one interface for every AI coding tool), specified by [I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and used by the
 extraction of [UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md). It overrides `instruction_reader()` of the adapter, which gives a new reader, and it
 reads `CLAUDE.md` at the project root and every Markdown file of `.claude/`, and follows the `@path` includes of those files.
+Its `setting_reader()` gives a `ClaudeCodeSettingReader`, which reads `.claude/settings.json` for the denied actions
+(`permissions.deny`) and the hook commands (`hooks`), so that the rules and the guards of one tool are read by that tool's
+own class ([UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
 
 The instruction files are the rules a person writes for the agent. Claude Code loads `CLAUDE.md`, and every `@path` line of it or of the files it includes is loaded too, so the reader follows those includes as the tool does. Its base, [`core/instruction/`](../../../../core/instruction/README.md), does the expansion, the sorting and the reading, so this class only names the files and the include pattern.
 
@@ -331,6 +334,8 @@ flowchart LR
     A --> D
     B --> D
     D --> E[rules of the project]
+    F[.claude/settings.json] --> G[ClaudeCodeSettingReader]
+    G --> H[permissions.deny and hooks commands]
 ```
 
 ### Classes and methods
@@ -339,6 +344,8 @@ flowchart LR
 | --- | --- | --- |
 | `ClaudeCodeAdapter` | [`claude.py`](claude.py) | The adapter. Subclasses `AiToolAdapter[ClaudeCodeOutputReader]`, has every capability but the rate-limit answer (its `LACKS` row), and takes the executable (`claude` by default) and a logger |
 | `ClaudeCodeOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON object of `claude -p --output-format json`: the `result` text, the `structured_output` object when there is one (else the text when it is a JSON object), and the tokens of each model from `modelUsage` (`inputTokens` plus `outputTokens`, `None` when any entry is malformed). A non-zero exit code is only a warning, since the object has its own `is_error`: `true` raises `SEAdapterOutputUnreadable`, as does a missing `result` |
+| `ClaudeCodeInstructionReader` | [`instruction/reader.py`](instruction/reader.py) | Reads `CLAUDE.md` and the Markdown of `.claude/`, following the `@path` includes, and gives its setting reader |
+| `ClaudeCodeSettingReader` | [`instruction/setting.py`](instruction/setting.py) | Reads `.claude/settings.json`: the list `permissions.deny[]` of denied actions, and the hook commands at `hooks.*[].hooks[].command` |
 | `ClaudeCodeRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `.claude/rules/index.md`, with no size limit and no front matter: a new file is the block alone |
 
 Public methods of `ClaudeCodeAdapter` beyond those of [`AiToolAdapter`](../README.md):
@@ -562,7 +569,8 @@ src/hscaffold/extension/adapter/ai/claude/
 ├── claude.py                   # ClaudeCodeAdapter: the paths, templates, settings check and headless command of Claude Code
 ├── instruction/                # The reader of the instruction files of Claude Code: CLAUDE.md and .claude/, with @path includes
 │   ├── __init__.py             # Makes the package importable
-│   └── reader.py               # ClaudeCodeInstructionReader: follows the @path includes of CLAUDE.md
+│   ├── reader.py               # ClaudeCodeInstructionReader: follows the @path includes of CLAUDE.md
+│   └── setting.py              # ClaudeCodeSettingReader: the denied actions and the hook commands of settings.json
 ├── sandbox/                    # The Bash sandbox of the writing headless runs of Claude Code
 │   ├── __init__.py             # Makes the package importable
 │   └── sandbox.py              # ClaudeCodeSandbox: the settings, the programs, the lack and the refusal of the sandbox

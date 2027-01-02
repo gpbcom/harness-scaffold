@@ -232,7 +232,11 @@ flowchart LR
     A --> D
     B --> D
     D --> F[rules of the project]
+    F[.gemini/settings.json] --> G[GeminiSettingReader]
+    G --> H[tools.exclude and hook commands]
 ```
+
+The reader's `setting_reader()` gives a `GeminiSettingReader`, which reads `.gemini/settings.json`: the list `tools.exclude[]` of excluded actions and the hook commands at `hooks.*[].hooks[].command`.
 
 ### Classes and methods
 
@@ -276,6 +280,7 @@ The budgets are the catalogue's, as the owner confirms them.
 | Rate-limit answer | Gemini CLI does not tell a rate-limit answer | A rate-limited run ends as a failed run, and no hold is reported from the tool |
 | Reasoning levels | Gemini CLI has no option for a thinking budget | The level is ignored, and the Gemini CLI uses its own default |
 | Turn limit | Gemini CLI has no turn-limit option | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
+| `GeminiSettingReader` | [`instruction/setting.py`](instruction/setting.py) | Reads `.gemini/settings.json`: the list `tools.exclude[]` of excluded actions, and the hook commands at `hooks.*[].hooks[].command` |
 
 Gemini CLI has no fail-closed form, so a guard hook that fails or times out lets its action through. The mapping sets no
 `FAIL_CLOSED`, and `fail_closed_lack()` reports that lack for the hooks capability and logs it at `WARNING`. It is kept
@@ -322,7 +327,8 @@ src/hscaffold/extension/adapter/ai/gemini/
 ├── gemini.py           # GeminiAdapter: the scopes, the files, the command and the lacks
 ├── instruction/        # The reader of the instruction files of Gemini CLI: GEMINI.md, .gemini/ and its agents, with @path includes
 │   ├── __init__.py     # Package marker, no code
-│   └── reader.py       # GeminiInstructionReader: follows the @path includes of GEMINI.md
+│   ├── reader.py       # GeminiInstructionReader: follows the @path includes of GEMINI.md
+│   └── setting.py     # GeminiSettingReader: the excluded actions and the hook commands of settings.json
 ├── output/             # The reader of the JSON output of gemini -p
 │   ├── __init__.py     # Package marker, no code
 │   └── output.py       # GeminiOutputReader: reads the envelope into an agent output

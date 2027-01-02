@@ -8,6 +8,8 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 import yaml
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
+from hscaffold.extension.adapter.ai.opencode.instruction.reader import OpenCodeInstructionReader
 from hscaffold.extension.adapter.ai.opencode.output.output import OpenCodeOutputReader
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
@@ -65,6 +67,8 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``OpenCodeInstructionReader``, whose ``setting_reader`` reads
+          ``opencode.json``.
         - The tool limits lack is about a headless run: an agent file still denies the editing and the shell to an
           agent whose tools have none of them, in the ``permission`` field of its front matter.
         - An agent file names no model, as the ``opencode`` catalogue holds only the model OpenCode is configured to
@@ -239,6 +243,14 @@ class OpenCodeAdapter(AiToolAdapter[OpenCodeOutputReader]):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``OpenCodeInstructionReader``.
+        """
+        return OpenCodeInstructionReader()
 
     def catalog(self) -> Optional[ProviderCatalog]:
         """Give the model catalogue of the named provider, read once.

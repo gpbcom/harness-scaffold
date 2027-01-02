@@ -496,7 +496,7 @@ gap of the result and not an error. Then each finder reads that tree:
 | Finder | Asks | Gives |
 | --- | --- | --- |
 | [`LanguageFinder`](scan/language/language.py) | Every registered language pack, through `PluginRoll` | The languages and their package managers |
-| [`ToolFinder`](scan/tool/tool.py) | Every registered AI coding tool adapter, through `PluginRoll`, which lists the instruction files the tool holds. Two files or more of one sub-folder are reported as that folder | The AI tools and their files |
+| [`ToolFinder`](scan/tool/tool.py) | Every registered AI coding tool adapter, through `PluginRoll`, which lists the instruction files the tool holds, then its settings and hook files. Two files or more of one sub-folder are reported as that folder | The AI tools, their instruction files, then their settings and hook files |
 | [`HostFinder`](scan/host/host.py) | Every registered Git host adapter, for the host the remote of [`scan/host/remote/remote.py`](scan/host/remote/remote.py) names, and for the CI files each adapter knows | The Git host and its CI files. A host is never guessed |
 | [`PlaceFinder`](scan/place/place.py) | Nothing registered: the places that belong to no pack or adapter | The Git hooks that are no sample, the code owners files, the folders of specifications and the front ends among the languages |
 
@@ -519,34 +519,57 @@ can show it under "what was not read".
 on the scan and on the rules already in the state, and keeps the `InstructionExtraction` it returns. It is the
 extraction of [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
 
+```mermaid
+flowchart LR
+    scan["Scan: instruction, settings and hook files"] --> readers["Readers of each AI tool"]
+    readers --> instructions["InstructionDocument: includes and enforcement.json"]
+    readers --> settings["SettingDocument: denied actions and hooks"]
+    instructions --> secrets["SecretRemoval"]
+    settings --> secrets
+    secrets --> rules["InstructionRules: one rule per statement"]
+    rules --> extraction["InstructionExtraction: rules, context and gaps"]
+    instructions -. "unparsable or unreadable: a gap" .-> extraction
+    settings -. "unparsable or unreadable: a gap" .-> extraction
+```
+
 1. **The readers are asked.** For each AI coding tool of the scan, `InstructionExtractor` builds the tool's adapter
    through the registry and asks it for its reader (`instruction_reader()`) and for the instruction files it holds
-   (`instruction_files(root)`). A tool whose adapter the registry cannot give is logged and skipped, and a file that
-   two tools share is read once.
+   (`instruction_files(root)`). Then it asks the tool's setting reader (`setting_reader()`) for its settings and hook
+   files, which the scan lists after the instruction files. A tool whose adapter the registry cannot give is logged
+   and skipped, and a file that two tools share is read once.
 2. **A file is read safely.** `InstructionFile` ([`instruction/file/file.py`](instruction/file/file.py)) reads one file
    of the project, read-only. It refuses, and records a gap for it, a file above `SIZE_BYTES_MAX` (1 MiB, of kind
    `too-large`), a file with a NUL byte among its first 8 KiB (`binary`), a file that is not UTF-8 text (`encoding`),
    and a file the person cannot read (`unreadable`, for a permission or any other OS error). An unreadable file raises
    nothing: it is a gap of the extraction, and the step goes on.
-3. **Includes are followed.** `InstructionDocument` ([`instruction/document/document.py`](instruction/document/document.py))
+3. **Includes and enforcers are followed.** `InstructionDocument` ([`instruction/document/document.py`](instruction/document/document.py))
    follows the includes the tool's reader finds, up to `INCLUDE_DEPTH_MAX` levels deep. Each rule keeps a citation of
    the file and line its instruction was read from, so an included rule cites the included file. An
    include that points to no file is a `missing-include` gap, and one that points outside the project is an
-   `outside-project` gap. A file read once is not read again, so a cycle ends.
-4. **Secrets are removed.** `SecretRemoval` ([`instruction/secret/secret.py`](instruction/secret/secret.py)) replaces the
-   value that follows a key word such as `api_key` with `[removed]`, and the checker of
-   [`SecretText`](../../model/module/adoption/rule/secret/secret.py) refuses what still looks like a credential. A
-   statement keeps no secret, and no text of a secret reaches the log.
-5. **Rules are built.** `InstructionRules` ([`instruction/rule/rule.py`](instruction/rule/rule.py)) turns each
+   `outside-project` gap. A file read once is not read again, so a cycle ends. When the project holds a rule index
+   beside an `enforcement.json` ([`core/instruction/index/index.py`](../../core/instruction/index/index.py)), the
+   document links that enforcers file to the rules beside it, so each rule takes the enforcers the file names for it.
+4. **Settings and hooks are read.** `SettingDocument` ([`instruction/setting/setting.py`](instruction/setting/setting.py))
+   reads one settings or hook file with the tool's setting reader ([`core/instruction/setting/setting.py`](../../core/instruction/setting/setting.py)).
+   It gives one rule for each denied action of the file, and one rule for each hook, whose enforcer is the command of
+   that hook. A file that is not valid JSON or TOML, or not of the shape its reader expects, is an `unparsable` gap,
+   and the step goes on with the other files. Nothing in the file is executed.
+5. **Secrets are removed.** `SecretRemoval` ([`instruction/secret/secret.py`](instruction/secret/secret.py)) replaces the
+   value that follows a key word such as `api_key` with `[removed]`, in a statement and in an enforcer alike, and the
+   checker of [`SecretText`](../../model/module/adoption/rule/secret/secret.py) refuses what still looks like a
+   credential. A statement keeps no secret, and no text of a secret reaches the log.
+6. **Rules are built.** `InstructionRules` ([`instruction/rule/rule.py`](instruction/rule/rule.py)) turns each
    instruction the readers gave into an `ExtractedRule` with a `RuleSource` that cites its file and lines. Statements
    that are the same once lower-cased, with their whitespace collapsed and a final full stop dropped, are joined into
-   one rule with all their sources. An instruction that names an enforcer (a script, a test, a hook or a CI file, in
-   an inline code span) makes the rule enforced by that name. An instruction that states no behaviour goes to the
-   context of the extraction instead of the rules.
-6. **The gaps are shown.** `InstructionView` ([`instruction/view/view.py`](instruction/view/view.py)) prints how many files
+   one rule with all their sources ([BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
+   An instruction that names an enforcer (a script, a test, a hook or a CI file, in an inline code span) makes the rule
+   enforced by that name, and a rule with no enforcer is listed as unenforced ([BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
+   An instruction that states no behaviour goes to the context of the extraction instead of the rules.
+7. **The gaps are shown.** `InstructionView` ([`instruction/view/view.py`](instruction/view/view.py)) prints how many files
    were read, and one line of `Not read: <path> (<reason>)` for each gap, with its size when it is a file too large to
-   read. It prints no statement and no excerpt.
-   The gaps are kept in the extraction, so that a later review can show them.
+   read. It prints no statement and no excerpt. The gaps are kept in the extraction, so that a later review can show
+   them. Every rule cites its source file and line ([BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)),
+   and the whole step serves the stages whatever the AI tool ([D70](../../../../docs/specs/06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ### The linter step
 

@@ -141,12 +141,27 @@ is a dictionary. The answer is the last text of the run, and the tokens are read
 The reasoning levels and the turn limit are reported by the base adapter as lacks as well. `AgentRun` reports the lacks
 of the adapter and those of the request, keeping the run capabilities, so a run never drops one silently.
 
+### Reading the instruction files
+
+`OpenCodeInstructionReader` reads the Markdown instruction files of the tool, `AGENTS.md` at both scopes, and follows no include. It overrides `instruction_reader()` of the adapter, which therefore gives a reader and no longer `None` ([UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
+
+```mermaid
+flowchart LR
+    A[AGENTS.md] --> D[OpenCodeInstructionReader]
+    D --> E[rules of the project]
+    F[opencode.json] --> G[OpenCodeSettingReader]
+    G --> H[permission table]
+```
+
+The reader's `setting_reader()` gives an `OpenCodeSettingReader`, which reads `opencode.json`: its `permission` table of denied actions, and no hook, since OpenCode has none.
+
 ### Classes and methods
 
 | Class | Role |
 | --- | --- |
 | `OpenCodeAdapter` | The adapter: paths, headless command, catalogue and lacks |
 | `OpenCodeOutputReader` | The reader of the JSON events of a run |
+| `OpenCodeSettingReader` | Reads `opencode.json`: the `permission` table of denied actions, and no hook |
 
 OpenCode has no generic tool names (`TOOL_NAMES` is empty), so `agent_tools()` lists nothing: the limits of an agent are the `permission` denials of its file instead.
 
@@ -160,6 +175,10 @@ OpenCode has no generic tool names (`TOOL_NAMES` is empty), so `agent_tools()` l
 opencode/
 ├── __init__.py     # Package marker
 ├── opencode.py     # OpenCodeAdapter: paths, headless command, catalogue and lacks
+├── instruction/    # The reader of the instruction files of OpenCode: AGENTS.md, with no include
+│   ├── __init__.py # Package marker
+│   ├── reader.py   # OpenCodeInstructionReader: reads the Markdown files, follows no include
+│   └── setting.py  # OpenCodeSettingReader: the permission table of opencode.json
 └── output/         # OpenCodeOutputReader: the JSON events of a run
 ```
 

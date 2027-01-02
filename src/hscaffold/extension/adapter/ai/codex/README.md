@@ -268,7 +268,11 @@ flowchart LR
     A[AGENTS.md] --> D[CodexInstructionReader]
     C[.codex/ Markdown] --> D
     D -->|no include followed| E[rules of the project]
+    F[.codex/config.toml, hooks.json] --> G[CodexSettingReader]
+    G --> H[hook commands]
 ```
+
+The reader's `setting_reader()` gives a `CodexSettingReader`, which reads `.codex/config.toml` and `.codex/hooks.json`. Codex writes no list of denied actions, so the reader takes the hook commands at `hooks.*[].command` only.
 
 ### Rule size
 
@@ -284,6 +288,7 @@ are never cut to the cap: the budget refuses instead. `INSTRUCTION_LINES_MAX` is
 | `CodexAdapter` | [`codex.py`](codex.py) | The adapter. Subclasses `AiToolAdapter[CodexOutputReader]`. Its capabilities are the instructions, agents, skills, hooks, permissions, headless mode, tiers and reasoning levels. Its `LACKS` are the commands, the structured output, the tool limits and the rate-limit answer |
 | `CodexOutputReader` | [`output/output.py`](output/output.py) | Reads the JSON Lines of `codex exec --json` |
 | `CodexRuleLayout` | [`rule/layout.py`](rule/layout.py) | The rules go in `AGENTS.md`, with no size limit and no front matter: a new file is the block alone |
+| `CodexSettingReader` | [`instruction/setting.py`](instruction/setting.py) | Reads `.codex/config.toml` and `.codex/hooks.json`: no list of denied actions, and the hook commands at `hooks.*[].command` |
 
 Public methods of `CodexAdapter` beyond those of [`AiToolAdapter`](../README.md): `templates()` returns the 20
 `Template`s, in the order of the files, at version `1`; `rule_layout()` returns a new `CodexRuleLayout`. A kind the
@@ -365,7 +370,8 @@ src/hscaffold/extension/adapter/ai/codex/
 ├── codex.py                 # CodexAdapter: scopes, files, templates, lacks, headless command
 ├── instruction/             # The reader of the instruction files of Codex: AGENTS.md and .codex/, with no include
 │   ├── __init__.py          # Package marker, no code
-│   └── reader.py            # CodexInstructionReader: reads the Markdown files, follows no include
+│   ├── reader.py            # CodexInstructionReader: reads the Markdown files, follows no include
+│   └── setting.py          # CodexSettingReader: the hook commands of .codex/hooks.json, and the settings file
 ├── output/
 │   ├── __init__.py          # Package marker, no code
 │   └── output.py            # CodexOutputReader: JSON Lines of codex exec into an AgentOutput

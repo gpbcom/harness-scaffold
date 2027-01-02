@@ -5,6 +5,8 @@ from typing import ClassVar, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.instruction.reader import InstructionReader
+from hscaffold.core.instruction.setting.setting import SettingReader
+from hscaffold.extension.adapter.ai.cursor.instruction.setting import CursorSettingReader
 
 
 class CursorInstructionReader(InstructionReader):
@@ -19,3 +21,15 @@ class CursorInstructionReader(InstructionReader):
     TOOL_ID: ClassVar[str] = "cursor"
     FILE_SUFFIXES: ClassVar[Tuple[str, ...]] = (".md", ".mdc")
     INCLUDE_PATTERN: ClassVar[Optional[str]] = None
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def setting_reader(self) -> Optional[SettingReader]:
+        """Give the reader of the settings and hook files of Cursor.
+
+        Returns:
+            Optional[SettingReader]: A new ``CursorSettingReader``.
+        """
+        return CursorSettingReader()

@@ -73,6 +73,12 @@ Rules: [BR-F5-09](../../../../../../../docs/specs/02-functional/f05-tickets/busi
 (Pydantic models, no `@classmethod`, and the layers of `model/`). A running agent is never stopped by the throttle: the
 models only describe what holds a slot and what waits.
 
+**Waits of a slot.** A `ThrottleSlot` records `waited_s`, how long the agent waited for the throttle in seconds (`0.0` by
+default), and `wait_reason`, why it last waited: `rate-limited`, `running-full` or `starts-spent`, or none. The caps that
+make it wait are set by [REQ-T06-28](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md),
+and the queues are measured by [REQ-T06-33](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md).
+A slot written without these fields still loads, each taking its default ([D47](../../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+
 ## ⚙️ How it works
 
 ```mermaid

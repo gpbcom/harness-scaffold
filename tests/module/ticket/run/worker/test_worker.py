@@ -7,15 +7,21 @@ from typing import Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
+import yaml
 from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.git.exception import SEGitError
+from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
+from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
+from hscaffold.model.engine.orchestrator.limit.throttle.slot.slot import ThrottleSlot
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
@@ -368,3 +374,31 @@ class TestTaskWorker:
         assert worker.request.max_turns is None
         time_line = AgentRunRequestBuilder.TIME_LIMIT_LINE.format(timeout_s=TaskWorker.TIMEOUT_S)
         assert adapter.requests[0].prompt == WorkerPrompt().worker(TICKET, task, "").strip() + "\n\n" + time_line
+
+    def test_the_throttle_wait_of_the_agent_is_written_to_the_journal_of_the_run(
+        self, root: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        home = tmp_path / "home"
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("USERPROFILE", str(home))
+        throttle = {"max-running": 1, "max-starts-per-minute": 0, "wait-limit-s": 1}
+        settings = a_config().model_dump(mode="json", by_alias=True, exclude_none=True)
+        settings["orchestrator"] = {"throttle": throttle}
+        (root / "harness.yaml").write_text(yaml.safe_dump(settings), encoding="utf-8")
+        recorder = JournalRecorder(root / ".git", TICKET)
+        recorder.begin(["src/new.py"], [{"id": "K01", "title": "One", "brief": "Build K01."}])
+        config = OrchestratorThrottleConfig.model_validate(throttle)
+        holder = MachineThrottle(config, "holder", folder=home / ".hscaffold" / "throttle")
+        held = holder.try_take("K00")
+        assert isinstance(held, ThrottleSlot)
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+
+        try:
+            self._execute(worker)
+        finally:
+            holder.give_back(held)
+
+        waits = [event for event in recorder.events() if event.kind == JournalEventKind.THROTTLE_WAIT]
+        assert [event.task for event in waits] == ["K01"]
+        assert waits[0].waited_s is not None
+        assert waits[0].waited_s >= 1

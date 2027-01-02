@@ -9,6 +9,7 @@ import pytest
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.model.engine.orchestrator.run.journal.event import exception as journal_event_exceptions
 from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.engine.orchestrator.run.journal.event.event import JournalEvent
 from hscaffold.model.engine.orchestrator.run.journal.event.exception import (
@@ -36,11 +37,22 @@ class TestJournalEvent:
         assert event.by == "engine"
         assert event.reason is None
         assert event.pid is None
+        assert event.task is None
+        assert event.waited_s is None
         assert JournalEvent.PID_MIN == 1
+        assert JournalEvent.WAITED_S_MIN == 0.0
 
     def test_full_valid_construction(self) -> None:
         event = JournalEvent.model_validate(
-            {"time": TIME, "kind": "stop", "by": " person ", "reason": " Stopped by hand. ", "pid": 1}
+            {
+                "time": TIME,
+                "kind": "stop",
+                "by": " person ",
+                "reason": " Stopped by hand. ",
+                "pid": 1,
+                "task": " K01 ",
+                "waited-s": 12.5,
+            }
         )
 
         assert event.time == datetime(2026, 12, 3, 9, 12, tzinfo=UTC)
@@ -48,6 +60,8 @@ class TestJournalEvent:
         assert event.by == "person"
         assert event.reason == "Stopped by hand."
         assert event.pid == 1
+        assert event.task == "K01"
+        assert event.waited_s == 12.5
 
     @pytest.mark.parametrize(
         "value",
@@ -67,11 +81,32 @@ class TestJournalEvent:
         assert JournalEvent.model_validate(raw(kind=value)).kind is JournalEventKind.LAUNCH
 
     def test_none_becomes_the_default(self) -> None:
-        event = JournalEvent.model_validate(raw(by=None, reason=None, pid=None))
+        event = JournalEvent.model_validate(
+            raw(**{"by": None, "reason": None, "pid": None, "task": None, "waited-s": None})
+        )
 
         assert event.by == "engine"
         assert event.reason is None
         assert event.pid is None
+        assert event.task is None
+        assert event.waited_s is None
+
+    @pytest.mark.parametrize(("value", "expected"), [(0, 0.0), (7, 7.0), (0.25, 0.25)])
+    def test_a_waited_time_is_kept_as_a_float(self, value: float, expected: float) -> None:
+        event = JournalEvent.model_validate(raw(**{"waited-s": value}))
+
+        assert event.waited_s == expected
+        assert isinstance(event.waited_s, float)
+
+    @pytest.mark.parametrize("value", ["", "   ", 5, True, ["K01"]])
+    def test_a_bad_task_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(journal_event_exceptions.SEJournalEventInvalidTask):
+            JournalEvent.model_validate(raw(task=value))
+
+    @pytest.mark.parametrize("value", [True, False, -1, -0.5, "3", "", [1]])
+    def test_a_bad_waited_time_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(journal_event_exceptions.SEJournalEventInvalidWaited):
+            JournalEvent.model_validate(raw(**{"waited-s": value}))
 
     @pytest.mark.parametrize(
         ("key", "value", "exception"),
@@ -117,13 +152,43 @@ class TestJournalEvent:
         with pytest.raises(ValidationError):
             JournalEvent.model_validate(raw(colour="red"))
 
+    def test_the_waited_time_is_not_read_under_its_python_name(self) -> None:
+        with pytest.raises(ValidationError):
+            JournalEvent.model_validate(raw(waited_s=1.0))
+
     def test_round_trip(self) -> None:
-        event = JournalEvent.model_validate(raw(kind="launch", by="person", reason="Relaunched.", pid=4242))
+        data: Dict[str, JsonValue] = {
+            "time": TIME,
+            "kind": "launch",
+            "by": "person",
+            "reason": "Relaunched.",
+            "pid": 4242,
+            "task": "K01",
+            "waited-s": 3.5,
+        }
+        event = JournalEvent.model_validate(data)
 
         dumped = event.model_dump(mode="json", by_alias=True)
 
-        assert dumped == {"time": TIME, "kind": "launch", "by": "person", "reason": "Relaunched.", "pid": 4242}
+        assert dumped == data
         assert JournalEvent.model_validate(dumped) == event
+
+    def test_an_event_without_a_task_or_a_waited_time_is_written_as_before(self) -> None:
+        data: Dict[str, JsonValue] = {
+            "time": TIME,
+            "kind": "launch",
+            "by": "person",
+            "reason": "Relaunched.",
+            "pid": 4242,
+        }
+        event = JournalEvent.model_validate(data)
+
+        dumped = event.model_dump(mode="json", by_alias=True, exclude_none=True)
+
+        assert event.task is None
+        assert event.waited_s is None
+        assert dumped == data
+        assert list(dumped) == ["time", "kind", "by", "reason", "pid"]
 
     def test_the_model_is_frozen(self) -> None:
         event = JournalEvent.model_validate(raw())

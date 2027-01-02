@@ -14,6 +14,8 @@ from uuid import uuid4
 from hscaffold.core.exception import SEError
 from hscaffold.engine.orchestrator.limit.credit.check import CreditCheck
 from hscaffold.engine.orchestrator.limit.throttle.ledger.ledger import ThrottleLedger
+from hscaffold.engine.orchestrator.run.journal.exception import SEJournalError
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 from hscaffold.model.engine.orchestrator.limit.credit.hold.hold import CreditHold
 from hscaffold.model.engine.orchestrator.limit.credit.policy.policy import CreditPolicy
@@ -22,6 +24,7 @@ from hscaffold.model.engine.orchestrator.limit.throttle.state.state import Throt
 from hscaffold.model.engine.orchestrator.limit.throttle.wait.enums import ThrottleWaitReason
 from hscaffold.model.engine.orchestrator.limit.throttle.wait.wait import ThrottleWait
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 
 
@@ -42,10 +45,12 @@ class MachineThrottle:
         waits (Dict[str, ThrottleWait]): The waits of this throttle's tasks, by task id.
         warnings (List[str]): The warnings of the forced starts.
         providers (List[str]): The providers asked so far.
+        recorder (Optional[JournalRecorder]): The journal of the run each wait is written to, if any.
 
     Notes:
         - It is no runnable: it has no ``start``, ``stop`` or ``run``.
         - **A running agent is never stopped**: the caps and the holds only keep new agents waiting.
+        - **A journal that is missing or cannot be written never blocks an agent**.
     """
 
     POLL_INTERVAL_S: ClassVar[float] = 1.0
@@ -59,6 +64,7 @@ class MachineThrottle:
         folder: Optional[Path] = None,
         clock: Optional[Callable[[], datetime]] = None,
         poll_interval_s: Optional[float] = None,
+        recorder: Optional[JournalRecorder] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the throttle without touching the disk.
@@ -71,6 +77,7 @@ class MachineThrottle:
             folder (Optional[Path]): The throttle folder, ``~/.hscaffold/throttle`` when ``None``.
             clock (Optional[Callable[[], datetime]]): The UTC clock, the system's when ``None``.
             poll_interval_s (Optional[float]): The pause between two tries, ``POLL_INTERVAL_S`` when ``None``.
+            recorder (Optional[JournalRecorder]): The journal of the run, nothing is recorded when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.logger = logger if logger else getLogger(__name__)
@@ -85,6 +92,7 @@ class MachineThrottle:
         self.waits: Dict[str, ThrottleWait] = {}
         self.warnings: List[str] = []
         self.providers: List[str] = []
+        self.recorder = recorder
 
     ############################
     # Internal Helpers Methods #
@@ -248,6 +256,35 @@ class MachineThrottle:
             forced=True,
             warning=warning,
         )
+
+    def _measured(self, slot: ThrottleSlot, reason: Optional[ThrottleWaitReason], waited_s: float) -> ThrottleSlot:
+        """Stamp a slot with the wait of its agent and write that wait to the journal of the run.
+
+        Args:
+            slot (ThrottleSlot): The granted or forced slot.
+            reason (Optional[ThrottleWaitReason]): Why the agent last waited, ``None`` when it never did.
+            waited_s (float): The seconds since the first try.
+
+        Returns:
+            ThrottleSlot: The slot with its wait, unchanged when the agent never waited.
+
+        Notes:
+            - A journal that fails is reported at ``WARNING`` and changes nothing of the slot.
+        """
+        if reason is None:
+            self.logger.debug("%s did not wait.", slot.task)
+            return slot
+        measured = slot.model_copy(update={"waited_s": waited_s, "wait_reason": reason})
+        self.logger.debug("%s waited %.3f s.", slot.task, waited_s)
+        if self.recorder is None:
+            return measured
+        try:
+            self.recorder.record_event(
+                JournalEventKind.THROTTLE_WAIT, reason=reason.value, task=slot.task, waited_s=waited_s
+            )
+        except SEJournalError as error:
+            self.logger.warning("The wait of %s is not in the journal: %s.", slot.task, type(error).__name__)
+        return measured
 
     ############################
     # Publicly Exposed Methods #
@@ -447,22 +484,25 @@ class MachineThrottle:
 
         Notes:
             - **The throttle's own failure never blocks the work**: the agent starts, with a warning.
+            - After a wait, the slot holds how long the agent waited and why it last did.
         """
         started = time.monotonic()
+        reason: Optional[ThrottleWaitReason] = None
         while True:
             try:
                 outcome = self.try_take(task, provider)
                 if isinstance(outcome, ThrottleSlot):
-                    return outcome
+                    return self._measured(outcome, reason, time.monotonic() - started)
+                reason = outcome.reason
                 limit_s = self._wait_limit_s()
             except SEError as error:
-                return self._force(
+                forced = self._force(
                     task, f"{task} starts without a slot because the throttle failed with {type(error).__name__}."
                 )
+                return self._measured(forced, reason, time.monotonic() - started)
             remaining_s = limit_s - (time.monotonic() - started)
             if remaining_s <= 0:
-                return self._force(
-                    task, f"{task} starts without a slot after waiting {limit_s} s: {outcome.reason.value}."
-                )
+                forced = self._force(task, f"{task} starts without a slot after waiting {limit_s} s: {reason.value}.")
+                return self._measured(forced, reason, time.monotonic() - started)
             self.logger.debug("%s waits: %s", task, outcome.summary)
             await asyncio.sleep(min(self.poll_interval_s, remaining_s))

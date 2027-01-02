@@ -66,6 +66,13 @@ sure a journal on disk says only what a run can act on.
 | A call's record names its error by type only, and its status is done, failed or refused | A credential that a message might hold never reaches the journal, and a person reads the outcome of each call at a glance | [REQ-T06-22](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) |
 | A call that ends before it starts is refused, and tokens or a cost not known are written `not-known` | The cost a person sums is never negative, and an unknown figure is never mistaken for zero | [REQ-T06-22](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-22-one-off-agent-calls-take-a-throttle-slot-write-the-journal-and-record-their-cost.md) |
 
+**Queues in the journal.** A `JournalEvent` names the `task` it is about and the `waited-s` that task waited, in seconds,
+at least `WAITED_S_MIN` and left out when no wait is recorded. Two of its kinds carry a wait: `throttle-wait`, a task
+waited for the throttle, and `slot-give-up`, a task gave up waiting for a slot. The queues of a run are measured this way
+([REQ-T06-33](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md)).
+Events written before these fields existed still load, each taking its default, as E-F5-03 and
+[D47](../../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) require.
+
 ## ⚙️ How it works
 
 ```mermaid

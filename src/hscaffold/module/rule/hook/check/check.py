@@ -14,8 +14,11 @@ from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
 from hscaffold.engine.orchestrator.run.command.exception import SEFixedCommandUnstartable
 from hscaffold.engine.orchestrator.run.command.factory.factory import FixedCommandFactory
+from hscaffold.engine.orchestrator.run.journal.exception import SEJournalError
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
+from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalEventKind
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.hook.check.check import HookCheck
 from hscaffold.model.extension.pack.hook.set.set import HookSet
@@ -42,6 +45,9 @@ class CheckTouchedHook(Hook):
         ROUND_FILE_NAME (ClassVar[str]): The name of the file that counts the fix rounds, in the worker's git dir.
         HARNESS_FILE_NAME (ClassVar[str]): The name of the file that sets the hand-back wait, at the worktree's top.
         SLOT_FOLDER (ClassVar[Path]): The folder of the heavy slots, below the common Git directory.
+        GIVE_UP_REASON (ClassVar[str]): The reason of the event recorded when no slot came in time.
+        WORKTREE_PATTERN (ClassVar[str]): The name of a task's worktree folder, ``<ticket>-<task>``.
+        BY (ClassVar[str]): Who the journal names for the events of the hook.
         sets (Optional[List[HookSet]]): The hook sets, read at the first decision when ``None``.
         git (GitProcess): The Git runner, which finds the worker's worktree and its changed files.
         slot (Optional[HeavySlot]): The heavy slot, the repository's one when ``None``.
@@ -54,6 +60,7 @@ class CheckTouchedHook(Hook):
         - A heavy check runs inside a heavy slot, waited for at most ``orchestrator.hand-back-wait-s``.
         - **With no slot in time, no command runs:** the heavy check is left to the done check with a note.
         - One wait serves every heavy check of a decision, and the slot is released once the checks end.
+        - Giving up on a slot records one event in the run's journal, which never changes the decision.
         - A failed check that names only files of others is a note: it advances no round (UC-F7-04).
         - When nobody can say who holds the files, every failure blocks.
         - After ``fix_rounds`` rounds the worker is let go, and the verifier decides.
@@ -69,6 +76,9 @@ class CheckTouchedHook(Hook):
     ROUND_FILE_NAME: ClassVar[str] = "hscaffold-check-touched-rounds"
     HARNESS_FILE_NAME: ClassVar[str] = "harness.yaml"
     SLOT_FOLDER: ClassVar[Path] = Path("hscaffold") / "slot"
+    GIVE_UP_REASON: ClassVar[str] = "No heavy-work slot within {wait_s} s: {checks} left to the done check."
+    WORKTREE_PATTERN: ClassVar[str] = r"^(?P<ticket>.+)-(?P<task>[^-]+)$"
+    BY: ClassVar[str] = "check-touched"
 
     def __init__(
         self,
@@ -281,7 +291,7 @@ class CheckTouchedHook(Hook):
 
     async def _run_all(
         self, sets: List[HookSet], changed: List[str], top: Path, slot: HeavySlot
-    ) -> Tuple[List[str], List[Tuple[str, str]]]:
+    ) -> Tuple[List[str], List[Tuple[str, str]], List[str]]:
         """Run every check that matches a changed file, the heavy ones inside the heavy slot.
 
         Args:
@@ -291,10 +301,12 @@ class CheckTouchedHook(Hook):
             slot (HeavySlot): The heavy slot, released once the checks end.
 
         Returns:
-            Tuple[List[str], List[Tuple[str, str]]]: The notes, and the names and messages of the failures.
+            Tuple[List[str], List[Tuple[str, str]], List[str]]: The notes, the names and messages of the failures,
+                and the names of the heavy checks left because no slot came in time.
         """
         notes: List[str] = []
         failures: List[Tuple[str, str]] = []
+        left: List[str] = []
         wait_s: Optional[int] = None
         gave_up = False
         try:
@@ -309,6 +321,7 @@ class CheckTouchedHook(Hook):
                     wait_s = self._wait_s(top) if wait_s is None else wait_s
                     gave_up = gave_up or not await slot.take_within(wait_s)
                     if gave_up:
+                        left.append(check.name)
                         reason = f"{check.name} left to the done check: no heavy-work slot within {wait_s} s."
                     else:
                         environment = {}
@@ -325,7 +338,7 @@ class CheckTouchedHook(Hook):
         finally:
             slot.release()
         self.logger.debug("Ran the checks: %d notes, %d failures.", len(notes), len(failures))
-        return notes, failures
+        return notes, failures, left
 
     ############################
     # Publicly Exposed Methods #
@@ -379,6 +392,50 @@ class CheckTouchedHook(Hook):
             self.logger.warning("The fix round file cannot be removed.")
             return
         self.logger.debug("Fix rounds reset.")
+
+    def run_of(self, top: Path) -> Optional[Tuple[str, str]]:
+        """Read the run a task's worktree folder names.
+
+        Args:
+            top (Path): The top of the worktree.
+
+        Returns:
+            Optional[Tuple[str, str]]: The ticket and the task, or ``None`` when the folder names no run.
+        """
+        match = re.match(self.WORKTREE_PATTERN, top.name)
+        if match is None:
+            self.logger.debug("The worktree folder names no run.")
+            return None
+        return match["ticket"], match["task"]
+
+    def record_give_up(self, common: Path, top: Path, waited_s: float, checks: List[str]) -> bool:
+        """Record in the run's journal that no heavy-work slot came in time.
+
+        Args:
+            common (Path): The common Git directory, which holds the journal.
+            top (Path): The top of the worktree.
+            waited_s (float): The seconds waited for a slot.
+            checks (List[str]): The names of the heavy checks left to the done check.
+
+        Returns:
+            bool: ``True`` when the event is recorded, ``False`` when the folder names no run or the journal is
+                missing or cannot be written.
+        """
+        run = self.run_of(top)
+        if run is None:
+            self.logger.debug("No run to record the slot give-up in.")
+            return False
+        ticket, task = run
+        reason = self.GIVE_UP_REASON.format(wait_s=int(waited_s), checks=", ".join(checks))
+        try:
+            JournalRecorder(common, ticket).record_event(
+                JournalEventKind.SLOT_GIVE_UP, by=self.BY, reason=reason, task=task, waited_s=waited_s
+            )
+        except SEJournalError as error:
+            self.logger.warning("The slot give-up of %s is not recorded: %s.", task, type(error).__name__)
+            return False
+        self.logger.info("Recorded the slot give-up of the task %s.", task)
+        return True
 
     async def worktree(self, cwd: Path) -> Optional[Tuple[Path, Path]]:
         """Find the linked worktree a folder is in.
@@ -449,5 +506,7 @@ class CheckTouchedHook(Hook):
             self.sets = HookSetFile().installed()
         changed = await self.changed_paths(top)
         slot = self.slot if self.slot else HeavySlot(common / self.SLOT_FOLDER)
-        notes, failures = await self._run_all(self.sets, changed, top, slot)
+        notes, failures, left = await self._run_all(self.sets, changed, top, slot)
+        if left:
+            self.record_give_up(common, top, slot.waited_s, left)
         return self._decision(notes, failures, git_dir, settings.fix_rounds)

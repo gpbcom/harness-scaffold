@@ -27,6 +27,7 @@ class HeavySlot:
         parent_held (bool): ``True`` when a parent process holds a slot for this one.
         locks (List[FileLock]): One lock per slot.
         taken (Optional[FileLock]): The lock this instance holds, else ``None``.
+        waited_s (float): Seconds the last ``take`` or ``take_within`` waited, ``0.0`` when it did not wait.
 
     Notes:
         - **The system frees a slot when its holder dies**, because each slot is a ``FileLock``.
@@ -64,6 +65,7 @@ class HeavySlot:
             FileLock(folder / type(self).FILE_NAME.format(number=number)) for number in range(1, slots + 1)
         ]
         self.taken: Optional[FileLock] = None
+        self.waited_s: float = 0.0
         variables = os.environ if environment is None else environment
         self.inherited: str = variables.get(type(self).ENVIRONMENT_KEY, "")
         self.parent_held: bool = bool(self.inherited)
@@ -121,11 +123,15 @@ class HeavySlot:
 
     async def take(self) -> None:
         """Wait, without blocking the event loop, until a slot is held."""
+        self.waited_s = 0.0
         if self.try_take():
             return
         self.logger.info("Waiting for a heavy slot among %d.", self.slots)
+        started_s = time.monotonic()
         while not self.try_take():
             await asyncio.sleep(self.poll_interval_s)
+        self.waited_s = time.monotonic() - started_s
+        self.logger.debug("Waited %.3f s for a heavy slot.", self.waited_s)
 
     async def take_within(self, wait_s: float) -> bool:
         """Wait, without blocking the event loop, at most ``wait_s`` seconds for a slot.
@@ -136,11 +142,17 @@ class HeavySlot:
         Returns:
             bool: ``True`` when a slot is held, ``False`` when none was free in time.
         """
-        deadline = time.monotonic() + wait_s
+        self.waited_s = 0.0
+        if self.try_take():
+            return True
+        started_s = time.monotonic()
         while not self.try_take():
-            remaining_s = deadline - time.monotonic()
+            remaining_s = started_s + wait_s - time.monotonic()
             if remaining_s <= 0:
+                self.waited_s = time.monotonic() - started_s
                 self.logger.info("No heavy slot was free among %d within %s s.", self.slots, wait_s)
                 return False
             await asyncio.sleep(min(self.poll_interval_s, remaining_s))
+        self.waited_s = time.monotonic() - started_s
+        self.logger.debug("Waited %.3f s for a heavy slot.", self.waited_s)
         return True

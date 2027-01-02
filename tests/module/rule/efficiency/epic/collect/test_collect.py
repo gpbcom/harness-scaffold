@@ -65,7 +65,10 @@ class TestEpicEfficiencyCollection:
 
         lines = self._lines(project)
 
-        assert "T1.02: 0 calls, agent time not known, tokens not known, 1 events, pull request not known s." in lines
+        assert (
+            "T1.02: 0 calls, agent time not known, tokens not known, 1 events, pull request not known s, "
+            "approval to first build run not known."
+        ) in lines
 
     def test_collecting_as_json_prints_only_the_json_and_never_calls_the_writing(self, tmp_path: Path) -> None:
         project = EpicProject(tmp_path).build()

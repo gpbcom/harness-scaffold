@@ -27,6 +27,7 @@ from hscaffold.module.ticket.group.checkout.checkout import TicketCheckout
 from hscaffold.module.ticket.group.choice.choice import TicketStartChoice
 from hscaffold.module.ticket.group.group import TicketGroup
 from hscaffold.module.ticket.group.pilot.pilot import TicketPilots
+from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
 from hscaffold.module.ticket.run.run import TicketRun
 from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
@@ -89,6 +90,8 @@ class TicketGroupRun(AsyncRunnable):
         - A run that ends with the push approved is finished: one commit and one pull request (UC-F5-08). The exit
           code of the finish is then the ticket's.
         - **A run that ends awaiting the code review is never finished** (BR-F5-07).
+        - Each refusal of an approved ticket is recorded in its ``PROGRESS.md``, but that of a forced ticket which
+          only waits for the machine, and each start of a build run too (REQ-T06-33).
         - One ticket that is approved, complete and not merged counts as done for the start rule, yet runs, so that
           it is finished.
     """
@@ -328,11 +331,16 @@ class TicketGroupRun(AsyncRunnable):
             bool: ``True`` when the ticket is forced and may start, ``False`` when it stays held.
         """
         reasons = list(verdict.reasons)
+        waits = self.force and StartRule.LIMIT_REASON in reasons and not rule.unforceable(verdict)
+        if waits:
+            self.logger.debug("The forced ticket %s only waits for the machine, so nothing is recorded.", row.id)
+        else:
+            rule.record_refusal(verdict)
         if self.force and StartRule.PLAN_REASON.format(ticket=row.id) in reasons:
             self.logger.info("The ticket %s is not forced: its plan is not approved.", row.id)
         elif self.force and StartRule.LIMIT_REASON in reasons:
             self.logger.info("The ticket %s is not forced while the machine is over its limits.", row.id)
-            if not rule.unforceable(verdict):
+            if waits:
                 reasons = [StartRule.LIMIT_REASON]
         elif self.force:
             self.logger.debug("Forcing the start.")
@@ -360,11 +368,13 @@ class TicketGroupRun(AsyncRunnable):
             case StartState.READY:
                 match verdict.place:
                     case StartPlace.CHECKOUT | StartPlace.WORKTREE:
+                        rule.record_start(verdict.ticket)
                         self._start(verdict.ticket, verdict.place)
             case StartState.DONE | StartState.REVIEW:
                 self._leave_out(verdict.ticket, verdict.state)
             case StartState.HELD:
                 if await self._overrides(rule, row, verdict):
+                    rule.record_start(row.id)
                     self._start(row.id, StartPlace.CHECKOUT)
 
     async def _awaits_finish(self, rule: StartRule, ticket_id: str) -> bool:
@@ -383,6 +393,22 @@ class TicketGroupRun(AsyncRunnable):
         complete = await rule.record.complete(ticket_id)
         self.logger.debug("The ticket %s awaits its finish: %s.", ticket_id, complete)
         return complete
+
+    async def _record_single_start(self, rule: StartRule, ticket_id: str) -> None:
+        """Record the start of the one ticket, when its run is a build run.
+
+        Args:
+            rule (StartRule): The start rule.
+            ticket_id (str): The ticket.
+
+        Notes:
+            - A run whose plan is not approved stops at its gate, and a complete run builds nothing.
+        """
+        plan = TicketPlanFile(self.root / StartRule.TICKETS_FOLDER / ticket_id)
+        if not plan.approved() or await rule.record.complete(ticket_id):
+            self.logger.debug("The run of %s is no build run.", ticket_id)
+            return
+        rule.record_start(ticket_id)
 
     async def _close_out(self, folder: Path, ticket_id: str, run: TicketRun) -> ExitCode:
         """Finish one ticket whose run ended with the push approved.
@@ -570,6 +596,8 @@ class TicketGroupRun(AsyncRunnable):
                 self._report_held()
                 self.exit_code = ExitCode.SUCCESS
                 return
+            if self.rule is not None:
+                await self._record_single_start(self.rule, self.rows[0].id)
             self.started.append(self.rows[0].id)
             self.places[self.rows[0].id] = StartPlace.CHECKOUT
             self.timeline.append(("start", self.rows[0].id))

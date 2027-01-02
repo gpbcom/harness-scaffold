@@ -23,6 +23,8 @@ class EfficiencyCollection(RulesFlow):
         PHASE_LINE (ClassVar[str]): The first line, about the phase.
         TICKET_LINE (ClassVar[str]): The line of each ticket.
         HOST_LINE (ClassVar[str]): The line printed when no Git host adapter is available.
+        APPROVAL_PART (ClassVar[str]): The part of a ticket's line about its wait for the first build run.
+        HELD_PART (ClassVar[str]): The part of a ticket's line about why it was held.
         UNTRUSTED_LINE (ClassVar[str]): The line that counts the runs that reported untrusted content.
         reader (PhaseFactsReader): The reader of the facts of a phase.
         phase_end (PhaseEnd): The step run after the lines are printed.
@@ -38,6 +40,8 @@ class EfficiencyCollection(RulesFlow):
     TICKET_LINE: ClassVar[str] = (
         "{ticket}: {calls} calls, agent time {time} s, tokens {tokens}, {events} events, pull request {pull} s."
     )
+    APPROVAL_PART: ClassVar[str] = "approval to first build run {time}"
+    HELD_PART: ClassVar[str] = "held by: {reasons}"
     HOST_LINE: ClassVar[str] = "Pull-request figures: not known, no Git host adapter."
     UNTRUSTED_LINE: ClassVar[str] = "Runs that reported untrusted content asking for an action: {count}."
 
@@ -78,6 +82,22 @@ class EfficiencyCollection(RulesFlow):
         """
         return self.NOT_KNOWN if value is None else str(value)
 
+    def _queue(self, ticket: TicketFacts) -> str:
+        """Write the parts of a ticket's line about its wait for the first build run.
+
+        Args:
+            ticket (TicketFacts): The facts of the ticket.
+
+        Returns:
+            str: The wait, then the reasons it was held when there is any, separated by commas.
+        """
+        waited = ticket.approval_to_start_s
+        parts = [self.APPROVAL_PART.format(time=self.NOT_KNOWN if waited is None else f"{waited} s")]
+        if ticket.held_reasons:
+            parts.append(self.HELD_PART.format(reasons="; ".join(ticket.held_reasons)))
+        self.logger.debug("Wrote %d queue parts of %s.", len(parts), ticket.ticket)
+        return ", ".join(parts)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -105,7 +125,7 @@ class EfficiencyCollection(RulesFlow):
         if ticket.agent_time_s is None:
             self.logger.debug("The agent time of %s is not known.", ticket.ticket)
             line = line.replace(f"agent time {self.NOT_KNOWN} s,", f"agent time {self.NOT_KNOWN},")
-        return line
+        return f"{line.removesuffix('.')}, {self._queue(ticket)}."
 
     def lines(self, facts: PhaseFacts) -> List[str]:
         """Write the facts as plain lines.

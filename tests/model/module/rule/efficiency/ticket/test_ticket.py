@@ -40,6 +40,8 @@ class TestTicketFacts:
         assert facts.pull_request_open_s is None
         assert facts.untrusted_runs == 0
         assert facts.cost is None
+        assert facts.approval_to_start_s is None
+        assert facts.held_reasons == []
 
     def test_full_valid_construction(self) -> None:
         facts = TicketFacts.model_validate(
@@ -53,6 +55,8 @@ class TestTicketFacts:
                 "pull-request-open-s": 120,
                 "untrusted-runs": 2,
                 "cost": 1.75,
+                "approval-to-start-s": 90,
+                "held-reasons": [" areas overlap ", "T4.01 is not done"],
             }
         )
 
@@ -67,6 +71,8 @@ class TestTicketFacts:
         assert facts.pull_request_open_s == 120
         assert facts.untrusted_runs == 2
         assert facts.cost == 1.75
+        assert facts.approval_to_start_s == 90
+        assert facts.held_reasons == ["areas overlap", "T4.01 is not done"]
 
     def test_none_becomes_the_default(self) -> None:
         facts = TicketFacts.model_validate(
@@ -80,6 +86,8 @@ class TestTicketFacts:
                 "pull-request-open-s": None,
                 "untrusted-runs": None,
                 "cost": None,
+                "approval-to-start-s": None,
+                "held-reasons": None,
             }
         )
 
@@ -90,6 +98,8 @@ class TestTicketFacts:
         assert facts.pull_request_open_s is None
         assert facts.untrusted_runs == 0
         assert facts.cost is None
+        assert facts.approval_to_start_s is None
+        assert facts.held_reasons == []
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -146,6 +156,28 @@ class TestTicketFacts:
         with pytest.raises(exception):
             TicketFacts.model_validate(data)
 
+    @pytest.mark.parametrize("value", [True, False, -1, 1.5, 90.0, "3", [1]])
+    def test_rejects_a_bad_time_from_approval_to_start(self, value: JsonValue) -> None:
+        with pytest.raises(ticket_exceptions.SETicketFactsInvalidApprovalToStart):
+            TicketFacts.model_validate({"ticket": "T5.12", "done": True, "approval-to-start-s": value})
+
+    @pytest.mark.parametrize("value", ["areas overlap", 5, {"areas": "overlap"}, [""], ["  "], [5], [None]])
+    def test_rejects_bad_held_reasons(self, value: JsonValue) -> None:
+        with pytest.raises(ticket_exceptions.SETicketFactsInvalidHeldReasons):
+            TicketFacts.model_validate({"ticket": "T5.12", "done": True, "held-reasons": value})
+
+    def test_a_time_from_approval_to_start_of_nothing_is_kept(self) -> None:
+        facts = TicketFacts.model_validate({"ticket": "T5.12", "done": True, "approval-to-start-s": 0})
+
+        assert facts.approval_to_start_s == 0
+        assert TicketFacts.APPROVAL_TO_START_S_MIN == 0
+
+    def test_the_exceptions_of_the_queue_figures_are_exported_in_order(self) -> None:
+        for name in ("SETicketFactsInvalidApprovalToStart", "SETicketFactsInvalidHeldReasons"):
+            assert name in ticket_exceptions.__all__
+            assert issubclass(getattr(ticket_exceptions, name), SEInvalidTicketFactsException)
+        assert ticket_exceptions.__all__ == sorted(ticket_exceptions.__all__)
+
     @pytest.mark.parametrize("value", [True, False, -1, -0.01, "3", [1.5]])
     def test_rejects_a_bad_cost(self, value: JsonValue) -> None:
         with pytest.raises(ticket_exceptions.SETicketFactsInvalidCost):
@@ -197,6 +229,8 @@ class TestTicketFacts:
             "pull-request-open-s": 5,
             "untrusted-runs": 1,
             "cost": 0.25,
+            "approval-to-start-s": 90,
+            "held-reasons": ["areas overlap"],
         }
         text = json.dumps(data, separators=(",", ":"))
 
@@ -229,11 +263,15 @@ class TestTicketFacts:
                 "pull-request-open-s": 5,
                 "untrusted-runs": 1,
                 "cost": 0.25,
+                "approval-to-start-s": 90,
+                "held-reasons": ["areas overlap"],
             }
         )
 
         assert "agent-time-s" in facts.model_dump()
         assert facts.model_dump()["untrusted-runs"] == 1
         assert facts.model_dump()["cost"] == 0.25
+        assert facts.model_dump()["approval-to-start-s"] == 90
+        assert facts.model_dump()["held-reasons"] == ["areas overlap"]
         assert TicketFacts.model_validate(facts.model_dump()) == facts
         assert TicketFacts.model_validate_json(facts.model_dump_json()) == facts

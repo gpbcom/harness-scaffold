@@ -14,7 +14,9 @@ from hscaffold.model.engine.orchestrator.run.journal.event.exception import (
     SEJournalEventInvalidKind,
     SEJournalEventInvalidPid,
     SEJournalEventInvalidReason,
+    SEJournalEventInvalidTask,
     SEJournalEventInvalidTime,
+    SEJournalEventInvalidWaited,
 )
 
 
@@ -23,6 +25,7 @@ class JournalEvent(BaseModel):
 
     Attributes:
         PID_MIN (ClassVar[int]): The lowest process id.
+        WAITED_S_MIN (ClassVar[float]): The shortest time waited, in seconds.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         time (datetime): When the event happened, in UTC.
@@ -30,9 +33,12 @@ class JournalEvent(BaseModel):
         by (str): Who caused the event.
         reason (Optional[str]): Why the event happened.
         pid (Optional[int]): The id of the process the event is about.
+        task (Optional[str]): The id of the task the event is about.
+        waited_s (Optional[float]): The time the task waited, in seconds.
     """
 
     PID_MIN: ClassVar[int] = 1
+    WAITED_S_MIN: ClassVar[float] = 0.0
 
     model_config = ConfigDict(
         extra="forbid",
@@ -49,6 +55,8 @@ class JournalEvent(BaseModel):
     by: str = Field(default="engine", description="Who caused the event.")
     reason: Optional[str] = Field(default=None, description="Why the event happened.")
     pid: Optional[int] = Field(default=None, description="The id of the process the event is about.")
+    task: Optional[str] = Field(default=None, description="The id of the task the event is about.")
+    waited_s: Optional[float] = Field(default=None, description="The time the task waited, in seconds.")
 
     @field_validator("time", mode="before")
     def validate_time(cls, value: Union[JsonValue, datetime]) -> datetime:
@@ -149,3 +157,44 @@ class JournalEvent(BaseModel):
         if isinstance(value, bool) or not isinstance(value, int) or value < cls.PID_MIN:
             raise SEJournalEventInvalidPid(f"Invalid pid: {value!r}.", f"Must be an integer of at least {cls.PID_MIN}.")
         return value
+
+    @field_validator("task", mode="before")
+    def validate_task(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``task`` is a non-empty string and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped task id, or ``None``.
+
+        Raises:
+            SEJournalEventInvalidTask: If the value is no string or is empty.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not text:
+            raise SEJournalEventInvalidTask(f"Invalid task: {value!r}.", "Must be a non-empty string.")
+        return text
+
+    @field_validator("waited_s", mode="before")
+    def validate_waited_s(cls, value: JsonValue) -> Optional[float]:
+        """Check that ``waited_s`` is a number of at least ``WAITED_S_MIN``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[float]: The time waited in seconds, or ``None``.
+
+        Raises:
+            SEJournalEventInvalidWaited: If the value is no number or is below ``WAITED_S_MIN``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= cls.WAITED_S_MIN:
+            raise SEJournalEventInvalidWaited(
+                f"Invalid waited-s: {value!r}.", f"Must be a number of at least {cls.WAITED_S_MIN}."
+            )
+        return float(value)

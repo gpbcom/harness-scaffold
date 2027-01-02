@@ -12,6 +12,7 @@ from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.ending.ending import AgentEnding
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentOutputUnreadable
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.work.work import WorktreeWork
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.agent.enums import AgentEndCause
@@ -33,6 +34,7 @@ class AgentRetry(AsyncRunnable):
         adapter (AiToolAdapter): The adapter of the tool.
         request (AgentRequest): The request of the first run.
         worktree (Optional[Worktree]): The worktree of the task, if it has one.
+        recorder (Optional[JournalRecorder]): The journal of the run the throttle waits are written to, if any.
         work (WorktreeWork): The reader of what the worktree holds.
         block (UntrustedBlock): The mark that the work and the notes are data.
         ending (AgentEnding): The reader of the endings.
@@ -62,6 +64,7 @@ class AgentRetry(AsyncRunnable):
         adapter: AiToolAdapter,
         request: AgentRequest,
         worktree: Optional[Worktree] = None,
+        recorder: Optional[JournalRecorder] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the retry, not started.
@@ -70,12 +73,14 @@ class AgentRetry(AsyncRunnable):
             adapter (AiToolAdapter): The adapter of the tool that runs the agent.
             request (AgentRequest): The request of the first run.
             worktree (Optional[Worktree]): The worktree of the task, if it has one.
+            recorder (Optional[JournalRecorder]): The journal of the run, nothing is recorded when ``None``.
             logger (Optional[Logger]): The logger to use, a module one by default.
         """
         super().__init__()
         self.adapter = adapter
         self.request = request
         self.worktree = worktree
+        self.recorder = recorder
         self.work = WorktreeWork()
         self.block = UntrustedBlock()
         self.ending = AgentEnding()
@@ -149,7 +154,7 @@ class AgentRetry(AsyncRunnable):
             SEAgentUnavailable: When the tool cannot run the agent.
         """
         self.logger.debug("Starting attempt %d of %s.", self.attempts + 1, self.request.task_id)
-        run = AgentRunFactory(self.adapter, self.request).create()
+        run = AgentRunFactory(self.adapter, self.request, recorder=self.recorder).create()
         self.current = run
         self.attempts += 1
         try:

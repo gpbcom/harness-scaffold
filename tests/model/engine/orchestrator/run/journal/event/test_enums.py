@@ -8,12 +8,14 @@ from hscaffold.model.engine.orchestrator.run.journal.event.enums import JournalE
 
 
 class TestEnums:
-    def test_journal_event_kind_has_its_four_members_sorted_by_name(self) -> None:
+    def test_journal_event_kind_has_its_six_members_sorted_by_name(self) -> None:
         assert [(member.name, member.value) for member in JournalEventKind] == [
             ("END", "end"),
             ("LAUNCH", "launch"),
+            ("SLOT_GIVE_UP", "slot-give-up"),
             ("START", "start"),
             ("STOP", "stop"),
+            ("THROTTLE_WAIT", "throttle-wait"),
         ]
 
     def test_journal_event_kind_is_a_str_enum(self) -> None:

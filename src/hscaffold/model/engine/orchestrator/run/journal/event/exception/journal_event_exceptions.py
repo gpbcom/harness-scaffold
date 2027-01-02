@@ -24,5 +24,13 @@ class SEJournalEventInvalidReason(SEInvalidJournalEventException):
     """Exception raised when an invalid ``reason`` is provided."""
 
 
+class SEJournalEventInvalidTask(SEInvalidJournalEventException):
+    """Exception raised when an invalid ``task`` is provided."""
+
+
 class SEJournalEventInvalidTime(SEInvalidJournalEventException):
     """Exception raised when an invalid ``time`` is provided."""
+
+
+class SEJournalEventInvalidWaited(SEInvalidJournalEventException):
+    """Exception raised when an invalid ``waited_s`` is provided."""

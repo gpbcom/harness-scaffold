@@ -8,6 +8,8 @@ from hscaffold.model.engine.orchestrator.limit.throttle.slot.exception.throttle_
     SEThrottleSlotInvalidSlotId,
     SEThrottleSlotInvalidTakenAt,
     SEThrottleSlotInvalidTask,
+    SEThrottleSlotInvalidWaited,
+    SEThrottleSlotInvalidWaitReason,
     SEThrottleSlotInvalidWarning,
 )
 
@@ -19,5 +21,7 @@ __all__ = [
     "SEThrottleSlotInvalidSlotId",
     "SEThrottleSlotInvalidTakenAt",
     "SEThrottleSlotInvalidTask",
+    "SEThrottleSlotInvalidWaitReason",
+    "SEThrottleSlotInvalidWaited",
     "SEThrottleSlotInvalidWarning",
 ]

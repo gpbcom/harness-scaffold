@@ -24,6 +24,7 @@ from hscaffold.module.ticket.start.rule.checkout.checkout import StartCheckout
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
 from hscaffold.module.ticket.start.rule.mergeable.set import MergeableFileSet
 from hscaffold.module.ticket.start.rule.phase.phase import StartPhaseGate
+from hscaffold.module.ticket.start.rule.queue.queue import StartQueueLog
 from hscaffold.module.ticket.start.rule.record.record import TicketRunRecord
 from hscaffold.module.ticket.start.rule.team.team import StartTeam
 
@@ -53,6 +54,7 @@ class StartRule:
         checkout (StartCheckout): The check of the merged prerequisites a checkout holds.
         phase (StartPhaseGate): The gate on the efficiency report of the phase before.
         notes (List[str]): The notes of the team condition from the last judgement.
+        queue (StartQueueLog): The record of the refusals and of the build run starts.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -89,6 +91,7 @@ class StartRule:
         areas: Optional[StartArea] = None,
         checkout: Optional[StartCheckout] = None,
         phase: Optional[StartPhaseGate] = None,
+        queue: Optional[StartQueueLog] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rule.
@@ -107,6 +110,7 @@ class StartRule:
             checkout (Optional[StartCheckout]): The checkout check, one on the development branch when ``None``.
             phase (Optional[StartPhaseGate]): The phase gate, when ``None`` one that requires the report unless the
                 configuration's rules say otherwise.
+            queue (Optional[StartQueueLog]): The record of the queue, one of ``root`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -122,6 +126,7 @@ class StartRule:
         required = config.rules.requires_efficiency_report if config.rules else True
         self.phase = phase if phase else StartPhaseGate(root, required)
         self.notes: List[str] = []
+        self.queue = queue if queue else StartQueueLog(root)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -344,6 +349,28 @@ class StartRule:
         reasons = [reason for reason in verdict.reasons if self.assignee.is_reason(reason)]
         self.logger.debug("%d reasons of %s are never forced.", len(reasons), verdict.ticket)
         return reasons
+
+    def record_refusal(self, verdict: StartVerdict) -> List[str]:
+        """Record each new reason that holds a ticket whose plan is approved.
+
+        Args:
+            verdict (StartVerdict): The verdict of the start rule.
+
+        Returns:
+            List[str]: The reasons written, empty when nothing is written.
+        """
+        plan = TicketPlanFile(self.root / self.TICKETS_FOLDER / verdict.ticket)
+        approved = plan.exists() and plan.approved()
+        self.logger.debug("The plan of %s is approved: %s.", verdict.ticket, approved)
+        return self.queue.record_refusal(verdict, approved)
+
+    def record_start(self, ticket_id: str) -> None:
+        """Record the start of the build run of a ticket.
+
+        Args:
+            ticket_id (str): The ticket.
+        """
+        self.queue.record_start(ticket_id)
 
     async def force(self, row: RoadmapTicketRow, verdict: StartVerdict) -> List[str]:
         """Start a held ticket on the person's word, after the judgement of the same row.

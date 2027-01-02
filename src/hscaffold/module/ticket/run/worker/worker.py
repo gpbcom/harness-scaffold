@@ -17,6 +17,7 @@ from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.engine.orchestrator.run.agent.retry.factory.factory import AgentRetryFactory
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffCommittedError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
@@ -195,7 +196,8 @@ class TaskWorker(AsyncRunnable):
         request = self.sandbox.apply(request)
         self.request = request
         self.logger.debug("Running the agent of task %s on tier %s.", self.task.id, request.tier.value)
-        run = AgentRetryFactory(self.adapter, request, worktree).create()
+        recorder = JournalRecorder(self.root / ".git", self.ticket_id)
+        run = AgentRetryFactory(self.adapter, request, worktree, recorder=recorder).create()
         await run.execute()
         self.cause = run.cause
         if run.failed and run.cause is not None:

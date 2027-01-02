@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import List, Optional
+from datetime import UTC, datetime
+from typing import ClassVar, List, Optional, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator, model_validator
@@ -11,11 +12,16 @@ from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.failure.failure import DoneFailure
 from hscaffold.model.module.ticket.done.verdict.exception import (
+    SEDoneVerdictEndedBeforeStarted,
+    SEDoneVerdictInvalidDuration,
+    SEDoneVerdictInvalidEnded,
     SEDoneVerdictInvalidEvidence,
     SEDoneVerdictInvalidExitCode,
     SEDoneVerdictInvalidFailures,
     SEDoneVerdictInvalidName,
     SEDoneVerdictInvalidReason,
+    SEDoneVerdictInvalidSlotWait,
+    SEDoneVerdictInvalidStarted,
     SEDoneVerdictInvalidStatus,
     SEDoneVerdictReasonMissing,
     SEDoneVerdictStatusMismatch,
@@ -34,7 +40,16 @@ class DoneVerdict(BaseModel):
         evidence (Optional[str]): The name of the evidence file in ``tests-evidences/``.
         reason (str): Why the check is not applicable.
         failures (List[DoneFailure]): The failures found.
+        started (Optional[datetime]): When the check started, in UTC.
+        ended (Optional[datetime]): When the check ended, in UTC, never before ``started``.
+        duration_s (Optional[float]): How long the check ran, in seconds.
+        slot_wait_s (float): How long the check waited for a heavy-work slot, in seconds.
+        DURATION_S_MIN (ClassVar[float]): The shortest duration of a check.
+        SLOT_WAIT_S_MIN (ClassVar[float]): The shortest wait for a heavy-work slot.
     """
+
+    DURATION_S_MIN: ClassVar[float] = 0.0
+    SLOT_WAIT_S_MIN: ClassVar[float] = 0.0
 
     model_config = ConfigDict(
         extra="forbid",
@@ -52,6 +67,10 @@ class DoneVerdict(BaseModel):
     evidence: Optional[str] = Field(default=None, description="The name of the evidence file in tests-evidences.")
     reason: str = Field(default="", description="Why the check is not applicable.")
     failures: List[DoneFailure] = Field(default=[], description="The failures found.")
+    started: Optional[datetime] = Field(default=None, description="When the check started.")
+    ended: Optional[datetime] = Field(default=None, description="When the check ended.")
+    duration_s: Optional[float] = Field(default=None, description="How long the check ran, in seconds.")
+    slot_wait_s: float = Field(default=0.0, description="The wait for a heavy-work slot, in seconds.")
 
     @field_validator("name", mode="before")
     def validate_name(cls, value: JsonValue) -> str:
@@ -190,9 +209,101 @@ class DoneVerdict(BaseModel):
                 ) from error
         return failures
 
+    @field_validator("started", mode="before")
+    def validate_started(cls, value: Union[JsonValue, datetime]) -> Optional[datetime]:
+        """Check that ``started`` is a timezone-aware time, convert it to UTC, and keep ``None``.
+
+        Args:
+            value (Union[JsonValue, datetime]): The raw input.
+
+        Returns:
+            Optional[datetime]: The time in UTC, or ``None``.
+
+        Raises:
+            SEDoneVerdictInvalidStarted: If the value is no timezone-aware time.
+        """
+        if value is None:
+            return None
+        moment: Union[JsonValue, datetime] = value
+        if isinstance(value, str):
+            try:
+                moment = datetime.fromisoformat(value.strip())
+            except ValueError:
+                moment = None
+        if not isinstance(moment, datetime) or moment.utcoffset() is None:
+            raise SEDoneVerdictInvalidStarted(f"Invalid started: {value!r}.", "Must be a timezone-aware ISO 8601 time.")
+        return moment.astimezone(UTC)
+
+    @field_validator("ended", mode="before")
+    def validate_ended(cls, value: Union[JsonValue, datetime]) -> Optional[datetime]:
+        """Check that ``ended`` is a timezone-aware time, convert it to UTC, and keep ``None``.
+
+        Args:
+            value (Union[JsonValue, datetime]): The raw input.
+
+        Returns:
+            Optional[datetime]: The time in UTC, or ``None``.
+
+        Raises:
+            SEDoneVerdictInvalidEnded: If the value is no timezone-aware time.
+        """
+        if value is None:
+            return None
+        moment: Union[JsonValue, datetime] = value
+        if isinstance(value, str):
+            try:
+                moment = datetime.fromisoformat(value.strip())
+            except ValueError:
+                moment = None
+        if not isinstance(moment, datetime) or moment.utcoffset() is None:
+            raise SEDoneVerdictInvalidEnded(f"Invalid ended: {value!r}.", "Must be a timezone-aware ISO 8601 time.")
+        return moment.astimezone(UTC)
+
+    @field_validator("duration_s", mode="before")
+    def validate_duration_s(cls, value: Optional[JsonValue]) -> Optional[float]:
+        """Check that ``duration_s`` is a number of seconds, never a boolean, and keep ``None``.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            Optional[float]: The seconds, or ``None``.
+
+        Raises:
+            SEDoneVerdictInvalidDuration: If the value is no number of at least ``DURATION_S_MIN``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= cls.DURATION_S_MIN:
+            raise SEDoneVerdictInvalidDuration(
+                f"Invalid duration_s: {value!r}.", f"Must be a number >= {cls.DURATION_S_MIN}."
+            )
+        return float(value)
+
+    @field_validator("slot_wait_s", mode="before")
+    def validate_slot_wait_s(cls, value: Optional[JsonValue]) -> float:
+        """Check that ``slot_wait_s`` is a number of seconds, never a boolean, and turn ``None`` into the default.
+
+        Args:
+            value (Optional[JsonValue]): The raw input.
+
+        Returns:
+            float: The seconds.
+
+        Raises:
+            SEDoneVerdictInvalidSlotWait: If the value is no number of at least ``SLOT_WAIT_S_MIN``.
+        """
+        if value is None:
+            return 0.0
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= cls.SLOT_WAIT_S_MIN:
+            raise SEDoneVerdictInvalidSlotWait(
+                f"Invalid slot_wait_s: {value!r}.", f"Must be a number >= {cls.SLOT_WAIT_S_MIN}."
+            )
+        return float(value)
+
     @model_validator(mode="after")
     def validate_status_and_reason(self) -> DoneVerdict:  # noqa: N804
-        """Check that the exit code agrees with the status and that a not-applicable verdict has its reason.
+        """Check the exit code against the status, the reason of a not-applicable verdict and the order of the times.
 
         Returns:
             DoneVerdict: The model, unchanged.
@@ -200,6 +311,7 @@ class DoneVerdict(BaseModel):
         Raises:
             SEDoneVerdictStatusMismatch: If the exit code contradicts the status.
             SEDoneVerdictReasonMissing: If a not-applicable verdict has no reason.
+            SEDoneVerdictEndedBeforeStarted: If ``ended`` is before ``started``.
         """
         if self.exit_code is not None:
             expected = DoneStatus.PASSED if self.exit_code == 0 else DoneStatus.FAILED
@@ -212,5 +324,10 @@ class DoneVerdict(BaseModel):
             raise SEDoneVerdictReasonMissing(
                 "Invalid reason: empty.",
                 "A not-applicable verdict must say why.",
+            )
+        if self.started is not None and self.ended is not None and self.ended < self.started:
+            raise SEDoneVerdictEndedBeforeStarted(
+                f"Invalid ended: {self.ended.isoformat()!r}.",
+                f"Must not be before started {self.started.isoformat()!r}.",
             )
         return self

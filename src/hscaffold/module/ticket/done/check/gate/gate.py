@@ -3,9 +3,12 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 import shutil
+import time
+from datetime import UTC, datetime
+from functools import partial
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence, Set
+from typing import Callable, ClassVar, Dict, List, Optional, Sequence, Set
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
@@ -35,12 +38,18 @@ class DoneGate(AsyncRunnable):
         timeout_s (int): The time one command may take, in seconds.
         lock (EndToEndLock): The end-to-end lock of the repository, taken around an end-to-end step.
         scratch (Optional[ScratchFolder]): The folder of the commands' temporary files, ``None`` for the system's.
+        clock (Callable[[], datetime]): Gives the present time in UTC, which stamps the verdicts.
+        slot_wait_s (float): Seconds ``initialize`` waited for the heavy slot, ``0.0`` before it and when no step
+            is heavy.
         verdicts (List[DoneVerdict]): One verdict per step, empty until ``run``.
         logger (Logger): The logger of the gate.
 
     Notes:
         - No agent is called: the exit code of each command is the verdict (REQ-T06-03).
         - A failed step never stops the next ones.
+        - The wait of ``initialize`` is counted on the first heavy step run, and the wait for the end-to-end lock on
+          its own step (REQ-T06-33).
+        - A clock set back while a command runs gives that step a duration of zero, never an error.
         - **No output is logged**: it goes to the evidence file only.
         - **The end-to-end lock is only held around an end-to-end step**, always after the heavy slot.
     """
@@ -57,6 +66,7 @@ class DoneGate(AsyncRunnable):
         timeout_s: int = 1800,
         lock: Optional[EndToEndLock] = None,
         scratch: Optional[ScratchFolder] = None,
+        clock: Optional[Callable[[], datetime]] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the gate, running nothing.
@@ -69,6 +79,8 @@ class DoneGate(AsyncRunnable):
             timeout_s (int): The time one command may take, in seconds.
             lock (Optional[EndToEndLock]): The end-to-end lock, the one beside the slots when ``None``.
             scratch (Optional[ScratchFolder]): The folder of the commands' temporary files, none when ``None``.
+            clock (Optional[Callable[[], datetime]]): Gives timezone-aware UTC times, ``datetime.now(UTC)`` when
+                ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
@@ -79,6 +91,8 @@ class DoneGate(AsyncRunnable):
         self.timeout_s = timeout_s
         self.lock = lock if lock else EndToEndLock(slot.folder)
         self.scratch = scratch
+        self.clock: Callable[[], datetime] = clock if clock else partial(datetime.now, UTC)
+        self.slot_wait_s: float = 0.0
         self.verdicts: List[DoneVerdict] = []
         self.logger = logger if logger else getLogger(__name__)
 
@@ -110,10 +124,18 @@ class DoneGate(AsyncRunnable):
             reason (str): Why it is not run.
 
         Returns:
-            DoneVerdict: A not-applicable verdict.
+            DoneVerdict: A not-applicable verdict, which took no time.
         """
         self.logger.info("The step %s is not applicable.", step.name)
-        return DoneVerdict(name=step.name, status=DoneStatus.NOT_APPLICABLE, reason=reason)
+        moment = self.clock()
+        return DoneVerdict(
+            name=step.name,
+            status=DoneStatus.NOT_APPLICABLE,
+            reason=reason,
+            started=moment,
+            ended=moment,
+            duration_s=0.0,
+        )
 
     def _environment(self) -> Dict[str, str]:
         """Build the variables a command is given on top of the engine's ones.
@@ -128,11 +150,12 @@ class DoneGate(AsyncRunnable):
         self.logger.debug("Gave a command %d variables.", len(environment))
         return environment
 
-    async def _execute(self, step: DoneStep) -> DoneVerdict:
+    async def _execute(self, step: DoneStep, slot_wait_s: float) -> DoneVerdict:
         """Run one step and write its evidence.
 
         Args:
             step (DoneStep): The step.
+            slot_wait_s (float): Seconds the step waited before its command could run.
 
         Returns:
             DoneVerdict: Passed on exit code 0, failed on any other code or on a timeout.
@@ -144,6 +167,7 @@ class DoneGate(AsyncRunnable):
         argv = list(step.command.arguments)
         command = FixedCommandFactory(argv, folder, self._environment()).create()
         self.logger.info("Running the step %s.", step.name)
+        started = self.clock()
         try:
             await asyncio.wait_for(command.execute(), self.timeout_s)
         except SEFixedCommandUnstartable as error:
@@ -153,17 +177,37 @@ class DoneGate(AsyncRunnable):
                 "Install the named tools and run the check again.",
             ) from error
         except TimeoutError:
+            ended = max(started, self.clock())
             self.logger.warning("The step %s timed out after %d s.", step.name, self.timeout_s)
             reason = f"The command timed out after {self.timeout_s} s."
             self.evidence.write(step.name, argv, None, reason)
-            return DoneVerdict(name=step.name, status=DoneStatus.FAILED, reason=reason, evidence=step.name)
+            return DoneVerdict(
+                name=step.name,
+                status=DoneStatus.FAILED,
+                reason=reason,
+                evidence=step.name,
+                started=started,
+                ended=ended,
+                duration_s=(ended - started).total_seconds(),
+                slot_wait_s=slot_wait_s,
+            )
+        ended = max(started, self.clock())
         result = command.result
         exit_code = result.exit_code if result is not None else 1
         output = result.output if result is not None else ""
         self.evidence.write(step.name, argv, exit_code, output)
         if exit_code == 0:
             self.logger.info("The step %s passed.", step.name)
-            return DoneVerdict(name=step.name, status=DoneStatus.PASSED, exit_code=0, evidence=step.name)
+            return DoneVerdict(
+                name=step.name,
+                status=DoneStatus.PASSED,
+                exit_code=0,
+                evidence=step.name,
+                started=started,
+                ended=ended,
+                duration_s=(ended - started).total_seconds(),
+                slot_wait_s=slot_wait_s,
+            )
         self.logger.warning("The step %s failed with exit code %d.", step.name, exit_code)
         return DoneVerdict(
             name=step.name,
@@ -171,13 +215,18 @@ class DoneGate(AsyncRunnable):
             exit_code=exit_code,
             evidence=step.name,
             failures=ToolOutput().failures(self.evidence.clean(output), folder, self.tree),
+            started=started,
+            ended=ended,
+            duration_s=(ended - started).total_seconds(),
+            slot_wait_s=slot_wait_s,
         )
 
-    async def _execute_alone(self, step: DoneStep) -> DoneVerdict:
+    async def _execute_alone(self, step: DoneStep, slot_wait_s: float) -> DoneVerdict:
         """Run one end-to-end step while holding the end-to-end lock.
 
         Args:
             step (DoneStep): The step.
+            slot_wait_s (float): Seconds the step already waited, to which the wait for the lock is added.
 
         Returns:
             DoneVerdict: The verdict of the step.
@@ -189,9 +238,12 @@ class DoneGate(AsyncRunnable):
             - The wait for the lock does not count against the time of the command.
         """
         self.logger.debug("Taking the end-to-end lock for the step %s.", step.name)
+        started_s = time.monotonic()
         await self.lock.take(self.slot)
         try:
-            return await self._execute(step)
+            waited_s = time.monotonic() - started_s
+            self.logger.debug("The step %s waited %.3f s for the end-to-end lock.", step.name, waited_s)
+            return await self._execute(step, slot_wait_s + waited_s)
         finally:
             self.lock.release()
 
@@ -205,6 +257,7 @@ class DoneGate(AsyncRunnable):
         Raises:
             SETicketToolMissing: When a program of a step that applies is installed nowhere.
         """
+        self.slot_wait_s = 0.0
         missing = self._missing()
         if missing:
             names = ", ".join(missing)
@@ -216,11 +269,14 @@ class DoneGate(AsyncRunnable):
         if any(step.heavy and step.location(self.tree).is_dir() for step in self.steps):
             self.logger.debug("A step is heavy, taking a slot.")
             await self.slot.take()
+            self.slot_wait_s = self.slot.waited_s
+            self.logger.debug("Waited %.3f s for the heavy slot of the gate.", self.slot_wait_s)
 
     async def run(self) -> None:
         """Run every step in order and keep one verdict per step."""
         self.verdicts = []
         failed_installs: Set[str] = set()
+        uncounted_wait_s = self.slot_wait_s
         for step in self.steps:
             if not step.location(self.tree).is_dir():
                 reason = f"The folder {step.folder} is not in the tree."
@@ -230,7 +286,11 @@ class DoneGate(AsyncRunnable):
                 reason = f"The {self.INSTALL} step of the pack {step.pack} failed."
                 self.verdicts.append(self._not_applicable(step, reason))
                 continue
-            verdict = await (self._execute_alone(step) if step.end_to_end else self._execute(step))
+            slot_wait_s = 0.0
+            if step.heavy:
+                slot_wait_s, uncounted_wait_s = uncounted_wait_s, 0.0
+            execute = self._execute_alone if step.end_to_end else self._execute
+            verdict = await execute(step, slot_wait_s)
             if verdict.status == DoneStatus.FAILED and step.command.name == self.INSTALL:
                 failed_installs.add(step.pack)
             self.verdicts.append(verdict)

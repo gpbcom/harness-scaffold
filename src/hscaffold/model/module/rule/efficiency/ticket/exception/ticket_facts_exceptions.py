@@ -11,6 +11,10 @@ class SETicketFactsInvalidAgentTimeS(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``agent_time_s`` is provided."""
 
 
+class SETicketFactsInvalidApprovalToStart(SEInvalidTicketFactsException):
+    """Exception raised when an invalid ``approval_to_start_s`` is provided."""
+
+
 class SETicketFactsInvalidCalls(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``calls`` is provided."""
 
@@ -25,6 +29,10 @@ class SETicketFactsInvalidDone(SEInvalidTicketFactsException):
 
 class SETicketFactsInvalidEvents(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``events`` is provided."""
+
+
+class SETicketFactsInvalidHeldReasons(SEInvalidTicketFactsException):
+    """Exception raised when an invalid ``held_reasons`` is provided."""
 
 
 class SETicketFactsInvalidPullRequestOpenS(SEInvalidTicketFactsException):

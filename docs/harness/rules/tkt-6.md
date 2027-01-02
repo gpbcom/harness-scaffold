@@ -184,7 +184,7 @@ hold one of the machine's heavy-work slots (TKT-16), and every command they run 
 killed whole on its timeout or when `checks.py` is stopped (TKT-27).
 **A run of `checks.py` ends inside that Bash call, and a long command may still use most of it** (L-201): the run has
 one deadline, `CheckCommands.DEADLINE_S` (6600 s from its start, its wait for a heavy-work slot included), and each
-command is capped at `CheckCommands.TIMEOUT_S` (6000 s, at least three times the longest `pytest` run recorded in a
+command is capped at `CheckCommands.TIMEOUT_S` (6600 s, at least three times the longest `pytest` run recorded in a
 ticket's evidence) or at the time left before the deadline, whichever is shorter. A command cut by the deadline is
 reported timed out (exit code 124, its whole process group killed), a command the deadline leaves no time for is not
 started and is reported the same way, and a wait for a slot that lasts until the deadline ends the run with one
@@ -214,8 +214,10 @@ its load margin nor rise.
 On 2026-12-30 T9.39's push run stopped at Verify: its suite took 1611 s with six tickets running, past a third of the
 4800 s cap, and the guard of the cap failed on its evidence (L-207); the cap rose to 5400 s.
 On 2026-12-30 T9.40 stopped at Verify the same way: its suite took 1823 s with four tickets running, past a third of
-the 5400 s cap (L-208); the cap is now 6000 s.
-That cap is at its ceiling, 6000 s of a 6600 s deadline inside the verifier's one 7200 s Bash call, and every verify
+the 5400 s cap (L-208); the cap rose to 6000 s.
+On 2027-01-02 T9.81 stopped at Verify the same way: T9.76's merged evidence holds a suite of 2111 s with four tickets
+running, past a third of the 6000 s cap (L-226); the cap is now 6600 s, equal to the deadline.
+That cap is at its ceiling, 6600 s, the whole deadline inside the verifier's one 7200 s Bash call, and every verify
 round still ran the whole suite, 19 to 31 minutes, about four and a half times per ticket, while a fix round changes a
 few files: L-163 had said that the next growth needed the suite split, not a larger cap, and the lever stayed open in
 `docs/tickets/HARNESS-EFFICIENCY-P3.md` to `-P9.md` (LV-P3-01 to LV-P9-01). The rounds after the first now run only

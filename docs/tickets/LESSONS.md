@@ -225,6 +225,7 @@ happened, so that each problem is closed once and never met twice
 | [L-223](#l-223) | 2027-01-01 | A file given to one fixer of a round stopped the run for another fixer it blocked | 🟢 Closed |
 | [L-224](#l-224) | 2027-01-02 | The report skips a worktree that git is still creating or removing | 🟢 Closed |
 | [L-225](#l-225) | 2027-01-02 | checks.py never built the documentation site, so a ticket's broken site links failed only in CI | 🟢 Closed |
+| [L-226](#l-226) | 2027-01-02 | The suite reached 2111 s, past a third of the 6000 s check cap, and stopped T9.81 at Verify | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3505,4 +3506,18 @@ happened, so that each problem is closed once and never met twice
   uv's Failed to spawn, a missing mkdocs, is flagged environment. Proof: test_a_broken_link_fails_on_the_changed_page
   and test_the_verifier_runs_the_site_checks.
 - **Test:** `tests/harness/checks/site/test_checks_site.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-226"></a>L-226: The suite reached 2111 s, past a third of the 6000 s check cap, and stopped T9.81 at Verify
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.81
+- **What happened:** T9.81 stopped at Verify: the guard of the check cap failed on T9.76's merged evidence, a suite of
+  2111.38 s with four tickets running, past a third of CheckCommands.TIMEOUT_S (6000 s). The failure was in a harness
+  file no task of T9.81 owned.
+- **Cause:** The engine suite grew to 63 752 tests. The cap keeps three times the longest recorded run for the load of
+  several tickets, and 6000 s no longer did.
+- **Fix:** TIMEOUT_S is now 6600 s, equal to DEADLINE_S, the most the verifier's one 7200 s Bash call allows. The next
+  growth past 2200 s needs the suite split, not a larger cap (L-163, L-214).
+- **Test:** `tests/harness/checks/load/test_timeout_room.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

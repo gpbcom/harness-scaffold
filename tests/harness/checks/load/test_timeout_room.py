@@ -8,6 +8,8 @@ one Bash call of 7200 s. A run now has its own deadline, and the cap of one comm
 On 2026-12-30 T9.39's push run took 1610.94 s with six tickets running, past a third of the 4800 s cap: its evidence
 was not merged yet, so the run is kept in ``SEEN_RUNS_S`` until it is (L-207). The same day T9.40's suite took
 1822.93 s with four tickets running, past a third of the 5400 s cap, and is kept there too (L-208).
+On 2027-01-02 T9.76's merged evidence held a suite of 2111.38 s, past a third of the 6000 s cap, and the cap became the
+whole 6600 s deadline (L-226).
 """
 
 from __future__ import annotations

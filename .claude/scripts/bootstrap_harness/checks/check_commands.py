@@ -35,7 +35,9 @@ class CheckCommands:
           quiet machine and ran past the old 900 s cap with ten tickets running, then 937 s (T5.29), then 1256 s
           (T9.67), past a third of the 3600 s cap, so the cap rose to 4800 s (L-201), then 1611 s (T9.39, with six
           tickets running), past a third of it, so the cap rose to 5400 s (L-207), then 1823 s (T9.40, with four
-          tickets running), past a third of it, so the cap is now 6000 s (L-208).
+          tickets running), past a third of it, so the cap rose to 6000 s (L-208), then 2111 s (T9.76, with four
+          tickets running), past a third of it, so the cap is now 6600 s, equal to ``DEADLINE_S`` (L-226): the
+          next growth past 2200 s needs the suite split, not a larger cap.
         - **A run of ``checks.py`` ends inside the verifier's one Bash call of 7200 s** (TKT-6, L-201): every command
           is capped at ``TIMEOUT_S`` or at the time left before ``DEADLINE_S``, whichever is shorter, and a command
           the deadline leaves no time for is not started and reports ``TIMED_OUT_CODE``. The cap alone could not do
@@ -47,7 +49,7 @@ class CheckCommands:
           for the kill of the command the deadline cut, two cleanup commands and the removal of the tree.
     """
 
-    TIMEOUT_S: ClassVar[int] = 6000
+    TIMEOUT_S: ClassVar[int] = 6600
     DEADLINE_S: ClassVar[int] = 6600
     CLEANUP_TIMEOUT_S: ClassVar[int] = 120
     NOT_FOUND_CODE: ClassVar[int] = 127

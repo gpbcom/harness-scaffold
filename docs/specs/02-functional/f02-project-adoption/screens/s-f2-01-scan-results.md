@@ -2,7 +2,7 @@
 
 # 🖥️ S-F2-01 Scan results
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 **Built:** ⬜ not yet: `rules.adoption.inference.enabled`.
 
@@ -31,6 +31,7 @@ CI                   .github/workflows/ci.yml, .github/workflows/release.yml
 Hooks                .pre-commit-config.yaml
 Code owners          .github/CODEOWNERS
 AI tool files        CLAUDE.md, .cursor/rules/ (3 files), .claude/ (12 files)
+Ticket harness       none known (hscaffold adopt --draft-profile harness to describe one)
 Specifications       none
 GUI                  yes, 1 web front end (screens: see F10 after adoption)
 
@@ -53,6 +54,7 @@ Not read
 | --- | --- | --- | --- |
 | Continue to the extraction | Yes or no | Yes | Only in interactive mode; `--scan-only` never asks |
 | Inference by an agent | Notice, with the tool named | On | Switched off by `rules.adoption.inference.enabled: false` |
+| Ticket harness | Notice, with the profile that matched, or none known | None | Matched by the markers of the harness profiles ([E-F2-04](../data/e-f2-04-harness-profile.md)); the draft option is named only when none matches (Proposed) |
 
 ## 🕹️ Actions
 

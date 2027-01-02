@@ -6,7 +6,7 @@
 
 ## 🗣️ Statement
 
-Where the tool has a status line, the adapter must set it to `hscaffold status-line`, which shows the branch, the tickets running and the board's counts, read from the engine's local state, never from the network.
+Where the tool has a status line in its project settings, the adapter must set it to `hscaffold status-line`, for each supported tool and not Claude Code alone, which shows the branch, the tickets running and the board's counts, read from the engine's local state, never from the network.
 
 ## 💭 Why
 
@@ -17,7 +17,7 @@ The person watches several tickets at once ([UC-F5-10](../../../02-functional/f0
 1. Given a project with two tickets running, when the status line is drawn, then it shows the branch, the two tickets and the board's counts.
 2. Given no network, when the status line is drawn, then it shows the same, from the local state.
 3. Given colours or icons off, when it is drawn, then it uses the plain fallbacks ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
-4. Given a tool with no status line, when the harness is installed, then the lack is reported and nothing else changes.
+4. Given a tool with no status line in its project settings, when the harness is installed, then the lack is reported and the same line reaches the person another way: where the tool has the setting only in the person's own settings, `hscaffold doctor` prints the one line to add there; where it has none, each progress report of a run starts with the line ([REQ-T05-16](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md), [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 📊 Measure
 

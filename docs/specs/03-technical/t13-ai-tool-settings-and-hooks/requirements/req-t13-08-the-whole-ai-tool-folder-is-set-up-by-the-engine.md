@@ -6,7 +6,7 @@
 
 ## 🗣️ Statement
 
-The engine must set up the whole folder of each AI coding tool, `.claude/` for Claude Code, and keep it up to date: after `hscaffold init`, or `hscaffold adopt` then `hscaffold upgrade`, every file in it is a managed file of the manifest, with the team's overrides merged in, a team-owned file ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)), or one of the exceptions listed below, and nothing in it is written by hand. The same holds for `.codex/`, `.gemini/` and `.cursor/` where their tool is chosen.
+The engine must set up the whole folder of each AI coding tool, `.claude/` for Claude Code, and keep it up to date: after `hscaffold init`, or `hscaffold adopt` then `hscaffold upgrade`, every file in it is a managed file of the manifest, with the team's overrides merged in, a team-owned file ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)), or one of the exceptions listed below, and nothing in it is written by hand. The same holds for `.codex/`, `.gemini/`, `.cursor/`, `.grok/`, `.agents/` and `.opencode/` where their tool is chosen.
 
 | What SimpleERP's `.claude/` holds | What sets it up in Harness-Scaffold |
 |---|---|
@@ -31,7 +31,7 @@ The owner asked that, in the end, Harness-Scaffold sets up `.claude/` entirely. 
 2. Given SimpleERP at the end of P10, when `hscaffold doctor` runs, then it lists no file of `.claude/` that is neither managed nor an exception, and the harness works with nothing else in the folder.
 3. Given a file added by hand under `.claude/`, when the drift check runs in CI, then it fails and names the file, and the team keeps it by marking it team-owned ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)) or, when it changes a managed file, by moving it into the overrides folder ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
 4. Given `hscaffold uninstall`, when it runs, then `.claude/` holds only the exceptions, the team-owned files and the team's own keys of the settings file ([BR-F3-06](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)).
-5. Given Codex, Gemini CLI, Antigravity CLI or Cursor chosen, when the harness is installed, then the same holds for its folder, and what the tool has no place for is a reported lack ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+5. Given Codex, Gemini CLI, Antigravity CLI, Cursor with Grok Build or OpenCode chosen, when the harness is installed, then the same holds for its folder, and what the tool has no place for is kept another way or is a reported lack ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md), [REQ-T05-16](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md)).
 
 ## 📊 Measure
 

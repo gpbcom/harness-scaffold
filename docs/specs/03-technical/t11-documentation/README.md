@@ -16,7 +16,7 @@ A professional README in the shape of SimpleERP's with the logo the owner provid
 
 ## 📜 Decisions
 
-[D18](../../06-decisions/distribution/d18-mkdocs-material-site.md), [D23](../../06-decisions/distribution/d23-logo-provided-by-the-owner.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md), [D64](../../06-decisions/distribution/d64-promotion.md)
+[D18](../../06-decisions/distribution/d18-mkdocs-material-site.md), [D23](../../06-decisions/distribution/d23-logo-provided-by-the-owner.md), [D46](../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md), [D64](../../06-decisions/distribution/d64-promotion.md), [D70](../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)
 
 ## 🗂️ Contents
 

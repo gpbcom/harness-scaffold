@@ -24,6 +24,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 - Four AI coding tool adapters in P1.
 - What a tool lacks (hooks, headless runs) is degraded and reported ([REQ-T05-07](../../03-technical/t05-ai-coding-tool-adapters/README.md), [Q9](../../07-questions/q9-cursor-headless-runs.md)).
+- The list grew after this decision: Antigravity CLI and Grok Build ([Q14](../../07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md)), then OpenCode, the sixth adapter ([Q17](../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md)). On 2027-01-02 the owner decided that every stage works with each supported tool, a capability a tool lacks reached another way wherever it can be ([D70](d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md), [REQ-T05-16](../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md)).
 
 ## 🔗 Related
 

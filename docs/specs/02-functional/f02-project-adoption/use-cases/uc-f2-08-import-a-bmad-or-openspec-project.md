@@ -2,13 +2,13 @@
 
 # 📝 UC-F2-08 Import a BMAD or OpenSpec project
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 **Built:** ⬜ not yet: `specs.folder`.
 
 ## 📑 Summary
 
-A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) or a [U01](../../../01-users/personas/u01-team-lead.md) moves a project that is specified with BMAD or OpenSpec onto Harness-Scaffold: `hscaffold adopt --from` reads BMAD's brief, PRD, architecture and ticket tree, or OpenSpec's specifications and changes, and proposes them as pages of the specifications, every source ID kept as an alias. Nothing is overwritten without a backup and a confirmation.
+A [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) or a [U01](../../../01-users/personas/u01-team-lead.md) moves a project that is specified with BMAD or OpenSpec onto Harness-Scaffold: `hscaffold adopt --from` reads BMAD's brief, PRD, architecture and ticket tree, or OpenSpec's specifications and changes, and proposes them as pages of the specifications, every source ID kept as an alias. Nothing is overwritten without a backup and a confirmation. BMAD and OpenSpec are read through their built-in [specification profiles](../data/e-f2-05-specification-profile.md), and a project specified with any other method through a profile the person confirmed: `--from` takes a profile's name or a profile file (Proposed) ([BR-F2-10](../business-rules/br-f2-10-an-unknown-harness-or-specification-layout-is-read-only-through-a-profile-the-person-confirmed.md), [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 👤 Personas
 
@@ -20,7 +20,7 @@ The project's existing planning documents are pages of the specifications, each 
 
 ## ⚡ Trigger
 
-The command `hscaffold adopt --from bmad|openspec`, run in the project's folder, after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11).
+The command `hscaffold adopt --from bmad|openspec`, or `--from <profile|file>` for another method (Proposed), run in the project's folder, after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11) for BMAD and OpenSpec, and P9 (T9.87) for both and any other method through a spec profile.
 
 ## ⏰ Frequency
 
@@ -40,8 +40,8 @@ Once per project moved, and again when the source changed and the team wants the
 ## 👣 Main flow
 
 1. The person runs `hscaffold adopt --from bmad` (or `--from openspec`) in the project's folder.
-2. `hscaffold` detects the source layout and lists what it found: for BMAD the brief, the PRD, the architecture and the ticket tree (epics and stories), for OpenSpec the specifications and the changes.
-3. The engine maps each item to a page kind: the brief to a vision page, the PRD's requirements to use cases and business rules, the architecture to technical pages and decisions, each story to a roadmap ticket row, each OpenSpec requirement to a business rule, each OpenSpec change to a change proposal ([E-F4-05](../../f04-specifications/data/e-f4-05-change-proposal.md), [UC-F4-11](../../f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
+2. `hscaffold` detects the source layout from the markers of the spec profiles of the mode `import`, built in or confirmed by the person, and lists what it found: for BMAD the brief, the PRD, the architecture and the ticket tree (epics and stories), for OpenSpec the specifications and the changes.
+3. The engine maps each item to a page kind, as the profile's kinds and items say: the brief to a vision page, the PRD's requirements to use cases and business rules, the architecture to technical pages and decisions, each story to a roadmap ticket row, each OpenSpec requirement to a business rule, each OpenSpec change to a change proposal ([E-F4-05](../../f04-specifications/data/e-f4-05-change-proposal.md), [UC-F4-11](../../f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
 4. An agent, when one is set up, proposes the wording of each page from its source, never from anything else ([BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). What the source does not state is "(Proposed)" or becomes an open question.
 5. The engine allocates each page its next free ID and writes the import map in memory.
 6. `hscaffold` shows the preview: the pages to create, the files that would be changed, the aliases ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [S-F3-01](../../f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md) shape).
@@ -59,22 +59,22 @@ Once per project moved, and again when the source changed and the team wants the
 
 ## 🚨 Error flows
 
-- **E1, step 1: the source folder is missing or has a layout the tool does not know.** The command names the folder and the layouts it knows, writes nothing and exits with `2`.
+- **E1, step 1: the source folder is missing or has a layout no profile describes.** The command names the folder and the profiles it knows, offers to draft one ([UC-F2-11](uc-f2-11-draft-the-profile-of-an-unknown-harness-or-specification-layout.md)), writes nothing and exits with `2`.
 - **E2, step 3: a source ID is used twice.** Both items are listed, neither is imported, and the person is asked which one keeps the ID.
 - **E3, step 8: a page to create already exists.** It is never overwritten ([BR-F2-01](../business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)): a backup is saved first and the page is replaced only if the person confirmed that file.
 - **E4, step 8: a write fails.** The failing file is named, the pages already written stay listed in the report, and the exit code is `1`. Running the command again finishes the work.
 
 ## 📏 Business rules
 
-[BR-F2-01](../business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md), [BR-F2-05](../business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md), [BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [BR-F4-01](../../f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), [BR-F4-08](../../f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md).
+[BR-F2-01](../business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md), [BR-F2-05](../business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md), [BR-F2-10](../business-rules/br-f2-10-an-unknown-harness-or-specification-layout-is-read-only-through-a-profile-the-person-confirmed.md), [BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [BR-F4-01](../../f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), [BR-F4-08](../../f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md).
 
 ## 🗃️ Entities
 
-[E-F4-01](../../f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../f04-specifications/data/e-f4-02-specification-id.md) (each source ID kept as an alias in the import map), [E-F4-05](../../f04-specifications/data/e-f4-05-change-proposal.md) (an OpenSpec change), [E-F2-03](../data/e-f2-03-adoption-report.md) (the report).
+[E-F2-05](../data/e-f2-05-specification-profile.md), [E-F4-01](../../f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../f04-specifications/data/e-f4-02-specification-id.md) (each source ID kept as an alias in the import map), [E-F4-05](../../f04-specifications/data/e-f4-05-change-proposal.md) (an OpenSpec change), [E-F2-03](../data/e-f2-03-adoption-report.md) (the report).
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold adopt --from bmad|openspec [--dry-run] [--yes]`.
+- `hscaffold adopt --from bmad|openspec|<profile>|<file> [--dry-run] [--yes]` (Proposed: the profile and the file).
 - `harness.yaml`: `specs.folder`, `ai-tools` ([E-F1-01](../../f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)). No new key is required.
 
 ## 📁 Files written
@@ -153,6 +153,7 @@ sequenceDiagram
 6. Given an item that fits no page kind, when the import ends, then the report lists it as not imported with its file and line.
 7. Given the same source imported twice, when the second run ends, then no page is created twice.
 8. Given imported pages with a vague word, when the checks run, then each finding is a clarification question and the import's exit code is unchanged ([BR-F4-08](../../f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+9. Given a sample specified with a third method, described by a confirmed spec profile of the mode `import`, when it is imported, then criteria 1 to 7 hold for it, and the engine holds no code of its own for that method.
 
 ## 🎚️ Non-functional notes
 

@@ -66,15 +66,15 @@ At the end of P10, a [team lead](../../../01-users/personas/u01-team-lead.md) of
 
 ## <a id="sprints"></a>🗓️ Sprint plan
 
-A sprint groups tickets for reading, with no fixed length or dates. A ticket starts as soon as its own prerequisites (the ticket graph) are merged and the start rule allows it, as many at once as possible, under the team's cap ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S37.
+A sprint groups tickets for reading, with no fixed length or dates. A ticket starts as soon as its own prerequisites (the ticket graph) are merged and the start rule allows it, as many at once as possible, under the team's cap ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Sprint numbers continue across the whole roadmap: P10 holds S40.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [🗓️ S37](#s37) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine · T10.06 SimpleERP's specifications converted to the engine's format · T10.07 The switch rehearsed on a copy, every open ticket carried over | SimpleERP on the engine | The [demo](#demo) of this page |
+| [🗓️ S40](#s40) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine · T10.06 SimpleERP's specifications converted to the engine's format · T10.07 The switch rehearsed on a copy, every open ticket carried over | SimpleERP on the engine | The [demo](#demo) of this page |
 
-**Total: 7 tickets** (S37 7). T10.01, T10.02 and T10.04 start together once 1.0.0 is published (T9.70). T10.07 waits for the first two, T10.03 for T10.07, T10.06 for T10.03, and T10.05 for T10.06, so that the real ticket proves the whole move (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
+**Total: 7 tickets** (S40 7). T10.01, T10.02 and T10.04 start together once 1.0.0 is published (T9.70). T10.07 waits for the first two, T10.03 for T10.07, T10.06 for T10.03, and T10.05 for T10.06, so that the real ticket proves the whole move (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
 
-### <a id="s37"></a>S37: SimpleERP on the engine
+### <a id="s40"></a>S40: SimpleERP on the engine
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ A [team lead](../../../01-users/personas/u01-team-lead.md) of SimpleERP shows, i
 
 ## <a id="dependencies"></a>⛓️ Dependencies
 
-**Previous phases.** P9: the 1.0 release SimpleERP installs, and, through it, P0 to P8. T10.02 needs P7, T10.04 needs P8, T10.06 needs the converter of T9.79, T10.07 and T10.03 need the carry-over of T9.80, and T10.05 needs P5 and P6.
+**Previous phases.** P9: the 1.0 release SimpleERP installs, and, through it, P0 to P8. T10.02 needs P7, T10.04 needs P8, T10.06 needs the converter of T9.79, T10.07 and T10.03 need the carry-over of T9.80, and T10.05 needs P5 and P6. SimpleERP's harness and its specifications are read through profiles of their own, written in this phase for T10.07 and T10.06, since P9 ships only the engine's own formats and the public ones as built-in profiles ([D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md), Proposed). P9 proves the engine on neutral sample projects only: checking it on SimpleERP itself, its harness, its specifications and its tickets, is part of this phase.
 
 **Decisions.** [D26](../../../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md), [D1](../../../06-decisions/vision/d1-engine-plus-generated-configuration.md), [D14](../../../06-decisions/product/d14-qa-fleet-module-built-with-it.md), [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md), [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D69](../../../06-decisions/product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md).
 

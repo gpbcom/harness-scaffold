@@ -10,7 +10,7 @@ The Claude Code adapter must install the harness in the files Claude Code reads,
 
 ## 💭 Why
 
-Claude Code is the tool SimpleERP's harness is written for, and the first of the two the first release serves ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)). Its files are the model for the other adapters, and [D13](../../../06-decisions/technical/d13-engine-orchestrator.md) makes its headless mode the way agents are started.
+Claude Code is the tool SimpleERP's harness is written for, and the first of the two the first release serves ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)). Its files were the first the adapters were written from, and [D13](../../../06-decisions/technical/d13-engine-orchestrator.md) makes its headless mode the way agents are started. It is no model the other tools must copy: each stage gives the same result on every supported tool, by each tool's own surfaces or the engine's fallbacks ([REQ-T05-16](req-t05-16-every-stage-works-with-every-supported-ai-tool.md), [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## ☑️ Acceptance criteria
 

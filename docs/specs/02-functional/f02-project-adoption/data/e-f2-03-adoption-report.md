@@ -52,4 +52,4 @@ Markdown from a JSON model. A report that holds a secret pattern is refused ([RE
 
 ---
 
-⬅️ [E-F2-02 Rule source](e-f2-02-rule-source.md) · ⬆️ [Up](README.md)
+⬅️ [E-F2-02 Rule source](e-f2-02-rule-source.md) · ⬆️ [Up](README.md) · ➡️ [E-F2-04 Harness profile](e-f2-04-harness-profile.md)

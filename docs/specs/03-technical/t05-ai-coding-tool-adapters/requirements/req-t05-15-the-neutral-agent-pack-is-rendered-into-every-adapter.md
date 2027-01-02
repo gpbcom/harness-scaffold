@@ -46,4 +46,4 @@ None.
 
 ---
 
-⬅️ [REQ-T05-14 A conversation per ticket in the desktop apps](req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T05-14 A conversation per ticket in the desktop apps](req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T05-16 Every stage works with every supported AI tool](req-t05-16-every-stage-works-with-every-supported-ai-tool.md)

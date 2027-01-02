@@ -12,7 +12,7 @@ A project that moves onto the engine keeps every open ticket at the step it had 
 
 ## 💭 Why
 
-A large project always has open tickets, so a move that waits for none never happens, and a move that restarts them makes the team pay for it ([D69](../../../06-decisions/product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md)). The approvals are a person's decisions on a plan: they stay valid while the plan means the same.
+A large project always has open tickets, so a move that waits for none never happens, and a move that restarts them makes the team pay for it ([D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)). The approvals are a person's decisions on a plan: they stay valid while the plan means the same.
 
 ## 🔎 Examples
 
@@ -44,4 +44,4 @@ None.
 
 ---
 
-⬅️ [BR-F2-08 Adoption marks the team's own files team-owned](br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F2-08 Adoption marks the team's own files team-owned](br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) · ⬆️ [Up](README.md) · ➡️ [BR-F2-10 An unknown harness or specification layout is read only through a profile the person confirmed](br-f2-10-an-unknown-harness-or-specification-layout-is-read-only-through-a-profile-the-person-confirmed.md)

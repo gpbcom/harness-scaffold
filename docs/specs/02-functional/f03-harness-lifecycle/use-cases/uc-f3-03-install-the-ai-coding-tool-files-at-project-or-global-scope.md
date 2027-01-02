@@ -84,13 +84,16 @@ Once per tool per scope, then again at each upgrade.
 | Claude Code | `.claude/`, `CLAUDE.md` | `~/.claude/` |
 | Gemini CLI | `.gemini/`, `GEMINI.md` | `~/.gemini/` |
 | Codex | its instructions and agent files in the repository | `~/.codex/` |
-| Cursor | its rules in the repository | not declared in the first release |
+| Cursor with Grok Build | `AGENTS.md`, `.cursor/`, `.grok/` | not declared in the first release |
+| Antigravity CLI | `AGENTS.md`, `.agents/` | `~/.gemini/config` |
+| OpenCode | `AGENTS.md`, `.opencode/`, `opencode.json` | `~/.config/opencode` |
+| Any other tool (`agents-md`) | `AGENTS.md` | none |
 
 The manifest of each scope sits beside its files (`.hscaffold/manifest.json` and `~/.hscaffold/manifest.json`).
 
 ## 🪛 Adapters involved
 
-The adapters of Claude Code, Codex, Gemini CLI and Cursor, through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md): they declare their scopes, the folder of each kind of file in each scope, and what they lack.
+The adapters of Claude Code, Codex, Gemini CLI, Cursor with Grok Build, Antigravity CLI and OpenCode, and the common layer, through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md): they declare their scopes, the folder of each kind of file in each scope, and what they lack.
 
 ## 🤖 AI involvement
 

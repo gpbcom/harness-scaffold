@@ -47,7 +47,7 @@ The owner, on 2027-01-01: the move covers the harness, the specifications and th
 
 - Two engine tickets, T9.79 and T9.80, the epic E9.12 of [P9](../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md). T9.70 waits for them, since 1.0.0 comes with every epic of P9 ([D65](../distribution/d65-the-first-published-release-is-1-0-0-with-every-p9-epic.md)) and SimpleERP installs 1.0.0.
 - Two tickets in P10: T10.06 converts the specifications, T10.07 rehearses the switch. T10.03 no longer waits for the open tickets to close.
-- This repository's own bootstrap harness ([D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md)) has the same ticket format, so T9.80 serves its replacement too (Proposed).
+- This repository's own bootstrap harness ([D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md)) has the same ticket format, so T9.80 serves its replacement too (Proposed). Since [D70](d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md), T9.86 makes the reading generic: the bootstrap harness format is a built-in harness profile of the engine ([E-F2-04](../../02-functional/f02-project-adoption/data/e-f2-04-harness-profile.md)), any other harness is carried over through a profile the person confirmed, and the profile of this harness is written in P10.
 - It rules out renumbering a specification, an agent rewriting a page during the conversion, and two harnesses starting tickets in one checkout.
 
 ## 🔗 Related
@@ -56,4 +56,4 @@ The owner, on 2027-01-01: the move covers the harness, the specifications and th
 
 ---
 
-⬅️ [D68 Every command in the catalogue, and specifications that follow the code](d68-every-command-in-the-catalogue-and-specifications-that-follow-the-code.md) · ⬆️ [Up](README.md)
+⬅️ [D68 Every command in the catalogue, and specifications that follow the code](d68-every-command-in-the-catalogue-and-specifications-that-follow-the-code.md) · ⬆️ [Up](README.md) · ➡️ [D70 Every stage works whatever the harness and the AI tool](d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)

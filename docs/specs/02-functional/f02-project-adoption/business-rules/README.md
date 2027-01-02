@@ -19,6 +19,7 @@ One page per item.
 | 📏 | BR-F2-07 | [A name clash at adoption asks the person](br-f2-07-a-name-clash-at-adoption-asks-the-person.md) | ✅ |
 | 📏 | BR-F2-08 | [Adoption marks the team's own files team-owned](br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md) | ✅ |
 | 📏 | BR-F2-09 | [Moving onto the engine never restarts a ticket](br-f2-09-moving-onto-the-engine-never-restarts-a-ticket.md) | 🔄 |
+| 📏 | BR-F2-10 | [An unknown harness or specification layout is read only through a profile the person confirmed](br-f2-10-an-unknown-harness-or-specification-layout-is-read-only-through-a-profile-the-person-confirmed.md) | 🔄 |
 
 ---
 

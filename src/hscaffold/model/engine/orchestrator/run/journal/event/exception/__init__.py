@@ -6,7 +6,9 @@ from hscaffold.model.engine.orchestrator.run.journal.event.exception.journal_eve
     SEJournalEventInvalidKind,
     SEJournalEventInvalidPid,
     SEJournalEventInvalidReason,
+    SEJournalEventInvalidTask,
     SEJournalEventInvalidTime,
+    SEJournalEventInvalidWaited,
 )
 
 __all__ = [
@@ -15,5 +17,7 @@ __all__ = [
     "SEJournalEventInvalidKind",
     "SEJournalEventInvalidPid",
     "SEJournalEventInvalidReason",
+    "SEJournalEventInvalidTask",
     "SEJournalEventInvalidTime",
+    "SEJournalEventInvalidWaited",
 ]

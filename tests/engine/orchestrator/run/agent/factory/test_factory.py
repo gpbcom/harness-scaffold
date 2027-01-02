@@ -9,6 +9,7 @@ from hscaffold.core.runnable.factory.factory import RunnableFactory
 from hscaffold.engine.orchestrator.limit.throttle.throttle import MachineThrottle
 from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.model.core.config.orchestrator.throttle.config import OrchestratorThrottleConfig
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
@@ -63,3 +64,23 @@ class TestAgentRunFactory:
         throttle = AgentRunFactory(StandInAiToolAdapter(), request_in_tmp).create().throttle
         assert isinstance(throttle, MachineThrottle)
         assert throttle.config is None
+
+    def test_the_recorder_given_is_the_recorder_of_the_throttle_the_factory_builds(
+        self, request_in_tmp: AgentRequest, tmp_path: Path
+    ) -> None:
+        recorder = JournalRecorder(tmp_path / ".git", "T9.99")
+        throttle = AgentRunFactory(StandInAiToolAdapter(), request_in_tmp, recorder=recorder).create().throttle
+        assert isinstance(throttle, MachineThrottle)
+        assert throttle.recorder is recorder
+
+    def test_a_throttle_given_keeps_its_own_recorder(self, request_in_tmp: AgentRequest, tmp_path: Path) -> None:
+        throttle = MachineThrottle(None, repository=str(tmp_path), folder=tmp_path / "throttle")
+        recorder = JournalRecorder(tmp_path / ".git", "T9.99")
+        run = AgentRunFactory(StandInAiToolAdapter(), request_in_tmp, throttle, recorder=recorder).create()
+        assert run.throttle is throttle
+        assert throttle.recorder is None
+
+    def test_without_a_recorder_the_throttle_the_factory_builds_has_none(self, request_in_tmp: AgentRequest) -> None:
+        throttle = AgentRunFactory(StandInAiToolAdapter(), request_in_tmp).create().throttle
+        assert isinstance(throttle, MachineThrottle)
+        assert throttle.recorder is None

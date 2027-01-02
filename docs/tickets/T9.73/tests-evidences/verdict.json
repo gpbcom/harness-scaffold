@@ -1,0 +1,97 @@
+{
+ "ticket": "T9.73",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 03:58:44",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.73",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.73/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:40:22+01:00",
+   "ended": "2027-01-02T12:40:22+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.73",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.73/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:40:22+01:00",
+   "ended": "2027-01-02T12:40:22+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "reused": {
+  "tree": "aed6fb245b8ab0425084f44a0b821eb9a80d0b43",
+  "at": "2027-01-02 03:58:44"
+ },
+ "mode": "reused",
+ "selection": {
+  "mode": "full",
+  "reason": "reused: reused the full verdict of 2027-01-02 03:58:44",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ }
+}

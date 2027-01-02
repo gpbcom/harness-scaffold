@@ -291,7 +291,15 @@ class JournalRecorder:
                 "Check the state, the times and the hand-off of the transition.",
             ) from error
 
-    def _build_event(self, kind: JournalEventKind, by: str, reason: Optional[str], pid: Optional[int]) -> JournalEvent:
+    def _build_event(
+        self,
+        kind: JournalEventKind,
+        by: str,
+        reason: Optional[str],
+        pid: Optional[int],
+        task: Optional[str],
+        waited_s: Optional[float],
+    ) -> JournalEvent:
         """Build one validated event, stamped by the clock.
 
         Args:
@@ -299,6 +307,8 @@ class JournalRecorder:
             by (str): Who caused the event.
             reason (Optional[str]): Why the event happened.
             pid (Optional[int]): The id of the process the event is about.
+            task (Optional[str]): The id of the task the event is about.
+            waited_s (Optional[float]): The time the task waited, in seconds.
 
         Returns:
             JournalEvent: The validated event.
@@ -306,7 +316,15 @@ class JournalRecorder:
         Raises:
             SEJournalTransitionRefused: If the model refuses the event.
         """
-        data: Dict[str, JsonValue] = {"time": self._stamp(), "kind": kind.value, "by": by, "reason": reason, "pid": pid}
+        data: Dict[str, JsonValue] = {
+            "time": self._stamp(),
+            "kind": kind.value,
+            "by": by,
+            "reason": reason,
+            "pid": pid,
+            "task": task,
+            "waited-s": waited_s,
+        }
         self.logger.debug("Building the %s event of %s.", kind.value, self.ticket)
         try:
             return JournalEvent.model_validate(data)
@@ -314,7 +332,7 @@ class JournalRecorder:
             self.logger.error("The model refused the %s event: %s.", kind.value, type(error).__name__)
             raise SEJournalTransitionRefused(
                 f"The {kind.value} event of {self.ticket} cannot be recorded.",
-                "Check the author, the reason and the process id of the event.",
+                "Check the author, reason, process id, task and waited time of the event.",
             ) from error
 
     def _adopt_task(self, task_id: str, digest: str, definition: str, old: Optional[JournalTask]) -> JournalTask:
@@ -671,6 +689,8 @@ class JournalRecorder:
         by: str = "engine",
         reason: Optional[str] = None,
         pid: Optional[int] = None,
+        task: Optional[str] = None,
+        waited_s: Optional[float] = None,
     ) -> RunJournal:
         """Record one event of the run at the current time.
 
@@ -679,6 +699,8 @@ class JournalRecorder:
             by (str): Who caused the event.
             reason (Optional[str]): Why the event happened.
             pid (Optional[int]): The id of the process the event is about.
+            task (Optional[str]): The id of the task the event is about.
+            waited_s (Optional[float]): The time the task waited, in seconds.
 
         Returns:
             RunJournal: The saved journal.
@@ -696,7 +718,7 @@ class JournalRecorder:
                 f"There is no journal of {self.ticket} to record the {kind.value} event.",
                 "Begin the run before recording an event.",
             )
-        updated = journal.with_event(self._build_event(kind, by, reason, pid))
+        updated = journal.with_event(self._build_event(kind, by, reason, pid, task, waited_s))
         self.save(updated)
         self.logger.info("Recorded the %s event of %s.", kind.value, self.ticket)
         return updated

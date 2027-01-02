@@ -31,6 +31,7 @@ from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFact
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.engine.orchestrator.run.journal.call.call import CallJournal
 from hscaffold.engine.orchestrator.run.journal.call.exception import SECallJournalError
+from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.scratch.choice.choice import ScratchChoice
 from hscaffold.engine.orchestrator.worktree.scratch.exception import SEAgentWriteRefused
 from hscaffold.engine.orchestrator.worktree.scratch.scratch import ScratchSpace
@@ -148,7 +149,13 @@ class OneShotAgent(AsyncRunnable, Generic[AnswerT]):
         self.throttle = (
             throttle
             if throttle
-            else MachineThrottle(section.throttle if section else None, str(project.resolve()), credit=self.credit)
+            else MachineThrottle(
+                section.throttle if section else None,
+                str(project.resolve()),
+                run=ticket,
+                credit=self.credit,
+                recorder=JournalRecorder(project / ".git", ticket) if ticket else None,
+            )
         )
         self.journal = journal if journal else CallJournal(project)
         self.answer: Optional[AnswerT] = None

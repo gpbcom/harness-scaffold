@@ -248,6 +248,12 @@ The fields, their values and their rules:
   `HookKind.NOTIFICATION`, the moment the tool sends its own notification. What the sinks then do belongs to
   the notification sink of the orchestrator ([REQ-T06-25](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md), [REQ-T13-01](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
 
+- **The efficiency report measures the wait before a build.** `TicketFacts` gives `approval_to_start_s`, the whole seconds
+  from the plan's approval to the first build run, at least `0` and `None` when not known. Its `held_reasons` are the
+  reasons the start rule gave for holding the ticket meanwhile, stripped and non-empty, and an empty list by default.
+  Both feed the phase report of [UC-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md).
+  A facts file written before these fields existed still loads, each taking its default ([D47](../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+
 ## ⚙️ How it works
 
 The models form one tree of Pydantic models. A rule is read as a `RuleEntry` from the index and a `RulePage` from its

@@ -401,6 +401,7 @@ file, changes it and saves it before it returns, so a killed run loses at most t
 | `task_started(task_id, tool)` | Records `running` with the start time and the AI coding tool the task starts on, which is `None` when no tool is given. An integrated task is refused, and a tool the model refuses raises `SEJournalTransitionRefused` |
 | `task_ended(id, state, handoff)` | Records `handed-off` (the hand-off is required), `blocked` or `failed`, for a running task only |
 | `task_integrated(id)` | Records `integrated` for a handed-off task. A task already integrated is returned as it is, so a second call changes nothing |
+| `record_event(kind, by, reason, pid, task, waited_s)` | Appends one event, stamped by the clock, to the journal. `task` names the task the event is about, and `waited_s` the seconds it waited, `None` when the event has no wait. A `throttle-wait` or a `slot-give-up` event is written this way |
 | `task_waiting(id, wait)` | Records the credit wait of a task as `credit-wait` in `state.json`, with its provider and reason, or clears it when `wait` is `None`. An integrated task is refused, and so is a running one: a wait is only for an agent that has not started |
 
 The refusals: `SEJournalMissing` when a transition comes before `begin`, `SEJournalUnknownTask`,
@@ -666,6 +667,11 @@ A wait keeps the time it first began, and it ends in one of three ways:
 
 A running agent is never stopped: the caps and the holds only keep new agents waiting
 ([BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
+
+The waits are written to the journal of the run. When the throttle has a recorder, an agent that waited gets one
+`throttle-wait` event, with the reason, the task and `waited_s`: the seconds since its first try. An agent that did
+not wait records nothing. A journal that fails is reported at `WARNING` and changes nothing of the slot. The
+caps, the holds and the forced start are unchanged.
 
 A slot is released however the agent ends. `AgentRun.close()` gives its slot back, and a slot whose holder died is
 dropped by the next reader. `MachineThrottle.give_back_run(journal)` gives back the slots of the running tasks of a
@@ -987,6 +993,10 @@ The call has three steps, which the caller runs in order: `initialize()`, `run()
    - a structured result is validated as the answer model. A refused field ends the call with `SEAgentAnswerInvalid`,
      which names the field and never quotes the answer.
 
+When no throttle is given, the call builds a `MachineThrottle` from the repository's settings. When the call names a
+ticket, the throttle's recorder is the journal of that ticket's run, so the waits of the call are written there as
+`throttle-wait` events. Its slot is taken as every agent run takes one.
+
 The retries of the call are those of the policy `agent.default` (`POLICY` of the class), read from `call-retry` of
 `app.yaml`: a failure the policy retries starts another attempt, and `attempts` counts every attempt started.
 
@@ -1113,6 +1123,37 @@ The rules of the sink are these:
 `TicketReachBuilder` builds the way to reach a ticket for the notification and the progress report. When the AI tool
 keeps a conversation per ticket, there is no reach. Otherwise the reach names the command skill to call with the ticket
 ID, and the pull request hint of the desktop profile when there is a pull request.
+
+### Writing the throttle waits to the run's journal
+
+The machine throttle writes each agent's wait to the journal of its run, so that the queues of a run can be measured
+([REQ-T06-33](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md)).
+The cap itself is unchanged: the same slots and starts per minute across every session of the machine
+([REQ-T06-28](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-28-running-agents-and-starts-per-minute-are-capped-across-every-session-of-the-machine.md)),
+and the steps, the verdicts and the exit codes are unchanged (D47,
+[D67](../../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
+
+```mermaid
+flowchart TD
+    call["AgentCall, with a ticket"] --> recorder["default MachineThrottle, recorder = JournalRecorder"]
+    recorder --> take["MachineThrottle.take, waits for a slot"]
+    take --> measured["_measured, the slot with its wait"]
+    measured --> event["JournalRecorder.record_event, throttle-wait with task and waited_s"]
+    event --> journal["state.json of the run"]
+```
+
+- **The recorder.** [`MachineThrottle`](limit/throttle/throttle.py) takes an optional recorder, the journal of the run
+  each wait is written to. When the throttle has none, nothing is recorded. When a run has a recorder, the waits of its
+  agents are kept there.
+- **The wait event.** When an agent that waited gets its slot, `_measured` stamps the slot with the wait and its reason,
+  and records a `throttle-wait` event with the reason, the task and the seconds waited. A journal that fails is reported
+  at `WARNING` and changes nothing of the slot, so the agent starts as it would have.
+- **The journal event.** [`JournalRecorder.record_event`](run/journal/journal.py) takes the `task` and the `waited_s`
+  of the event and stamps the event at the current time and saves the journal. Its errors (a missing, unreadable or unwritable
+  journal) are raised to the caller, which reports them at `WARNING`.
+- **The default of an agent call.** [`AgentCall`](run/agent/call/call.py) builds its own throttle when none is given. For
+  a call that names a ticket, that throttle's recorder is the journal of the ticket's run, in the common Git folder of
+  the project. So the waits of the call are written there, and a call with no ticket writes nothing.
 
 ## 🕸️ Code graph
 

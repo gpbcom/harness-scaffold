@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Set
+from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileError
@@ -36,6 +36,9 @@ class PhaseFactsReader:
         PHASE_PATTERN (ClassVar[str]): The pattern of a phase, ``P`` and its number.
         TICKETS_FOLDER (ClassVar[str]): The folder of the tickets, from the root.
         CONFIG_FILE (ClassVar[str]): The configuration file, from the root.
+        APPROVED_EVENT (ClassVar[str]): The start of the event of the plan's approval.
+        STARTED_EVENT (ClassVar[str]): The start of the event of the start of a build run.
+        HELD_EVENT (ClassVar[str]): The start of the event of a hold, before its reason.
         root (Path): The project root.
         roadmap (Roadmap): The roadmap that lists the tickets of a phase.
         done (Optional[DoneTickets]): The definition of done given, else built at each read from ``harness.yaml``.
@@ -52,6 +55,9 @@ class PhaseFactsReader:
     PHASE_PATTERN: ClassVar[str] = r"^P\d+$"
     TICKETS_FOLDER: ClassVar[str] = "docs/tickets"
     CONFIG_FILE: ClassVar[str] = "harness.yaml"
+    APPROVED_EVENT: ClassVar[str] = "Plan approved"
+    STARTED_EVENT: ClassVar[str] = "Build run started"
+    HELD_EVENT: ClassVar[str] = "Held by the start rule: "
 
     def __init__(
         self,
@@ -127,6 +133,33 @@ class PhaseFactsReader:
             for kind, own in found.items()
         ]
         return groups if parts else None
+
+    def _queue(self, progress: TicketProgressFile) -> Tuple[Optional[int], List[str]]:
+        """Read how long an approved ticket waited for its first build run, and why it was held.
+
+        Args:
+            progress (TicketProgressFile): The progress file of the ticket.
+
+        Returns:
+            Tuple[Optional[int], List[str]]: The seconds from the first approval to the first start at or after it,
+            ``None`` when either is missing, then the reasons of the holds in between, in order and each once.
+        """
+        approvals = progress.stamped(self.APPROVED_EVENT)
+        if not approvals:
+            self.logger.debug("No approval in %s.", progress.path)
+            return None, []
+        approved = approvals[0][0]
+        starts = [moment for moment, _ in progress.stamped(self.STARTED_EVENT) if moment >= approved]
+        started = starts[0] if starts else None
+        reasons: List[str] = []
+        for moment, text in progress.stamped(self.HELD_EVENT):
+            reason = text[len(self.HELD_EVENT) :].strip()
+            held = moment >= approved and (started is None or moment < started)
+            if held and reason and reason not in reasons:
+                reasons.append(reason)
+        waited_s = None if started is None else int((started - approved).total_seconds())
+        self.logger.debug("Read %d hold reasons from %s.", len(reasons), progress.path)
+        return waited_s, reasons
 
     ############################
     # Publicly Exposed Methods #
@@ -221,7 +254,9 @@ class PhaseFactsReader:
             agent_time_s += sum(int((item.ended - item.started).total_seconds()) for item in journalled)
         costs = [item.cost for item in journalled if item.cost is not None]
         cost = sum(costs) if journalled and len(costs) == len(journalled) else None
-        events = TicketProgressFile(folder).events()
+        progress = TicketProgressFile(folder)
+        events = progress.events()
+        approval_to_start_s, held_reasons = self._queue(progress)
         self.logger.debug("Read %d calls and %d events of %s.", count, len(events), ticket_id)
         return TicketFacts.model_validate(
             {
@@ -234,6 +269,8 @@ class PhaseFactsReader:
                 "untrusted-runs": UntrustedReport().runs(events),
                 "pull-request-open-s": None,
                 "cost": cost,
+                "approval-to-start-s": approval_to_start_s,
+                "held-reasons": held_reasons,
             }
         )
 

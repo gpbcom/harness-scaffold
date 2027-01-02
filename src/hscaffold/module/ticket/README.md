@@ -837,6 +837,13 @@ in order:
 7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
    applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
 
+**The timing.** `DoneGate` times each step from the moment its command starts to its end, and writes the duration
+in seconds (`duration_s`) on its verdict, with the wait for the heavy slot (`slot_wait_s`). `initialize` takes the
+heavy slot when a step is heavy, and keeps the seconds that `HeavySlot.waited_s` reports: the time the last `take`
+or `take_within` waited, `0.0` when it did not wait. An end-to-end step adds the wait for the end-to-end lock to its
+slot wait. A clock set back gives a duration of zero. The steps, the verdicts and the exit codes are unchanged (D47,
+[D67](../../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
+
 ```mermaid
 flowchart TD
     A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
@@ -1102,6 +1109,19 @@ those of the assignee condition, in order, and an empty list when the rule has n
 only by other reasons can still be forced, but a ticket of someone else cannot be started by forcing the rule
 ([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md),
 [BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+
+### Recording the queue of the start rule
+
+[`StartQueueLog`](start/rule/queue/queue.py) keeps the queue of the approved tickets as events of each ticket's
+`PROGRESS.md`. `StartRule.record_refusal` passes a held verdict to it, with whether the plan is approved, and
+`StartQueueLog.record_refusal` writes each reason not recorded yet as an event. A ticket that is not held, or whose
+plan is not approved, records nothing. `StartRule.record_start` stamps the event of the first build run, and a second
+call changes nothing. The group run ([Starting a group of tickets](#starting-a-group-of-tickets)) calls
+`record_refusal` for the held verdicts of each pass and `record_start` for each ticket it starts, so that the
+efficiency report can read how long an approved ticket waited for its first build run
+([REQ-T06-33](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md),
+[BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The verdicts of
+the start rule are unchanged.
 
 ### The start rule across the team
 
@@ -1737,6 +1757,42 @@ flowchart TD
     Build --> Notifier["Notifier.send"]
     Notifier --> Sinks["Command and webhook sinks"]
 ```
+
+### Timing the heavy gates and recording the start queue
+
+The done check times each of its steps, and the start rule keeps the queue of each approved ticket. Neither changes a
+step, a verdict or an exit code: they only measure and write down what already happened (D47,
+[D67](../../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)). The figures they keep
+are the ones the efficiency report reads ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)),
+and the queue is what [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+judges ([REQ-T06-33](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md)).
+
+```mermaid
+flowchart TD
+    gate["DoneGate.run, one step after the other"] --> step["DoneGate._execute, with the slot wait"]
+    slot["HeavySlot.take_within, sets waited_s"] --> gate
+    step --> evidence["the evidence file of the step"]
+    group["TicketGroupRun, judges each ticket"] --> refusal["StartRule.record_refusal"]
+    group --> started["StartRule.record_start"]
+    refusal --> queue["StartQueueLog.record_refusal, new reasons only"]
+    started --> queue2["StartQueueLog.record_start, stamped now"]
+    queue --> progress["PROGRESS.md of the ticket"]
+    queue2 --> progress
+```
+
+- **The timing of a gate.** [`DoneGate`](done/check/gate/gate.py) runs its steps in order and times each one. The
+  wait for a heavy-work slot is measured by [`HeavySlot`](done/check/slot/slot.py): `take` and `take_within` set its
+  `waited_s` to the seconds they waited, and `0.0` when they did not wait. The gate counts that wait on the first heavy
+  step run and the wait for the end-to-end lock on its own step ([REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)).
+  A clock set back gives a duration of zero, and no output is logged: it goes to the evidence file only.
+- **The start queue.** [`StartRule`](start/rule/rule.py) has `record_refusal`, which writes each new reason that holds an
+  approved ticket, and `record_start`, which writes the start of a build run. Both delegate to
+  [`StartQueueLog`](start/rule/queue/queue.py), which keeps them as events in each ticket's `PROGRESS.md`. A refusal is
+  recorded only once per reason, because `recorded` reads the reasons already written, and nothing is written for a
+  ticket whose plan is not approved.
+- **The group run.** [`TicketGroupRun`](group/run/run.py) calls `record_refusal` for each ticket the verdict holds, and
+  `record_start` for each ticket it starts, the forced start included. The verdicts are the same as before: the queue
+  is a record, and the start rule decides alone.
 
 ## ⏳ The await chain
 

@@ -172,6 +172,13 @@ runs every check again ([D67](https://github.com/gpbcom/harness-scaffold/blob/de
 The reuse is decided by [`DoneCheck`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/ticket/done/check/check.py) and the push run is built by
 [`pipeline.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/ticket/push/pipeline/pipeline.py).
 
+The queues of a run are measured, built by T9.73
+([REQ-T06-33](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md),
+beside `TKT-10` and `TKT-35`, under [D67](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
+Each check's times and slot wait are recorded in the verdict file, a hand-back check's give-up is an event of the run,
+each agent's throttle wait is in the run's journal, each distinct start-rule refusal is in `PROGRESS.md`, and the time
+from approval to the first build run is in a phase's facts.
+
 ## Speed-ups still to build
 
 Five speed-ups of the ticket flow, decided by the owner
@@ -179,9 +186,6 @@ Five speed-ups of the ticket flow, decided by the owner
 below. Each keeps every quality gate. They have no row in the table above, which lists only what the bootstrap harness
 holds and names a test for each row.
 
-- The queues of a run are measured: T9.73,
-  [REQ-T06-33](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md), beside `TKT-10` and
-  `TKT-35`.
 - Only what a fix changed is verified between full runs: T9.74,
   [REQ-T06-34](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-34-between-full-runs-only-what-a-fix-changed-is-verified.md),
   beside `TKT-6`.

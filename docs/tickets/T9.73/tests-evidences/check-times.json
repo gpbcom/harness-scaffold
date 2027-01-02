@@ -1,0 +1,181 @@
+{
+ "ticket": "T9.73",
+ "runs": [
+  {
+   "at": "2027-01-02T01:17:54+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T01:19:03+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T01:21:20+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T01:55:29+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.1
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 36.2
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1791.4
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T02:34:02+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.2
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.1
+    },
+    {
+     "name": "mypy",
+     "duration_s": 34.3
+    },
+    {
+     "name": "pytest",
+     "duration_s": 2218.0
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T02:40:37+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T03:12:19+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.2
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.1
+    },
+    {
+     "name": "mypy",
+     "duration_s": 36.7
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1745.1
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  },
+  {
+   "at": "2027-01-02T03:58:44+01:00",
+   "slot_wait_s": 0.0,
+   "checks": [
+    {
+     "name": "ruff format",
+     "duration_s": 0.0
+    },
+    {
+     "name": "ruff check",
+     "duration_s": 0.0
+    },
+    {
+     "name": "mypy",
+     "duration_s": 2.7
+    },
+    {
+     "name": "pytest",
+     "duration_s": 1686.0
+    },
+    {
+     "name": "ticket refs",
+     "duration_s": 0.4
+    },
+    {
+     "name": "plan view",
+     "duration_s": 0.1
+    }
+   ]
+  }
+ ]
+}

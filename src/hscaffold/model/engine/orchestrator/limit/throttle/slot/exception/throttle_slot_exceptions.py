@@ -32,5 +32,13 @@ class SEThrottleSlotInvalidTask(SEInvalidThrottleSlotException):
     """Exception raised when an invalid ``task`` is provided."""
 
 
+class SEThrottleSlotInvalidWaitReason(SEInvalidThrottleSlotException):
+    """Exception raised when an invalid ``wait_reason`` is provided."""
+
+
+class SEThrottleSlotInvalidWaited(SEInvalidThrottleSlotException):
+    """Exception raised when an invalid ``waited_s`` is provided."""
+
+
 class SEThrottleSlotInvalidWarning(SEInvalidThrottleSlotException):
     """Exception raised when an invalid ``warning`` is provided."""

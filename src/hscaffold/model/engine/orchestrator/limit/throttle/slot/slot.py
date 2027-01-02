@@ -16,8 +16,11 @@ from hscaffold.model.engine.orchestrator.limit.throttle.slot.exception import (
     SEThrottleSlotInvalidSlotId,
     SEThrottleSlotInvalidTakenAt,
     SEThrottleSlotInvalidTask,
+    SEThrottleSlotInvalidWaited,
+    SEThrottleSlotInvalidWaitReason,
     SEThrottleSlotInvalidWarning,
 )
+from hscaffold.model.engine.orchestrator.limit.throttle.wait.enums import ThrottleWaitReason
 
 
 class ThrottleSlot(BaseModel):
@@ -25,6 +28,7 @@ class ThrottleSlot(BaseModel):
 
     Attributes:
         SLOT_ID_PATTERN (str): The pattern of a slot id.
+        WAITED_S_MIN (float): The least time an agent can have waited, in seconds.
         slot_id (Optional[str]): The hexadecimal id of the slot, or ``None`` when no slot was taken.
         repository (str): The key of the repository of the agent.
         run (Optional[str]): The run (ticket id) the agent belongs to, if any.
@@ -32,9 +36,12 @@ class ThrottleSlot(BaseModel):
         taken_at (datetime): When the slot was taken, in UTC.
         forced (bool): Whether the agent started without a slot.
         warning (Optional[str]): Why the agent started without a slot, if it did.
+        waited_s (float): How long the agent waited for the throttle, in seconds.
+        wait_reason (Optional[ThrottleWaitReason]): Why the agent last waited, if it did.
     """
 
     SLOT_ID_PATTERN: ClassVar[str] = r"[0-9a-f]+"
+    WAITED_S_MIN: ClassVar[float] = 0.0
 
     model_config = ConfigDict(
         extra="forbid",
@@ -53,6 +60,8 @@ class ThrottleSlot(BaseModel):
     taken_at: datetime = Field(default=None, description="When the slot was taken, in UTC.")  # type: ignore[assignment]
     forced: bool = Field(default=False, description="Whether the agent started without a slot.")
     warning: Optional[str] = Field(default=None, description="Why the agent started without a slot.")
+    waited_s: float = Field(default=0.0, description="How long the agent waited for the throttle, in seconds.")
+    wait_reason: Optional[ThrottleWaitReason] = Field(default=None, description="Why the agent last waited.")
 
     @field_validator("slot_id", mode="before")
     def validate_slot_id(cls, value: JsonValue) -> Optional[str]:
@@ -192,6 +201,47 @@ class ThrottleSlot(BaseModel):
         if not isinstance(value, str) or not value.strip():
             raise SEThrottleSlotInvalidWarning(f"Invalid warning: {value!r}.", "Must be a non-empty string.")
         return value.strip()
+
+    @field_validator("waited_s", mode="before")
+    def validate_waited_s(cls, value: JsonValue) -> float:
+        """Check that the time waited is a number of seconds that is not negative.
+
+        Args:
+            value (JsonValue): The raw number of seconds.
+
+        Returns:
+            float: The seconds, or ``0.0`` for ``None``.
+
+        Raises:
+            SEThrottleSlotInvalidWaited: If the value is neither ``None`` nor a number of at least ``WAITED_S_MIN``.
+        """
+        if value is None:
+            return cls.WAITED_S_MIN
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not value >= cls.WAITED_S_MIN:
+            raise SEThrottleSlotInvalidWaited(
+                f"Invalid waited_s: {value!r}.", f"Must be a number of at least {cls.WAITED_S_MIN}."
+            )
+        return float(value)
+
+    @field_validator("wait_reason", mode="before")
+    def validate_wait_reason(cls, value: JsonValue) -> Optional[ThrottleWaitReason]:
+        """Check that the wait reason is absent or a known reason.
+
+        Args:
+            value (JsonValue): The raw reason.
+
+        Returns:
+            Optional[ThrottleWaitReason]: The reason, or ``None``.
+
+        Raises:
+            SEThrottleSlotInvalidWaitReason: If the value is neither ``None`` nor a reason to wait.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or value not in [reason.value for reason in ThrottleWaitReason]:
+            reasons = ", ".join(reason.value for reason in ThrottleWaitReason)
+            raise SEThrottleSlotInvalidWaitReason(f"Invalid wait_reason: {value!r}.", f"Must be one of {reasons}.")
+        return ThrottleWaitReason(value)
 
     @model_validator(mode="after")
     def validate_forced_warning(self) -> Self:  # noqa: N804

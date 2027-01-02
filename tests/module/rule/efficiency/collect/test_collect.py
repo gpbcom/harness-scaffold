@@ -31,7 +31,8 @@ class TestEfficiencyCollection:
                 figures = "0 calls, agent time not known, tokens not known"
             else:
                 figures = f"{calls} calls, agent time {time_s} s, tokens {tokens}"
-            lines.append(f"{ticket}: {figures}, 2 events, pull request not known s.")
+            queue = "approval to first build run not known"
+            lines.append(f"{ticket}: {figures}, 2 events, pull request not known s, {queue}.")
         lines.append("Runs that reported untrusted content asking for an action: 0.")
         lines.append("Pull-request figures: not known, no Git host adapter.")
         return lines
@@ -60,7 +61,10 @@ class TestEfficiencyCollection:
         lines = project.collection().lines(facts)
 
         assert lines == self._expected(project, ["T9.02"])
-        assert "T9.02: 0 calls, agent time not known, tokens not known, 2 events, pull request not known s." in lines
+        assert (
+            "T9.02: 0 calls, agent time not known, tokens not known, 2 events, pull request not known s, "
+            "approval to first build run not known."
+        ) in lines
 
     @pytest.mark.parametrize("host_available", [True, False])
     def test_the_untrusted_runs_of_the_tickets_are_added_up_after_the_ticket_lines(

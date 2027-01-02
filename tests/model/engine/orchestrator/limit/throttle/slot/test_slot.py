@@ -18,9 +18,12 @@ from hscaffold.model.engine.orchestrator.limit.throttle.slot.exception import (
     SEThrottleSlotInvalidSlotId,
     SEThrottleSlotInvalidTakenAt,
     SEThrottleSlotInvalidTask,
+    SEThrottleSlotInvalidWaited,
+    SEThrottleSlotInvalidWaitReason,
     SEThrottleSlotInvalidWarning,
 )
 from hscaffold.model.engine.orchestrator.limit.throttle.slot.slot import ThrottleSlot
+from hscaffold.model.engine.orchestrator.limit.throttle.wait.enums import ThrottleWaitReason
 
 TAKEN = datetime(2026, 5, 1, 12, 0, 0, tzinfo=UTC)
 SLOT_ID = "0123456789abcdef0123456789abcdef"
@@ -52,6 +55,8 @@ class TestThrottleSlot:
         assert slot.run is None
         assert slot.forced is False
         assert slot.warning is None
+        assert slot.waited_s == 0.0
+        assert slot.wait_reason is None
         data = valid_data()
         del data[field]
         with pytest.raises(exception):
@@ -66,6 +71,8 @@ class TestThrottleSlot:
             taken_at=TAKEN,
             forced=True,
             warning=WARNING,
+            waited_s=12.5,
+            wait_reason=ThrottleWaitReason.RUNNING_FULL,
         )
         assert slot.slot_id == SLOT_ID
         assert slot.repository == "harness-scaffold"
@@ -74,6 +81,8 @@ class TestThrottleSlot:
         assert slot.taken_at == TAKEN
         assert slot.forced is True
         assert slot.warning == WARNING
+        assert slot.waited_s == 12.5
+        assert slot.wait_reason == ThrottleWaitReason.RUNNING_FULL
 
     @pytest.mark.parametrize(
         ("field", "exception"),
@@ -88,11 +97,15 @@ class TestThrottleSlot:
             a_slot(**{field: None})
 
     def test_none_for_the_optional_keys_becomes_their_default(self) -> None:
-        slot = a_slot(**{"slot-id": None, "run": None, "forced": None, "warning": None})
+        changes: Dict[str, JsonValue] = {"slot-id": None, "run": None, "forced": None, "warning": None}
+        changes.update({"waited-s": None, "wait-reason": None})
+        slot = a_slot(**changes)
         assert slot.slot_id is None
         assert slot.run is None
         assert slot.forced is False
         assert slot.warning is None
+        assert slot.waited_s == 0.0
+        assert slot.wait_reason is None
 
     @pytest.mark.parametrize(
         ("field", "bad", "exception"),
@@ -114,6 +127,12 @@ class TestThrottleSlot:
             ("forced", 1, SEThrottleSlotInvalidForced),
             ("warning", "   ", SEThrottleSlotInvalidWarning),
             ("warning", 5, SEThrottleSlotInvalidWarning),
+            ("waited-s", -0.1, SEThrottleSlotInvalidWaited),
+            ("waited-s", True, SEThrottleSlotInvalidWaited),
+            ("waited-s", "1", SEThrottleSlotInvalidWaited),
+            ("wait-reason", "asleep", SEThrottleSlotInvalidWaitReason),
+            ("wait-reason", "", SEThrottleSlotInvalidWaitReason),
+            ("wait-reason", 5, SEThrottleSlotInvalidWaitReason),
         ],
     )
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
@@ -126,6 +145,7 @@ class TestThrottleSlot:
 
     def test_round_trip(self) -> None:
         changes: Dict[str, JsonValue] = {"slot-id": SLOT_ID, "run": "T9.53", "forced": True, "warning": WARNING}
+        changes.update({"waited-s": 3.5, "wait-reason": "starts-spent"})
         slot = a_slot(**changes)
         assert ThrottleSlot.model_validate(slot.model_dump()) == slot
         assert ThrottleSlot.model_validate_json(slot.model_dump_json()) == slot
@@ -134,6 +154,18 @@ class TestThrottleSlot:
         dumped = a_slot().model_dump_json()
         assert '"slot-id"' in dumped
         assert '"taken-at"' in dumped
+        assert '"waited-s"' in dumped
+        assert '"wait-reason"' in dumped
+
+    @pytest.mark.parametrize("waited", [0, 7])
+    def test_a_whole_number_of_seconds_waited_becomes_a_float(self, waited: int) -> None:
+        slot = a_slot(**{"waited-s": waited})
+        assert isinstance(slot.waited_s, float)
+        assert slot.waited_s == waited
+
+    @pytest.mark.parametrize("reason", list(ThrottleWaitReason))
+    def test_the_reason_of_a_wait_is_read_from_its_value(self, reason: ThrottleWaitReason) -> None:
+        assert a_slot(**{"wait-reason": reason.value}).wait_reason is reason
 
     def test_the_text_keys_are_stripped(self) -> None:
         slot = a_slot(repository=" repo ", run=" T9.53 ", task=" K02 ", forced=True, warning=f" {WARNING} ")
@@ -156,6 +188,8 @@ class TestThrottleSlot:
             SEThrottleSlotInvalidSlotId,
             SEThrottleSlotInvalidTakenAt,
             SEThrottleSlotInvalidTask,
+            SEThrottleSlotInvalidWaited,
+            SEThrottleSlotInvalidWaitReason,
             SEThrottleSlotInvalidWarning,
         ],
     )

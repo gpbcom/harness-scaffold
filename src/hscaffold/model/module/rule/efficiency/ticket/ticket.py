@@ -14,10 +14,12 @@ from hscaffold.model.core.entry.count.count import CountEntry
 from hscaffold.model.core.entry.group.group import CountGroup
 from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SETicketFactsInvalidAgentTimeS,
+    SETicketFactsInvalidApprovalToStart,
     SETicketFactsInvalidCalls,
     SETicketFactsInvalidCost,
     SETicketFactsInvalidDone,
     SETicketFactsInvalidEvents,
+    SETicketFactsInvalidHeldReasons,
     SETicketFactsInvalidPullRequestOpenS,
     SETicketFactsInvalidTicket,
     SETicketFactsInvalidTokens,
@@ -31,6 +33,7 @@ class TicketFacts(BaseModel):
     Attributes:
         TICKET_PATTERN (ClassVar[str]): The pattern of a ticket id.
         COST_MIN (ClassVar[float]): The lowest ``cost``.
+        APPROVAL_TO_START_S_MIN (ClassVar[int]): The lowest ``approval_to_start_s``.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         ticket (str): The ticket id.
@@ -42,10 +45,14 @@ class TicketFacts(BaseModel):
         pull_request_open_s (Optional[int]): The seconds its pull request was open, ``None`` meaning not known.
         untrusted_runs (int): The runs that reported an untrusted text that asked for an action.
         cost (Optional[float]): The cost of the one-off calls named for the ticket, ``None`` meaning not known.
+        approval_to_start_s (Optional[int]): The seconds from the plan's approval to the first build run,
+            ``None`` meaning not known.
+        held_reasons (List[str]): The reasons the start rule gave for holding the ticket meanwhile.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
     COST_MIN: ClassVar[float] = 0.0
+    APPROVAL_TO_START_S_MIN: ClassVar[int] = 0
 
     model_config = ConfigDict(
         extra="forbid",
@@ -71,6 +78,12 @@ class TicketFacts(BaseModel):
     )
     cost: Optional[float] = Field(
         default=None, description="The cost of the one-off calls named for the ticket, None meaning not known."
+    )
+    approval_to_start_s: Optional[int] = Field(
+        default=None, description="The seconds from the plan's approval to the first build run."
+    )
+    held_reasons: List[str] = Field(
+        default_factory=list, description="The reasons the start rule gave for holding the ticket."
     )
 
     ############################
@@ -290,3 +303,46 @@ class TicketFacts(BaseModel):
         ):
             raise SETicketFactsInvalidCost(f"Invalid cost: {value!r}.", "Must be a number of at least 0.")
         return float(value)
+
+    @field_validator("approval_to_start_s", mode="before")
+    def validate_approval_to_start_s(cls, value: JsonValue) -> Optional[int]:
+        """Check that ``approval_to_start_s`` is an integer of at least its bound, ``None`` staying ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[int]: The seconds.
+
+        Raises:
+            SETicketFactsInvalidApprovalToStart: If the value is a boolean, no integer or below
+                ``APPROVAL_TO_START_S_MIN``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, int) or value < cls.APPROVAL_TO_START_S_MIN:
+            raise SETicketFactsInvalidApprovalToStart(
+                f"Invalid approval-to-start-s: {value!r}.", "Must be an integer of at least 0."
+            )
+        return value
+
+    @field_validator("held_reasons", mode="before")
+    def validate_held_reasons(cls, value: JsonValue) -> List[str]:
+        """Check that ``held_reasons`` is a list of non-empty strings and strip them, ``None`` giving an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[str]: The stripped reasons.
+
+        Raises:
+            SETicketFactsInvalidHeldReasons: If the value is no list or a reason is not a non-empty string.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, list) or any(not isinstance(item, str) or not item.strip() for item in value):
+            raise SETicketFactsInvalidHeldReasons(
+                f"Invalid held-reasons: {value!r}.", "Must be a list of non-empty strings."
+            )
+        return [str(item).strip() for item in value]

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from datetime import UTC, datetime, timedelta
+from typing import Dict, Type, Union
 
 # Third-party imports
 import pytest
@@ -12,11 +13,16 @@ from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.failure.failure import DoneFailure
 from hscaffold.model.module.ticket.done.verdict.exception import (
+    SEDoneVerdictEndedBeforeStarted,
+    SEDoneVerdictInvalidDuration,
+    SEDoneVerdictInvalidEnded,
     SEDoneVerdictInvalidEvidence,
     SEDoneVerdictInvalidExitCode,
     SEDoneVerdictInvalidFailures,
     SEDoneVerdictInvalidName,
     SEDoneVerdictInvalidReason,
+    SEDoneVerdictInvalidSlotWait,
+    SEDoneVerdictInvalidStarted,
     SEDoneVerdictInvalidStatus,
     SEDoneVerdictReasonMissing,
     SEDoneVerdictStatusMismatch,
@@ -37,6 +43,12 @@ class TestDoneVerdict:
         assert verdict.evidence is None
         assert verdict.reason == ""
         assert verdict.failures == []
+        assert verdict.started is None
+        assert verdict.ended is None
+        assert verdict.duration_s is None
+        assert verdict.slot_wait_s == 0.0
+        assert DoneVerdict.DURATION_S_MIN == 0.0
+        assert DoneVerdict.SLOT_WAIT_S_MIN == 0.0
         assert DoneVerdict.model_fields["name"].is_required()
         assert DoneVerdict.model_fields["status"].is_required()
 
@@ -51,6 +63,10 @@ class TestDoneVerdict:
                 "evidence": " lint.txt ",
                 "reason": " Ruff. ",
                 "failures": [failure, {"message": "Other."}],
+                "started": "2027-01-02T11:00:00+01:00",
+                "ended": datetime(2027, 1, 2, 10, 0, 30, tzinfo=UTC),
+                "duration-s": 30,
+                "slot-wait-s": 2,
             }
         )
 
@@ -61,10 +77,18 @@ class TestDoneVerdict:
         assert verdict.reason == "Ruff."
         assert verdict.failures[0] == failure
         assert isinstance(verdict.failures[1], DoneFailure)
+        assert verdict.started == datetime(2027, 1, 2, 10, 0, 0, tzinfo=UTC)
+        assert verdict.started.utcoffset() == timedelta(0)
+        assert verdict.ended == datetime(2027, 1, 2, 10, 0, 30, tzinfo=UTC)
+        assert isinstance(verdict.duration_s, float)
+        assert verdict.duration_s == 30.0
+        assert isinstance(verdict.slot_wait_s, float)
+        assert verdict.slot_wait_s == 2.0
 
     def test_none_becomes_the_default(self) -> None:
         data = valid_data()
         data.update({"exit-code": None, "evidence": None, "reason": None, "failures": None})
+        data.update({"started": None, "ended": None, "duration-s": None, "slot-wait-s": None})
 
         verdict = DoneVerdict.model_validate(data)
 
@@ -72,6 +96,10 @@ class TestDoneVerdict:
         assert verdict.evidence is None
         assert verdict.reason == ""
         assert verdict.failures == []
+        assert verdict.started is None
+        assert verdict.ended is None
+        assert verdict.duration_s is None
+        assert verdict.slot_wait_s == 0.0
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -94,10 +122,33 @@ class TestDoneVerdict:
             ("failures", "bad", SEDoneVerdictInvalidFailures),
             ("failures", [5], SEDoneVerdictInvalidFailures),
             ("failures", [{"line": 0}], SEDoneVerdictInvalidFailures),
+            ("started", "2027-01-02T10:00:00", SEDoneVerdictInvalidStarted),
+            ("started", datetime(2027, 1, 2, 10, 0, 0), SEDoneVerdictInvalidStarted),
+            ("started", "yesterday", SEDoneVerdictInvalidStarted),
+            ("started", "", SEDoneVerdictInvalidStarted),
+            ("started", 5, SEDoneVerdictInvalidStarted),
+            ("started", True, SEDoneVerdictInvalidStarted),
+            ("ended", "2027-01-02T10:00:00", SEDoneVerdictInvalidEnded),
+            ("ended", datetime(2027, 1, 2, 10, 0, 0), SEDoneVerdictInvalidEnded),
+            ("ended", "later", SEDoneVerdictInvalidEnded),
+            ("ended", 5, SEDoneVerdictInvalidEnded),
+            ("ended", True, SEDoneVerdictInvalidEnded),
+            ("duration-s", True, SEDoneVerdictInvalidDuration),
+            ("duration-s", False, SEDoneVerdictInvalidDuration),
+            ("duration-s", -1, SEDoneVerdictInvalidDuration),
+            ("duration-s", -0.5, SEDoneVerdictInvalidDuration),
+            ("duration-s", "1", SEDoneVerdictInvalidDuration),
+            ("slot-wait-s", True, SEDoneVerdictInvalidSlotWait),
+            ("slot-wait-s", False, SEDoneVerdictInvalidSlotWait),
+            ("slot-wait-s", -1, SEDoneVerdictInvalidSlotWait),
+            ("slot-wait-s", -0.5, SEDoneVerdictInvalidSlotWait),
+            ("slot-wait-s", "1", SEDoneVerdictInvalidSlotWait),
         ],
     )
-    def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
-        data = valid_data()
+    def test_rejects_bad_values(
+        self, field: str, value: Union[JsonValue, datetime], exception: Type[Exception]
+    ) -> None:
+        data: Dict[str, Union[JsonValue, datetime]] = dict(valid_data())
         data[field] = value
 
         with pytest.raises(exception):
@@ -118,6 +169,10 @@ class TestDoneVerdict:
                 "exit-code": 2,
                 "evidence": "lint.txt",
                 "failures": [{"file": "a.py", "line": 1, "message": "Bad."}],
+                "started": "2027-01-02T10:00:00+00:00",
+                "ended": "2027-01-02T10:00:01.500000+00:00",
+                "duration-s": 1.5,
+                "slot-wait-s": 0.25,
             }
         )
 
@@ -160,11 +215,16 @@ class TestDoneVerdict:
     @pytest.mark.parametrize(
         "exception",
         [
+            SEDoneVerdictEndedBeforeStarted,
+            SEDoneVerdictInvalidDuration,
+            SEDoneVerdictInvalidEnded,
             SEDoneVerdictInvalidEvidence,
             SEDoneVerdictInvalidExitCode,
             SEDoneVerdictInvalidFailures,
             SEDoneVerdictInvalidName,
             SEDoneVerdictInvalidReason,
+            SEDoneVerdictInvalidSlotWait,
+            SEDoneVerdictInvalidStarted,
             SEDoneVerdictInvalidStatus,
             SEDoneVerdictReasonMissing,
             SEDoneVerdictStatusMismatch,
@@ -179,3 +239,71 @@ class TestDoneVerdict:
 
         with pytest.raises(ValidationError):
             verdict.reason = "x"
+
+    def test_a_verdict_file_written_without_the_times_still_loads(self) -> None:
+        verdict = DoneVerdict.model_validate_json('{"name": "lint", "status": "passed", "exit-code": 0}')
+
+        assert verdict.started is None
+        assert verdict.ended is None
+        assert verdict.duration_s is None
+        assert verdict.slot_wait_s == 0.0
+
+    def test_the_times_are_read_and_written_under_kebab_case_keys(self) -> None:
+        verdict = DoneVerdict.model_validate_json(
+            '{"name": "lint", "status": "passed", "started": "2027-01-02T10:00:00Z",'
+            ' "ended": "2027-01-02T10:00:05Z", "duration-s": 5.0, "slot-wait-s": 1.5}'
+        )
+
+        written = verdict.model_dump(by_alias=True, mode="json")
+
+        assert verdict.duration_s == 5.0
+        assert verdict.slot_wait_s == 1.5
+        assert written["duration-s"] == 5.0
+        assert written["slot-wait-s"] == 1.5
+        assert datetime.fromisoformat(written["started"]) == datetime(2027, 1, 2, 10, 0, 0, tzinfo=UTC)
+        assert datetime.fromisoformat(written["ended"]) == datetime(2027, 1, 2, 10, 0, 5, tzinfo=UTC)
+        assert "duration_s" not in written
+        assert "slot_wait_s" not in written
+
+    @pytest.mark.parametrize("key", ["duration-s", "slot-wait-s"])
+    def test_a_duration_or_a_wait_of_zero_is_accepted(self, key: str) -> None:
+        data = valid_data()
+        data[key] = 0
+
+        assert DoneVerdict.model_validate(data).model_dump(by_alias=True)[key] == 0.0
+
+    @pytest.mark.parametrize(
+        ("started", "ended"),
+        [
+            ("2027-01-02T10:00:01Z", "2027-01-02T10:00:00Z"),
+            ("2027-01-02T10:00:00Z", "2027-01-02T10:30:00+01:00"),
+        ],
+    )
+    def test_an_end_before_the_start_is_refused(self, started: str, ended: str) -> None:
+        data = valid_data()
+        data.update({"started": started, "ended": ended})
+
+        with pytest.raises(SEDoneVerdictEndedBeforeStarted):
+            DoneVerdict.model_validate(data)
+
+    @pytest.mark.parametrize("ended", ["2027-01-02T10:00:00Z", "2027-01-02T11:00:00+01:00"])
+    def test_an_end_at_the_start_is_accepted(self, ended: str) -> None:
+        data = valid_data()
+        data.update({"started": "2027-01-02T10:00:00Z", "ended": ended})
+
+        verdict = DoneVerdict.model_validate(data)
+
+        assert verdict.ended == verdict.started
+
+    def test_not_applicable_with_its_times_still_needs_a_reason(self) -> None:
+        with pytest.raises(SEDoneVerdictReasonMissing):
+            DoneVerdict.model_validate(
+                {
+                    "name": "ui",
+                    "status": "not-applicable",
+                    "started": "2027-01-02T10:00:00Z",
+                    "ended": "2027-01-02T10:00:01Z",
+                    "duration-s": 1.0,
+                    "slot-wait-s": 0.0,
+                }
+            )

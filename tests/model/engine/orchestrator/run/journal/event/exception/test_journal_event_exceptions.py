@@ -16,7 +16,9 @@ from hscaffold.model.engine.orchestrator.run.journal.event.exception import (
     SEJournalEventInvalidKind,
     SEJournalEventInvalidPid,
     SEJournalEventInvalidReason,
+    SEJournalEventInvalidTask,
     SEJournalEventInvalidTime,
+    SEJournalEventInvalidWaited,
 )
 
 
@@ -31,7 +33,9 @@ class TestJournalEventExceptions:
             SEJournalEventInvalidKind,
             SEJournalEventInvalidPid,
             SEJournalEventInvalidReason,
+            SEJournalEventInvalidTask,
             SEJournalEventInvalidTime,
+            SEJournalEventInvalidWaited,
         ],
     )
     def test_each_exception_is_an_invalid_journal_event(
@@ -50,7 +54,9 @@ class TestJournalEventExceptions:
             "SEJournalEventInvalidKind",
             "SEJournalEventInvalidPid",
             "SEJournalEventInvalidReason",
+            "SEJournalEventInvalidTask",
             "SEJournalEventInvalidTime",
+            "SEJournalEventInvalidWaited",
         ]
 
         assert list(journal_event_exceptions.__all__) == sorted(names)

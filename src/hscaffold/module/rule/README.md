@@ -682,7 +682,9 @@ matches a changed file, it runs the check with `{files}` replaced by the matched
 or whose needs are missing is a note, not a run. A heavy check takes a heavy slot, the `HeavySlot` of the repository's
 common Git directory, and waits for it at most `orchestrator.hand-back-wait-s` seconds, read from the `harness.yaml` of
 the worktree (1,200 seconds by default). One wait serves every heavy check of a decision, and the slot is released once
-the checks end. With no slot in time, no command runs: the check becomes a note, and the done check runs it. The heavy
+the checks end. With no slot in time, no command runs: the check becomes a note, and the done check runs it. When
+the hook gives up on a slot, it records one `slot-give-up` event in the run's journal, with the task, the seconds waited
+(`waited_s`) and the checks left out, when the folder names a run. The event never changes the decision. The heavy
 check's command gets the variable `HSCAFFOLD_HEAVY_SLOT`, so a heavy check it starts never waits on this one. When a
 check fails, the hook sends the failure back with the tail of its output and counts the round in a decimal file in the
 worker's git dir. After `max-fix-rounds` rounds it allows with a note that the verifier will report the failures.
@@ -782,6 +784,11 @@ once, under its agent kind. The `cost` of a ticket (`TicketFacts.cost`) sums the
 an action ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)),
 and the lines end with one total, `Runs that reported untrusted content asking for an action: <n>.`. The report template
 states that count under Gaps, by ticket and in total.
+Each ticket's line also says how long it waited between its plan's approval and its first build run, as
+`approval to first build run <n> s`, or `not known` when the run has not started. `PhaseFactsReader` reads that wait
+from the `Plan approved` and `Build run started` events of the ticket's `PROGRESS.md`, counting the first start at or
+after the first approval, and gives the reasons a ticket was held meanwhile. `EfficiencyCollection` writes the wait in
+its lines, and in the JSON as `approval-to-start-s`. The figures are read, never estimated.
 `EfficiencyReportWriting` has the efficiency analyst write the report from those facts and the report template. The analyst
 is asked through the engine's one-shot agent call, as the kind `efficiency-analyst`, with the routing of the project's AI
 tool. It runs read-only in a throwaway worktree, and its answer is validated as an `EfficiencyAnalystAnswer`, whose only
@@ -1048,6 +1055,41 @@ answers it. [`GitCommitHook`](hook/git/commit/commit.py) refuses a commit on a l
 the staged files and stages them again. [`GitPushHook`](hook/git/push/push.py) refuses a push whose references change or
 delete a long-lived branch. Both read the long-lived branches through [`GitHook`](hook/git/git.py), which takes them from
 `harness.yaml` and falls back to `main` and `develop`.
+
+### Recording the slot give-up and the approval of a first build run
+
+Two more measurements are written to the run's journal or read from the repository, without changing a verdict (D47).
+[`CheckTouchedHook`](hook/check/check.py) records when a worker's heavy check gives up waiting for a heavy-work slot,
+and the efficiency reports read how long an approved ticket waited for its first build run
+([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md),
+[REQ-T06-33](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md)).
+
+```mermaid
+flowchart TD
+    hook["CheckTouchedHook, heavy checks in the slot"] --> give["record_give_up, no slot in time"]
+    give --> event["slot-give-up event of the run's journal"]
+    reader["PhaseFactsReader.read"] --> queue["_queue, reads the approval and the first start"]
+    queue --> facts["TicketFacts, approval_to_start_s"]
+    facts --> collect["EfficiencyCollection.ticket_line, the approval part"]
+    collect --> report["lines or JSON of the phase"]
+```
+
+- **The slot give-up.** When a heavy check of a worker cannot take a heavy-work slot in time, the hook's `decide`
+  leaves that check to the done check and calls [`record_give_up`](hook/check/check.py). It writes a `slot-give-up`
+  event, with the seconds waited and the names of the checks left over, to the journal of the run named by the task's
+  worktree folder. The hook returns the same decision with or without the event: when the folder names no run, or the
+  journal is missing or cannot be written, nothing is recorded and the check outcome is unchanged
+  ([REQ-T06-31](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-31-heavy-checks-never-wait-on-themselves-and-keep-their-temporary-files-with-their-run.md)).
+- **The approval to the first build run.** [`PhaseFactsReader`](efficiency/fact/fact.py) reads each ticket's
+  `PROGRESS.md`. Its `_queue` takes the first approval (`Plan approved`) and the first start at or after it, and gives
+  the seconds between them, with the reasons the ticket was held. No approval gives no figure.
+- **The efficiency collection.** [`EfficiencyCollection`](efficiency/collect/collect.py) writes that figure on each
+  ticket's line, as `approval to first build run`, in the plain lines and in the JSON of the phase. The collection reads
+  the same facts as the efficiency check and the report, so the three agree
+  ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+
+The steps, the verdicts and the exit codes are unchanged (D47,
+[D67](../../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
 
 ## 🕸️ Code graph
 

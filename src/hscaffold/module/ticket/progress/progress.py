@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
@@ -223,6 +223,34 @@ class TicketProgressFile:
         """
         return [item.split(" ", 1)[-1] for item in self._items(self.EVENTS)]
 
+    def stamped(self, prefix: str) -> List[Tuple[datetime, str]]:
+        """Read the times and texts of the events whose text starts with a prefix.
+
+        Args:
+            prefix (str): The start of the text of the events, after their time.
+
+        Returns:
+            List[Tuple[datetime, str]]: The UTC time and the text of each event, oldest first, empty when the file or
+            the section is absent.
+
+        Notes:
+            - An event whose time is not written as ``MOMENT_FORMAT`` is skipped with a warning.
+            - Events of the same time keep the order of the file.
+        """
+        found: List[Tuple[datetime, str]] = []
+        for item in self._items(self.EVENTS):
+            stamp, _, text = item.partition(" ")
+            if not text.startswith(prefix):
+                continue
+            try:
+                moment = datetime.strptime(stamp, self.MOMENT_FORMAT)
+            except ValueError:
+                self.logger.warning("Skipped an event of %s whose time cannot be read.", self.path)
+                continue
+            found.append((moment.replace(tzinfo=UTC), text))
+        self.logger.debug("Read %d stamped events from %s.", len(found), self.path)
+        return sorted(found, key=lambda event: event[0])
+
     def moments(self, prefix: str) -> List[datetime]:
         """Read the times of the events whose text starts with a prefix.
 
@@ -235,19 +263,9 @@ class TicketProgressFile:
         Notes:
             - An event whose time is not written as ``MOMENT_FORMAT`` is skipped with a warning.
         """
-        found: List[datetime] = []
-        for item in self._items(self.EVENTS):
-            stamp, _, text = item.partition(" ")
-            if not text.startswith(prefix):
-                continue
-            try:
-                moment = datetime.strptime(stamp, self.MOMENT_FORMAT)
-            except ValueError:
-                self.logger.warning("Skipped an event of %s whose time cannot be read.", self.path)
-                continue
-            found.append(moment.replace(tzinfo=UTC))
+        found = [moment for moment, _ in self.stamped(prefix)]
         self.logger.debug("Read %d moments from %s.", len(found), self.path)
-        return sorted(found)
+        return found
 
     def add_event(self, text: str, moment: Optional[datetime] = None) -> None:
         """Add one event, stamped with its UTC time.

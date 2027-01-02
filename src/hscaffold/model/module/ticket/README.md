@@ -169,6 +169,11 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
   check can compare it with the roles the team names for that kind of approval (BR-F9-02).
 - **An approval is never rewritten.** A record is frozen once it is built, and a later approval is a new record. A
   plan changed after its approval has another `subject-hash`, so the earlier record no longer covers it.
+- **A done check records its timings and its wait.** A `DoneVerdict` holds when its check `started` and `ended`, in UTC,
+  with `duration_s` (`None` when not known) and `slot_wait_s`, the seconds it waited for a heavy-work slot, `0.0` by
+  default. `ended` is never before `started` (REQ-T06-12, one verdict file per check). The queues a run waits in are
+  measured the same way (REQ-T06-33). A verdict file written before these fields existed still loads, each taking its
+  default (D47).
 
 ## ⚙️ How it works
 

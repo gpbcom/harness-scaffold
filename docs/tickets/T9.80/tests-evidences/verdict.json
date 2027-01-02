@@ -1,0 +1,106 @@
+{
+ "ticket": "T9.80",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/adoption/adopt.py src/hscaffold/model/module/adoption/ticket/__init__.py src/hscaffold/model/module/adoption/ticket/carried/__init__.py src/hscaffold/model/module/adoption/ticket/carried/carried.py src/hscaffold/model/module/adoption/ticket/carried/exception/__init__.py src/hscaffold/model/module/adoption/ticket/carried/exception/carried_ticket_exceptions.py src/hscaffold/model/module/adoption/ticket/enums.py src/hscaffold/model/module/adoption/ticket/live/__init__.py src/hscaffold/model/module/adoption/ticket/live/exception/__init__.py src/hscaffold/model/module/adoption/ticket/live/exception/live_run_exceptions.py src/hscaffold/model/module/adoption/ticket/live/live.py src/hscaffold/model/module/adoption/ticket/preview/__init__.py src/hscaffold/model/module/adoption/ticket/preview/exception/__init__.py src/hscaffold/model/module/adoption/ticket/preview/exception/carry_preview_exceptions.py src/hscaffold/model/module/adoption/ticket/preview/preview.py src/hscaffold/model/module/adoption/ticket/report/__init__.py src/hscaffold/model/module/adoption/ticket/report/exception/__init__.py src/hscaffold/model/module/adoption/ticket/report/exception/carry_report_exceptions.py src/hscaffold/model/module/adoption/ticket/report/report.py src/hscaffold/model/module/adoption/ticket/task/__init__.py src/hscaffold/model/module/adoption/ticket/task/exception/__init__.py src/hscaffold/model/module/adoption/ticket/task/exception/carried_task_exceptions.py src/hscaffold/model/module/adoption/ticket/task/task.py src/hscaffold/module/adoption/flow/flow.py src/hscaffold/module/adoption/ticket/__init__.py src/hscaffold/module/adoption/ticket/carry/__init__.py src/hscaffold/module/adoption/ticket/carry/carry.py src/hscaffold/module/adoption/ticket/carry/factory/__init__.py src/hscaffold/module/adoption/ticket/carry/factory/factory.py src/hscaffold/module/adoption/ticket/exception/__init__.py src/hscaffold/module/adoption/ticket/exception/carry_errors.py src/hscaffold/module/adoption/ticket/journal/__init__.py src/hscaffold/module/adoption/ticket/journal/journal.py src/hscaffold/module/adoption/ticket/live/__init__.py src/hscaffold/module/adoption/ticket/live/live.py src/hscaffold/module/adoption/ticket/lookup/__init__.py src/hscaffold/module/adoption/ticket/lookup/lookup.py src/hscaffold/module/adoption/ticket/plan/__init__.py src/hscaffold/module/adoption/ticket/plan/plan.py src/hscaffold/module/adoption/ticket/source/__init__.py src/hscaffold/module/adoption/ticket/source/source.py src/hscaffold/module/adoption/ticket/view/__init__.py src/hscaffold/module/adoption/ticket/view/view.py tests/command/adoption/test_ticket.py tests/model/module/adoption/ticket/carried/test_carried.py tests/model/module/adoption/ticket/live/test_live.py tests/model/module/adoption/ticket/preview/test_preview.py tests/model/module/adoption/ticket/report/test_report.py tests/model/module/adoption/ticket/task/test_task.py tests/model/module/adoption/ticket/test_enums.py tests/module/adoption/flow/ticket/test_ticket.py tests/module/adoption/ticket/carry/carry/helpers.py tests/module/adoption/ticket/carry/carry/test_carry.py tests/module/adoption/ticket/carry/carry/test_failure.py tests/module/adoption/ticket/carry/carry/test_preview.py tests/module/adoption/ticket/carry/carry/test_refusal.py tests/module/adoption/ticket/carry/factory/test_factory.py tests/module/adoption/ticket/carry/stand_in_board.py tests/module/adoption/ticket/exception/test_carry_errors.py tests/module/adoption/ticket/journal/test_journal.py tests/module/adoption/ticket/live/test_live.py tests/module/adoption/ticket/lookup/stand_in_board.py tests/module/adoption/ticket/lookup/stand_in_host.py tests/module/adoption/ticket/lookup/test_lookup.py tests/module/adoption/ticket/plan/test_plan.py tests/module/adoption/ticket/source/test_source.py tests/module/adoption/ticket/view/test_view.py docs/manual/f02-project-adoption.md docs/tickets/T9.80/EXPLAIN.md docs/tickets/T9.80/IMPLEMENTATION.md docs/tickets/T9.80/PLAN.md docs/tickets/T9.80/PROGRESS.md docs/tickets/T9.80/REVIEW.md docs/tickets/T9.80/TICKET.md docs/tickets/T9.80/tests-evidences/planner-facts.md src/hscaffold/command/README.md src/hscaffold/model/module/adoption/README.md src/hscaffold/module/adoption/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:40:43+01:00",
+   "ended": "2027-01-02T12:40:43+01:00",
+   "duration_s": 0.2
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/adoption/adopt.py src/hscaffold/model/module/adoption/ticket/__init__.py src/hscaffold/model/module/adoption/ticket/carried/__init__.py src/hscaffold/model/module/adoption/ticket/carried/carried.py src/hscaffold/model/module/adoption/ticket/carried/exception/__init__.py src/hscaffold/model/module/adoption/ticket/carried/exception/carried_ticket_exceptions.py src/hscaffold/model/module/adoption/ticket/enums.py src/hscaffold/model/module/adoption/ticket/live/__init__.py src/hscaffold/model/module/adoption/ticket/live/exception/__init__.py src/hscaffold/model/module/adoption/ticket/live/exception/live_run_exceptions.py src/hscaffold/model/module/adoption/ticket/live/live.py src/hscaffold/model/module/adoption/ticket/preview/__init__.py src/hscaffold/model/module/adoption/ticket/preview/exception/__init__.py src/hscaffold/model/module/adoption/ticket/preview/exception/carry_preview_exceptions.py src/hscaffold/model/module/adoption/ticket/preview/preview.py src/hscaffold/model/module/adoption/ticket/report/__init__.py src/hscaffold/model/module/adoption/ticket/report/exception/__init__.py src/hscaffold/model/module/adoption/ticket/report/exception/carry_report_exceptions.py src/hscaffold/model/module/adoption/ticket/report/report.py src/hscaffold/model/module/adoption/ticket/task/__init__.py src/hscaffold/model/module/adoption/ticket/task/exception/__init__.py src/hscaffold/model/module/adoption/ticket/task/exception/carried_task_exceptions.py src/hscaffold/model/module/adoption/ticket/task/task.py src/hscaffold/module/adoption/flow/flow.py src/hscaffold/module/adoption/ticket/__init__.py src/hscaffold/module/adoption/ticket/carry/__init__.py src/hscaffold/module/adoption/ticket/carry/carry.py src/hscaffold/module/adoption/ticket/carry/factory/__init__.py src/hscaffold/module/adoption/ticket/carry/factory/factory.py src/hscaffold/module/adoption/ticket/exception/__init__.py src/hscaffold/module/adoption/ticket/exception/carry_errors.py src/hscaffold/module/adoption/ticket/journal/__init__.py src/hscaffold/module/adoption/ticket/journal/journal.py src/hscaffold/module/adoption/ticket/live/__init__.py src/hscaffold/module/adoption/ticket/live/live.py src/hscaffold/module/adoption/ticket/lookup/__init__.py src/hscaffold/module/adoption/ticket/lookup/lookup.py src/hscaffold/module/adoption/ticket/plan/__init__.py src/hscaffold/module/adoption/ticket/plan/plan.py src/hscaffold/module/adoption/ticket/source/__init__.py src/hscaffold/module/adoption/ticket/source/source.py src/hscaffold/module/adoption/ticket/view/__init__.py src/hscaffold/module/adoption/ticket/view/view.py tests/command/adoption/test_ticket.py tests/model/module/adoption/ticket/carried/test_carried.py tests/model/module/adoption/ticket/live/test_live.py tests/model/module/adoption/ticket/preview/test_preview.py tests/model/module/adoption/ticket/report/test_report.py tests/model/module/adoption/ticket/task/test_task.py tests/model/module/adoption/ticket/test_enums.py tests/module/adoption/flow/ticket/test_ticket.py tests/module/adoption/ticket/carry/carry/helpers.py tests/module/adoption/ticket/carry/carry/test_carry.py tests/module/adoption/ticket/carry/carry/test_failure.py tests/module/adoption/ticket/carry/carry/test_preview.py tests/module/adoption/ticket/carry/carry/test_refusal.py tests/module/adoption/ticket/carry/factory/test_factory.py tests/module/adoption/ticket/carry/stand_in_board.py tests/module/adoption/ticket/exception/test_carry_errors.py tests/module/adoption/ticket/journal/test_journal.py tests/module/adoption/ticket/live/test_live.py tests/module/adoption/ticket/lookup/stand_in_board.py tests/module/adoption/ticket/lookup/stand_in_host.py tests/module/adoption/ticket/lookup/test_lookup.py tests/module/adoption/ticket/plan/test_plan.py tests/module/adoption/ticket/source/test_source.py tests/module/adoption/ticket/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:40:43+01:00",
+   "ended": "2027-01-02T12:40:43+01:00",
+   "duration_s": 0.1
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:40:43+01:00",
+   "ended": "2027-01-02T12:41:19+01:00",
+   "duration_s": 35.8
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2648277-mood0o4v-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T12:41:19+01:00",
+   "ended": "2027-01-02T13:16:05+01:00",
+   "duration_s": 2086.3
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.80",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T13:16:07+01:00",
+   "ended": "2027-01-02T13:16:08+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.80",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.80/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T13:16:08+01:00",
+   "ended": "2027-01-02T13:16:08+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "mode": "full",
+ "selection": {
+  "mode": "full",
+  "reason": "a full run was asked for",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 0.0
+}

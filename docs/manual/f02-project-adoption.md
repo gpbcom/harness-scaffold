@@ -95,3 +95,9 @@ A project specified with BMAD or OpenSpec can be imported into the specification
 See [UC-F2-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md).
 
 > **In a terminal:** the import is shown with the files it reads, as the installation is.
+
+## Carry the open tickets of another harness over
+
+The `--tickets` option of `hscaffold adopt` moves the open tickets of another harness onto the engine, at the step each one reached. It runs alone, without the scan or the installation. It asks before it writes, and it backs up each file it changes first. Add `--dry-run` to see what would be carried over and write nothing.
+
+See [UC-F2-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md).

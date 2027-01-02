@@ -526,6 +526,60 @@ classDiagram
     AdoptionReport "1" o-- "1" ReportScan
 ```
 
+### The carry-over models (T9.80)
+
+The carry-over of the open tickets of another harness ([UC-F2-10](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md))
+has its models in `ticket/`, one folder per model, each with its exceptions in its own `exception/` package:
+
+| Model | Folder | Holds |
+| --- | --- | --- |
+| `CarriedTicket` | [`ticket/carried/`](ticket/carried/carried.py) | One open ticket of the other harness, as read: its id, source, stage, title, folder, task counts, card check, done check, pull request and whether an earlier run carried it |
+| `CarriedTask` | [`ticket/task/`](ticket/task/task.py) | One task object of the other harness's plan, kept whole and in its order |
+| `LiveRun` | [`ticket/live/`](ticket/live/live.py) | One live run of a ticket in the other harness, as BR-F2-09 needs it |
+| `CarryPreview` | [`ticket/preview/`](ticket/preview/preview.py) | What the preview shows: the tickets not done, each with what was found, and the live runs. A done ticket is left out |
+| `CarryReport` | [`ticket/report/`](ticket/report/report.py) | The outcome of one applied carry-over: the carried and skipped tickets, the backup folder and the duration |
+
+Their enums are in [`ticket/enums.py`](ticket/enums.py), sorted by name as the file shape requires:
+
+- `CardCheck`: what the board showed for a carried ticket (`found`, `missing`, `not-checked` or `several`).
+- `DoneCheck`: whether a carried ticket is done, as the board and Git settled it (`done`, `open` or `not-checked`,
+  TKT-23). A ticket that is done is left out of the preview.
+- `CarrySource`: the harness a ticket is carried over from (`bootstrap` or `erp`).
+- `CarryStage`: where an open ticket of the other harness stands, from `not-planned` to `pull-request`, as the state
+  table of UC-F2-10 lists them.
+
+Each model has an exception package, with its base `SEInvalid<Model>Exception` first:
+`carried/exception/`, `live/exception/`, `preview/exception/`, `report/exception/` and `task/exception/`. A model
+refuses a bad value with one of them, and never logs (D37).
+
+```mermaid
+classDiagram
+    class CarriedTicket {
+        +str ticket
+        +CarrySource source
+        +CarryStage stage
+        +CardCheck card
+        +DoneCheck done
+        +bool carried
+    }
+    class CarriedTask
+    class LiveRun
+    class CarryPreview {
+        +List tickets
+        +List live_runs
+    }
+    class CarryReport {
+        +List carried
+        +List skipped
+        +str backup_folder
+        +int duration_ms
+    }
+    CarryPreview "1" o-- "*" CarriedTicket
+    CarryPreview "1" o-- "*" LiveRun
+    CarriedTicket "1" o-- "*" CarriedTask
+    CarryReport ..> CarriedTicket : names
+```
+
 ### Company answer
 
 The adoption's state carries the `extends` answer of the company question (D61, [`REQ-T01-13`](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-13-a-company-level-by-source.md)), so that the built
@@ -637,7 +691,14 @@ adoption/
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result, rules, sources not read, import and inference settings, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors
-└── step/                  # The steps of adopt
+├── step/                  # The steps of adopt
+└── ticket/            # The carry-over of the open tickets of another harness (T9.80)
+    ├── carried/        # CarriedTicket: one open ticket of the other harness, as read
+    ├── enums.py        # CardCheck, CarrySource, CarryStage and DoneCheck
+    ├── live/           # LiveRun: one live run of a ticket in the other harness
+    ├── preview/        # CarryPreview: what the preview of the carry-over shows
+    ├── report/         # CarryReport: the outcome of one applied carry-over
+    └── task/           # CarriedTask: one task object of the other harness's plan
     ├── enums.py           # AdoptStage, in the order of FL-F2-01
     └── option/            # AdoptOptions: --yes and --dry-run, given to every step
 ```

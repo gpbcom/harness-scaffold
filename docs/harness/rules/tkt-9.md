@@ -34,7 +34,8 @@ by one ⏳ line that says the journal is quiet and which agents still work. A so
 one ⚠️ line in its own section, and the report still prints. **A ticket is shown only with its own pull request**: the
 open one of its `feature/<ID>` branch, or the open one of `feature/tickets` whose title starts with `<ID>:`, never
 another ticket's (L-147). A worktree removed while the report reads it is no failure: it is skipped, and the other
-worktrees and the pull requests still print (L-138). `progress.py once` and `tickets.py watch <refs> --once` give the
+worktrees and the pull requests still print (L-138), and so is one whose folder is there without its `.git` entry, as
+while git creates or removes it (L-224). `progress.py once` and `tickets.py watch <refs> --once` give the
 report on demand.
 
 **One definition of a live run.** The 🧭 Milestone writes an open ticket `⏹️ stopped` only when the 👥 Live runs
@@ -80,8 +81,8 @@ done once every task of the plan is integrated, or a fix task fills the tasks ba
 why, or a stopped run is listed as live; when a failing milestone or an offline `gh` costs more than its one ⚠️ line, or
 stops the sections after it; when a cache counts as the last edit of a worktree, or a pull request that conflicts with
 develop does not say so; when a worktree removed while the section reads it costs more than one `DEBUG` line, or drops
-the other worktrees and the pull requests (L-138), or a worktree still on disk that git cannot read no longer fails the
-section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
+the other worktrees and the pull requests (L-138), or a worktree whose folder is there without its `.git` entry is not
+skipped (L-224), or a worktree still on disk with its `.git` entry that git cannot read no longer fails the section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
 `tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one Bash
 call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it, `tests/harness/progress/live/test_agent_state.py` fails when a tool call is waited on for less than the Bash tool's longest timeout (`BASH_MAX_TIMEOUT_MS`), so that a verifier past 60 minutes into its one call of `checks.py` is no longer written stopped (L-209), or when the 📊 line counts
 an open ticket whose run was stopped by hand as running. `tests/harness/progress/report/sections/test_runs_section_states.py`

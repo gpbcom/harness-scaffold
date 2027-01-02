@@ -223,6 +223,7 @@ happened, so that each problem is closed once and never met twice
 | [L-221](#l-221) | 2027-01-01 | A guard test was re-run in the shared checkout, where another ticket's tests first failed it | 🟢 Closed |
 | [L-222](#l-222) | 2027-01-01 | A worker started from another running ticket's unfinished files of the shared checkout | 🟢 Closed |
 | [L-223](#l-223) | 2027-01-01 | A file given to one fixer of a round stopped the run for another fixer it blocked | 🟢 Closed |
+| [L-224](#l-224) | 2027-01-02 | The report skips a worktree that git is still creating or removing | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3467,3 +3468,17 @@ happened, so that each problem is closed once and never met twice
   test_a_file_given_to_one_fixer_goes_to_it_for_another_fixer_it_blocks_in_the_same_round.
 - **Test:** `tests/harness/workflows/adoption/test_same_round_adoptions.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-224"></a>L-224: The report skips a worktree that git is still creating or removing
+
+- **Status:** 🟢 Closed
+- **Seen:** 2027-01-02 02:18, report-0218 of the T9.7x watch, while checks.py ran beside a spec branch
+- **What happened:** The progress report lost its whole worktree section: git -C on scratch-382810, a scratch tree
+  checks.py was creating or removing, exited 128 with not a git repository, because its folder was there without its
+  .git file.
+- **Cause:** The section skipped a worktree only when its folder was gone (L-138); a folder still there without its .git
+  entry counted as a broken worktree and failed the section.
+- **Fix:** A worktree whose folder or .git entry is missing is skipped with one DEBUG line, before and after git reads
+  it; one with both still there that git cannot read still fails the section.
+- **Test:** `tests/harness/progress/report/test_worktrees_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

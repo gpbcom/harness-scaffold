@@ -120,6 +120,24 @@ class TestWorktreesSection:
         about_gone = [record for record in caplog.records if str(gone) in record.getMessage()]
         assert [record.levelno for record in about_gone] == [logging.DEBUG]
 
+    def test_a_worktree_whose_folder_is_there_without_its_git_file_is_skipped_and_the_rest_still_prints(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+        kept, half = tmp_path / "T3.34-kept", tmp_path / "scratch-382810-3b56bc05"
+        git(main, "worktree", "add", "-q", "-b", "feature/harness-kept", str(kept), "develop")
+        git(main, "worktree", "add", "-q", "--detach", str(half), "develop")
+        (half / ".git").unlink()
+        caplog.set_level(logging.DEBUG, logger="bootstrap_harness")
+        lines = WorktreesSection().lines(main)
+        assert half.is_dir()
+        assert any(line.startswith("- 🤖 feature/harness-kept · 📂 T3.34-kept") for line in lines)
+        assert not [line for line in lines if half.name in line]
+        assert "- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1" in lines
+        about_half = [record for record in caplog.records if str(half) in record.getMessage()]
+        assert [record.levelno for record in about_half] == [logging.DEBUG]
+
     def test_a_worktree_still_there_that_git_cannot_read_fails_the_section(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

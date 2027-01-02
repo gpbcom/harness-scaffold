@@ -172,30 +172,43 @@ class WorktreesSection:
         lines += [f"  - 🧾 {line}" for line in log.splitlines()[: self.COMMITS_SHOWN]]
         return lines
 
+    def _half_there(self, path: str) -> bool:
+        """Tell whether a worktree's folder is gone, or is there without its ``.git`` entry.
+
+        Args:
+            path (str): The folder of the worktree.
+
+        Returns:
+            bool: True when the folder is missing or holds no ``.git``, as while git creates or removes it.
+        """
+        return not (Path(path) / ".git").exists()
+
     def _present_tree_lines(self, path: str, branch: str) -> List[str]:
-        """Return the lines of one background worktree, none when it was removed before or while it is read.
+        """Return the lines of one background worktree, none when it is being created or removed as it is read.
 
         Args:
             path (str): The folder of the worktree.
             branch (str): The branch the worktree has checked out.
 
         Returns:
-            List[str]: The lines of the worktree, empty when its folder is gone.
+            List[str]: The lines of the worktree, empty when its folder or its ``.git`` entry is gone.
 
         Raises:
-            SEReportSourceFailed: When git cannot read a worktree whose folder is still there.
+            SEReportSourceFailed: When git cannot read a worktree whose folder and ``.git`` entry are still there.
 
         Notes:
             - A finish removes its temporary ``<ID>-rebuild-*`` worktree at any moment, so a worktree that
               ``git worktree list`` gave may be gone before or during ``git -C`` (L-138).
+            - ``checks.py`` creates and removes its ``scratch-*`` trees beside a worktree: for a moment the folder is
+              there without its ``.git`` file, and ``git -C`` would fail or read the repository above it (L-224).
         """
-        if not Path(path).is_dir():
-            self.logger.debug("Worktree %s was removed before the report read it: skipped.", path)
+        if self._half_there(path):
+            self.logger.debug("Worktree %s is being created or removed as the report reads it: skipped.", path)
             return []
         try:
             return self._tree_lines(path, branch)
         except SEReportSourceFailed:
-            if Path(path).is_dir():
+            if not self._half_there(path):
                 self.logger.error("Worktree %s is there, but git cannot read it.", path)
                 raise
             self.logger.debug("Worktree %s was removed while the report read it: skipped.", path)

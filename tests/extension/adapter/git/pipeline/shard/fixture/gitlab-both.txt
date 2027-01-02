@@ -1,0 +1,178 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "api"'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "develop"'
+
+stages: [checks, release]
+
+release:
+  stage: release
+  image: "python:3.11"
+  needs: ["python", "typescript"]
+  rules:
+    - if: $version
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - apt-get update && apt-get install --yes curl ca-certificates
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install --yes nodejs
+    - pip install "uv==0.12.*"
+    - npm install --global pnpm@10
+    - pip install harness-scaffold
+    - git checkout -B "develop" "$CI_COMMIT_SHA"
+    - hscaffold release "$version" --local
+    - |
+      set -e
+      git config user.name "release"
+      git config user.email "release@users.noreply.gitlab.com"
+      git checkout -b "release/$version"
+      git add -A
+      git commit -m "Release $version"
+      git push "https://oauth2:${RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "release/$version"
+      api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch=release/$version" --data-urlencode "target_branch=main" --data-urlencode "title=Release $version" --data-urlencode "description=Release notes: docs/releases/v$version" --data-urlencode "labels=automerge" > /dev/null
+    - |
+      set -e
+      api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      for attempt in $(seq 1 120); do
+        state=$(curl --fail --silent --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests?source_branch=release/$version&target_branch=main" | python -c "import json,sys; print(json.load(sys.stdin)[0]['state'])")
+        if [ "$state" = "merged" ]; then break; fi
+        sleep 30
+      done
+      test "$state" = "merged"
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/tags" --data-urlencode "tag_name=v$version" --data-urlencode "ref=main" > /dev/null
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/releases" --data-urlencode "tag_name=v$version" --data-urlencode "name=v$version" --data-urlencode "description=Release notes: docs/releases/v$version" > /dev/null
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch=main" --data-urlencode "target_branch=develop" --data-urlencode "title=Release $version back" --data-urlencode "labels=automerge" > /dev/null
+      curl --fail --silent --show-error --request DELETE --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/branches/release%2F$version" > /dev/null
+
+python:
+  stage: checks
+  image: "python:3.11"
+  script:
+    - pip install "uv==0.12.*"
+    - "(cd python && uv sync)"
+    - "(cd python && uv run ruff check)"
+    - "(cd python && uv run mypy)"
+    - "(cd python && uv run pytest)"
+typescript:
+  stage: checks
+  image: "node:22"
+  script:
+    - apt-get update && apt-get install --yes curl ca-certificates
+    - curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+    - apt-get install --yes nodejs
+    - npm install --global pnpm@10
+    - "(cd typescript && pnpm install)"
+    - "(cd typescript && pnpm run lint)"
+    - "(cd typescript && pnpm run typecheck)"
+    - "(cd typescript && pnpm run test)"
+    - "(cd typescript && pnpm run build)"
+    - "(cd typescript && pnpm exec playwright install --with-deps chromium)"
+    - "(cd typescript && pnpm exec playwright test)"
+pull-request:
+  stage: checks
+  image: "python:3.13-slim"
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  variables:
+    GIT_STRATEGY: "none"
+    MAIN: |-
+      main
+  script:
+    - |
+      head="$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      case "$head" in
+        feature/*|bugfix/*)
+          if [ "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" = "$MAIN" ]; then
+            echo "Only release/ and hotfix/ branches go to $MAIN."
+            exit 1
+          fi
+          ticket=$(printf '%s\n' "${head#*/}" | sed -nE 's/^(T[0-9]+\.[0-9]+).*/\1/p')
+          if [ -n "$ticket" ] && ! printf '%s\n' "$CI_MERGE_REQUEST_TITLE" | grep -qwF -- "$ticket"; then
+            echo "The title must hold the ticket ID $ticket of the branch."
+            exit 1
+          fi
+          ;;
+      esac
+automerge:
+  stage: ".post"
+  image: "python:3.13-slim"
+  needs: ["python", "typescript", "pull-request"]
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_PROJECT_ID == $CI_PROJECT_ID'
+  variables:
+    GIT_STRATEGY: "none"
+    MAIN: |-
+      main
+    DEVELOPMENT: |-
+      develop
+    LABEL: |-
+      automerge
+    PERSON_LABEL: |-
+      needs-person
+  script:
+    - |
+      python3 - <<'EOF'
+      import json
+      import os
+      import sys
+      import urllib.request
+
+      iid = os.environ["CI_MERGE_REQUEST_IID"]
+      api = f"{os.environ['CI_API_V4_URL']}/projects/{os.environ['CI_PROJECT_ID']}/merge_requests/{iid}"
+      token = os.environ.get("AUTOMERGE_TOKEN")
+      if not token:
+          print("The variable AUTOMERGE_TOKEN is not set, so a person merges.")
+          sys.exit(0)
+      sha = os.environ.get("CI_MERGE_REQUEST_SOURCE_BRANCH_SHA") or os.environ["CI_COMMIT_SHA"]
+      label = os.environ["LABEL"]
+      person = os.environ["PERSON_LABEL"]
+
+
+      def call(method, path, payload=None):
+          headers = dict([("PRIVATE-TOKEN", token)])
+          data = None
+          if payload is not None:
+              headers["Content-Type"] = "application/json"
+              data = json.dumps(payload).encode("utf-8")
+          request = urllib.request.Request(f"{api}{path}", data=data, headers=headers, method=method)
+          with urllib.request.urlopen(request, timeout=60) as response:
+              return json.load(response)
+
+
+      def changes_the_pipeline():
+          page = 1
+          while True:
+              found = call("GET", f"/diffs?per_page=100&page={page}")
+              if any(".gitlab-ci.yml" in (item["old_path"], item["new_path"]) for item in found):
+                  return True
+              if len(found) < 100:
+                  return False
+              page += 1
+
+
+      def merge():
+          state = call("GET", "")
+          if state["state"] != "opened" or state["draft"] or state["sha"] != sha or label not in state["labels"]:
+              print(f"Merge request {iid} is closed, a draft, moved since this run, or not labelled {label}.")
+              return
+          if changes_the_pipeline():
+              if person not in state["labels"]:
+                  call("PUT", "", dict(add_labels=person))
+                  text = "This merge request changes .gitlab-ci.yml, which the token of the pipeline cannot touch. "
+                  text += "A person merges it."
+                  call("POST", "/notes", dict(body=text))
+              print(f"Merge request {iid} is left to a person.")
+              return
+          head = state["source_branch"]
+          kept = head in (os.environ["MAIN"], os.environ["DEVELOPMENT"]) or head.startswith("release/")
+          options = dict(merge_when_pipeline_succeeds=True, sha=sha, should_remove_source_branch=not kept)
+          call("PUT", "/merge", options)
+          print(f"Merge request {iid} merges when its pipeline succeeds.")
+
+
+      merge()
+      EOF

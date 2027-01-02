@@ -1,0 +1,1 @@
+ids=$({{ command }} --collect-only -q) || { printf '%s\n' "$ids" >&2; echo "collection-failed::see-the-log"; exit; }; printf '%s\n' "$ids" | grep "::"

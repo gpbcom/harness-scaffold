@@ -9,6 +9,7 @@ from hscaffold.model.core.config.git.exception.git_config_exceptions import (
     SEGitConfigInvalidRebaseAfterMerge,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
+    SEGitConfigInvalidTestShards,
     SEGitConfigSameBranches,
     SEInvalidGitConfigException,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "SEGitConfigInvalidRebaseAfterMerge",
     "SEGitConfigInvalidRepository",
     "SEGitConfigInvalidSite",
+    "SEGitConfigInvalidTestShards",
     "SEGitConfigSameBranches",
     "SEInvalidGitConfigException",
 ]

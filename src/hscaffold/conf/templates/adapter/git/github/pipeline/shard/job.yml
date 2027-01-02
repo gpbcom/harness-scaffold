@@ -1,0 +1,43 @@
+  {{ id }}:
+    name: {{ name }}
+    runs-on: ubuntu-latest
+    env:
+      HSCAFFOLD_SHARD_REPORT: {{ report }}
+    steps:
+      - uses: actions/checkout@v4
+{{ steps }}
+      - name: Run the tests of the shard
+        env:
+          HSCAFFOLD_SHARD_COLLECT: {{ collect }}
+          HSCAFFOLD_SHARD_RUN: {{ run }}
+          HSCAFFOLD_SHARD_INDEX: "{{ index }}"
+          HSCAFFOLD_SHARD_COUNT: "{{ shards }}"
+          HSCAFFOLD_SHARD_FOLDER: {{ folder }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          import shlex
+          import subprocess
+          import sys
+
+          folder = os.environ["HSCAFFOLD_SHARD_FOLDER"]
+          index = int(os.environ["HSCAFFOLD_SHARD_INDEX"])
+          count = int(os.environ["HSCAFFOLD_SHARD_COUNT"])
+          collect = os.environ["HSCAFFOLD_SHARD_COLLECT"]
+          found = subprocess.run(collect, shell=True, cwd=folder, stdout=subprocess.PIPE, encoding="utf-8")
+          ids = sorted(set(line.strip() for line in found.stdout.splitlines() if line.strip()))
+          kept = ids[index - 1 :: count]
+          with open(f"{os.environ['HSCAFFOLD_SHARD_REPORT']}-{index}.txt", "w", encoding="utf-8") as report:
+              report.write("".join(f"{test_id}\n" for test_id in kept))
+          if not kept:
+              sys.exit(0)
+          command = f"{os.environ['HSCAFFOLD_SHARD_RUN']} {shlex.join(kept)}"
+          sys.exit(subprocess.run(command, shell=True, cwd=folder).returncode)
+          EOF
+      - name: Keep the report of the shard
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.HSCAFFOLD_SHARD_REPORT }}-{{ index }}
+          path: ${{ env.HSCAFFOLD_SHARD_REPORT }}-{{ index }}.txt
+          overwrite: true

@@ -488,6 +488,20 @@ branches on a host's name: a host differs only by its files.
 | `tool/<tool>.yml` | Each tool a job's steps declare, once per job | `version` | The lines that set the tool up, such as `astral-sh/setup-uv` on GitHub or `pip install "uv==…"` on GitLab |
 | `image/<tool>.txt` | The first tool of a job that has one | `version` | The image of the job, such as `python:3.11` |
 | `image/default.txt` | A job whose tools have no image part | none | The image used when no tool chooses one |
+| `shard/job.yml` | Each shard of a language pack's test step, `git.test-shards` of them, only when the count is above 1 ([`ShardJobRender.jobs`](../module/setup/generation/pipeline/shard/shard.py), [REQ-T03-10](../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md)) | `id`, `name` (the pack's name and the shard's number), `index`, `shards`, `image` (GitLab and Bitbucket only), `steps`, `folder`, `collect`, `run`, `report` | One shard job: it runs the install steps, collects the test ids of the pack, keeps every `count`-th id from its index, writes the ids it ran to the shard's report, then runs them with the run command |
+| `shard/check.yml` | The check of a split pack, once per pack, after its shards ([`ShardJobRender.check`](../module/setup/generation/pipeline/shard/shard.py)) | `id`, `name`, `needs` (the ids of its shards, as a JSON list), `image` (GitLab and Bitbucket only), `steps`, `folder`, `collect`, `shards`, `report` | The job that fails when a collected test ran in no shard or in two, or in a shard that did not report |
+| `shard/group.yml` | The gathering of a pack's shard jobs into one parallel block, and only when the part exists (Bitbucket has one) | `jobs` (the filled shard jobs, one per line) | The `parallel` block that runs the shards at once in the Bitbucket pipeline |
+| `shard/gate.txt` | Each shard check, and only when the part exists (GitHub has one) and the count is above 1 ([`ShardJobRender.gate`](../module/setup/generation/pipeline/shard/shard.py)) | `check` (the id of the check job) | The condition `&& needs.<check>.result == 'success'`, which the automerge job adds to its own condition through its `shard-gate` placeholder |
+| `shard/runner/pytest-collect.txt` | The collect command of the test step's runner, once per job that splits a test step | `command` (the test step's arguments, shell-quoted) | The command that prints the test ids of the whole suite, one per line, and fails with a marker line when collection fails |
+| `shard/runner/pytest-run.txt` | The run command of the test step's runner, once per shard | `command` (the test step's arguments, shell-quoted) | The command that runs the test ids of one shard, appended by the job |
+
+A runner is found by the first argument of the test step that has both a `-collect.txt` and a `-run.txt` part under
+`shard/runner/`. A host with no parts for a pack's runner, or with no `shard/` folder, keeps one test job for that pack:
+the test step is left in its own job, and the pack is reported as a degradation, as
+[REQ-T05-07](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+requires. The `automerge.yml` of GitHub also takes the `shard-gate` placeholder, filled from `shard/gate.txt`, so that a
+pull request merges only once every shard check of [D67](../../../docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md) has passed.
+
 The engine fills the parts in this order: a job takes the tools its steps declare, in order of appearance, and the
 first tool with an image part gives the image. A tool with no part for the host is logged as a warning, and its
 set-up is left out, unless it gave the image. A placeholder with no value makes the render fail rather than write an

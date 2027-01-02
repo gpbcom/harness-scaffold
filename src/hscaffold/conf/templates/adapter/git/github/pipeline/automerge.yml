@@ -1,7 +1,7 @@
   automerge:
     name: Automerge
     needs: {{ needs }}
-    if: "!cancelled() && !failure() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft"
+    if: "!cancelled() && !failure(){{ shard-gate }} && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft"
     runs-on: ubuntu-latest
     concurrency:
       group: "automerge-${{ github.event.pull_request.number }}"

@@ -1,0 +1,48 @@
+  {{ id }}:
+    name: {{ name }}
+    needs: {{ needs }}
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    env:
+      HSCAFFOLD_SHARD_REPORT: {{ report }}
+    steps:
+      - uses: actions/checkout@v4
+{{ steps }}
+      - name: Get the reports of the shards
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ${{ env.HSCAFFOLD_SHARD_REPORT }}-*
+          merge-multiple: true
+      - name: Check that every test ran in exactly one shard
+        env:
+          HSCAFFOLD_SHARD_COLLECT: {{ collect }}
+          HSCAFFOLD_SHARD_COUNT: "{{ shards }}"
+          HSCAFFOLD_SHARD_FOLDER: {{ folder }}
+        run: |
+          python3 - <<'EOF'
+          import os
+          import subprocess
+          import sys
+
+          folder = os.environ["HSCAFFOLD_SHARD_FOLDER"]
+          count = int(os.environ["HSCAFFOLD_SHARD_COUNT"])
+          collect = os.environ["HSCAFFOLD_SHARD_COLLECT"]
+          found = subprocess.run(collect, shell=True, cwd=folder, stdout=subprocess.PIPE, encoding="utf-8")
+          collected = set(line.strip() for line in found.stdout.splitlines() if line.strip())
+          problems = []
+          ran = []
+          for index in range(1, count + 1):
+              name = f"{os.environ['HSCAFFOLD_SHARD_REPORT']}-{index}.txt"
+              if not os.path.isfile(name):
+                  problems.append(f"No report: {name}")
+                  continue
+              with open(name, encoding="utf-8") as report:
+                  ran.extend(set(line.strip() for line in report if line.strip()))
+          problems.extend(f"Missed: {test_id}" for test_id in collected - set(ran))
+          problems.extend(f"Twice: {test_id}" for test_id in set(ran) if ran.count(test_id) > 1)
+          problems.extend(f"Unknown: {test_id}" for test_id in set(ran) - collected)
+          if problems:
+              print("\n".join(sorted(problems)))
+              sys.exit(1)
+          print(f"Every one of the {len(collected)} tests ran in exactly one shard.")
+          EOF

@@ -797,6 +797,41 @@ flowchart LR
 The report of the CI settings, [`CiSettingsReport`](generation/pipeline/agent/agent.py), lists the configured AI tools that
 have no settings file for CI, through its `lacks` method ([REQ-T13-05](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)).
 
+### The shard jobs of the test step
+
+With `git.test-shards` above 1, [`ShardJobRender`](generation/pipeline/shard/shard.py) splits the test step of each
+language pack across parallel jobs, as [REQ-T03-10](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md)
+asks. [`PipelineRender`](generation/pipeline/render.py) calls it for each pack, and the host's `gate` of
+[REQ-T03-06](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md) waits for the result.
+
+- **The key.** `git.test-shards` is a whole number of at least 1. With 1, `ShardJobRender.enabled()` is false and
+  nothing changes: the pipeline is the same as before, byte for byte.
+- **The split.** The test step is split; the install step is repeated in each shard, as `REPEATED_STEPS` says; the
+  other steps run once, in the pack's own job (`ShardJobRender.once()`).
+- **The jobs.** There are N shard jobs, `<job>-shard-1` to `<job>-shard-N`, and one check job, `<job>-shards`, per split
+  pack folder. Each shard collects the ids of the whole suite with the runner's collect command, keeps every N-th id
+  from its own index, writes those ids to its report and runs them.
+- **The check.** The check compares what the shards ran with a collection of the whole suite. It fails when a test ran
+  in no shard, in two, or when a shard sent no report. It waits for every shard (`needs`).
+- **The gate.** On a host with a `shard/gate.txt` part (GitHub), the automerge job adds one `needs.<check>.result == 'success'` condition per check to its own, through `ShardJobRender.gate()`, so a pull request merges only once every
+  shard check has passed.
+- **A pack that cannot split.** When the test step names no runner that the host has parts for, `PipelineRender.shard_lacks`
+  returns one `Degradation` for the pack, and `ShardJobRender.lack()` logs a `WARNING`. The pack's test step then runs
+  in one job, as it does today, and the degradation is reported rather than dropped
+  ([REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+
+```mermaid
+flowchart TD
+    config[harness.yaml git.test-shards] --> count{count above 1?}
+    count -- no --> same[One test job, as today]
+    count -- yes --> runner{runner with parts on the host?}
+    runner -- no --> lack["PipelineRender.shard_lacks: a WARNING, one test job"]
+    runner -- yes --> once[Pack job: every step but test]
+    once --> shards[N shard jobs: install, collect, keep every N-th id, run]
+    shards --> check[Check job: every test ran in exactly one shard]
+    check --> gate[Automerge gate: waits for every check]
+```
+
 ### Errors and exit codes
 
 Every setup error is an [`SESetupError`](exception/setup_errors.py) with its exit code. A usage error, such as a

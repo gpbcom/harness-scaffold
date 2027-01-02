@@ -40,5 +40,9 @@ class SEGitConfigInvalidSite(SEInvalidGitConfigException):
     """Raised when the ``git.site`` of harness.yaml is invalid."""
 
 
+class SEGitConfigInvalidTestShards(SEInvalidGitConfigException):
+    """Raised when the ``git.test-shards`` of harness.yaml is invalid."""
+
+
 class SEGitConfigSameBranches(SEInvalidGitConfigException):
     """Raised when the main and development branches of harness.yaml are the same."""

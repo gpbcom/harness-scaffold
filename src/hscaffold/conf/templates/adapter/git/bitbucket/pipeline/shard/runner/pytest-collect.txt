@@ -1,0 +1,1 @@
+({{ command }} --collect-only -q || echo "collection-failed::see-the-log") | grep "::"

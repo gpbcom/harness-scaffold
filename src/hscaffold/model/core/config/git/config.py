@@ -18,6 +18,7 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidRebaseAfterMerge,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
+    SEGitConfigInvalidTestShards,
     SEGitConfigSameBranches,
 )
 from hscaffold.model.core.config.git.pipeline.config import PipelineConfig
@@ -32,6 +33,7 @@ class GitConfig(HarnessSection):
         FORBIDDEN_CHARACTERS (ClassVar[str]): The characters a branch name never holds.
         FORBIDDEN_STARTS (ClassVar[Tuple[str, ...]]): The prefixes a branch name never has.
         FORBIDDEN_ENDS (ClassVar[Tuple[str, ...]]): The suffixes a branch name never has.
+        TEST_SHARDS_MIN (ClassVar[int]): The smallest number of test shards.
         host (GitHost): The Git host.
         main_branch (str): The branch that holds the releases.
         development_branch (str): The branch that integrates the work.
@@ -41,18 +43,22 @@ class GitConfig(HarnessSection):
         pipeline (Optional[PipelineConfig]): The safeguards of a project with images, an API or front ends.
         rebase_after_merge (bool): Whether the generated pipeline rebases every open pull request onto the
             development branch after a merge.
+        test_shards (int): The number of parallel jobs the test step of each language pack runs in.
 
     Notes:
         - ``site``, ``repository`` and ``automerge_label`` default to None, so a harness.yaml written without them is
           loaded and written back unchanged.
         - ``rebase_after_merge`` defaults to False and is left out of a dump while False, so a harness.yaml written
           without it is written back unchanged.
+        - ``test_shards`` defaults to 1, which splits nothing, has no upper bound and is left out of a dump while 1,
+          so a harness.yaml written without it is written back unchanged.
     """
 
     SECTION: ClassVar[str] = "git"
     FORBIDDEN_CHARACTERS: ClassVar[str] = "~^:?*[\\"
     FORBIDDEN_STARTS: ClassVar[Tuple[str, ...]] = ("-", "/")
     FORBIDDEN_ENDS: ClassVar[Tuple[str, ...]] = ("/", ".", ".lock")
+    TEST_SHARDS_MIN: ClassVar[int] = 1
 
     host: GitHost = Field(description="The Git host.")
     main_branch: str = Field(default="main", description="The branch that holds the releases.")
@@ -75,6 +81,9 @@ class GitConfig(HarnessSection):
         description=(
             "Whether the generated pipeline rebases every open pull request onto the development branch after a merge."
         ),
+    )
+    test_shards: int = Field(
+        default=1, description="The number of parallel jobs the test step of each language pack runs in."
     )
 
     @field_validator("host", mode="before")
@@ -259,6 +268,28 @@ class GitConfig(HarnessSection):
             "Give true or false.",
         )
 
+    @field_validator("test_shards", mode="before")
+    def validate_test_shards(cls, value: JsonValue) -> int:
+        """Check the number of jobs the test step is split into.
+
+        Args:
+            value (JsonValue): A whole number, or None.
+
+        Returns:
+            int: The number of shards, 1 when the value is None.
+
+        Raises:
+            SEGitConfigInvalidTestShards: If it is neither None nor a whole number of at least ``TEST_SHARDS_MIN``.
+        """
+        if value is None:
+            return 1
+        if isinstance(value, int) and not isinstance(value, bool) and value >= GitConfig.TEST_SHARDS_MIN:
+            return value
+        raise SEGitConfigInvalidTestShards(
+            f"Invalid git.test-shards: {value!r}.",
+            "Give a whole number of at least 1.",
+        )
+
     @model_validator(mode="after")
     def validate_branches(self) -> GitConfig:  # noqa: N804
         """Check that the two branches differ.
@@ -280,14 +311,14 @@ class GitConfig(HarnessSection):
     def serialize_without_absent_pipeline(
         self, handler: Callable[[GitConfig], Dict[str, JsonValue]]
     ) -> Dict[str, JsonValue]:
-        """Leave out of a dump the pipeline when it is absent, and the rebase switch when it is False.
+        """Leave out of a dump an absent pipeline, a rebase switch that is False and a single test shard.
 
         Args:
             handler (Callable[[GitConfig], Dict[str, JsonValue]]): Pydantic's own dump step.
 
         Returns:
-            Dict[str, JsonValue]: The dump, with no pipeline key when there is no pipeline and no rebase-after-merge
-            key when it is False.
+            Dict[str, JsonValue]: The dump, with no pipeline key when there is no pipeline, no rebase-after-merge
+            key when it is False and no test-shards key when it is 1.
         """
         data: Dict[str, JsonValue] = handler(self)
         if self.pipeline is None:
@@ -295,6 +326,9 @@ class GitConfig(HarnessSection):
         if not self.rebase_after_merge:
             data.pop("rebase-after-merge", None)
             data.pop("rebase_after_merge", None)
+        if self.test_shards == 1:
+            data.pop("test-shards", None)
+            data.pop("test_shards", None)
         return data
 
     ############################

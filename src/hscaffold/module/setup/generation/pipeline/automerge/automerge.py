@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional
 # First-party imports
 from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.module.setup.generation.pipeline.shard.shard import ShardJobRender
 
 
 class AutomergeJobRender:
@@ -46,15 +47,17 @@ class AutomergeJobRender:
     # Internal Helpers Methods #
     ############################
 
-    def _values(self, config: HarnessConfig, needs: List[str]) -> Dict[str, str]:
+    def _values(self, config: HarnessConfig, parts: Path, needs: List[str], checks: List[str]) -> Dict[str, str]:
         """Give the value of each placeholder of the parts.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
             needs (List[str]): The ids of the jobs the automerge job waits for.
+            checks (List[str]): The ids of the shard check jobs.
 
         Returns:
-            Dict[str, str]: The branches, the labels and the ids as a JSON list.
+            Dict[str, str]: The branches, the labels, the ids as a JSON list and the shard gate.
         """
         label = config.git.automerge_label
         self.logger.debug("The automerge job waits for %d jobs.", len(needs))
@@ -64,24 +67,28 @@ class AutomergeJobRender:
             "automerge-label": label if label is not None else self.DEFAULT_LABEL,
             "person-label": self.PERSON_LABEL,
             "needs": json.dumps(needs),
+            "shard-gate": ShardJobRender().gate(config, parts, checks),
         }
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def jobs(self, config: HarnessConfig, parts: Path, needs: List[str]) -> List[str]:
+    def jobs(
+        self, config: HarnessConfig, parts: Path, needs: List[str], checks: Optional[List[str]] = None
+    ) -> List[str]:
         """Fill the pull request check, then the automerge job, of the parts the host has.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
             parts (Path): The folder of the pipeline template's parts.
             needs (List[str]): The ids of the jobs the automerge job waits for.
+            checks (Optional[List[str]]): The ids of the shard check jobs, none when ``None``.
 
         Returns:
             List[str]: The filled jobs, with no trailing line feed. Empty when the host has neither part.
         """
-        values = self._values(config, needs)
+        values = self._values(config, parts, needs, checks or [])
         filled = [
             TemplateRenderer().fill(parts / part, values).rstrip("\n")
             for part in (self.PULL_PART, self.AUTOMERGE_PART)

@@ -241,6 +241,7 @@ The fields, their values and their defaults:
 | `git` | `repository` | Two or more non-empty segments joined by `/`, such as `owner/name`, with no `..`, space or `.git` ending | none |
 | `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
 | `git` | `rebase-after-merge` | A boolean: `true` makes the generated pipeline rebase every open pull request onto the development branch after a merge. Left out of a dump while false (Proposed key, [REQ-T03-06](../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)) | `false` |
+| `git` | `test-shards` | A whole number of at least 1: the number of parallel jobs the test step of each language pack runs in. Left out of a dump while 1, which gives today's pipeline byte for byte (Proposed key, [REQ-T03-10](../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md)) | `1` |
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
@@ -510,6 +511,7 @@ classDiagram
     class ProjectConfig
     class GitConfig {
         +rebase_after_merge bool
+        +test_shards int
     }
     class ProjectManagementConfig
     class ProjectManagementColumnsConfig {
@@ -932,6 +934,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEGitConfigInvalidMainBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.main-branch` of harness.yaml is invalid. |
 | `SEGitConfigInvalidRebaseAfterMerge` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.rebase-after-merge` of harness.yaml is neither `true` nor `false`. |
 | `SEGitConfigInvalidRepository` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.repository` of harness.yaml is invalid. |
+| `SEGitConfigInvalidTestShards` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.test-shards` of harness.yaml is not a whole number of at least 1. |
 | `SEGitConfigInvalidSite` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.site` of harness.yaml is invalid. |
 | `SEGitConfigSameBranches` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the main and development branches of harness.yaml are the same. |
 | `SEInvalidHarnessConfigException` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Base of the section: base class of every exception raised while validating harness.yaml. |
@@ -1133,7 +1136,7 @@ config/
 │       ├── enums.py    # AiToolId and AiToolScope
 │       └── exception/  # The errors of an AI tool entry
 ├── git/                # GitConfig, the git section
-│   ├── config.py       # Host, branches and their name rules
+│   ├── config.py       # Host, branches, their name rules and the test shards
 │   ├── enums.py        # GitHost, the hosts the engine knows
 │   └── exception/      # The errors of the git section
 ├── harness/

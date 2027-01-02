@@ -84,6 +84,27 @@ class PythonPackages:
         self.logger.debug("%s has the test folder %s.", name, found)
         return found
 
+    def temp_folder(self, root: Path) -> Path:
+        """Return the temporary folder of the checks of a tree, made if needed, which its checks' tools write in.
+
+        Args:
+            root (Path): The tree the checks run in.
+
+        Returns:
+            Path: ``pytest_temp`` beside a clean tree, removed with it, or ``run_pytest_temp`` for any other tree,
+            removed by ``remove_run_pytest_temp`` when the checks end.
+
+        Notes:
+            - pytest keeps its ``--basetemp`` folders there, and the site checks their built site (TKT-27).
+        """
+        if root.name.startswith(self.trees.TREE_PREFIX):
+            temp = self.trees.pytest_temp(root)
+        else:
+            temp = self.trees.run_pytest_temp(root)
+        temp.mkdir(parents=True, exist_ok=True)
+        self.logger.debug("The checks of %s keep their temporary files in %s.", root.name, temp.name)
+        return temp
+
     def pytest_command(self, folder: str, root: Path, extras: Tuple[str, ...] = ()) -> List[str]:
         """Return the pytest command of a test folder.
 
@@ -102,16 +123,11 @@ class PythonPackages:
             - In a clean tree, pytest keeps its temporary files beside it (``pytest_temp``), never in
               ``/tmp/pytest-of-<user>``, so that they go with the tree; beside it rather than inside, so that no scan
               of the tree finds the files a test writes there (TKT-27). pytest makes its ``--basetemp`` folder but not
-              the folders above it, so the folder beside the tree is made here.
+              the folders above it, so ``temp_folder`` makes the folder beside the tree.
             - **In any other tree, pytest keeps them in this run's own folder** (``run_pytest_temp``), never in the
               ``/tmp/pytest-of-<user>`` every pytest shares and prunes to its three newest folders (L-158).
         """
         command = ["uv", "run", "pytest", folder, "-q", "-n", "2", *self.ASSERTIONS_IN_FULL, *extras]
-        if root.name.startswith(self.trees.TREE_PREFIX):
-            temp = self.trees.pytest_temp(root)
-        else:
-            temp = self.trees.run_pytest_temp(root)
-        temp.mkdir(parents=True, exist_ok=True)
-        command += ["--basetemp", str(temp / folder.replace("/", "-"))]
+        command += ["--basetemp", str(self.temp_folder(root) / folder.replace("/", "-"))]
         self.logger.debug("The pytest command of %s has %d words.", folder, len(command))
         return command

@@ -80,7 +80,9 @@ class TestChecksReuse:
         repo, tools, log = a_ticket_at_work(tmp_path)
         code, first = verify(repo, tools)
         assert code == 0, first
-        assert ran(log) == ["uv run ruff", "uv run ruff", "uv run pytest", "ticket_refs check --ticket"]
+        # The ticket's own docs/tickets/<ID>/ files are under docs/, so docs-site.yml builds the site (L-225).
+        site = ["uv run --locked", "uv run --no-project"]
+        assert ran(log) == ["uv run ruff", "uv run ruff", "uv run pytest", *site, "ticket_refs check --ticket"]
         log.unlink()
         code, second = verify(repo, tools)
         assert code == 0, second

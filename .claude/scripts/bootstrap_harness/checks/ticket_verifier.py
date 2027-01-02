@@ -11,6 +11,7 @@ from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.failures.merge_conflicts import MergeConflicts
 from bootstrap_harness.checks.kinds.code_check import CodeCheck
 from bootstrap_harness.checks.kinds.convention_checks import ConventionChecks
+from bootstrap_harness.checks.kinds.documentation.site_checks import SiteChecks
 from bootstrap_harness.checks.kinds.layout.folder_counts import FolderCounts
 from bootstrap_harness.checks.kinds.layout.structure_checks import StructureChecks
 from bootstrap_harness.checks.kinds.python_checks import PythonChecks
@@ -84,6 +85,7 @@ class TicketVerifier:
         self.kinds: List[CodeCheck] = [
             PythonChecks(PythonPackages(CleanTrees(self.runner, reads))),
             StructureChecks(reads, FolderCounts()),
+            SiteChecks(PythonPackages(CleanTrees(self.runner, reads))),
         ]
         self.conventions = ConventionChecks(PythonPackages(CleanTrees(self.runner, reads)))
         self.verdict_file = VerdictFile(self.repository)

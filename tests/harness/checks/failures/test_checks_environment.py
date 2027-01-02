@@ -24,3 +24,7 @@ class TestChecksEnvironment:
 
     def test_a_missing_command_is_the_environment(self, tmp_path: Path) -> None:
         assert EnvironmentFailures().environment_failure(127, "", tmp_path) is True
+
+    def test_a_tool_uv_cannot_spawn_is_the_environment(self, tmp_path: Path) -> None:
+        out = "error: Failed to spawn: `mkdocs`\n  cause: No such file or directory (os error 2)"
+        assert EnvironmentFailures().environment_failure(2, out, tmp_path) is True

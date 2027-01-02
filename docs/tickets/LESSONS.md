@@ -224,6 +224,7 @@ happened, so that each problem is closed once and never met twice
 | [L-222](#l-222) | 2027-01-01 | A worker started from another running ticket's unfinished files of the shared checkout | 🟢 Closed |
 | [L-223](#l-223) | 2027-01-01 | A file given to one fixer of a round stopped the run for another fixer it blocked | 🟢 Closed |
 | [L-224](#l-224) | 2027-01-02 | The report skips a worktree that git is still creating or removing | 🟢 Closed |
+| [L-225](#l-225) | 2027-01-02 | checks.py never built the documentation site, so a ticket's broken site links failed only in CI | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3485,3 +3486,23 @@ happened, so that each problem is closed once and never met twice
   it; one with both still there that git cannot read still fails the section.
 - **Test:** `tests/harness/progress/report/test_worktrees_section.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-225"></a>L-225: checks.py never built the documentation site, so a ticket's broken site links failed only in CI
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.73, pull request #743, CI's Documentation site workflow (2027-01-02)
+- **What happened:** T9.73 passed checks.py and its review, then its pull request failed docs-site.yml: link.py found 2
+  broken links, the relative links ../specs/...md that T9.73 had put in docs/technical/parity.md, since the site does
+  not publish docs/specs.
+- **Cause:** The verifier's checks mirrored CI's Python jobs only: no kind of checks.py ran docs-site.yml's two
+  commands, mkdocs build --strict and packaging/site/link.py, so a change the site is built from was never built before
+  its push.
+- **Fix:** A new kind of the code checks, SiteChecks (checks/kinds/documentation/site_checks.py), runs docs-site.yml's
+  two commands when the files changed, or those changed since the last full run in a selected round, match its
+  pull_request paths (WATCHED, tested equal to the workflow's): uv run --locked mkdocs build --strict in a site folder
+  of the checks' temporary folder (PythonPackages.temp_folder), removed when the checks end, then packaging/site/link.py
+  on it. A failure is saved as evidence and goes to the changed files its output names, else to the first watched file;
+  uv's Failed to spawn, a missing mkdocs, is flagged environment. Proof: test_a_broken_link_fails_on_the_changed_page
+  and test_the_verifier_runs_the_site_checks.
+- **Test:** `tests/harness/checks/site/test_checks_site.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

@@ -10,7 +10,7 @@ Harness-Scaffold must take every screenshot in each theme that the project decla
 
 ## 💭 Why
 
-[D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md) asks for screenshots per device and theme. SimpleERP's Playwright configuration already runs each end-to-end test in a light and a dark project with `colorScheme`, so the technique is proven. A theme that is wrong in one scheme is found only if it is drawn.
+[D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md) asks for screenshots per device and theme. The source project's Playwright configuration already runs each end-to-end test in a light and a dark project with `colorScheme`, so the technique is proven. A theme that is wrong in one scheme is found only if it is drawn.
 
 ## ☑️ Acceptance criteria
 

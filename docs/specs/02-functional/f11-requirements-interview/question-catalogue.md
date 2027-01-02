@@ -11,7 +11,7 @@
 The question catalogue is every topic the requirements interview asks about, in two parts: the functional part
 (`FT-nn`), which defines what the product does for whom, and the technical part (`TT-nn`), which defines how the
 product is built, delivered and run and how its harness works. The technical part covers every technical topic
-SimpleERP covers, as [the technical coverage](technical-coverage.md) proves topic by topic
+the project the engine was extracted from covers, as [the technical coverage](technical-coverage.md) proves topic by topic
 ([D30](../../06-decisions/product/d30-requirements-interview-skill.md),
 [BR-F11-02](../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)).
 
@@ -28,7 +28,7 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ## 🗂️ How the catalogue is organised
 
-- **Two parts.** The functional part, `FT-01` to `FT-29`, holds what a product's specifications hold in SimpleERP's
+- **Two parts.** The functional part, `FT-01` to `FT-29`, holds what a product's specifications hold in the source project's
   format, for any product. The technical part, `TT-01` to `TT-76`, is grouped by area: languages and conventions, the
   harness and delivery, architecture, data, interfaces, security and privacy, AI, operations, quality attributes, and
   the front end. The functional part is asked first, because the technical answers depend on it (a graphical interface,
@@ -1347,4 +1347,4 @@ keys, until the owner confirms them. The catalogue's data model is
 
 ---
 
-⬅️ [Terminal screens](screens/README.md) · ⬆️ [Up](README.md) · ➡️ [Technical coverage of SimpleERP](technical-coverage.md)
+⬅️ [Terminal screens](screens/README.md) · ⬆️ [Up](README.md) · ➡️ [Technical coverage of the source project](technical-coverage.md)

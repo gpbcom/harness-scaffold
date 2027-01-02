@@ -26,7 +26,7 @@ it ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequis
 | 🛣️ | P7 | [P7: Project adoption](08-p7-project-adoption.md) | ✅ |
 | 🛣️ | P8 | [P8: QA persona fleet](09-p8-qa-persona-fleet.md) | ✅ |
 | 🛣️ | P9 | [P9: Distribution, documentation and 1.0](10-p9-distribution-and-documentation.md) | 🔄 |
-| 🛣️ | P10 | [P10: SimpleERP on Harness-Scaffold](11-p10-simpleerp-on-harness-scaffold.md) | 🔄 |
+| 🛣️ | P10 | [P10: The source project on Harness-Scaffold](11-p10-simpleerp-on-harness-scaffold.md) | 🔄 |
 | ⛓️ | | [Parallel plan](parallel-plan.md) | ✅ |
 
 ---

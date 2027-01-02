@@ -9,7 +9,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 
 - [📌 REQ-T01-15](../../specs/03-technical/t01-engine-core/requirements/req-t01-15-no-field-of-a-pydantic-model-is-a-dictionary.md)
 - [📜 D66](../../specs/06-decisions/technical/d66-a-model-s-field-is-never-a-dictionary.md)
-- [📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
+- [📌 REQ-T01-06 The engine's code follows the source project's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
 - [📜 D47 v2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [Coding rules](../../technical/coding-rules.md#the-convention-tests)
 - [Coding rules, models and data names](../../technical/coding-rules.md#models-and-data-names)

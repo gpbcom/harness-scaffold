@@ -12,7 +12,7 @@ The machine is never saturated: the engine limits the agents at once, the CPU an
 
 ## 💭 Why
 
-A laptop that freezes fails the checks on load and costs the person's time. SimpleERP's owner asked that it never be saturated, and a run of several tickets multiplies the agents.
+A laptop that freezes fails the checks on load and costs the person's time. The source project's owner asked that it never be saturated, and a run of several tickets multiplies the agents.
 
 ## 🔎 Examples
 

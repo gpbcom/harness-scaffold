@@ -20,7 +20,7 @@ The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>`
 
 ## 💭 Why
 
-SimpleERP's harness runs five hooks from Claude Code's settings (`guard_git.py`, `guard_ownership.py`, `format_edited.py`, `check_touched.py`, `session/sync_branches.py`) and a sixth from its CI settings (`guard_role.py`). They hold what an agent's reading cannot: a forbidden push, a write to another task's file, an unformatted file, a failing check handed back. Written once per tool as separate scripts, they would drift apart; one catalogue in the engine keeps one behaviour and one set of tests.
+The source project's harness runs five hooks from Claude Code's settings (`guard_git.py`, `guard_ownership.py`, `format_edited.py`, `check_touched.py`, `session/sync_branches.py`) and a sixth from its CI settings (`guard_role.py`). They hold what an agent's reading cannot: a forbidden push, a write to another task's file, an unformatted file, a failing check handed back. Written once per tool as separate scripts, they would drift apart; one catalogue in the engine keeps one behaviour and one set of tests.
 
 ## ☑️ Acceptance criteria
 

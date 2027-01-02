@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-`hscaffold` is a command line used by people every day (D2: rich for the terminal graphics). SimpleERP's harness reports with icons (✅ 🔄 ⬜ ❓, one per agent and state) and its owner reads colourised progress reports.
+`hscaffold` is a command line used by people every day (D2: rich for the terminal graphics). The source project's harness reports with icons (✅ 🔄 ⬜ ❓, one per agent and state) and its owner reads colourised progress reports.
 
 ## ⚖️ Options
 

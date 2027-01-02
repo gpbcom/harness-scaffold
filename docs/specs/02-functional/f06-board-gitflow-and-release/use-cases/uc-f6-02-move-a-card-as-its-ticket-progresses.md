@@ -41,7 +41,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 3. It reads `project-management.columns` and finds the tool's own column for that state ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)).
 4. The project-management adapter moves the item.
 5. The engine updates the local cache with the new column. The tracked board file is not opened ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
-6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as SimpleERP does; a parent whose children only wait never shows as Running). It also recomputes each ticket the moved one blocked, so that a ticket whose last prerequisite is Done becomes Ready at once, the moves paced under the tool's write limits ([BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)).
+6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as the project the engine was extracted from does; a parent whose children only wait never shows as Running). It also recomputes each ticket the moved one blocked, so that a ticket whose last prerequisite is Done becomes Ready at once, the moves paced under the tool's write limits ([BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)).
 7. When the ticket is Done, the engine closes its item, then every epic and phase whose items are all closed, then each milestone left with none open.
 
 ## 🛤️ Alternative flows
@@ -84,7 +84,7 @@ The project-management adapter ([I-T04-01](../../../03-technical/t04-project-man
 
 ## 🤖 AI involvement
 
-No agent moves a card. The engine moves it from the state of the ticket, so that a worker cannot claim a ticket is done ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)). Done is defined once, by the merge of the ticket's pull request (as SimpleERP's TKT-23).
+No agent moves a card. The engine moves it from the state of the ticket, so that a worker cannot claim a ticket is done ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)). Done is defined once, by the merge of the ticket's pull request (as the source project's TKT-23).
 
 ## 🖥️ Terminal screens
 

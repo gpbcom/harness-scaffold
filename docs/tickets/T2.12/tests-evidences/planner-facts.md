@@ -306,7 +306,7 @@ Commits on `origin/develop`: `96d10abfd` T2.04: Several packs in one repository.
 
 ### T2.10
 
-Commits on `origin/develop`: `4d1848dab` T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP.
+Commits on `origin/develop`: `4d1848dab` T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of the project the engine was extracted from.
 
 - `hscaffold.models.interview.catalogs.catalog`: class `Catalog(InterviewModel)`
   - `version: str`

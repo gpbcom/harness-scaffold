@@ -25,7 +25,7 @@ The efficiency report of one finished phase: where the harness spent time and to
 | `levers` | table | yes | One row for each lever: `LV-P<n>-<nn>`, evidence, expected gain, cost (S, M or L), the rule or file to change, priority | `LV-P3-01` |
 | `sources` | section | yes | The files and queries the figures come from | |
 
-The sections are in this order (from SimpleERP's report). Money is not computed: cost is given in tokens by model and tier, as the repository holds no price list.
+The sections are in this order (from the source project's report). Money is not computed: cost is given in tokens by model and tier, as the repository holds no price list.
 
 ## 🧬 Relations
 

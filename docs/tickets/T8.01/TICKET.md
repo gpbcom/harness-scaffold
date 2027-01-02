@@ -11,7 +11,7 @@
 
 ## 🔭 What it delivers
 
-- The contracts of the fleet as JSON Schema files, examples and models, generalised from the seven of SimpleERP's design (finding, scenario, persona dossier, release manifest, release event, release verdict, feature request): the persona, scenario, verdict and bug report of E-F8-01 to E-F8-04, plus the release manifest, the release event and the release verdict, as the roadmap row says. The persona is [E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md), the scenario [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), the verdict [E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and the bug report [E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md); each page says a JSON Schema and an example ship with the module (T8.01).
+- The contracts of the fleet as JSON Schema files, examples and models, generalised from the seven of the source project's design (finding, scenario, persona dossier, release manifest, release event, release verdict, feature request): the persona, scenario, verdict and bug report of E-F8-01 to E-F8-04, plus the release manifest, the release event and the release verdict, as the roadmap row says. The persona is [E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md), the scenario [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), the verdict [E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and the bug report [E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md); each page says a JSON Schema and an example ship with the module (T8.01).
 - The release manifest, which lists the specification IDs a build delivers, as the roadmap row says.
 - Models that refuse what each entity page says they refuse: a persona with no existing specification reference, a scenario `then` with no citation, a `pass` when `degraded` is true, a bug without `spec-refs`, `quote` or `script`.
 - The test-environment contract the product may expose (reset, snapshots, clock, manifest, job control) as a documented interface, optional per project (Proposed in the roadmap row).
@@ -28,7 +28,7 @@
 - [📝 UC-F8-01 Draw the personas from the specifications](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)
 - [📝 UC-F8-02 Plan the scenarios of a release](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
 - [📝 UC-F8-04 Judge the results deterministically](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
-- [📜 D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
+- [📜 D21 Harness-Scaffold's own code follows the source project's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
 - [📜 D37 Pydantic models in one models package, in layers, with no class methods](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [📜 D14 The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
 

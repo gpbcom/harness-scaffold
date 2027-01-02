@@ -12,9 +12,9 @@ The tool needs a language for its engine and command line, a rich terminal and f
 
 | Option | Trade-off |
 |---|---|
-| **Python with rich and Typer** | Same language as `erp_harness`, so its parts move rather than being rewritten; rich gives the prompts and progress bars; cx_Freeze builds the binaries; PyPI for teams with Python |
+| **Python with rich and Typer** | Same language as `<project>_harness`, so its parts move rather than being rewritten; rich gives the prompts and progress bars; cx_Freeze builds the binaries; PyPI for teams with Python |
 | Python with Textual | A full-screen terminal application with forms and panes; heavier, less scriptable |
-| Go single binary | Native binaries with no freezing, but every part of `erp_harness` rewritten |
+| Go single binary | Native binaries with no freezing, but every part of `<project>_harness` rewritten |
 
 ## 🔑 Choice
 

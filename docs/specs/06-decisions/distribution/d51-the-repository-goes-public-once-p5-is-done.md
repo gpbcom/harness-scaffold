@@ -37,4 +37,4 @@ The owner, on 2026-12-11, accepting the recommended option.
 
 ---
 
-⬅️ [D31 Repository description and topics, battle tested on SimpleERP](d31-repository-description-and-topics.md) · ⬆️ [Up](README.md) · ➡️ [D64 Promotion](d64-promotion.md)
+⬅️ [D31 Repository description and topics, battle tested on the source project](d31-repository-description-and-topics.md) · ⬆️ [Up](README.md) · ➡️ [D64 Promotion](d64-promotion.md)

@@ -24,7 +24,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | Time | Event | By | Result |
 | --- | --- | --- | --- |
 | 2026-12-14 11:53 | Plan written: 26 tasks, 6 waves | ticket-plan | ⏳ Awaiting approval |
-| 2026-12-14 12:22 | Plan wording: the convention files of the generated project are written <project>/tests/convention/..., so the stale-path check no longer reads them as files of this repository | coordinator | 🟢 check_plan.py and check_plan_paths.py pass |
+| 2026-12-14 12:22 | Plan wording: the convention files of the generated project are written &lt;project&gt;/tests/convention/..., so the stale-path check no longer reads them as files of this repository | coordinator | 🟢 check_plan.py and check_plan_paths.py pass |
 | 2026-12-14 12:54 | Plan approved by the person (group approval) | 👤 person | 🟢 Approved |
 | 2026-12-14 13:11 | No task owned tests/pack/typescript/pack/test_description.py: given to K21 | implementer | ➕ added |
 | 2026-12-14 13:27 | No task owned tests/convention/scanner/entity/class_per_entity.py: given to K09 | implementer | ➕ added |

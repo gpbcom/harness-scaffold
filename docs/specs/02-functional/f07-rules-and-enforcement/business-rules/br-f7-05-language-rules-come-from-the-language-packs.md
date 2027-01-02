@@ -10,7 +10,7 @@ The rules of a language come from its language pack, and are written into the in
 
 ## 💭 Why
 
-A Python rule in a TypeScript-only project is noise that costs bytes of every session ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)) and cannot be enforced. A language is added by a pack, never by a change to the engine ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [D3](../../../06-decisions/product/d3-language-packs.md)). The Python pack ships the rules of SimpleERP's `AGENT.md` and their convention tests, so that they are proven on the engine itself ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)).
+A Python rule in a TypeScript-only project is noise that costs bytes of every session ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)) and cannot be enforced. A language is added by a pack, never by a change to the engine ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [D3](../../../06-decisions/product/d3-language-packs.md)). The Python pack ships the rules of the source project's `AGENT.md` and their convention tests, so that they are proven on the engine itself ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)).
 
 ## 🔎 Examples
 

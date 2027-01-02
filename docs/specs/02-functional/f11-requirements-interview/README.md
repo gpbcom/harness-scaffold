@@ -8,13 +8,13 @@ Phase: P2 and P5 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## 📑 Summary
 
-A skill the tool ships for each AI coding tool interviews the person, one question at a time with proposed options, to define the project's functional requirements (vision, users, capabilities, use cases, rules, data, screens) and its technical requirements, whose catalogue covers every technical topic SimpleERP covers. It writes the interview record, `INTERVIEW.md`, the input from which the specifications are generated ([UC-F4-04](../f04-specifications/README.md)): each answer a decision, each topic left open an open question.
+A skill the tool ships for each AI coding tool interviews the person, one question at a time with proposed options, to define the project's functional requirements (vision, users, capabilities, use cases, rules, data, screens) and its technical requirements, whose catalogue covers every technical topic the project the engine was extracted from covers. It writes the interview record, `INTERVIEW.md`, the input from which the specifications are generated ([UC-F4-04](../f04-specifications/README.md)): each answer a decision, each topic left open an open question.
 
 ## 🧺 Scope
 
 - **The skill:** `interview`, rendered for each AI coding tool of the project at its scope, started from the tool (`/interview` in Claude Code) or by `hscaffold interview`, on an empty project or an existing one.
 - **The question catalogue:** the functional part and the technical part, one topic per section, each topic with its questions, its proposed options and the `harness.yaml` key its answer sets, if any ([question catalogue](question-catalogue.md)). A language pack adds the options of its language.
-- **The technical coverage:** every technical topic of SimpleERP's specifications, design pages, coding rules and harness maps to a topic of the catalogue, a mapping the tool's tests keep ([technical coverage](technical-coverage.md)).
+- **The technical coverage:** every technical topic of the source project's specifications, design pages, coding rules and harness maps to a topic of the catalogue, a mapping the tool's tests keep ([technical coverage](technical-coverage.md)).
 - **The interview record:** `INTERVIEW.md`, one section per topic with the person's answers, the decisions, the proposals still to confirm and the topics left open; paused and resumed; reviewed and confirmed before anything is generated from it.
 - **What the answers feed:** the specifications (UC-F4-04), and the technical answers that set up the harness written to `harness.yaml`, so that `hscaffold init` does not ask them again.
 - **Graphical interfaces:** the topics of screens, devices, themes and mock-ups are asked only of a project that has a graphical interface ([D28](../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
@@ -50,7 +50,7 @@ A skill the tool ships for each AI coding tool interviews the person, one questi
 | 🗃️ |  | [Data](data/README.md) | ✅ |
 | 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 | 📋 |  | [Question catalogue](question-catalogue.md) | ✅ |
-| 🧭 |  | [Technical coverage of SimpleERP](technical-coverage.md) | ✅ |
+| 🧭 |  | [Technical coverage of the source project](technical-coverage.md) | ✅ |
 
 ---
 

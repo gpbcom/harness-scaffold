@@ -10,7 +10,7 @@ Owns the quality of the product as its users see it; runs the QA persona fleet f
 
 ## 👥 Team examples
 
-The tester of a small product team; the QA engineer of SimpleERP.
+The tester of a small product team; the QA engineer of the project the engine was extracted from.
 
 ## 🎯 Goals
 

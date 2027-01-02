@@ -27,13 +27,13 @@
 - [📏 BR-F7-01 Every rule has an enforcer that is not only an agent's reading](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
 - [🗃️ E-F7-01 Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [🗃️ E-F7-02 Enforcer](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
-- [📜 D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): the index, the pages and the registry take the shape of SimpleERP's rules index, pages and `enforcement.json`.
+- [📜 D21 Harness-Scaffold's own code follows the source project's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): the index, the pages and the registry take the shape of the source project's rules index, pages and `enforcement.json`.
 - [📜 D37 Pydantic models in one models package, in layers, with no class methods](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md): the rule and enforcer models.
 
 ## 🏗️ Technical pages it builds on
 
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): `src/hscaffold/modules/rules/` holds the rules and enforcement (F7), `commands/` holds one Typer command class per command, `rule` among them, and the command classes hold no logic.
-- [📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md): one class per file, at most five Python files per folder, models in `src/hscaffold/models/`.
+- [📌 REQ-T01-06 The engine's code follows the source project's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md): one class per file, at most five Python files per folder, models in `src/hscaffold/models/`.
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md): a `rule` command run again on the same input changes nothing.
 
 ## 🖥️ Screens touched

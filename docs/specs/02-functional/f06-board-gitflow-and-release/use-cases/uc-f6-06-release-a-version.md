@@ -90,7 +90,7 @@ Per release: once per sprint or per milestone, as the team decides.
 
 ## 📁 Files written
 
-- On the release branch: `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`, `docs/releases/v<version>/TEST_REPORT.md` and `docs/releases/v<version>/tests/` (the paths are those of SimpleERP, the folder is configurable).
+- On the release branch: `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`, `docs/releases/v<version>/TEST_REPORT.md` and `docs/releases/v<version>/tests/` (the paths are those of the project the engine was extracted from, the folder is configurable).
 - The release workflow of each host, rendered from the adapter's templates as a managed file ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)), installed by `init` and `upgrade`, not by `release`.
 - Nothing in the user's scope.
 

@@ -198,7 +198,7 @@ in T1.40 the reviewer asked that K09's `BaseService` and `BaseRepository` share 
 sat under folders the task already owned, and both fixers, told to stay within their files, stopped as `blocked`.
 Later that day T1.12 broke twice because `integrate` applied a hand-off without its paths out of scope: K27's router
 without the new module it imports, and a fixer's edits to the importers of `service/agent_run/` without the renames
-that made that folder. On 2026-12-03 the fixer of T1.45's K02 was blocked by four `erp_ci` folders no task owned, but
+that made that folder. On 2026-12-03 the fixer of T1.45's K02 was blocked by four `<project>_ci` folders no task owned, but
 only a refused hand-off stopped a fix round for a plan change: the Verify phase ran a second 22-minute verifier round
 that could only fail the same way, until the person stopped the run. On 2026-12-17 a wizard test took GitLab as its tool
 without an adapter, and T4.11 built that adapter: the failure, filed under `tests`, was only logged, the second check

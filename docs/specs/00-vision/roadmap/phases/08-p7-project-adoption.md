@@ -153,7 +153,7 @@ A [maintainer of an existing project](../../../01-users/personas/u03-maintainer-
 | Phase | Takes from P7 |
 | --- | --- |
 | P9 Distribution, documentation and 1.0 | The `adopt` command, with its screen reverse engineering, to document in the user manual and to include in the install smoke tests |
-| P10 SimpleERP on Harness-Scaffold | The adoption run on SimpleERP ([T10.02](11-p10-simpleerp-on-harness-scaffold.md)), the proof that the extraction reads a harness of this size |
+| P10 The source project on Harness-Scaffold | The adoption run on the source project ([T10.02](11-p10-simpleerp-on-harness-scaffold.md)), the proof that the extraction reads a harness of this size |
 
 ## <a id="risks"></a>🎲 Risks
 

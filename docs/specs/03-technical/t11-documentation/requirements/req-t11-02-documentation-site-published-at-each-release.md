@@ -47,4 +47,4 @@ None.
 
 ---
 
-⬅️ [REQ-T11-01 README in the shape of SimpleERP's](req-t11-01-readme-in-the-shape-of-simpleerp-s.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T11-03 User manual](req-t11-03-user-manual.md)
+⬅️ [REQ-T11-01 README in the shape of the source project's](req-t11-01-readme-in-the-shape-of-simpleerp-s.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T11-03 User manual](req-t11-03-user-manual.md)

@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-SimpleERP's harness is code in the repository (`erp_harness`), agents, skills, rules, workflows and hooks in `.claude/`. Harness-Scaffold must serve other projects with the same logic.
+The source project's harness is code in the repository (`<project>_harness`), agents, skills, rules, workflows and hooks in `.claude/`. Harness-Scaffold must serve other projects with the same logic.
 
 ## ⚖️ Options
 
@@ -18,7 +18,7 @@ SimpleERP's harness is code in the repository (`erp_harness`), agents, skills, r
 
 ## 🔑 Choice
 
-The generic logic becomes an installable engine, and each project's thin files are generated from templates; SimpleERP then deletes `erp_harness` and depends on the engine.
+The generic logic becomes an installable engine, and each project's thin files are generated from templates; the project the engine was extracted from then deletes `<project>_harness` and depends on the engine.
 
 ## 🖋️ Decided by
 
@@ -28,7 +28,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 - The engine is a product with its own releases and compatibility promises.
 - Generated files must stay upgradable: [D15](../product/d15-managed-files-plus-overrides.md).
-- SimpleERP's migration is the last phase: [D26](d26-simpleerp-moves-onto-the-engine.md).
+- The source project's migration is the last phase: [D26](d26-simpleerp-moves-onto-the-engine.md).
 
 ## 🔗 Related
 

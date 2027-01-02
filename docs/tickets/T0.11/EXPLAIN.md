@@ -4,7 +4,7 @@
 
 ## 🔭 What it does
 
-- The root README now has the shape of SimpleERP's: a centred header with the placeholder logo, a status note, 13 sections in order, a Mermaid diagram and a footer.
+- The root README now has the shape of the source project's: a centred header with the placeholder logo, a status note, 13 sections in order, a Mermaid diagram and a footer.
 - What is not built yet is marked as coming with its phase, so the README states only real counts, commands and versions.
 - A MkDocs Material site skeleton builds with `uv run mkdocs build --strict`: a home page, a manual home, an install page, one empty chapter for each of F1 to F11 and a technical home, all in the navigation.
 - The site shows the logo mark placeholder, and the specifications, tickets and READMEs are left out of it.
@@ -54,7 +54,7 @@
 | **25 files** | | | **+1236** | **−19** |
 <!-- /changes -->
 
-- [`README.md`](../../../README.md): rewritten in the shape of SimpleERP's, lines [`1-237`](../../../README.md#L1-L237). The old "Working on tickets" table is kept as a sub-section of Contributing so that the bootstrap harness commands stay documented.
+- [`README.md`](../../../README.md): rewritten in the shape of the source project's, lines [`1-237`](../../../README.md#L1-L237). The old "Working on tickets" table is kept as a sub-section of Contributing so that the bootstrap harness commands stay documented.
 - [`mkdocs.yml`](../../../mkdocs.yml): new, the whole site configuration, lines [`1-52`](../../../mkdocs.yml#L1-L52).
 - [`docs/index.md`](../../../docs/index.md), [`docs/manual/`](../../../docs/manual/index.md) pages and [`docs/technical/index.md`](../../../docs/technical/index.md): 14 new empty pages, one for each navigation entry.
 - [`docs/README.md`](../../../docs/README.md) and [`docs/manual/README.md`](../../../docs/manual/README.md): they now say how the site is built and list the manual's pages. The READMEs stay for GitHub and are left out of the site.

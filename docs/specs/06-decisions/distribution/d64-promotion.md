@@ -72,7 +72,7 @@ requirement.
 
 [D18 MkDocs Material documentation site](d18-mkdocs-material-site.md),
 [D23 The logo is provided by the owner](d23-logo-provided-by-the-owner.md),
-[D31 Repository description and topics, battle tested on SimpleERP](d31-repository-description-and-topics.md),
+[D31 Repository description and topics, battle tested on the source project](d31-repository-description-and-topics.md),
 [D46](../vision/d46-scope-of-v2-and-the-head-to-head.md),
 [D65 The first published release is 1.0.0, with every P9 epic](d65-the-first-published-release-is-1-0-0-with-every-p9-epic.md),
 [T11 Documentation](../../03-technical/t11-documentation/README.md)

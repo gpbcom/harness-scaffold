@@ -10,7 +10,7 @@ What every session loads, the rule index and the instruction files and rule file
 
 ## 💭 Why
 
-Every session, the main one and each step of a run, reads those files whether or not a rule applies. In SimpleERP, the rules' full text cost every agent step of its first phase tens of thousands of bytes, and moving the full text into one page for each rule, read when the rule applies, cut it (its TKT-22). The budget keeps it from growing back.
+Every session, the main one and each step of a run, reads those files whether or not a rule applies. In the project the engine was extracted from, the rules' full text cost every agent step of its first phase tens of thousands of bytes, and moving the full text into one page for each rule, read when the rule applies, cut it (its TKT-22). The budget keeps it from growing back.
 
 ## 🔎 Examples
 
@@ -22,7 +22,7 @@ Every session, the main one and each step of a run, reads those files whether or
 | All loaded files 49,000 bytes, with a limit of 48,500 | Fails, names the largest files |
 | The same files with CRLF line ends on Windows | The same count as on Linux: line ends are counted as LF |
 
-The limits 48,500 and 12,000 are SimpleERP's. Those of a new project are set by ticket T3.04 as an assumption, for the owner to confirm.
+The limits 48,500 and 12,000 are the source project's. Those of a new project are set by ticket T3.04 as an assumption, for the owner to confirm.
 
 ## 📍 Applies to
 

@@ -10,7 +10,7 @@ What only makes sense in one repository is always installed in the project, what
 
 ## 💭 Why
 
-The owner's decision ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)): a global file serves every project of a user, so a file that names one repository's rules, scripts or pipeline would be wrong in the others. In SimpleERP's harness these are `.claude/rules/`, `enforcement.json`, `.claude/hooks/` and `.github/workflows/`.
+The owner's decision ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)): a global file serves every project of a user, so a file that names one repository's rules, scripts or pipeline would be wrong in the others. In the source project's harness these are `.claude/rules/`, `enforcement.json`, `.claude/hooks/` and `.github/workflows/`.
 
 ## 🔎 Examples
 

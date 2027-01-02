@@ -16,7 +16,7 @@
 | --- | --- | --- | --- | --- |
 | [📜 D1](#d1) | What makes a ticket merged | A commit subject names it | A committed explanation file | Relies on commit subjects |
 | [📜 D2](#d2) | Case of the graph's keys | As the roadmap writes them | Kebab-case (D38) | Departs from D38 |
-| [📜 D3](#d3) | Where kinds of area live | A catalogue in the engine's configuration | Constants in Python | Defaults are SimpleERP's paths |
+| [📜 D3](#d3) | Where kinds of area live | A catalogue in the engine's configuration | Constants in Python | Defaults are the source project's paths |
 | [📜 D4](#d4) | Shape of the outputs | The bootstrap's | A new format | Inherits its layout |
 | [📜 D5](#d5) | Merged tickets in the outputs | Drawn as done | Left out | A larger chart |
 | [📜 D6](#d6) | Exit code of bad input | 2 | The bootstrap's 1 | Differs from the bootstrap |
@@ -97,11 +97,11 @@
 
 | Option | For | Against |
 | --- | --- | --- |
-| ✅ Catalogue with kebab-case ids | AGENT.md puts data in YAML | The patterns are SimpleERP's paths, see the follow-up |
+| ✅ Catalogue with kebab-case ids | AGENT.md puts data in YAML | The patterns are the source project's paths, see the follow-up |
 | Constants in Python, as the bootstrap | A direct port | Breaks the data rule |
 | Per project, in the harness configuration | Fits adopting projects (named in the follow-up) | The specifications define no such key |
 
-**Trade-off:** SimpleERP's kinds are kept, without its service-image pattern, which depends on its back-end layout.
+**Trade-off:** The source project's kinds are kept, without its service-image pattern, which depends on its back-end layout.
 
 **Revisit when:** the open question on the default kinds is answered.
 
@@ -112,7 +112,7 @@
 | Option | For | Against |
 | --- | --- | --- |
 | ✅ The bootstrap's shape | The specifications name no format, so this is the most conservative reading (TKT-8) | Carries its layout |
-| Keep the bootstrap's fixed scenario names too | An exact port | They are SimpleERP's own names |
+| Keep the bootstrap's fixed scenario names too | An exact port | They are the source project's own names |
 
 **Trade-off:** three deliberate differences from the bootstrap.
 

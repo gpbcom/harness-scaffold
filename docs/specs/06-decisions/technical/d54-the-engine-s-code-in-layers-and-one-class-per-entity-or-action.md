@@ -46,7 +46,7 @@ The owner, on 2026-12-17, approving the layout, its merges and its order of work
 
 ## 🔗 Related
 
-[D21 Own rules are SimpleERP's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md), [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md), [the repository layout](../../03-technical/repository-layout.md)
+[D21 Own rules are the source project's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D36 The source project's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md), [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md), [the repository layout](../../03-technical/repository-layout.md)
 
 ---
 

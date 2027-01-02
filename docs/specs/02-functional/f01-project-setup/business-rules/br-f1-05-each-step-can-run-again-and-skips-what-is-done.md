@@ -10,7 +10,7 @@ Each setup step can run again, and a step recorded `done` is skipped. A step is 
 
 ## 💭 Why
 
-Every harness command can run again on the same input and does nothing twice ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). A kill, a power cut or a full disk must not leave a half-written file that a resume repeats or corrupts (roadmap phase P2, risks). SimpleERP's harness works the same way: a re-run skips every task already integrated.
+Every harness command can run again on the same input and does nothing twice ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). A kill, a power cut or a full disk must not leave a half-written file that a resume repeats or corrupts (roadmap phase P2, risks). The source project's harness works the same way: a re-run skips every task already integrated.
 
 ## 🔎 Examples
 

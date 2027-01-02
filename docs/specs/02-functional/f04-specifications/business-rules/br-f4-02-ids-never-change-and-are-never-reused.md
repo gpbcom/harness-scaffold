@@ -10,7 +10,7 @@ A specification ID never changes and is never reused: a withdrawn page keeps its
 
 ## 💭 Why
 
-IDs are cited in code, in tickets, in commits and in other pages. Reusing one would make every old citation point to a different item and hide a drift between code and specification. It is a rule of SimpleERP's specifications that the tool keeps for every project.
+IDs are cited in code, in tickets, in commits and in other pages. Reusing one would make every old citation point to a different item and hide a drift between code and specification. It is a rule of the source project's specifications that the tool keeps for every project.
 
 ## 🔎 Examples
 

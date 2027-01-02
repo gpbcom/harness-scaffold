@@ -1,30 +1,30 @@
-🏠 [Harness-Scaffold specifications](../../README.md) › 🧩 [Functional capabilities](../README.md) › 🎤 [F11 Requirements interview](README.md) › 🧭 Technical coverage of SimpleERP
+🏠 [Harness-Scaffold specifications](../../README.md) › 🧩 [Functional capabilities](../README.md) › 🎤 [F11 Requirements interview](README.md) › 🧭 Technical coverage of the source project
 
-# 🎤 Technical coverage of SimpleERP
+# 🎤 Technical coverage of the source project
 
 **Status:** ✅ specified
 
 ## 📑 Summary
 
 This page proves that the technical part of the [question catalogue](question-catalogue.md) covers every technical
-topic SimpleERP covers, as the owner decided
+topic the project the engine was extracted from covers, as the owner decided
 ([D30](../../06-decisions/product/d30-requirements-interview-skill.md),
 [BR-F11-02](../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)).
-Each row names one topic SimpleERP covers, the file of SimpleERP where it is stated, and the catalogue topics whose
-questions cover it. SimpleERP is another repository, so its paths are written as text, relative to its root, and not
+Each row names one topic the source project covers, the file of the source project where it is stated, and the catalogue topics whose
+questions cover it. The source project is another repository, so its paths are written as text, relative to its root, and not
 linked. Functional topics met in the same sources map to `FT` topics.
 
 How the mapping is kept:
 
-- **Data shipped with the tool.** The mapping is the section `interview-coverage.simpleerp` of the engine's
+- **Data shipped with the tool.** The mapping is the section `interview-coverage.<project>` of the engine's
   `src/hscaffold/conf/app.yaml`, one entry per row of this page; this page is rendered from it
   ([E-F11-05](../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md)).
-- **A test keeps it.** A test of the tool fails when a listed SimpleERP topic maps to no catalogue topic, or to a topic
-  ID the catalogue does not hold, so that no version of the catalogue drops a topic SimpleERP covers.
-- **Re-checked against SimpleERP.** Phase P10, which moves SimpleERP onto the tool, re-checks the list against
-  SimpleERP's specifications, design pages, rules and harness of that day, and adds a row for each new topic before the
+- **A test keeps it.** A test of the tool fails when a listed topic of the source project maps to no catalogue topic, or to a topic
+  ID the catalogue does not hold, so that no version of the catalogue drops a topic the source project covers.
+- **Re-checked against the source project.** Phase P10, which moves the source project onto the tool, re-checks the list against
+  the source project's specifications, design pages, rules and harness of that day, and adds a row for each new topic before the
   phase is done.
-- **Scope of the rows.** The five source groups are those of SimpleERP's technical coverage: its technical
+- **Scope of the rows.** The five source groups are those of the source project's technical coverage: its technical
   capabilities and challenges, its non-functional pages, its decisions, its design pages, and its coding rules, harness,
   CI, infrastructure and UX. Each technical capability is listed with its requirements; its entities, interfaces and
   screens serve those requirements and map with them.
@@ -640,9 +640,9 @@ The pages of `docs/technical/`, one row per topic of each page.
 ## 🚧 Gaps
 
 None: every topic found in the five source groups maps to at least one catalogue topic. Some are generalised rather
-than copied, and the catalogue holds SimpleERP's choice as an option or an example, never as the tool's default:
+than copied, and the catalogue holds the source project's choice as an option or an example, never as the tool's default:
 
-| SimpleERP topic | Generalised as |
+| Source project topic | Generalised as |
 | --- | --- |
 | Companies and data isolation (T1) | Multi-tenancy and data isolation, `TT-29` |
 | Legal corpora and country packs (T11, TC-04) | Reference corpora and domain rules by date, `TT-41` |

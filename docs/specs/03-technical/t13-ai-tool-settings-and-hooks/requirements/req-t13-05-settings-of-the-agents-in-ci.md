@@ -10,7 +10,7 @@ For runs in CI, the adapter must write a separate settings file that adds the `g
 
 ## 💭 Why
 
-In CI nobody watches the agent, and the token it runs with can do more than its role needs. SimpleERP's `.claude/ci/settings.json` runs `guard_role.py` before every tool call and denies twelve commands: merging a pull request or a branch, marking a pull request ready, moving a board card, deleting a label, starting a workflow, creating a release, and applying or destroying with Kubernetes, Helm or Terraform.
+In CI nobody watches the agent, and the token it runs with can do more than its role needs. The source project's `.claude/ci/settings.json` runs `guard_role.py` before every tool call and denies twelve commands: merging a pull request or a branch, marking a pull request ready, moving a board card, deleting a label, starting a workflow, creating a release, and applying or destroying with Kubernetes, Helm or Terraform.
 
 ## ☑️ Acceptance criteria
 

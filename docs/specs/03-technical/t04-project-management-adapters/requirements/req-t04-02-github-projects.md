@@ -10,7 +10,7 @@ The GitHub Projects adapter must implement [I-T04-01](../../../03-technical/t04-
 
 ## 💭 Why
 
-GitHub Projects is the board of SimpleERP's harness. It is the first tool of [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md) and the model the interface is drawn from.
+GitHub Projects is the board of the source project's harness. It is the first tool of [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md) and the model the interface is drawn from.
 
 ## ☑️ Acceptance criteria
 

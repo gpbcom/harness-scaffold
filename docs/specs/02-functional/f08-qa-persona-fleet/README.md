@@ -8,7 +8,7 @@ Phase: P8 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## 📑 Summary
 
-A QA lead runs a fleet of AI agents that test the product black-box as its personas would: personas drawn from the specifications, scenarios planned for each release, runs in an isolated environment against the running product, verdicts from deterministic scripts, and bugs filed through the project-management adapter, each citing the specification it contradicts. It is designed from SimpleERP's QA fleet design (`qa/docs/SIMPLEERP-QA-FLEET.md`), whose later phases are built on this module.
+A QA lead runs a fleet of AI agents that test the product black-box as its personas would: personas drawn from the specifications, scenarios planned for each release, runs in an isolated environment against the running product, verdicts from deterministic scripts, and bugs filed through the project-management adapter, each citing the specification it contradicts. It is designed from the source project's QA fleet design (`qa/docs/<PROJECT>-QA-FLEET.md`), whose later phases are built on this module.
 
 ## 🧺 Scope
 

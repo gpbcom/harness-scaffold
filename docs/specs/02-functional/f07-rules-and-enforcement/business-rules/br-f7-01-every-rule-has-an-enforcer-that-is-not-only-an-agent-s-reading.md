@@ -10,7 +10,7 @@ Every rule has an entry in the enforcement registry, every path it names exists,
 
 ## 💭 Why
 
-A rule checked by reading only is a wish. In SimpleERP, a rule with no enforcer was found missing only when it had already failed, as a front-end ticket merged with its screens untested (its TKT-22). The owner's rule is the same here: no rule is accepted that nothing can fail.
+A rule checked by reading only is a wish. In the project the engine was extracted from, a rule with no enforcer was found missing only when it had already failed, as a front-end ticket merged with its screens untested (its TKT-22). The owner's rule is the same here: no rule is accepted that nothing can fail.
 
 ## 🔎 Examples
 

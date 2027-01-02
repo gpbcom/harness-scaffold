@@ -10,7 +10,7 @@ Every item of a project's specifications (a use case, flow, rule, entity, screen
 
 ## 💭 Why
 
-One page per item lets the specifications be linked, checked and changed one item at a time: a use case can cite exactly one rule, a ticket can name exactly one page, and an agent never has to guess where an item ends. It is the format of SimpleERP's specifications that Harness-Scaffold carries to any project ([D9](../../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)).
+One page per item lets the specifications be linked, checked and changed one item at a time: a use case can cite exactly one rule, a ticket can name exactly one page, and an agent never has to guess where an item ends. It is the format of the source project's specifications that Harness-Scaffold carries to any project ([D9](../../../06-decisions/product/d9-modules-of-the-first-release.md), [D25](../../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)).
 
 ## 🔎 Examples
 

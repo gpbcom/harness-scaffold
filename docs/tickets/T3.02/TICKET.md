@@ -13,7 +13,7 @@
 
 - The rule index written into the instruction file of each adapter of P1 (Claude Code, Codex, Gemini CLI, Cursor), as managed files listed in the manifest, as [BR-F7-04](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md) states, in `src/hscaffold/module/rule/render/`, `src/hscaffold/adapter/ai/claude/`, `src/hscaffold/adapter/ai/codex/`, `src/hscaffold/adapter/ai/gemini/` and `src/hscaffold/adapter/ai/cursor/`.
 - The language rules read from the packs, written only when that pack is chosen, as [BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) states, in `src/hscaffold/pack/python/rule/` and `src/hscaffold/pack/typescript/rule/`.
-- The Python pack ships the rules of SimpleERP's `AGENT.md` and their convention tests as enforcers, as [D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) decides and [UC-F7-03](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) runs them.
+- The Python pack ships the rules of the source project's `AGENT.md` and their convention tests as enforcers, as [D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) decides and [UC-F7-03](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) runs them.
 - The tests in `tests/module/rule/render/` and `tests/contract/ai/rule/`.
 
 ## 📚 Features, use cases and business rules
@@ -23,7 +23,7 @@
 - [📏 BR-F7-05 Language rules come from the language packs](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
 - [🗃️ E-F7-01 Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [🗃️ E-F7-02 Enforcer](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
-- [📜 D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): the Python pack ships the rules of `AGENT.md` and their convention tests.
+- [📜 D21 Harness-Scaffold's own code follows the source project's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): the Python pack ships the rules of `AGENT.md` and their convention tests.
 
 ## 🏗️ Technical pages it builds on
 

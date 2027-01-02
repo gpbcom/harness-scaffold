@@ -10,7 +10,7 @@ Where the tool has a status line in its project settings, the adapter must set i
 
 ## 💭 Why
 
-The person watches several tickets at once ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)). SimpleERP's status line shows the branch and the board, so the state is seen without a command. Read from the network, it would slow every prompt.
+The person watches several tickets at once ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)). The source project's status line shows the branch and the board, so the state is seen without a command. Read from the network, it would slow every prompt.
 
 ## ☑️ Acceptance criteria
 

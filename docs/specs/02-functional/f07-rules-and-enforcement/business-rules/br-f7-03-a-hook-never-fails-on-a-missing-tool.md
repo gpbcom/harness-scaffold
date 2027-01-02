@@ -10,7 +10,7 @@ A hook never fails a task because a tool is missing: it reports the missing tool
 
 ## 💭 Why
 
-A hook is a light, early check, and the verifier's done check is the full gate ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)). A hook that blocked on a missing formatter would stop a worker for an environment problem that is not the worker's. SimpleERP's hooks treat a missing tool as no failure, and report it (its TKT-13).
+A hook is a light, early check, and the verifier's done check is the full gate ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)). A hook that blocked on a missing formatter would stop a worker for an environment problem that is not the worker's. The source project's hooks treat a missing tool as no failure, and report it (its TKT-13).
 
 ## 🔎 Examples
 

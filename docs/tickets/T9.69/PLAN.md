@@ -12,7 +12,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T11-08](../../specs/03-technical/t11-documentation/requirements/req-t11-08-the-readme-links-the-user-manual.md)
 - [📌 REQ-T11-09](../../specs/03-technical/t11-documentation/requirements/req-t11-09-a-promotional-screencast-rendered-from-a-script.md)
 - [📌 REQ-T11-10](../../specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md)
-- [📌 REQ-T11-01: README in the shape of SimpleERP's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
+- [📌 REQ-T11-01: README in the shape of the source project's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
 - [📌 REQ-T11-06: The head-to-head against BMAD and OpenSpec](../../specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md)
 - [📌 REQ-T10-07: One release pipeline for every channel](../../specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)
 - [📜 D64: Promotion](../../specs/06-decisions/distribution/d64-promotion.md)

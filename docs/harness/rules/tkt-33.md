@@ -17,8 +17,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   one sub-package per concern (`specs`, `tickets`, `plans`, `markdown`, `github`, `reports`, `docs`, `contracts`,
   `hooks`, and `commands` for the shared base), with its command classes in `<concern>/commands/`, its data holders in
   `<concern>/models/`, its exceptions in `<concern>/models/exceptions/`, and sub-folders by entity type when a folder
-  would pass five files. The classes of `.github/scripts/` live in `erp_ci`, folder `.github/scripts/erp_ci/`, the
-  same way: CI's sparse checkouts read only `.github/scripts/`, so `erp_ci` never imports `bootstrap_harness`, nor the
+  would pass five files. The classes of `.github/scripts/` live in `<project>_ci`, folder `.github/scripts/<project>_ci/`, the
+  same way: CI's sparse checkouts read only `.github/scripts/`, so `<project>_ci` never imports `bootstrap_harness`, nor the
   other way round.
 - **No module docstring, and a Google docstring on every class, function and method.** No Python file of the
   harness starts with a module docstring, as no file of the code of P0 does, and every class, function and method,

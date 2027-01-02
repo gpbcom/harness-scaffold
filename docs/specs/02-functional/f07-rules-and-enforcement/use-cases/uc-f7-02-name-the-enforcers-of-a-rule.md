@@ -31,7 +31,7 @@ Once for each rule, and again each time an enforcer is added, moved or removed. 
 
 ## 🛬 Postconditions
 
-- **Succeeded:** the registry (`rules.registry-path`, default a JSON file beside the index as SimpleERP's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
+- **Succeeded:** the registry (`rules.registry-path`, default a JSON file beside the index as the source project's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
 - **Failed:** the registry is unchanged, and the check names the rule and the reason.
 
 ## 👣 Main flow
@@ -144,7 +144,7 @@ Before: [UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc
 
 ## ❓ Open questions
 
-None: the six kinds and the "not only an agent's reading" rule come from SimpleERP's TKT-22.
+None: the six kinds and the "not only an agent's reading" rule come from the source project's TKT-22.
 
 ---
 

@@ -10,7 +10,7 @@ The orchestrator must send each blocking finding to the task that owns the files
 
 ## 💭 Why
 
-Runs of SimpleERP's harness stopped and lost fix rounds when a blocker named a check and no file, when a fixer was blocked only by its own files, or when two tasks blocked each other ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md), [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)). The engine replaces the bootstrap, so it must route a finding as well as the bootstrap now learns to, with one reading of a glob.
+Runs of the source project's harness stopped and lost fix rounds when a blocker named a check and no file, when a fixer was blocked only by its own files, or when two tasks blocked each other ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md), [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)). The engine replaces the bootstrap, so it must route a finding as well as the bootstrap now learns to, with one reading of a glob.
 
 ## ☑️ Acceptance criteria
 

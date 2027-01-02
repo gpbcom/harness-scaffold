@@ -1,4 +1,4 @@
-# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP
+# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of the source project
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -6,7 +6,7 @@
 
 - Ships the interview's question catalogue as data of the tool: 105 topics, functional and technical, each with its questions, its options (the recommended one first) and the `harness.yaml` keys its answers set.
 - Lets a language pack add topics and options to the catalogue through its own `interview.yaml`, shown only when the pack is chosen.
-- Ships the mapping of SimpleERP's technical topics to catalogue topics (572 rows) and a check that names any technical topic with no catalogue topic.
+- Ships the mapping of the source project's technical topics to catalogue topics (572 rows) and a check that names any technical topic with no catalogue topic.
 - Decides which topics and questions are asked, from the condition of each (graphical interface, existing project, module, language, earlier answer).
 
 ## 🏗️ How it works
@@ -18,7 +18,7 @@
 5. **Reading a file:** [`InterviewFile`](../../../src/hscaffold/modules/setup/interview_file.py) reads ([`interview_file.py:50`](../../../src/hscaffold/modules/setup/interview_file.py#L50)), parses ([`:79`](../../../src/hscaffold/modules/setup/interview_file.py#L79)) and validates ([`:105`](../../../src/hscaffold/modules/setup/interview_file.py#L105)) a YAML file. It wraps a model refusal in `SEInterviewFileInvalid` and logs paths only, never values. The public entry is [`interview_file.py:137`](../../../src/hscaffold/modules/setup/interview_file.py#L137).
 6. **Loading the catalogue:** [`CatalogFile.load`](../../../src/hscaffold/modules/setup/catalogs/catalog_file.py#L86) reads [`functional.yaml`](../../../src/hscaffold/modules/setup/catalogs/functional.yaml) and [`technical.yaml`](../../../src/hscaffold/modules/setup/catalogs/technical.yaml), checks that both parts carry one version, merges them, and validates the whole once.
 7. **Pack fragments:** [`FragmentFile.add`](../../../src/hscaffold/modules/setup/fragments/fragment_file.py#L111) reads the pack's `interview.yaml` ([`python`](../../../src/hscaffold/packs/python/interview.yaml), [`typescript`](../../../src/hscaffold/packs/typescript/interview.yaml)), appends its options after the catalogue's own, and validates the merged catalogue again.
-8. **Coverage:** [`CoverageFile.load`](../../../src/hscaffold/modules/setup/coverages/coverage_file.py#L40) reads [`simpleerp.yaml`](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml), and [`uncovered`](../../../src/hscaffold/modules/setup/coverages/coverage_file.py#L48) lists each technical topic with no catalogue topic, one warning per problem.
+8. **Coverage:** [`CoverageFile.load`](../../../src/hscaffold/modules/setup/coverages/coverage_file.py#L40) reads [`<project>.yaml`](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml), and [`uncovered`](../../../src/hscaffold/modules/setup/coverages/coverage_file.py#L48) lists each technical topic with no catalogue topic, one warning per problem.
 9. **Selection:** [`TopicSelection.select`](../../../src/hscaffold/modules/setup/topics/topic_selection.py#L117) keeps the topics whose condition holds for the [`ProjectFacts`](../../../src/hscaffold/models/interview/project_facts/project_facts.py), through [`holds`](../../../src/hscaffold/modules/setup/topics/topic_selection.py#L101) and, per question, [`_select_question`](../../../src/hscaffold/modules/setup/topics/topic_selection.py#L76).
 
 ```mermaid
@@ -26,7 +26,7 @@ flowchart LR
     F[functional.yaml + technical.yaml] --> C[CatalogFile.load]
     C --> P[FragmentFile.add per chosen pack]
     P --> S[TopicSelection.select]
-    X[simpleerp.yaml] --> V[CoverageFile.uncovered]
+    X[#lt;project#gt;.yaml] --> V[CoverageFile.uncovered]
     C --> V
 ```
 
@@ -86,7 +86,7 @@ flowchart LR
 | [`src/hscaffold/modules/setup/catalogs/technical.yaml`](../../../src/hscaffold/modules/setup/catalogs/technical.yaml) | Added | [1-2571](../../../src/hscaffold/modules/setup/catalogs/technical.yaml#L1) | +2571 | −0 |
 | [`src/hscaffold/modules/setup/coverages/__init__.py`](../../../src/hscaffold/modules/setup/coverages/__init__.py) | Added | ➖ | +0 | −0 |
 | [`src/hscaffold/modules/setup/coverages/coverage_file.py`](../../../src/hscaffold/modules/setup/coverages/coverage_file.py) | Added | [1-71](../../../src/hscaffold/modules/setup/coverages/coverage_file.py#L1) | +71 | −0 |
-| [`src/hscaffold/modules/setup/coverages/simpleerp.yaml`](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml) | Added | [1-3182](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml#L1) | +3182 | −0 |
+| [`src/hscaffold/modules/setup/coverages/<project>.yaml`](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml) | Added | [1-3182](../../../src/hscaffold/modules/setup/coverages/simpleerp.yaml#L1) | +3182 | −0 |
 | [`src/hscaffold/modules/setup/exceptions/__init__.py`](../../../src/hscaffold/modules/setup/exceptions/__init__.py) | Added | [1-21](../../../src/hscaffold/modules/setup/exceptions/__init__.py#L1) | +21 | −0 |
 | [`src/hscaffold/modules/setup/exceptions/interview_errors.py`](../../../src/hscaffold/modules/setup/exceptions/interview_errors.py) | Added | [1-78](../../../src/hscaffold/modules/setup/exceptions/interview_errors.py#L1) | +78 | −0 |
 | [`src/hscaffold/modules/setup/fragments/__init__.py`](../../../src/hscaffold/modules/setup/fragments/__init__.py) | Added | [1](../../../src/hscaffold/modules/setup/fragments/__init__.py#L1) | +1 | −0 |

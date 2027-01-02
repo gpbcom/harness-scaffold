@@ -46,4 +46,4 @@ None.
 
 ---
 
-⬅️ [REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-08 Telemetry, opt-in and off by default](req-t01-08-telemetry-opt-in-and-off-by-default.md)
+⬅️ [REQ-T01-06 The engine's code follows the source project's AGENT.md](req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-08 Telemetry, opt-in and off by default](req-t01-08-telemetry-opt-in-and-off-by-default.md)

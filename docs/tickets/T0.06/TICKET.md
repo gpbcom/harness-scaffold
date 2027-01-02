@@ -22,7 +22,7 @@
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [🗃️ E-F1-01 Harness configuration (`harness.yaml`)](../../specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
 - [📏 BR-F1-06 No credential is ever written to `harness.yaml`](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
-- [📜 D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
+- [📜 D21 Harness-Scaffold's own code follows the source project's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
 - [📜 D36 Runnables and generic base classes](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md), with `AGENT.md`, the owner's notes for this plan:
   - Every error is built on T0.08's roots in `src/hscaffold/exceptions/` (`SEException`, `SEError`, `SEInvalidModelException`, `ExitCode`): a family `SE<Domain>Error` derives from `SEError` in `exceptions/<domain>_errors.py`, an invalid model from `SEInvalidModelException` in `exceptions/<model>_exceptions.py`, each re-exported by `exceptions/__init__.py`: a model's exceptions beside it in `src/hscaffold/models/config/`, the file errors in `src/hscaffold/config/exceptions/`, as the owner chose on 2026-12-04. Never another root, never a plain `Exception`.
   - Any class that runs something uses the runnables of `src/hscaffold/runnables/` (`Runnable`, `AsyncRunnable`, `RunnableFactory[RunnableT]`).

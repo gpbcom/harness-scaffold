@@ -15,7 +15,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [⚙️ T8 Credentials and safety](../../specs/03-technical/t08-credentials-and-safety/README.md)
 - [📌 REQ-T01-02 `harness.yaml` validated with clear errors](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
+- [📌 REQ-T01-06 The engine's code follows the source project's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 - [Platforms](../../specs/05-non-functional/platforms.md#measure)
 - [📌 REQ-T08-04](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#epics)

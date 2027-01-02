@@ -10,7 +10,7 @@ The engine must reach a project-management tool only through one interface, [I-T
 
 ## 💭 Why
 
-[D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md) chose three tools for the first release. The board, the ticket commands and the QA fleet call the tool through the interface, so a new tool changes no caller ([U07](../../../01-users/personas/u07-adapter-contributor.md)). SimpleERP's `board` code talks to GitHub only, and the engine generalises it.
+[D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md) chose three tools for the first release. The board, the ticket commands and the QA fleet call the tool through the interface, so a new tool changes no caller ([U07](../../../01-users/personas/u07-adapter-contributor.md)). The source project's `board` code talks to GitHub only, and the engine generalises it.
 
 ## ☑️ Acceptance criteria
 

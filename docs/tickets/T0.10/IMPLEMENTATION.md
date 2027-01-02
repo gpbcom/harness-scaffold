@@ -190,7 +190,7 @@ The helpers return typed values ([`tests/packaging/freeze/test_registry_listing_
 | Option | For | Against |
 | --- | --- | --- |
 | ✅ Rewritten, with a graph | Matches D8's licence and the other READMEs, and the readme check rejects a "No code graph" note once `graph.svg` exists | The graph of YAML carries little logic |
-| Keep the SimpleERP AGPL-3.0 text | No work | Wrong licence, caught in review round 1 |
+| Keep the source project's AGPL-3.0 text | No work | Wrong licence, caught in review round 1 |
 | "No code graph" note | Honest about YAML | The check rejects it once the graph file exists, and the plan added the graph files to K09 |
 
 Relative links to the specifications keep working on GitHub and locally, but break if a folder moves. The job is described as a table so runners and steps compare at a glance.

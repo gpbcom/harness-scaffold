@@ -10,7 +10,7 @@ Every state listed in a screen specification has one HTML mock-up, and every moc
 
 ## 💭 Why
 
-SimpleERP specifies every screen state with an HTML mock-up, because the empty, loading, error and offline states are the ones a design forgets and a developer then invents. A state without a picture is a state nobody agreed on ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
+The project the engine was extracted from specifies every screen state with an HTML mock-up, because the empty, loading, error and offline states are the ones a design forgets and a developer then invents. A state without a picture is a state nobody agreed on ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
 
 ## 🔎 Examples
 
@@ -32,7 +32,7 @@ A state the screen page marks `none: <reason>` has no mock-up. Nothing else is e
 
 ## 🎛️ Configurable
 
-The set of state names a page may list is a list of the project, `gui.states`, with the SimpleERP set as its default: normal, empty, loading, error, read-only and offline. Whether a screen needs a state is the page's choice, never the check's.
+The set of state names a page may list is a list of the project, `gui.states`, with the source project's set as its default: normal, empty, loading, error, read-only and offline. Whether a screen needs a state is the page's choice, never the check's.
 
 ## ❓ Open questions
 

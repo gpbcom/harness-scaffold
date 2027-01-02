@@ -37,7 +37,7 @@ The checks are recorded in `tests-evidences/verdict.json` (passed), along with `
 
 ## 🧐 Assumptions accepted
 
-- **Defaults of 48,500 and 12,000 bytes.** These are SimpleERP's figures, the only ones in UC-F7-07 and BR-F7-02, and are recorded for the owner to confirm (TKT-8).
+- **Defaults of 48,500 and 12,000 bytes.** These are the source project's figures, the only ones in UC-F7-07 and BR-F7-02, and are recorded for the owner to confirm (TKT-8).
 - **The Proposed keys and the `rule budget` command, taken as written.** They are kebab-case per D38.
 - **Missing and unreadable files are findings; an absent source index is left out.** This follows UC-F7-07 error flows 1b and 2a.
 - **Only project-scope tools count, and pages never do.** This follows BR-F7-02 and alternative flow 1a.

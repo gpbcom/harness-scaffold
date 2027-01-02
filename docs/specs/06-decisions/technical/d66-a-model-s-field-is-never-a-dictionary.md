@@ -83,7 +83,7 @@ running tickets left unchanged, and the three kinds of replacement above.
 [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md),
 [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md),
 [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md),
-[D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md),
+[D21 Harness-Scaffold's own code follows the source project's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md),
 [REQ-T01-06](../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
 [REQ-T01-15](../../03-technical/t01-engine-core/requirements/req-t01-15-no-field-of-a-pydantic-model-is-a-dictionary.md)
 

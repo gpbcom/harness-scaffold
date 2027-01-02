@@ -10,7 +10,7 @@ The engine must send its logs to stderr at a level the environment chooses, and 
 
 ## 💭 Why
 
-A hook, a workflow or a person's script reads stdout. A log line there would break it. SimpleERP's harness does this with `ERP_HARNESS_LOG_LEVEL` and the engine keeps the rule.
+A hook, a workflow or a person's script reads stdout. A log line there would break it. The source project's harness does this with `<PROJECT>_HARNESS_LOG_LEVEL` and the engine keeps the rule.
 
 ## ☑️ Acceptance criteria
 

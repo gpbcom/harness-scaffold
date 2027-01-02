@@ -2,7 +2,7 @@
 
 This chapter shows how to specify a project with the `hscaffold spec` commands. The capability is specified in
 [F4 Specifications](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f04-specifications/README.md).
-It lays out a project's specifications in the format of SimpleERP's specifications: one page per item, with its ID,
+It lays out a project's specifications in the format of the source project's specifications: one page per item, with its ID,
 checked for sections, IDs, links and navigation. Code written before its specification can be specified from the code
 too, with `hscaffold spec retro`.
 

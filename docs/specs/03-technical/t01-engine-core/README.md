@@ -8,7 +8,7 @@ Phase: P0 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## 📑 Summary
 
-The installable Python package of Harness-Scaffold (D2): the `hscaffold` command line on Typer, the `harness.yaml` model and its validation, the registry through which language packs and adapters, first-party or third-party, are found, the logging and the error messages. Packs and model catalogues also come from a Git repository, versioned, signed and pinned ([REQ-T01-07](../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)), and telemetry is opt-in and off by default ([REQ-T01-08](../../03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)). Its own code follows SimpleERP's `AGENT.md` (D21).
+The installable Python package of Harness-Scaffold (D2): the `hscaffold` command line on Typer, the `harness.yaml` model and its validation, the registry through which language packs and adapters, first-party or third-party, are found, the logging and the error messages. Packs and model catalogues also come from a Git repository, versioned, signed and pinned ([REQ-T01-07](../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)), and telemetry is opt-in and off by default ([REQ-T01-08](../../03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)). Its own code follows the source project's `AGENT.md` (D21).
 
 ## 🔗 Used by
 

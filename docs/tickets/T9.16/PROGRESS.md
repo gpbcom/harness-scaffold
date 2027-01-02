@@ -9,7 +9,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 
 - [📌 REQ-T01-09](../../specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md)
 - [📜 D59: One path for every one-off agent call](../../specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)
-- [📜 D36: SimpleERP's runnables, generic base classes and boxed banners in the engine](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
+- [📜 D36: The source project's runnables, generic base classes and boxed banners in the engine](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
 - [📜 D56: The engine's data and templates in one conf folder](../../specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📌 REQ-T06-02: Agents started through the AI coding tool adapter](../../specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)

@@ -47,7 +47,7 @@ Git host.
 
 Harness-Scaffold sets up, and keeps up to date, the whole harness of a project. It is the generic engine that
 [SimpleERP](docs/specs/06-decisions/distribution/d31-repository-description-and-topics.md) was proven on: the harness
-of SimpleERP, its rules, its tickets and its agents were written there first, and are being made generic here.
+of that project, its rules, its tickets and its agents were written there first, and are being made generic here.
 
 The engine is one command line, `hscaffold`, and one package, `src/hscaffold/`. Packs and adapters for each language,
 Git host, project manager and AI coding tool plug into it. The engine's full design is in the
@@ -219,11 +219,11 @@ of its tickets are merged on `develop`, and *coming* when none is.
 | [P7: Project adoption](docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md) | Adopting an existing project | 🔄 Under way |
 | [P8: QA persona fleet](docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) | The black-box QA agents | 🔄 Under way |
 | [P9: Distribution, documentation and 1.0](docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md) | Install channels, documentation and 1.0 | 🔄 Under way |
-| [P10: SimpleERP on Harness-Scaffold](docs/specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP runs on the engine | Coming |
+| [P10: The source project on Harness-Scaffold](docs/specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md) | The source project runs on the engine | Coming |
 
 ## 🛠️ How it is built
 
-Until the engine runs its own tickets (P5), it is built with a bootstrap harness copied from SimpleERP (D34). That
+Until the engine runs its own tickets (P5), it is built with a bootstrap harness copied from the source project (D34). That
 harness lives in `.claude/`, its tests in `tests/harness/`, and its CI scripts in `.github/scripts/bootstrap_ci/`. It
 is removed once P5 is done.
 
@@ -301,7 +301,7 @@ Read [AGENT.md](AGENT.md) and [CLAUDE.md](CLAUDE.md) before you change code, and
 
 ### 🎫 Working on tickets
 
-Until the engine runs its own tickets (P5), Harness-Scaffold is built with a bootstrap harness copied from SimpleERP
+Until the engine runs its own tickets (P5), Harness-Scaffold is built with a bootstrap harness copied from the source project
 (D34). The commands a maintainer uses, from Claude Code in the main checkout:
 
 | Step | Command | What it does |

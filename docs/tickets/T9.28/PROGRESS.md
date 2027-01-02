@@ -12,7 +12,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T06-21](../../specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)
 - [📌 REQ-T01-09](../../specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md)
 - [📜 D59](../../specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)
-- [📌 REQ-T01-06: The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
+- [📌 REQ-T01-06: The engine's code follows the source project's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
 - [Coding rules](../../technical/coding-rules.md#the-convention-tests)
 - [🧹 Maintainability](../../specs/05-non-functional/maintainability.md#measure)
 - [Platforms](../../specs/05-non-functional/platforms.md#measure)

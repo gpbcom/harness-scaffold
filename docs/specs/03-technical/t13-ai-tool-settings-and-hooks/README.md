@@ -8,7 +8,7 @@ Phase: P1 and P3 of the [roadmap](../../00-vision/roadmap/README.md).
 
 ## 📑 Summary
 
-What the harness writes into each AI coding tool's own settings, and the hooks those settings run: one catalogue of hooks run through `hscaffold hook <name>` (the Git and ownership guards, formatting, checks at hand-back, branch sync at session start, and the role guard in CI) on one contract for every tool; the settings file managed key by key beside the team's own keys; personal settings never written into the project; separate settings for the agents in CI; the status line; a check of all of it in CI and in `hscaffold doctor`; and, in the end, the whole `.claude/` folder (and each other tool's) set up by the engine, nothing in it written by hand. It carries into the engine what SimpleERP's `.claude/settings.json`, `.claude/ci/settings.json` and `.claude/hooks/` do today.
+What the harness writes into each AI coding tool's own settings, and the hooks those settings run: one catalogue of hooks run through `hscaffold hook <name>` (the Git and ownership guards, formatting, checks at hand-back, branch sync at session start, and the role guard in CI) on one contract for every tool; the settings file managed key by key beside the team's own keys; personal settings never written into the project; separate settings for the agents in CI; the status line; a check of all of it in CI and in `hscaffold doctor`; and, in the end, the whole `.claude/` folder (and each other tool's) set up by the engine, nothing in it written by hand. It carries into the engine what the source project's `.claude/settings.json`, `.claude/ci/settings.json` and `.claude/hooks/` do today.
 
 ## 🔗 Used by
 

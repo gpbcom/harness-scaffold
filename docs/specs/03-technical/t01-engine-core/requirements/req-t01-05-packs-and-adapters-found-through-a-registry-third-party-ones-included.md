@@ -43,4 +43,4 @@ None.
 
 ---
 
-⬅️ [REQ-T01-04 Logs on stderr, a stable stdout for scripts](req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
+⬅️ [REQ-T01-04 Logs on stderr, a stable stdout for scripts](req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-06 The engine's code follows the source project's AGENT.md](req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)

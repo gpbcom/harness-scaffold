@@ -13,7 +13,7 @@ The question catalogue holds every topic the requirements interview asks about, 
 asked, the `harness.yaml` keys its answer sets and what the answer becomes in the specifications. The interview skill
 reads it to know what to ask and in which order; the specification generator reads it to know which pages an answer
 gives. It is the data behind the page [question catalogue](../question-catalogue.md), and the target of the
-[technical coverage](../technical-coverage.md) that proves the technical part covers every technical topic SimpleERP
+[technical coverage](../technical-coverage.md) that proves the technical part covers every technical topic the source project
 covers ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)).
 
 ## 🏷️ Fields
@@ -44,7 +44,7 @@ One entry per topic:
   [E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md), which keeps the
   catalogue version it was asked with.
 - The technical coverage, [E-F11-05](../../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md),
-  maps SimpleERP's technical topics onto its `TT` topics.
+  maps the source project's technical topics onto its `TT` topics.
 - Its `sets` keys are keys of `harness.yaml`,
   [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - A language pack ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md))

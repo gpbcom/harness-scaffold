@@ -10,7 +10,7 @@ The generated pipelines must give a project that builds images, serves an API or
 
 ## 💭 Why
 
-SimpleERP's pipelines learned these four lessons the hard way, and a project the engine sets up deserves them ([D42](../../../06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md) already spends CI minutes where they find faults). They belong in the generated pipelines of the three hosts, for the projects that need them only.
+The source project's pipelines learned these four lessons the hard way, and a project the engine sets up deserves them ([D42](../../../06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md) already spends CI minutes where they find faults). They belong in the generated pipelines of the three hosts, for the projects that need them only.
 
 ## ☑️ Acceptance criteria
 

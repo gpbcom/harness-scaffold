@@ -7,7 +7,7 @@
 - **Ticket:** [T2.11](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06) in [🛣️ P2: Language packs and project setup](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)
 - **Phase:** [🛣️ P2: Language packs and project setup](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)
 - **Sprint:** [S06](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06), no fixed dates (sprints are ordering groups): The two packs, their combination and the interview
-- **Epic:** [E2.3 Requirements interview](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#epics): the question catalogue, functional and technical, with its coverage of SimpleERP's technical topics, the interview skill rendered for each AI coding tool, `INTERVIEW.md`, and the technical answers carried into `harness.yaml`
+- **Epic:** [E2.3 Requirements interview](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#epics): the question catalogue, functional and technical, with its coverage of the source project's technical topics, the interview skill rendered for each AI coding tool, `INTERVIEW.md`, and the technical answers carried into `harness.yaml`
 
 ## 🔭 What it delivers
 
@@ -59,7 +59,7 @@
 
 ## 🚫 Out of scope
 
-- The question catalogue and its coverage of SimpleERP's technical topics, see [T2.10](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06).
+- The question catalogue and its coverage of the source project's technical topics, see [T2.10](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06).
 - The check of the record, the pause and resume, the revisit of a topic and the technical answers carried into `harness.yaml`, see [T2.12](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07).
 - The generation of the specifications from `INTERVIEW.md`, see [T5.13](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
 - The setup wizard that skips the answers already written, see [T2.05](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07).

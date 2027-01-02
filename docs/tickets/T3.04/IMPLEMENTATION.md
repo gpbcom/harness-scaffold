@@ -162,7 +162,7 @@
 
 ## 🧐 Assumptions behind the choices
 
-- Defaults of 48,500 and 12,000 bytes, taken from SimpleERP and left for the owner to confirm: supports [D8](#d8).
+- Defaults of 48,500 and 12,000 bytes, taken from the project the engine was extracted from and left for the owner to confirm: supports [D8](#d8).
 - The index weighs twice because both the source and the rendered index count: supports [D1](#d1); open point for the owner.
 - The budget is measured only without `--only`: supports [D2](#d2).
 - Exit code 1 for any budget finding, and a raised limit needs its reason: supports [D3](#d3).

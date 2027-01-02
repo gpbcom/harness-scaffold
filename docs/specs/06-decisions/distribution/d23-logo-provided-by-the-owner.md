@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-The README carries a custom logo, as SimpleERP's does.
+The README carries a custom logo, as the source project's does.
 
 ## ⚖️ Options
 
@@ -32,4 +32,4 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 ---
 
-⬅️ [D18 MkDocs Material documentation site](d18-mkdocs-material-site.md) · ⬆️ [Up](README.md) · ➡️ [D31 Repository description and topics, battle tested on SimpleERP](d31-repository-description-and-topics.md)
+⬅️ [D18 MkDocs Material documentation site](d18-mkdocs-material-site.md) · ⬆️ [Up](README.md) · ➡️ [D31 Repository description and topics, battle tested on the source project](d31-repository-description-and-topics.md)

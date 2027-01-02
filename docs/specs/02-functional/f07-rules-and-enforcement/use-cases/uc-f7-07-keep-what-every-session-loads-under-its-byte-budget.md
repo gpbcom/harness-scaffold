@@ -65,7 +65,7 @@ On every change to a file a session loads.
 ## 🎛️ Commands and configuration
 
 - `hscaffold rule check`, and `hscaffold rule budget` for the measure alone.
-- `harness.yaml`: `rules.budget.session-bytes`, `rules.budget.index-bytes`, `rules.budget.reason`. The default values are recorded as an assumption in ticket T3.04; SimpleERP's are 48,500 and 12,000 bytes.
+- `harness.yaml`: `rules.budget.session-bytes`, `rules.budget.index-bytes`, `rules.budget.reason`. The default values are recorded as an assumption in ticket T3.04; the source project's are 48,500 and 12,000 bytes.
 
 ## 📁 Files written
 
@@ -135,7 +135,7 @@ sequenceDiagram
 
 ## 📝 Related use cases
 
-[UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md), [UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md). The budget exists because a long loaded rule text was a measured cost in SimpleERP (its TKT-22).
+[UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md), [UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md). The budget exists because a long loaded rule text was a measured cost in the source project (its TKT-22).
 
 ## ❓ Open questions
 

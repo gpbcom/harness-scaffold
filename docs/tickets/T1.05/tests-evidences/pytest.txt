@@ -31,4 +31,4 @@ ssssssss................................................................ [ 61%]
 ........................................................................ [ 96%]
 ..............................................................           [100%]
 1852 passed, 10 skipped in 7.53s
-warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/<project>/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

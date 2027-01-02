@@ -21,7 +21,7 @@
 ## 📚 Features, use cases and business rules
 
 - [📌 REQ-T11-08: The README links the user manual](../../specs/03-technical/t11-documentation/requirements/req-t11-08-the-readme-links-the-user-manual.md): "The root `README.md` must link the user manual, the published benchmark and the promotional video".
-- [📌 REQ-T11-01: README in the shape of SimpleERP's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md): the header and the Documentation section "hold the links to the user manual, the video and the benchmark, and the GIF of the video".
+- [📌 REQ-T11-01: README in the shape of the source project's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md): the header and the Documentation section "hold the links to the user manual, the video and the benchmark, and the GIF of the video".
 - [📌 REQ-T11-09: A promotional screencast rendered from a script](../../specs/03-technical/t11-documentation/requirements/req-t11-09-a-promotional-screencast-rendered-from-a-script.md): the release pipeline "renders the video from the release commit, attaches the MP4 and the GIF to the GitHub release".
 - [📌 REQ-T11-10: The published benchmark](../../specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md): the release pipeline "stops before publishing if the page's date is more than 90 days before the release".
 - [📌 REQ-T11-06: The head-to-head against BMAD and OpenSpec](../../specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md): its claim check, which REQ-T11-08 criterion 9 says "finds nothing in the README".

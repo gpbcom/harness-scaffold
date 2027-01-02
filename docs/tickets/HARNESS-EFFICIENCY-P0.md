@@ -156,7 +156,7 @@ Input tokens are 0k for every model (rounded). Cost in money is **not known**: t
   event) made 257 of the 508 steps and spent 15.95M tokens (4.79M + 4.65M + 4.13M + 1.71M + 425k + 241k), 14 % of
   113.14M, at a cache hit of 52 % to 54 %. The outline alone is 78 steps: three per run, since
   [`ticket-run.js`](../../.claude/workflows/ticket-run.js) always reads the plan's outline in `OUTLINE_PARTS` slices,
-  a split made for SimpleERP's T1.44 and its 83 tasks, while P0's largest plan had 18 tasks (LV-P0-05, LV-P0-06).
+  a split made for the source project's T1.44 and its 83 tasks, while P0's largest plan had 18 tasks (LV-P0-05, LV-P0-06).
 - 🔵 The `integrator` kind runs on sonnet (8 steps, 377k) for `finish`, a fixed command TKT-7 gives to haiku; its
   share is too small to rank.
 
@@ -173,7 +173,7 @@ Input tokens are 0k for every model (rounded). Cost in money is **not known**: t
 | T0.10 | 7.93M | 9 · 4 | 🟢 |
 
 **The fixed cost of a step:** every session loads `CLAUDE.md` (4,496 bytes), `AGENT.md` (44,649 bytes) and
-`.claude/rules/tickets.md` (11,291 bytes), 60,436 bytes in all, of which `AGENT.md` is 74 %; much of it is SimpleERP's
+`.claude/rules/tickets.md` (11,291 bytes), 60,436 bytes in all, of which `AGENT.md` is 74 %; much of it is the source project's
 text that its own header lists as not applying here (D21 keeps the copy verbatim). The first call of a step costs 28k
 tokens at the smallest, 30k at the median of the tickets' medians and 113k at the largest, over 7 tickets. The
 smallest step of a fixed-command kind is 60k (outline, integrate, events, timings, event) or 31k (runner,
@@ -185,7 +185,7 @@ of which the tickets' branch took 4h05m30s and 45.48M, 40 % of the phase's ticke
 45.48M went to (progress reports, hand fixes, re-plans) is **not known**: the report splits it by branch only
 (LV-P0-08). The conventions pull requests #170 to #175 add up to 13,060 changed lines and only 3m46s of harness-branch
 work is recorded: they were made by the main session in worktrees beside the main checkout, from a session started in
-SimpleERP's folder, whose transcripts sit under SimpleERP's project, where the collector does not look.
+the source project's folder, whose transcripts sit under the source project's project, where the collector does not look.
 
 ## 🔁 Rework
 
@@ -241,9 +241,9 @@ with #182, T0.11). The collector lists no ticket waiting for any of them.
 | --- | --- | --- | --- | --- | --- |
 | [#166](https://github.com/gpbcom/harness-scaffold/pull/166) | 2026-12-04 00:46 | 4 · 38 | 4m00s | A prerequisite whose issue is closed lets its ticket start | TKT-23 · [L-59](LESSONS.md#l-59) |
 | [#167](https://github.com/gpbcom/harness-scaffold/pull/167) | 2026-12-04 01:18 | 5 · 64 | 5m00s | A command class may take its logger as `AGENT.md` says (stopped T0.05's K06) | TKT-33 · [L-60](LESSONS.md#l-60) |
-| [#170](https://github.com/gpbcom/harness-scaffold/pull/170) | 2026-12-04 10:43 | 34 · 6727 | 3m00s | SimpleERP's runnables, generic bases and boxed banners (D36), after the owner's review of T0.08 | TKT-33 · [L-61](LESSONS.md#l-61) |
+| [#170](https://github.com/gpbcom/harness-scaffold/pull/170) | 2026-12-04 10:43 | 34 · 6727 | 3m00s | The source project's runnables, generic bases and boxed banners (D36), after the owner's review of T0.08 | TKT-33 · [L-61](LESSONS.md#l-61) |
 | [#171](https://github.com/gpbcom/harness-scaffold/pull/171) | 2026-12-04 11:10 | 5 · 15 | 3m00s | A domain's `exceptions/` folder is exempt from the entity-folder rule | TKT-33 · no lesson |
-| [#172](https://github.com/gpbcom/harness-scaffold/pull/172) | 2026-12-04 11:28 | 5 · 40 | 4m00s | pytest imports test files by path, as in SimpleERP | TKT-22 · [L-62](LESSONS.md#l-62) |
+| [#172](https://github.com/gpbcom/harness-scaffold/pull/172) | 2026-12-04 11:28 | 5 · 40 | 4m00s | pytest imports test files by path, as in the source project | TKT-22 · [L-62](LESSONS.md#l-62) |
 | [#173](https://github.com/gpbcom/harness-scaffold/pull/173) | 2026-12-04 11:39 | 43 · 6160 | 3m00s | Pydantic models in `src/hscaffold/models/`, in layers, no class methods (D37) | TKT-33 · no lesson (a decision) |
 | [#174](https://github.com/gpbcom/harness-scaffold/pull/174) | 2026-12-04 12:04 | 5 · 39 | 3m00s | ruff lets a model validator take `cls` without `@classmethod` | TKT-22 · [L-63](LESSONS.md#l-63) |
 | [#175](https://github.com/gpbcom/harness-scaffold/pull/175) | 2026-12-04 12:20 | 6 · 79 | 4m00s | The two method banners are the only banners | TKT-33 · [L-64](LESSONS.md#l-64) |
@@ -253,7 +253,7 @@ Each merged 3 to 5 minutes after its first commit, and the collector counts no t
 the tickets is in the runs: #170 to #175 changed the conventions while T0.06 and T0.07 were being planned and run, and
 their superseded runs (45m46s and 14.47M tokens for the D37 discard alone) are the price. Six of the nine are
 conventions changes, 13,084 changed lines in all (64 + 6727 + 15 + 6160 + 39 + 79), the ones a phase of
-SimpleERP-shaped code meets first (LV-P0-01). D38, kebab-case data names, came by a specifications pull request,
+code shaped like the source project's meets first (LV-P0-01). D38, kebab-case data names, came by a specifications pull request,
 #176, and was applied to T0.06 and T0.07 by hand at 12:33.
 
 **Lessons of `docs/tickets/LESSONS.md` dated in the phase's window** (2026-12-04, `lessons.py list`):

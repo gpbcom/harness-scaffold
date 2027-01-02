@@ -67,7 +67,7 @@
 - The adapter of Antigravity CLI, see [T1.12](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#s05).
 - The hook catalogue and the status line, outside the requirements the roadmap row names, see [T13](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md).
 - The rules and hooks content, see [P3](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md).
-- Proving it on SimpleERP, see [P10](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#scope).
+- Proving it on the project the engine was extracted from, see [P10](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#scope).
 
 ## 🧐 Assumptions
 

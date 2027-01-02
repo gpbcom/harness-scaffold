@@ -6,11 +6,11 @@
 
 ## ❓ Question
 
-Does the specifications module include the interview that wrote SimpleERP's specifications (questions to the owner, decisions, proposals)?
+Does the specifications module include the interview that wrote the source project's specifications (questions to the owner, decisions, proposals)?
 
 ## 💭 Why it matters
 
-SimpleERP's specifications were written by interview rounds; the interview was not among the modules the owner picked.
+The source project's specifications were written by interview rounds; the interview was not among the modules the owner picked.
 
 ## ⚖️ Options
 

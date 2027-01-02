@@ -10,7 +10,7 @@ Harness-Scaffold must take a screenshot of every screen state of a web interface
 
 ## 💭 Why
 
-[D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md) asks for a screenshot per device. [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md) holds the interfaces and their devices, and [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md) holds the screenshot with its device and theme. SimpleERP's end-to-end tests set one viewport of 1440 by 900 in their Playwright configuration, and its mock-ups cover phone and desktop widths.
+[D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md) asks for a screenshot per device. [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md) holds the interfaces and their devices, and [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md) holds the screenshot with its device and theme. The source project's end-to-end tests set one viewport of 1440 by 900 in their Playwright configuration, and its mock-ups cover phone and desktop widths.
 
 ## ☑️ Acceptance criteria
 

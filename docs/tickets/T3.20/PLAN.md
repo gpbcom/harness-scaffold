@@ -14,7 +14,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
 - [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📏 BR-F5-13 A workflow pack names no provider, tool or model](../../specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
+- [📜 D34 Bootstrap harness copied from the source project](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
 ## 📑 Summary
@@ -40,7 +40,7 @@ No front end and no README is touched. Every agent keeps the model and effort in
 - The shape of `.claude/harness.json` is not specified: the planner proposes it, keeping every value of today's workflows and agents.
 - T3.20 waits for T3.14 because both edit `.claude/workflows/ticket-run.js` (phase page risks table).
 - No Bash tool was available, so `tests-evidences/` was created through a `.gitkeep` file, and `check_ticket.py` and `spec_ids.py` were not run by me.
-- The shape of `.claude/harness.json` is not specified (TICKET.md). Three top-level keys are added: `workflows.ticket-run`, `agents` and `catalogue`. They are written in snake_case, like the file's existing keys (`max_running`, `owner_type`), rather than the kebab-case of D38, which governs the engine's files and not the bootstrap harness copied from SimpleERP (D34). Every existing key is kept, so the throttle, board and GitHub readers are unchanged.
+- The shape of `.claude/harness.json` is not specified (TICKET.md). Three top-level keys are added: `workflows.ticket-run`, `agents` and `catalogue`. They are written in snake_case, like the file's existing keys (`max_running`, `owner_type`), rather than the kebab-case of D38, which governs the engine's files and not the bootstrap harness copied from the source project (D34). Every existing key is kept, so the throttle, board and GitHub readers are unchanged.
 - The provider-neutral data is the `workflows` and `agents` sections: tiers, reasoning levels, turn limits and constants (D43, BR-F5-13). The tier-to-model mapping lives in a `catalogue` section of the same file, with no provider name as its key. It is the only place that names models (opus, sonnet, haiku), as D43's model catalogue does. A separate catalogue file per provider is left to the engine (T5.25).
 - The agent files keep `model`, `effort` and `maxTurns` in their frontmatter, because the AI tool reads them there and `test_agent_definitions.py` checks them against TKT-7. A wiring test ties them to `harness.json` instead, so every agent runs on the model it ran on before (D47, BR-F5-10). Making the agent bodies provider-neutral (BR-F5-13's agent instructions) is left to T5.25.
 - The constants of the workflows are taken to be the numeric `const` values of `ticket-run.js`: `MAX_PARALLEL` (8), `MAX_FIX_ROUNDS` (2) and `OUTLINE_PARTS` (3). The runner's single retry and the finish loop stay in code. `ticket-plan.js` is unchanged, because the roadmap row and TICKET.md name only `ticket-run.js`.

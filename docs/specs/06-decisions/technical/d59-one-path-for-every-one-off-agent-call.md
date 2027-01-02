@@ -130,7 +130,7 @@ the same day how the HTTP exchange should send its requests, the owner chose htt
 ## 🔗 Related
 
 [D13 The engine orchestrates the agents](d13-engine-orchestrator.md),
-[D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md),
+[D36 The source project's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md),
 [D41 One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md),
 [D43 Workflows as provider-neutral data](d43-workflows-as-provider-neutral-data.md),
 [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md),

@@ -12,7 +12,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T06-10](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
 - [📌 REQ-T06-11](../../specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)
 - [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
+- [📜 D34 Bootstrap harness copied from the source project](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
 T3.14 in 13 tasks over 3 waves, all inside the roadmap row's areas. One reading of a plan's `files` globs (brace groups expanded) becomes `PlanFileGlobs` in `.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py`. The run gate's stale-path check (`StalePlanPaths`, plans/paths/) and the team integration (`TeamRecord.owner_of`, team/) both use it, and `ticket-run.js` mirrors it as `expandBraces`/`globCovers`. One JSON fixture of glob readings is checked against all three, so a path has the same owner in each.

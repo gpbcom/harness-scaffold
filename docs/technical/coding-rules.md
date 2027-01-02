@@ -1,6 +1,6 @@
 # Coding rules
 
-The engine's code follows SimpleERP's `AGENT.md`, with the differences of its own section, which win where the two
+The engine's code follows the source project's `AGENT.md`, with the differences of its own section, which win where the two
 differ. The whole file is [AGENT.md](https://github.com/gpbcom/harness-scaffold/blob/develop/AGENT.md). This page
 summarises the rules that the code of `src/hscaffold/` follows, and names the tests that enforce them. The specification
 is [REQ-T01-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
@@ -19,7 +19,7 @@ flowchart TD
 
 ## The command line
 
-The engine is a command line, which SimpleERP does not have, so these rules replace the SimpleERP ones:
+The engine is a command line, which the project the engine was extracted from does not have, so these rules replace the source project's:
 
 - Typer is imported only in `src/hscaffold/command/`. `argparse`, `optparse` and `getopt` are never imported.
 - A command class holds no logic: no branch, loop, `try`, `with` or comprehension. It calls a module.
@@ -76,5 +76,5 @@ catalogues, and classes that share a public method name share a base class.
 
 ## Notes
 
-- Several rules of `AGENT.md` are dormant here, because they describe SimpleERP's services, front ends and images, and
+- Several rules of `AGENT.md` are dormant here, because they describe the source project's services, front ends and images, and
   do not apply to this repository.

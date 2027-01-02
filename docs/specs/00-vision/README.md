@@ -7,7 +7,7 @@
 ## 🎯 What Harness-Scaffold is
 
 Harness-Scaffold is an open-source **engine** and its command line, **`hscaffold`**, that give a software team the
-AI-agent harness SimpleERP is built with ([D1](../06-decisions/vision/d1-engine-plus-generated-configuration.md),
+AI-agent harness the project the engine was extracted from is built with ([D1](../06-decisions/vision/d1-engine-plus-generated-configuration.md),
 [D16](../06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)). The harness is what lets AI coding agents
 work on a project in parallel, safely and to the team's standards:
 
@@ -25,10 +25,10 @@ work on a project in parallel, safely and to the team's standards:
 - a **requirements interview** that defines the functional and technical requirements and writes the record the
   specifications are generated from ([F11](../02-functional/f11-requirements-interview/README.md)).
 
-**Battle tested.** Harness-Scaffold is not a design on paper: the harness it generalises is the one **SimpleERP is
+**Battle tested.** Harness-Scaffold is not a design on paper: the harness it generalises is the one **the source project is
 built with**, every day, from its specifications and roadmap to its parallel ticket runs, verification and reviews:
 61 tickets merged in its first week, with one person, on Claude Code and GitHub. Its releases and its QA fleet are not
-proven yet, and SimpleERP moves onto the engine in the last phase to prove it again. The
+proven yet, and the source project moves onto the engine in the last phase to prove it again. The
 project's benchmark gives the evidence and its limits ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md),
 [D31](../06-decisions/distribution/d31-repository-description-and-topics.md)).
 
@@ -39,7 +39,7 @@ skills, rules, hooks and CI of its AI coding tools, languages and hosts
 
 ## 🩹 The problem
 
-SimpleERP's harness works, but it is welded to SimpleERP: its Python lives in the repository (`erp_harness`), its
+The source project's harness works, but it is welded to the source project: its Python lives in the repository (`<project>_harness`), its
 agents and workflows are Claude Code's, its board is GitHub Projects, its checks know uv and pnpm. Another team, or
 another project of the same owner, cannot reuse it without copying and rewriting it, and every copy then drifts on its
 own. The Arrow specifications project showed the same need on Bitbucket, with other languages.
@@ -67,7 +67,7 @@ own. The Arrow specifications project showed the same need on Bitbucket, with ot
    application ([D28](../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
 9. **Flowcharts everywhere:** every use case and flow has its flowchart
    ([D29](../06-decisions/product/d29-flowcharts-are-mandatory.md)).
-10. **SimpleERP uses it:** SimpleERP's own harness is replaced by the engine once it is finished
+10. **The source project uses it:** The source project's own harness is replaced by the engine once it is finished
    ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)).
 
 ## 👤 Who it is for
@@ -93,12 +93,12 @@ V2 adds twenty-one things to the engine so that it can be rated at least as well
 
 ## 📜 Licence
 
-Apache-2.0 ([D8](../06-decisions/vision/d8-apache-2-licence.md)). SimpleERP stays under AGPL-3.0.
+Apache-2.0 ([D8](../06-decisions/vision/d8-apache-2-licence.md)). The source project stays under AGPL-3.0.
 
 ## 🛣️ First version and roadmap
 
 The first version holds the five modules of [D9](../06-decisions/product/d9-modules-of-the-first-release.md) and the
-adapters of D5 to D7, delivered in eleven phases, P0 to P10, the last one moving SimpleERP onto the engine: see the
+adapters of D5 to D7, delivered in eleven phases, P0 to P10, the last one moving the source project onto the engine: see the
 [roadmap](roadmap/README.md).
 
 ## 🗂️ Contents

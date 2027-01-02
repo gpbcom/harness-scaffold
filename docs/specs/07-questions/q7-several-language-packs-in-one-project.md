@@ -10,7 +10,7 @@ May one project combine several language packs?
 
 ## 💭 Why it matters
 
-The owner chose "Language packs" rather than "Both"; yet SimpleERP, which will use the tool, mixes Python and TypeScript in one repository.
+The owner chose "Language packs" rather than "Both"; yet the project the engine was extracted from, which will use the tool, mixes Python and TypeScript in one repository.
 
 ## ⚖️ Options
 

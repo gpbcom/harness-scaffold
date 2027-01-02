@@ -12,7 +12,7 @@ Moving a card never changes a tracked file: the tracked board file records only 
 
 ## 💭 Why
 
-A run moves several cards. If each move changed a tracked file, every run would leave the working tree dirty, and the next ticket would refuse to start because the tree has uncommitted changes. It generalises SimpleERP's TKT-17.
+A run moves several cards. If each move changed a tracked file, every run would leave the working tree dirty, and the next ticket would refuse to start because the tree has uncommitted changes. It generalises the source project's TKT-17.
 
 ## 🔎 Examples
 

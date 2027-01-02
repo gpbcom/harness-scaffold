@@ -149,7 +149,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None: the three things of a closed gap come from SimpleERP's TKT-22.
+None: the three things of a closed gap come from the source project's TKT-22.
 
 ---
 

@@ -9,7 +9,7 @@
 The layout of the `harness-scaffold` repository. One installable package, `hscaffold`, holds the engine,
 the first-party language packs and the adapters; first-party packs and adapters register through the same entry
 points a third-party package uses ([REQ-T01-05](t01-engine-core/README.md)), so the plugin interface is proven on them.
-The code follows SimpleERP's `AGENT.md` ([D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)):
+The code follows the source project's `AGENT.md` ([D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)):
 one class per file, at most five Python files per folder, sub-folders by entity.
 
 ## <a id="tree"></a>🗂️ Tree
@@ -48,7 +48,7 @@ harness-scaffold/
 │   │   ├── file/                    # text files, atomic writes and locks
 │   │   ├── git/                     # the Git calls
 │   │   ├── http/                    # HttpExchange, the one runnable that sends an HTTP request, on httpx (D59)
-│   │   ├── runnable/                # Runnable, AsyncRunnable and the generic RunnableFactory, as SimpleERP's (D36)
+│   │   ├── runnable/                # Runnable, AsyncRunnable and the generic RunnableFactory, as the source project's (D36)
 │   │   └── terminal/                # the rich kit: theme, prompts, progress, plain and non-interactive output (T9)
 │   ├── model/{module,engine,extension,core}/   # the Pydantic models, their enums and exceptions, in the same
 │   │                                #   folders as the code that uses them (D37)
@@ -84,7 +84,7 @@ harness-scaffold/
 - A pack or an adapter imports the engine's interfaces, never another pack or adapter.
 - **The data is in `conf/`** ([D56](../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)): `src/hscaffold/conf/app.yaml` holds every catalogue, one section per catalogue, and `conf/logger.yaml` the logging. No other YAML file and no other Markdown file but `README.md` is in `src/hscaffold/`, kept by the rule `data-placement` of the harness.
 - **Templates live in `conf/templates/<owner>/`**, where `<owner>` is the id of the pack or adapter that renders them. Template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above. A third-party pack or adapter keeps its templates in a `templates/` folder beside its module, not in `conf/`.
-- The repository's own harness, while P0 to P4 build the engine, is a copy of SimpleERP's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
+- The repository's own harness, while P0 to P4 build the engine, is a copy of the source project's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
 
 ## ❓ Open questions
 

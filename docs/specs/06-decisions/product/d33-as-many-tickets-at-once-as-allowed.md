@@ -10,7 +10,7 @@
 
 ## ⚖️ Options
 
-- Two-week sprints from the day the specifications are approved, at the pace SimpleERP's harness reached.
+- Two-week sprints from the day the specifications are approved, at the pace the source project's harness reached.
 - Phases without dates, ordered only.
 
 ## 🔑 Choice

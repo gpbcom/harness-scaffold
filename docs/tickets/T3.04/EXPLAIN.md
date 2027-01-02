@@ -118,7 +118,7 @@ The first two run the unit and convention tests. The last prints the budget of t
 
 ## 🧐 Assumptions accepted
 
-- Defaults of 48,500 session bytes and 12,000 index bytes, taken from SimpleERP, left for the owner to confirm.
+- Defaults of 48,500 session bytes and 12,000 index bytes, taken from the project the engine was extracted from, left for the owner to confirm.
 - The keys `rules.budget.session-bytes`, `index-bytes` and `reason`, and the command `rule budget`, are taken as written (Proposed), in kebab-case per D38.
 - A missing file is `BUDGET_FILE_MISSING`; a file that is not UTF-8 is `BUDGET_FILE_UNREADABLE` with the cause's type name or "not UTF-8 text", as UC-F7-07 error flows 1b and 2a say.
 - An index file that does not exist is left out rather than reported missing; a missing file a tool renders still fails.

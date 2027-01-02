@@ -10,7 +10,7 @@ Tests come first: the tests of a ticket are written by tasks in the first wave, 
 
 ## 💭 Why
 
-Tests and code written apart guess each other's interface. A pinned interface and tests that load keep the fix rounds few: in SimpleERP's first phase, 25 rounds sent 49 test files back because the tests and the code each guessed it.
+Tests and code written apart guess each other's interface. A pinned interface and tests that load keep the fix rounds few: in the source project's first phase, 25 rounds sent 49 test files back because the tests and the code each guessed it.
 
 ## 🔎 Examples
 

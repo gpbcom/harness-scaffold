@@ -4,7 +4,7 @@
 
 **Status:** ✅ specified
 
-One template per page kind, adapted from SimpleERP's to a developer tool
+One template per page kind, adapted from the source project's to a developer tool
 ([D25](../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)). A page of that kind has the
 template's sections, in the same order, none blank.
 

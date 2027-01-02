@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-SimpleERP specifies every screen state with an HTML mock-up. Projects with a graphical interface need the same, and existing applications need their screens specified too.
+The project the engine was extracted from specifies every screen state with an HTML mock-up. Projects with a graphical interface need the same, and existing applications need their screens specified too.
 
 ## ⚖️ Options
 

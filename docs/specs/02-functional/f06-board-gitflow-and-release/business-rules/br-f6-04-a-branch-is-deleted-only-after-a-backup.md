@@ -12,7 +12,7 @@ A branch is deleted only after a backup bundle of it is written, and only when i
 
 ## 💭 Why
 
-After weeks of parallel tickets, a repository holds many branches and worktrees, most with no work of their own. Some hold first attempts that later rounds replaced, and worktrees hold uncommitted copies. Deleting them by hand loses work with no way back, and rebasing them puts replaced code back on top of the development branch. It generalises SimpleERP's TKT-25.
+After weeks of parallel tickets, a repository holds many branches and worktrees, most with no work of their own. Some hold first attempts that later rounds replaced, and worktrees hold uncommitted copies. Deleting them by hand loses work with no way back, and rebasing them puts replaced code back on top of the development branch. It generalises the source project's TKT-25.
 
 ## 🔎 Examples
 

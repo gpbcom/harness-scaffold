@@ -39,7 +39,7 @@ Once for each new rule: a few per week on a young project, a few per month on a 
 
 1. The person runs `hscaffold rule new "<title>"` with `--statement`, `--why` and `--check`, or answers the prompts of the command.
 2. The engine reads the index and finds the highest ID of the project's prefix (`rules.id-prefix`, default `RULE`). The new rule takes the next one. An ID is never reused, even after a rule is retired.
-3. The engine checks that the statement fits in at most `rules.statement-lines-max` lines (default 3, from SimpleERP's TKT-22).
+3. The engine checks that the statement fits in at most `rules.statement-lines-max` lines (default 3, from the source project's TKT-22).
 4. The engine writes the page from its template, a managed template that the project may override ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)), with the heading `# <a id="<id>"></a><ID>: <title>` and the three parts **Rule**, **Why** and **Check**.
 5. The engine adds the entry to the index, at the end, with its anchor and its link to the page.
 6. The engine measures the index against its byte budget ([BR-F7-02](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)) and prints the new rule with its next step: name its enforcers.
@@ -155,7 +155,7 @@ Before: [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-0
 
 ## ❓ Open questions
 
-None: the shape of the index and of the pages is SimpleERP's.
+None: the shape of the index and of the pages is the source project's.
 
 ---
 

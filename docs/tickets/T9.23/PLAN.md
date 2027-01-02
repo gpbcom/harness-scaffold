@@ -60,7 +60,7 @@ The relayed user request (claim and plan seven tickets, auto-approve the plans) 
 - A read-only agent that changes its throwaway worktree (`SEAgentWriteRefused`) is reported with the message of a run that gave no usable answer: no new message text is invented.
 - `EfficiencyReportWriting.analyse` appends an `ANSWER_LINE` asking for the JSON `report` object to every prompt. The epic writing's prompt (outside the areas) stays unchanged and still works, although it still says "answer with the report only" before that line.
 - tests/module/ticket/run/integration/ is at the five-file limit, so the new integration tests go into its existing files and no file is added there. Tests outside the roadmap row's areas that might break (the run, explanation, opening and planning suites) are not owned by any task: a worker that meets one reports it in blocked_by (TKT-19).
-- The interface's mypy and ruff commands run on the touched folders, as AGENT.md's commands are SimpleERP's paths. The convention suite is `uv run pytest tests/convention -n 2`.
+- The interface's mypy and ruff commands run on the touched folders, as AGENT.md's commands are the source project's paths. The convention suite is `uv run pytest tests/convention -n 2`.
 
 <!-- plan:graph -->
 

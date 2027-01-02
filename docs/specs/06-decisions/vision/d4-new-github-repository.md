@@ -12,8 +12,8 @@ The code needs a home with its own CI, releases and documentation.
 
 | Option | Trade-off |
 |---|---|
-| **A new GitHub repository** | Its own open-source repository, CI, releases and documentation; SimpleERP consumes its releases |
-| Inside SimpleERP first | Built in a folder of the SimpleERP mono-repo, split out later |
+| **A new GitHub repository** | Its own open-source repository, CI, releases and documentation; the source project consumes its releases |
+| Inside the source project first | Built in a folder of the source project's mono-repo, split out later |
 | Another host | Not GitHub, or another organisation |
 
 ## 🔑 Choice

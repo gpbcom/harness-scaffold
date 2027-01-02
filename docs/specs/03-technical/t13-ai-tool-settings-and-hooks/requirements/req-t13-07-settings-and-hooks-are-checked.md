@@ -10,7 +10,7 @@ The engine must check the installed settings in CI and in `hscaffold doctor`: th
 
 ## 💭 Why
 
-A hook removed by hand, or an allow entry that lets an agent push, silently turns an enforced rule into advice. SimpleERP keeps a test of its settings (`tests/harness/wiring/test_harness_settings.py`) for each hook and for the allow list and the worktree base; the engine makes that check part of every project.
+A hook removed by hand, or an allow entry that lets an agent push, silently turns an enforced rule into advice. The project the engine was extracted from keeps a test of its settings (`tests/harness/wiring/test_harness_settings.py`) for each hook and for the allow list and the worktree base; the engine makes that check part of every project.
 
 ## ☑️ Acceptance criteria
 

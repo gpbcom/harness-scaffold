@@ -4,7 +4,7 @@
 
 ## ⛓️ Constraints
 
-- The README has SimpleERP's sections in order, shows the placeholder logo, names only real counts, commands and versions, and holds no em dash ([REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [D23](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
+- The README has the source project's sections in order, shows the placeholder logo, names only real counts, commands and versions, and holds no em dash ([REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [D23](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
 - `uv run mkdocs build --strict` passes with no warning, and the navigation has an empty page per manual section ([REQ-T11-02](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md), [D18](../../specs/06-decisions/distribution/d18-mkdocs-material-site.md)).
 - The roadmap row names only [`README.md`](../../../README.md), `assets/`, `docs/` and [`mkdocs.yml`](../../../mkdocs.yml) ([TICKET.md](TICKET.md)).
 - The convention tests read every Python file, so the new tests follow the file shape rules ([`AGENT.md`](../../../AGENT.md)).

@@ -10,7 +10,7 @@ The adapter must write the harness's part of the tool's settings (the hooks, the
 
 ## 💭 Why
 
-A tool has one settings file per scope, and the team writes its own entries in it too. Rewritten whole, it would lose them; left alone, the harness could not upgrade its hooks. SimpleERP's `.claude/settings.json` holds, beside the hooks: an allow list of three read-only harness commands (the board, the open tickets, the start rule), the shell time limit raised to two hours for long checks, the worktree base, and the status line.
+A tool has one settings file per scope, and the team writes its own entries in it too. Rewritten whole, it would lose them; left alone, the harness could not upgrade its hooks. The source project's `.claude/settings.json` holds, beside the hooks: an allow list of three read-only harness commands (the board, the open tickets, the start rule), the shell time limit raised to two hours for long checks, the worktree base, and the status line.
 
 ## ☑️ Acceptance criteria
 

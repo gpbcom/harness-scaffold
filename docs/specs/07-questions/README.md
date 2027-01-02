@@ -21,7 +21,7 @@ Every open or answered question, one file each.
 | ❓ | Q9 | [Cursor's headless runs](q9-cursor-headless-runs.md) | ❓ |
 | ❓ | Q10 | [Hooks on Windows](q10-hooks-on-windows.md) | ❓ |
 | ❓ | Q11 | [Cost limits of agent runs](q11-cost-limits-of-agent-runs.md) | ✅ |
-| ❓ | Q12 | [Relicensing SimpleERP's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md) | ❓ |
+| ❓ | Q12 | [Relicensing the source project's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md) | ❓ |
 | ❓ | Q13 | [Capture of native desktop applications](q13-capture-of-native-desktop-applications.md) | ❓ |
 | ❓ | Q14 | [Gemini CLI and Cursor changed in 2026](q14-gemini-cli-and-cursor-changed-in-2026.md) | ❓ |
 | ❓ | Q15 | [Syntax-tree engine of structural rules](q15-syntax-tree-engine-of-structural-rules.md) | ❓ |

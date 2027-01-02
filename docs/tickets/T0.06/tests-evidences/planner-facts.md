@@ -42,7 +42,7 @@ Commits on `origin/develop`: `6d2a62082` T0.01: Repository layout, uv workspace 
 
 ### T0.02
 
-Commits on `origin/develop`: `93836d6da` T0.02: Coding rules of SimpleERP's AGENT.md and their convention tests.
+Commits on `origin/develop`: `93836d6da` T0.02: Coding rules of the source project's AGENT.md and their convention tests.
 
 - No Python or TypeScript source module: nothing to pin.
 

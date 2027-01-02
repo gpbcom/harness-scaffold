@@ -79,7 +79,7 @@ How parts of the harness work, beyond what one rule says:
 | [TKT-30](tkt-30.md) | When a phase is done, the harness-efficiency analysis writes `docs/tickets/HARNESS-EFFICIENCY-P<n>.md`, with its ranked levers, before the next phase starts |
 | [TKT-31](tkt-31.md) | In the CI, each agent acts as its role, with that role's tools only, and no role merges, deploys, sets Ready or removes the approval label |
 | [TKT-32](tkt-32.md) | The agent team's workers each commit on their own local `team/<ID>/<role>` branch, and a handoff is integrated only once it is checked and Accepted |
-| [TKT-33](tkt-33.md) | The harness's Python follows every rule of `AGENT.md`: classes in `bootstrap_harness` and `erp_ci`, thin command files, and a backlog that only shrinks |
+| [TKT-33](tkt-33.md) | The harness's Python follows every rule of `AGENT.md`: classes in `bootstrap_harness` and `<project>_ci`, thin command files, and a backlog that only shrinks |
 | [TKT-34](tkt-34.md) | Every harness command the person runs is a skill called from the chat, listed in `.claude/rules/command-skills.json`, and the person is never told to type the command |
 | [TKT-35](tkt-35.md) | Every agent of every session goes through one API throttle: a cap on agents running and started per minute, and a hold after a rate-limit answer, shared through lock files |
 | [TKT-36](tkt-36.md) | A ticket is planned or run only once its starter has claimed it, from their verified account, and confirmed it |

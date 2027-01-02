@@ -43,7 +43,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 2026-12-29 17:18 | Integrate (Review) | runner | ✅ 1 integrated, 0 blocked, not committed |
 | 2026-12-29 17:18 | Review 3 (confirm fixes) | reviewer | ✅ 0 blocking, 0 follow-ups |
 | 2026-12-29 17:18 | Waiting for the person's code review: nothing is committed or pushed until PLAN.md says **Push:** 🟢 Approved (TKT-18) | workflow | 👀 |
-| 2026-12-29 17:53 | Plan change approved: benchmark detail, readable grids and bars, framed weak points, SimpleERP evidence (K18 to K35) | person | 🟢 |
+| 2026-12-29 17:53 | Plan change approved: benchmark detail, readable grids and bars, framed weak points, evidence from the source project (K18 to K35) | person | 🟢 |
 | 2026-12-29 18:56 | Plan change approved: rebuild the benchmark from the 23 December data, one readable chart per picture | person | 🟢 |
 | 2026-12-29 19:49 | Run again, their definition changed since their integration: K04, K06, K07, K11, K14, K15, K19, K20, K22, K24, K25, K27, K29, K30, K31, K32, K33 | workflow | 🔁 |
 | 2026-12-29 19:49 | Integrate (Waves) | runner | ✅ 6 integrated, 0 blocked, not committed |

@@ -12,7 +12,7 @@ Every approval is recorded with the person who gave it and the time, in the tick
 
 ## 💭 Why
 
-In a team, "who approved this plan" is a question people ask in a review or after a failure. SimpleERP records the approval as an event in `PROGRESS.md` without an author, since the author is always the one person. Here the author is part of the proof that [BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md) held ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
+In a team, "who approved this plan" is a question people ask in a review or after a failure. The source project records the approval as an event in `PROGRESS.md` without an author, since the author is always the one person. Here the author is part of the proof that [BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md) held ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
 ## 🔎 Examples
 

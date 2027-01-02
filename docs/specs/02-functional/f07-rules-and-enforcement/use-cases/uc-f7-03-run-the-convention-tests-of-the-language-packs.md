@@ -6,7 +6,7 @@
 
 ## 📑 Summary
 
-A developer runs the convention tests that the language packs ship, so that the coding rules of each language are enforced by tests and not by reading. The Python pack ships the rules of SimpleERP's `AGENT.md` and their tests ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)); the TypeScript pack ships its own.
+A developer runs the convention tests that the language packs ship, so that the coding rules of each language are enforced by tests and not by reading. The Python pack ships the rules of the source project's `AGENT.md` and their tests ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)); the TypeScript pack ships its own.
 
 ## 👤 Personas
 

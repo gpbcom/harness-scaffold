@@ -61,7 +61,7 @@
 - A second commit that fixes a finished ticket on its open pull request, see [T9.60](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s26).
 - The hand-back check that sends a worker back only for its own failures, see [T9.62](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s27).
 - Running a task again only for a material change of an approved task, see [T9.55](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s26).
-- The agent team of SimpleERP's CI and its hand-off script, not carried over, see [📜 D63](../../specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md).
+- The agent team of the source project's CI and its hand-off script, not carried over, see [📜 D63](../../specs/06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md).
 
 ## 🧐 Assumptions
 

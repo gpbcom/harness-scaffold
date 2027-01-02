@@ -1,12 +1,12 @@
-🏠 [Harness-Scaffold specifications](../../../README.md) › ⚙️ [Technical capabilities](../../README.md) › ⚙️ [T1 Engine core](../README.md) › 📌 [Requirements](README.md) › 📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md
+🏠 [Harness-Scaffold specifications](../../../README.md) › ⚙️ [Technical capabilities](../../README.md) › ⚙️ [T1 Engine core](../README.md) › 📌 [Requirements](README.md) › 📌 REQ-T01-06 The engine's code follows the source project's AGENT.md
 
-# 📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md
+# 📌 REQ-T01-06 The engine's code follows the source project's AGENT.md
 
 **Status:** ✅ specified
 
 ## 🗣️ Statement
 
-The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
+The engine's own code must follow the source project's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
 
 ## 💭 Why
 

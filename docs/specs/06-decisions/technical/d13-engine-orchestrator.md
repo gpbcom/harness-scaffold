@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-SimpleERP's ticket workflows are Claude Code workflow scripts; Codex, Gemini CLI and Cursor have no such engine.
+The source project's ticket workflows are Claude Code workflow scripts; Codex, Gemini CLI and Cursor have no such engine.
 
 ## ⚖️ Options
 

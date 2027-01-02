@@ -34,4 +34,4 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 ---
 
-⬅️ [D13 The engine orchestrates the agents](d13-engine-orchestrator.md) · ⬆️ [Up](README.md) · ➡️ [D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md)
+⬅️ [D13 The engine orchestrates the agents](d13-engine-orchestrator.md) · ⬆️ [Up](README.md) · ➡️ [D34 A bootstrap harness copied from the source project's](d34-bootstrap-harness-copied-from-simpleerp.md)

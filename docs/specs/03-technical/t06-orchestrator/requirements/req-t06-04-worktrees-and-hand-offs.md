@@ -10,7 +10,7 @@ The orchestrator must run each worker in its own worktree, beside the main check
 
 ## 💭 Why
 
-[BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md): the engine alone knows what is integrated, so it alone moves the checkout, and an uncommitted hand-off makes a resume and a rollback simple. SimpleERP learned that leftover worktrees fill a disk and that a temporary folder with a quota breaks runs (TKT-27 there), so the folder is beside the repository.
+[BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md): the engine alone knows what is integrated, so it alone moves the checkout, and an uncommitted hand-off makes a resume and a rollback simple. The source project learned that leftover worktrees fill a disk and that a temporary folder with a quota breaks runs (TKT-27 there), so the folder is beside the repository.
 
 ## ☑️ Acceptance criteria
 

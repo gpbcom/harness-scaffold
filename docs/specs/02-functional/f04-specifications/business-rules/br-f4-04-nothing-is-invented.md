@@ -10,7 +10,7 @@ Nothing is invented: a page states only what the owner, a decision, the specific
 
 ## 💭 Why
 
-Agents write fluently, and a plausible invented fact is the worst defect in a specification, because a ticket is then built from it. SimpleERP's rule is that a question the specifications do not answer gets the most conservative option, recorded as an assumption, and checked by a reviewer. A page drawn from the code stays unconfirmed until the owner confirms it.
+Agents write fluently, and a plausible invented fact is the worst defect in a specification, because a ticket is then built from it. The source project's rule is that a question the specifications do not answer gets the most conservative option, recorded as an assumption, and checked by a reviewer. A page drawn from the code stays unconfirmed until the owner confirms it.
 
 ## 🔎 Examples
 

@@ -46,7 +46,7 @@ Once per adoption. Run again by `hscaffold adopt` whenever the maintainer wants 
 
 ## 🛤️ Alternative flows
 
-1. **Rule index already structured (step 2).** A file such as `.claude/rules/*.md` already has one entry per rule with its page and its enforcers file (as SimpleERP's `enforcement.json` does). The adapter keeps that structure: one rule per entry, the enforcers it names become enforcers.
+1. **Rule index already structured (step 2).** A file such as `.claude/rules/*.md` already has one entry per rule with its page and its enforcers file (as the source project's `enforcement.json` does). The adapter keeps that structure: one rule per entry, the enforcers it names become enforcers.
 2. **Same instruction for several tools (step 2).** `CLAUDE.md` and `AGENTS.md` repeat a paragraph. Both are sources of one rule ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
 3. **A file the tool does not know (step 1).** A Markdown file in a folder no adapter claims is listed as "found, not read", never parsed with a guess.
 4. **Instruction that is not a rule (step 2).** A line that describes the project ("This is an ERP") and states no behaviour is kept out of the rules and listed under "context" in the report.

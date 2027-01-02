@@ -6,7 +6,7 @@
 
 ## 🗣️ Statement
 
-The Python pack must generate a Python project and give the engine its toolchain, with uv, ruff, mypy and pytest as its default toolchain and Poetry, ruff, mypy and pytest as its `poetry` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)), and it must ship the coding rules of SimpleERP's `AGENT.md` and their convention tests as its rules.
+The Python pack must generate a Python project and give the engine its toolchain, with uv, ruff, mypy and pytest as its default toolchain and Poetry, ruff, mypy and pytest as its `poetry` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)), and it must ship the coding rules of the source project's `AGENT.md` and their convention tests as its rules.
 
 ## 💭 Why
 

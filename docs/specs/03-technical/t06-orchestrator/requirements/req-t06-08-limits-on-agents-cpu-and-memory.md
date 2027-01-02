@@ -12,7 +12,7 @@ The orchestrator must keep the number of agents at once, the CPU and the memory 
 
 ## 💭 Why
 
-[BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md): several tickets run at once and each agent may start heavy checks. In SimpleERP a load of 100 to 150 on 22 cores filled the memory and the swap (TKT-27 there). The limits keep a laptop usable, and several runs of one repository share them.
+[BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md): several tickets run at once and each agent may start heavy checks. In the source project a load of 100 to 150 on 22 cores filled the memory and the swap (TKT-27 there). The limits keep a laptop usable, and several runs of one repository share them.
 
 On 2026-12-30, at the person's request, the orchestrator also holds new agents while the volume that holds the run's temporary folder is nearly full. That day `/tmp`, a tmpfs of 1,048,576 inodes, ran out of inodes between about 05:08 and 05:13, because one pytest run's base temporary folder held 407,750 files, and a worker agent failed. A start on a full volume fails in the same way, so the engine waits instead.
 

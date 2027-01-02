@@ -24,7 +24,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 2026-12-14 11:59 | Plan written: 17 tasks, 5 waves | ticket-plan | ⏳ Awaiting approval |
 | 2026-12-14 12:03 | Plan fixed: 17 tasks, 5 waves | ticket-plan | ⏳ Awaiting approval |
 | 2026-12-14 12:55 | Plan approved by the person (group approval) | 👤 person | 🟢 Approved |
-| 2026-12-14 14:14 | Plan change, asked by the person: K18 to K30 move every YAML of src/hscaffold/ into src/hscaffold/conf/app.yaml (one section each, packs and adapters included), read by AppConfigFile, add conf/logger.yaml in the format of SimpleERP (console on stderr, file in the user log folder), and the convention rule yaml-placement | 👤 person | 🟢 |
+| 2026-12-14 14:14 | Plan change, asked by the person: K18 to K30 move every YAML of src/hscaffold/ into src/hscaffold/conf/app.yaml (one section each, packs and adapters included), read by AppConfigFile, add conf/logger.yaml in the format of the source project (console on stderr, file in the user log folder), and the convention rule yaml-placement | 👤 person | 🟢 |
 | 2026-12-17 09:29 | Request recorded, to add to the plan before the ticket starts: no Markdown file in src/hscaffold/ but README.md, and every template moves to src/hscaffold/conf/templates/ (logger.yaml in src/hscaffold/conf/ is K27 already). The plan change awaits the person after T5.06 merges | 👤 person | 🟢 |
 | 2026-12-17 14:19 | Plan changed, 34 tasks in 5 waves: paths of the new code layout (D54), every YAML file in conf/app.yaml, every template in conf/templates/, the rule data-placement and decision D55 | main session | ⏳ Awaiting approval |
 | 2026-12-17 14:51 | Plan approved by the person (group approval) | 👤 person | 🟢 Approved |

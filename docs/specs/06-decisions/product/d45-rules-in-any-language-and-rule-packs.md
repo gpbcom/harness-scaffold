@@ -49,7 +49,7 @@ The owner, on 2026-12-11, accepting the recommended option of the proposal but w
 
 ## 🔗 Related
 
-[D3 Language packs](d3-language-packs.md), [D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [Q15](../../07-questions/q15-syntax-tree-engine-of-structural-rules.md), [F7 Rules and enforcement](../../02-functional/f07-rules-and-enforcement/README.md)
+[D3 Language packs](d3-language-packs.md), [D21 Harness-Scaffold's own code follows the source project's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [Q15](../../07-questions/q15-syntax-tree-engine-of-structural-rules.md), [F7 Rules and enforcement](../../02-functional/f07-rules-and-enforcement/README.md)
 
 ---
 

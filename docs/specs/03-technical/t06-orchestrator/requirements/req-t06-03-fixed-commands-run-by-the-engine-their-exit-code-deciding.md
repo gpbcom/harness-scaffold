@@ -10,7 +10,7 @@ The orchestrator must run every fixed command (a check, a test run, a format, a 
 
 ## 💭 Why
 
-[D13](../../../06-decisions/technical/d13-engine-orchestrator.md): a fixed command needs no judgement, and an agent that reads its output can misreport it. SimpleERP's workflow could not run a shell command without an agent, so it paid a model to run one command line (TKT-7 of SimpleERP's harness). The engine runs it directly: cheaper, and the verdict is the exit code.
+[D13](../../../06-decisions/technical/d13-engine-orchestrator.md): a fixed command needs no judgement, and an agent that reads its output can misreport it. The source project's workflow could not run a shell command without an agent, so it paid a model to run one command line (TKT-7 of the source project's harness). The engine runs it directly: cheaper, and the verdict is the exit code.
 
 ## ☑️ Acceptance criteria
 

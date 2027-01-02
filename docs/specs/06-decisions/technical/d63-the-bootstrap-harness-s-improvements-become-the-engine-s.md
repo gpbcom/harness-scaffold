@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-Harness-Scaffold is built with a bootstrap harness, SimpleERP's ticket harness copied into this repository and adapted
+Harness-Scaffold is built with a bootstrap harness, the source project's ticket harness copied into this repository and adapted
 to it ([D34](d34-bootstrap-harness-copied-from-simpleerp.md)). It was meant to be removed once P5 was done, when the
 engine runs the tickets itself. It is still here: while P0 to P9 ran, each gap the harness met was recorded as a
 lesson, 168 of them, and most were closed in the harness with their fix, their test and their rule. The engine took over part
@@ -23,9 +23,9 @@ specifications do not state ([BR-F5-06](../../02-functional/f05-tickets/business
 
 | Option | Trade-off |
 |---|---|
-| **Specify each generic improvement the specifications lack, and build it with the failing rows of the parity checklist, in P9** | Every project gets what this repository learnt, the bootstrap harness can be removed, and nothing specific to SimpleERP or to this repository's CI enters the engine. P9 grows by one epic |
+| **Specify each generic improvement the specifications lack, and build it with the failing rows of the parity checklist, in P9** | Every project gets what this repository learnt, the bootstrap harness can be removed, and nothing specific to the source project or to this repository's CI enters the engine. P9 grows by one epic |
 | Build only the failing rows of the parity checklist | Less to specify, but the rows say what is missing, not how it must behave, and the improvements no specification states could not be built by a ticket |
-| Leave them to P10, when SimpleERP moves onto the engine | No change to P9, but 1.0.0 ships without what this repository needed to run its own tickets, and P10 would meet every gap again |
+| Leave them to P10, when the source project moves onto the engine | No change to P9, but 1.0.0 ships without what this repository needed to run its own tickets, and P10 would meet every gap again |
 
 ## 🔑 Choice
 
@@ -72,14 +72,14 @@ and the icons check ([REQ-T07-09](../../03-technical/t07-templates-and-managed-f
 The reasoning level of each agent kind ([BR-F5-10](../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md))
 is left to the agent kinds of [REQ-T06-21](../../03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md).
 
-**Not carried over (decided by the owner on 2026-12-29).** What is specific to SimpleERP, to this repository's own CI, or to the bootstrap
+**Not carried over (decided by the owner on 2026-12-29).** What is specific to the project the engine was extracted from, to this repository's own CI, or to the bootstrap
 harness's own existence stays out of the engine, and its rows of the parity checklist become `dropped` with this
 decision as their record:
 
-- the agent team of SimpleERP's CI and its work contract (TKT-32, `work_contract.py`, `worker_checks.py`,
-  `worker_handoff.py`, `worker_worktrees.py`): a feature of SimpleERP's own specifications, dormant here, that no
+- the agent team of the source project's CI and its work contract (TKT-32, `work_contract.py`, `worker_checks.py`,
+  `worker_handoff.py`, `worker_worktrees.py`): a feature of the source project's own specifications, dormant here, that no
   specification of the engine states;
-- the shape check of every folder's README (TKT-29, `readmes.py`): a convention of SimpleERP's `AGENT.md`, which a
+- the shape check of every folder's README (TKT-29, `readmes.py`): a convention of the source project's `AGENT.md`, which a
   project adds as a rule of its own ([D45](../product/d45-rules-in-any-language-and-rule-packs.md)), while the code
   graphs drawn when a phase ends are already the engine's ([D57](../product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md));
 - the rewrite of the ticket documents after this repository's layout moved (`rewrite_ticket_documents.py`): a one-off
@@ -108,12 +108,12 @@ of the table and the rows built are proposed by Claude from the rules, the lesso
   has nothing for it to act on ([D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - [📌 REQ-T03-09](../../03-technical/t03-git-host-adapters/requirements/req-t03-09-every-git-call-runs-untranslated-and-never-prompts.md)
   records what the engine's `GitCommand` already does, so that no later change drops it.
-- It rules out carrying into the engine a feature of SimpleERP's own specifications, or a fix of this repository's own
+- It rules out carrying into the engine a feature of the source project's own specifications, or a fix of this repository's own
   workflows, under the name of a harness improvement.
 
 ## 🔗 Related
 
-[D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md),
+[D34 A bootstrap harness copied from the source project's](d34-bootstrap-harness-copied-from-simpleerp.md),
 [D41 One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md),
 [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
 [D52 Tickets that share only mergeable files run at once](../product/d52-tickets-that-share-only-mergeable-files-run-at-once.md),

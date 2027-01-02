@@ -1,6 +1,6 @@
-🏠 [Harness-Scaffold specifications](../../../README.md) › 🧩 [Functional capabilities](../../README.md) › 🎤 [F11 Requirements interview](../README.md) › 📏 [Business rules](README.md) › 📏 BR-F11-02 The technical catalogue covers every technical topic SimpleERP covers
+🏠 [Harness-Scaffold specifications](../../../README.md) › 🧩 [Functional capabilities](../../README.md) › 🎤 [F11 Requirements interview](../README.md) › 📏 [Business rules](README.md) › 📏 BR-F11-02 The technical catalogue covers every technical topic the source project covers
 
-# 📏 BR-F11-02 The technical catalogue covers every technical topic SimpleERP covers
+# 📏 BR-F11-02 The technical catalogue covers every technical topic the source project covers
 
 **Status:** ✅ specified
 
@@ -8,13 +8,13 @@
 
 ## 🗣️ Statement
 
-Every technical topic SimpleERP covers maps to at least one topic of the technical part of the question catalogue, and
+Every technical topic the project the engine was extracted from covers maps to at least one topic of the technical part of the question catalogue, and
 a test of the tool fails when one maps to none.
 
 ## 💭 Why
 
-The owner decided that the interview's technical requirements must cover everything SimpleERP covers
-([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)): SimpleERP is the project the tool
+The owner decided that the interview's technical requirements must cover everything the source project covers
+([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)): the source project is the project the tool
 generalises and the first one to move onto it, so a topic it covers and the catalogue misses is a question the
 interview would never ask, and a requirement the generated specifications would never hold. A coverage written once
 would rot as the catalogue changes, so it is data the tests check at every change
@@ -25,11 +25,11 @@ would rot as the catalogue changes, so it is data the tests check at every chang
 | Case | Result |
 | --- | --- |
 | `REQ-T01-01 A database, bucket and vector collection per company` maps to `TT-29` and `TT-34` | Passes |
-| SimpleERP's "companies and data isolation" generalised as `TT-29 Multi-tenancy and data isolation` | Passes: a topic is generalised, never copied with its ERP wording |
+| The source project's "companies and data isolation" generalised as `TT-29 Multi-tenancy and data isolation` | Passes: a topic is generalised, never copied with its ERP wording |
 | The design page topic "Storage: vectors" maps to `TT-55` | Passes |
 | A row maps to `TT-80`, which the catalogue does not hold | Fails: unknown topic |
 | A change deprecates `TT-42 Maps and geodata` while `REQ-T13-01 Self-hosted map tiles` maps only to it | Fails: the row would map to no released topic |
-| A new SimpleERP decision on a technical topic has no row when P10 re-checks the list | Fails the re-check: a row is added before the phase is done |
+| A new decision of the source project on a technical topic has no row when P10 re-checks the list | Fails the re-check: a row is added before the phase is done |
 | A topic judged out of a generic tool's scope, with its reason, confirmed by the owner | Passes, listed under Gaps of the [technical coverage](../technical-coverage.md) |
 | A gap with no reason | Fails |
 
@@ -42,7 +42,7 @@ the [question catalogue](../question-catalogue.md) and the [technical coverage](
 
 ## 🚧 Exceptions
 
-A SimpleERP topic judged out of a generic tool's scope is a gap, kept as a row with its reason instead of a catalogue
+A topic of the source project judged out of a generic tool's scope is a gap, kept as a row with its reason instead of a catalogue
 topic; only the owner confirms a gap. The current list has none.
 
 ## 🎛️ Configurable

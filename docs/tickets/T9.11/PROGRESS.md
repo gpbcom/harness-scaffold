@@ -10,7 +10,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
 - [📜 D23](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)
 - [📌 REQ-T11-02](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)
-- [📜 D31: Repository description and topics, battle tested on SimpleERP](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md)
+- [📜 D31: Repository description and topics, battle tested on the source project](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md)
 - [📌 REQ-T11-03: User manual](../../specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md)
 - [📌 REQ-T10-01: Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
 - [📌 REQ-T10-02: PyPI package](../../specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md)

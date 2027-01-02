@@ -10,7 +10,7 @@ Decides what the product does: answers the interview, confirms the proposals, wr
 
 ## 👥 Team examples
 
-The founder of a start-up; the product manager of a team; the owner of SimpleERP.
+The founder of a start-up; the product manager of a team; the owner of the project the engine was extracted from.
 
 ## 🎯 Goals
 

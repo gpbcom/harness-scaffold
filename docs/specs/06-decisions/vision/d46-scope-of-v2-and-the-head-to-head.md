@@ -60,8 +60,8 @@ The owner, on 2026-12-11, accepting the recommended option.
 
 ## 🔗 Related
 
-[D26 SimpleERP moves onto the engine](d26-simpleerp-moves-onto-the-engine.md), [D47](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D50](../product/d50-telemetry-opt-in-and-off-by-default.md), [D51](../distribution/d51-the-repository-goes-public-once-p5-is-done.md), [the roadmap](../../00-vision/roadmap/README.md)
+[D26 The source project moves onto the engine](d26-simpleerp-moves-onto-the-engine.md), [D47](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D50](../product/d50-telemetry-opt-in-and-off-by-default.md), [D51](../distribution/d51-the-repository-goes-public-once-p5-is-done.md), [the roadmap](../../00-vision/roadmap/README.md)
 
 ---
 
-⬅️ [D26 SimpleERP moves onto the engine](d26-simpleerp-moves-onto-the-engine.md) · ⬆️ [Up](README.md) · ➡️ [D47 V2 keeps today's behaviour and asks when in doubt](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+⬅️ [D26 The source project moves onto the engine](d26-simpleerp-moves-onto-the-engine.md) · ⬆️ [Up](README.md) · ➡️ [D47 V2 keeps today's behaviour and asks when in doubt](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)

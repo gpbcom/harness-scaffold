@@ -20,7 +20,7 @@ Where a vendor's page gave no figure, this report says **not found** (TKT-8).
   shares with your own chats.
 - **P1 cost about $151 at list price, about $12.55 a ticket.** Opus made 61 % of it on 31 % of the tokens. Haiku made
   3 % on 31 % of the tokens. **Cache writes are 40 % of the money**, as much as output. Every one of the 1,403 agents
-  started since 2026-12-03 loads about 15k tokens of project instructions, most of it AGENT.md's SimpleERP-only text.
+  started since 2026-12-03 loads about 15k tokens of project instructions, most of it AGENT.md's text that applies only to the source project.
 - **GitHub Actions is past its included $12** (my rebuild: $12.91 by 2026-12-06), and artifact storage is past its
   500 MB (1.8 GB). Three causes: macOS on every pull request (60 %), rounding per job (39 %), and the full matrix for
   every change. One pull request to `.github/workflows/` brings a pull request from about $0.21 to about $0.03.
@@ -118,7 +118,7 @@ Output is 45 % of P1's cost, cache writes 40 %, cache reads 15 %.
    the input price. About 15k tokens of it are the same project instructions every time: AGENT.md (46 KB), the TKT
    index (11 KB) and CLAUDE.md (4.5 KB). Over 1,403 agents, that is **up to 21M of the 64.6M cache-write tokens**
    (less where agents of one kind start within five minutes of each other and share the cache). More than half of
-   AGENT.md is SimpleERP's text that its own preamble says does not apply here (FastAPI layers, mono-repo, front ends).
+   AGENT.md is the source project's text that its own preamble says does not apply here (FastAPI layers, mono-repo, front ends).
 
 ### 🛠️ What to change in the harness, ranked
 
@@ -171,7 +171,7 @@ All figures are for 2026-12-01 to 2026-12-06, rebuilt from each job's start and 
 at GitHub's rates: Linux 2-core $0.006, Windows $0.010, macOS $0.062 a minute. Jobs that never got a runner (macOS
 jobs cancelled after 15 minutes in the queue, "not acquired by Runner of type hosted") are not counted, as GitHub does
 not bill a queue. **The account is on GitHub Free:** $12 of included compute a month (2,000 Linux minutes) and 500 MB
-of artifact storage. Only `harness-scaffold` spends it: SimpleERP, being public, runs free.
+of artifact storage. Only `harness-scaffold` spends it: the project the engine was extracted from, being public, runs free.
 
 **By runner.**
 
@@ -243,7 +243,7 @@ person (TKT-15).
 | 6 | **The 1-core runner for the tiny jobs:** `runs-on: ubuntu-slim` for `gitflow`, `automerge` and the `changes` job, at $0.002 a minute instead of $0.006. Check first that its image holds `gh`, `jq` and `python3` | two thirds of those jobs' cost | A single-CPU container, not a VM: fine for API calls, not for tests |
 | 7 | **Artifacts only for a release:** upload the frozen binaries only on `release/*`, a tag or `workflow_dispatch`, with `retention-days: 7` elsewhere if they stay; set the repository's retention to the minimum needed; delete the 101 live artifacts now | storage back under 500 MB | A binary of an ordinary commit must be rebuilt to be tried |
 | 8 | **A fast failure before the dear jobs:** in the daily and release matrix, the Windows and macOS jobs `needs:` the Linux job, so a lint or test failure costs no macOS minute | small (failures were 3 % of the cost) | The matrix ends a minute or two later |
-| 9 | **A self-hosted runner for the Linux jobs** on the owner's machine: self-hosted runners use no included compute (GitHub postponed its planned $0.002 a minute for them, with no new date) | every Linux minute | The machine was saturated by agent runs in SimpleERP's P0; a runner must stay off when tickets run, and must never serve a public repository |
+| 9 | **A self-hosted runner for the Linux jobs** on the owner's machine: self-hosted runners use no included compute (GitHub postponed its planned $0.002 a minute for them, with no new date) | every Linux minute | The machine was saturated by agent runs in the source project's P0; a runner must stay off when tickets run, and must never serve a public repository |
 
 **What the pull request path would look like** (a sketch, not tested):
 
@@ -331,7 +331,7 @@ fixes the waste: at December's pace, Pro's allowance would be gone in ten days t
 ## 🌐 Part 3: the Git hosts and their CI, for the engine's users
 
 The engine generates each host's pipeline ([REQ-T03-06](specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)),
-modelled on SimpleERP's `.github/workflows/`. On a free account, that model would spend a GitLab month in days and
+modelled on the source project's `.github/workflows/`. On a free account, that model would spend a GitLab month in days and
 a Bitbucket month in one.
 
 | | GitHub Free | GitLab Free | Bitbucket Free |
@@ -428,7 +428,7 @@ publish a MkDocs Material site on GitHub Pages at each release.
 | **Docker Hub pulls** | 100 pulls in 6 hours anonymous, 200 signed in (the pricing page says 100 an hour; the two pages disagree) | Authenticate in CI, cache images, or publish the QA images to the GitHub container registry (free, with notice before any charge) |
 | **Playwright** | Free (Apache-2.0) | Cache the browsers between CI runs; render mock-ups on the local machine, not in CI ([REQ-T12-01](specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)) |
 | **Git LFS on GitHub** | 10 GiB storage and 10 GiB transfer a month on Free | Keep images small, as the logo's SVG already is |
-| **Paid AI APIs in tests**, if any appear | Money per run | The cost guard SimpleERP's other projects use ($20 per ticket, a run refused when its estimate does not fit) is the pattern |
+| **Paid AI APIs in tests**, if any appear | Money per run | The cost guard the source project's other projects use ($20 per ticket, a run refused when its estimate does not fit) is the pattern |
 | **Operating system keyring, plain Git** | Free | Nothing |
 
 ---

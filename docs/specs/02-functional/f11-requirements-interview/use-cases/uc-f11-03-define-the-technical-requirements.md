@@ -31,7 +31,7 @@ Once per project, then once per change of the stack ([UC-F11-06](../../../02-fun
 
 ## 🛬 Postconditions
 
-- **Success:** each technical topic has a state and each answer is in the record. Each answer that has a `harness.yaml` key is also written there, validated by the model of [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md). `INTERVIEW.md` names the key beside the answer. The technical coverage of SimpleERP's topics stays complete because the catalogue holds them all ([BR-F11-02](../../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md), [technical coverage](../technical-coverage.md)).
+- **Success:** each technical topic has a state and each answer is in the record. Each answer that has a `harness.yaml` key is also written there, validated by the model of [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md). `INTERVIEW.md` names the key beside the answer. The technical coverage of the source project's topics stays complete because the catalogue holds them all ([BR-F11-02](../../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md), [technical coverage](../technical-coverage.md)).
 - **Failure or stop:** the answers given stay in the record and in `harness.yaml`. A value that fails validation is in neither.
 
 ## 👣 Main flow

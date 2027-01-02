@@ -6,18 +6,18 @@
 
 ## 🗺️ Context
 
-SimpleERP's templates are made for an ERP: notifications, audit events, permissions, MCP and A2A exposure, regulatory references, screens of a web application. Harness-Scaffold is a command line.
+The source project's templates are made for an ERP: notifications, audit events, permissions, MCP and A2A exposure, regulatory references, screens of a web application. Harness-Scaffold is a command line.
 
 ## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
-| SimpleERP's templates unchanged | Identical format, but many sections empty or forced |
-| **SimpleERP's templates adapted** | Same kinds, IDs and rules; the use case gains commands, files written and adapters, the screen becomes a terminal screen, an interface template is added, the ERP-only kinds (list view, journey, component, country rule) are left out |
+| The source project's templates unchanged | Identical format, but many sections empty or forced |
+| **The source project's templates adapted** | Same kinds, IDs and rules; the use case gains commands, files written and adapters, the screen becomes a terminal screen, an interface template is added, the ERP-only kinds (list view, journey, component, country rule) are left out |
 
 ## 🔑 Choice
 
-Harness-Scaffold's specifications use SimpleERP's templates adapted to a developer tool.
+Harness-Scaffold's specifications use the source project's templates adapted to a developer tool.
 
 ## 🖋️ Decided by
 

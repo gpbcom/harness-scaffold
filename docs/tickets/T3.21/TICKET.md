@@ -21,7 +21,7 @@
 
 - [📌 REQ-T06-09 One credit check shared by every session](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)
 - [📜 D41 One credit check shared by every session](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
-- [📜 D34 A bootstrap harness copied from SimpleERP's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
+- [📜 D34 A bootstrap harness copied from the source project's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
 ## 🏗️ Technical pages it builds on

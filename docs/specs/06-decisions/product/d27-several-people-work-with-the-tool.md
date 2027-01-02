@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-SimpleERP's harness runs every ticket in one shared checkout on one machine, with one person approving. Harness-Scaffold serves teams.
+The source project's harness runs every ticket in one shared checkout on one machine, with one person approving. Harness-Scaffold serves teams.
 
 ## ⚖️ Options
 

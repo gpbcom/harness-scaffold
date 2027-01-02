@@ -10,7 +10,7 @@ The columns are the tool's own states: each ticket state (Backlog, Ready, Planne
 
 ## 💭 Why
 
-GitHub Projects has status options, Jira has workflow statuses with transitions, GitLab has board lists and labels. The harness works in one set of ticket states and cannot rename the tool's. A mapping lets each team keep the names and workflow it already has. It generalises SimpleERP's columns of TKT-17.
+GitHub Projects has status options, Jira has workflow statuses with transitions, GitLab has board lists and labels. The harness works in one set of ticket states and cannot rename the tool's. A mapping lets each team keep the names and workflow it already has. It generalises the source project's columns of TKT-17.
 
 ## 🔎 Examples
 

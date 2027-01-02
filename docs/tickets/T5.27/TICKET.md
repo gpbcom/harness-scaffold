@@ -19,7 +19,7 @@
 ## 📚 Features, use cases and business rules
 
 - [📌 REQ-T06-19 The engine does everything the bootstrap does before replacing it](../../specs/03-technical/t06-orchestrator/requirements/req-t06-19-the-engine-does-everything-the-bootstrap-does-before-replacing-it.md): "proved by a parity checklist built from the TKT rules and the bootstrap's features, each item proved by a test".
-- [📜 D34 A bootstrap harness copied from SimpleERP's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md): "Once P5 is done, the engine runs Harness-Scaffold's own tickets and the copy is removed".
+- [📜 D34 A bootstrap harness copied from the source project's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md): "Once P5 is done, the engine runs Harness-Scaffold's own tickets and the copy is removed".
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): today's behaviour is unchanged, and the `default` pack reproduces today's flow with its existing tests passing unchanged.
 
 ## 🏗️ Technical pages it builds on
@@ -49,7 +49,7 @@
 ## 🚫 Out of scope
 
 - Removing the bootstrap harness, which happens once P5 is done, see [📜 D34](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md).
-- Running a ticket of SimpleERP end to end on the engine, which P10 takes, see [🛣️ P5: what it hands to the next phases](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#dependencies).
+- Running a ticket of the source project end to end on the engine, which P10 takes, see [🛣️ P5: what it hands to the next phases](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#dependencies).
 
 ## 🧐 Assumptions
 

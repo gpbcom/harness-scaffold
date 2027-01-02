@@ -18,7 +18,7 @@ The committed work reaches the development branch through a pull request that th
 
 ## ⚡ Trigger
 
-The developer types `hscaffold board publish --title "<title>" --body-file <file>` (SimpleERP's `publish.py`), from the branch's checkout. The ticket commands call the same code at their finish ([UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
+The developer types `hscaffold board publish --title "<title>" --body-file <file>` (the source project's `publish.py`), from the branch's checkout. The ticket commands call the same code at their finish ([UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
 
 ## ⏰ Frequency
 
@@ -51,7 +51,7 @@ Once per branch of work, and again after each new commit pushed to it.
 - **A1. A pull request is already open.** The engine labels it if it lacks the label, opens no second one, and prints its address.
 - **A2. Plain Git** (`git.host: plain`). Step 4 is done, steps 5 to 7 are not: the command says the host has no pull request, that a person merges the branch into the development branch, and what the person types to do it ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)). With no remote, nothing is pushed and the command says so. The exit code is zero.
 - **A3. Each host merges its own way.** GitHub: a workflow of the project merges once checks pass, where the repository has no native auto-merge. GitLab: merge when the pipeline succeeds. Bitbucket: the adapter's own mechanism ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md), [REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md), [REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)). The rendered pipeline files are managed files ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
-- **A4. A pull request that changes the CI files.** Where the host does not let its automation token merge it, the pull request is left to a person with a label and a comment saying why (as SimpleERP's `needs-person`).
+- **A4. A pull request that changes the CI files.** Where the host does not let its automation token merge it, the pull request is left to a person with a label and a comment saying why (as the source project's `needs-person`).
 - **A5. A draft pull request** of an agent team is never merged by the automation, only by a person ([UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md)).
 - **A6. A person's own approval is required** (a reviewer role named for the repository). The pull request waits for it, and the automerge label does not override the host's required approvals ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 

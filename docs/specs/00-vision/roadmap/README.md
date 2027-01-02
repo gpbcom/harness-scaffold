@@ -5,14 +5,14 @@
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 The roadmap is proposed (Proposed) from the founding interview: eleven phases, P0 to P10, built in the order their
-dependencies need, the last one moving SimpleERP onto the engine
+dependencies need, the last one moving the project the engine was extracted from onto the engine
 ([D26](../../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)). Each ticket is `T<phase>.<nn>` and is worked
 with the harness method itself: written, planned, approved, run, reviewed, committed once. Each ticket names its real
 prerequisites, the tickets that build what it uses, in the ticket graph ([D48](../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)), and a sprint only groups tickets for
 reading: a ticket starts as soon as its prerequisites are merged and the start rule allows it, as many at once as the
 machine allows, under the team's cap ([D33](../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)).
 Until the engine runs its own tickets
-after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
+after P5, Harness-Scaffold is built with a copy of the source project's harness
 ([D34](../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
 ## 🛣️ Phases
@@ -29,7 +29,7 @@ after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 | P7 | [Project adoption](phases/08-p7-project-adoption.md) | `hscaffold adopt` installs the harness on an existing project, its rules extracted from four sources and confirmed, and its screens reverse engineered | F2, F10, T12 | 3 | 11 |
 | P8 | [QA persona fleet](phases/09-p8-qa-persona-fleet.md) | A generic QA persona fleet that tests a product black-box from its specifications, with deterministic verdicts | F8 | 1 | 7 |
 | P9 | [Distribution, documentation and 1.0](phases/10-p9-distribution-and-documentation.md) | Every install channel, the user manual and the technical documentation, one path for every agent call, Claude Desktop and ChatGPT Desktop, the engine extensible at every level with the bootstrap harness's improvements and optional releases, its promotion, no model field a dictionary, faster tickets with the same gates, every command in the catalogue and specifications that follow the code, a project moved with its specifications and its open tickets, every stage whatever the harness and the AI tool, and the 1.0.0 release | T10, T11 (T1 to T8, T12, T13, F2, F3, F4, F5, F6) | 13 | 89 |
-| P10 | [SimpleERP on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP's harness replaced by the engine with no stop of its work, its open tickets carried over and its specifications converted, with no redundant code left, and a real ticket run end to end | All | 1 | 7 |
+| P10 | [The source project on Harness-Scaffold](phases/11-p10-simpleerp-on-harness-scaffold.md) | The source project's harness replaced by the engine with no stop of its work, its open tickets carried over and its specifications converted, with no redundant code left, and a real ticket run end to end | All | 1 | 7 |
 
 **Total: 11 phases, 45 epics, 252 tickets.**
 
@@ -49,14 +49,14 @@ flowchart LR
     P6 --> P9[P9 Distribution, docs and 1.0]
     P7 --> P9
     P8 --> P9
-    P9 --> P10[P10 SimpleERP on Harness-Scaffold]
+    P9 --> P10[P10 The source project on Harness-Scaffold]
 ```
 
 ## 🎫 Epics and tickets
 
 ### P0 Foundations
 
-- **E0.1 Repository and rules:** T0.01 Repository layout, uv workspace and Apache-2.0 licence · T0.02 Coding rules of SimpleERP's AGENT.md and their convention tests · T0.03 CI on Windows, macOS and Linux · T0.04 Bootstrap harness to build Harness-Scaffold
+- **E0.1 Repository and rules:** T0.01 Repository layout, uv workspace and Apache-2.0 licence · T0.02 Coding rules of the source project's AGENT.md and their convention tests · T0.03 CI on Windows, macOS and Linux · T0.04 Bootstrap harness to build Harness-Scaffold
 - **E0.2 Engine core:** T0.05 Package, entry point and `hscaffold --version` · T0.06 `harness.yaml` model and its validation · T0.07 Registry of language packs and adapters · T0.08 Logging and error messages
 - **E0.3 Terminal and packaging:** T0.09 Terminal kit: theme, prompts, progress bars, plain and non-interactive output · T0.10 First frozen binary built by cx_Freeze on the three operating systems
 - **E0.4 Documentation base:** T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton
@@ -71,7 +71,7 @@ flowchart LR
 
 - **E2.1 Language packs:** T2.01 Language pack interface · T2.02 Python pack: uv, ruff, mypy, pytest · T2.03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright · T2.04 Several packs in one repository
 - **E2.2 Setup wizard:** T2.05 Wizard steps and their prompts · T2.06 Summary and `harness.yaml` written · T2.07 Generation of the skeleton and the harness with progress bars · T2.08 Replay from `harness.yaml` with no question · T2.09 Resume of an interrupted setup · T2.13 The `init` command wired end to end, with the resume
-- **E2.3 Requirements interview:** T2.10 Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP · T2.11 Interview skill rendered for each AI coding tool, writing `INTERVIEW.md` · T2.12 Interview check, resume, and the technical answers carried into `harness.yaml`
+- **E2.3 Requirements interview:** T2.10 Question catalogue of the requirements interview, functional and technical, and its coverage of the source project · T2.11 Interview skill rendered for each AI coding tool, writing `INTERVIEW.md` · T2.12 Interview check, resume, and the technical answers carried into `harness.yaml`
 
 ### P3 Rules and specifications
 
@@ -128,9 +128,9 @@ flowchart LR
 - **E9.12 Moving a project with its specifications and its tickets:** T9.79 Specifications of any layout converted through a spec profile · T9.80 The open tickets of another harness carried over
 - **E9.13 Every stage whatever the harness and the AI tool:** T9.82 The engine's ticket folder set in its configuration · T9.83 Adoption reads the instructions, settings and hooks of every AI tool · T9.84 Every tool's hooks, role guard in CI and status line, or their fallback · T9.85 Structured output, sandbox, tokens, MCP client, rule layout and rate-limit answers on every tool, or their fallback · T9.86 Harness profiles and the generic carry-over · T9.87 BMAD, OpenSpec and any method imported through a spec profile · T9.88 An unknown harness or specification layout found by the scan, its profile drafted by an agent · T9.89 No project named before P10
 
-### P10 SimpleERP on Harness-Scaffold
+### P10 The source project on Harness-Scaffold
 
-- **E10.1 Migration:** T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine · T10.06 SimpleERP's specifications converted to the engine's format · T10.07 The switch rehearsed on a copy, every open ticket carried over
+- **E10.1 Migration:** T10.01 The source project's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on the source project and its review · T10.03 `<project>_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of the source project moved onto F8 · T10.05 A real ticket of the source project run end to end on the engine · T10.06 The source project's specifications converted to the engine's format · T10.07 The switch rehearsed on a copy, every open ticket carried over
 
 ## 🗂️ Contents
 

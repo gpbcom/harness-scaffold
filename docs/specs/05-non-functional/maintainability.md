@@ -6,7 +6,7 @@
 
 ## 🗣️ Statement
 
-1. **NFR-MAINT-01.** The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
+1. **NFR-MAINT-01.** The engine's own code must follow the source project's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
 2. **NFR-MAINT-02.** A language, a Git host, a project-management tool or an AI coding tool must be added by a pack or an adapter found through the registry, never by a change to the engine: the engine holds no list of their names.
 3. **NFR-MAINT-03.** Every interface must have a contract suite that runs on every pack and adapter, and an interface version, so that an unsupported version is refused with the versions needed.
 4. **NFR-MAINT-04.** Every command must be a thin class that holds no logic and calls a module, with its logs on stderr, and every command has a second-run test.
@@ -19,7 +19,7 @@
 
 ## 💭 Why
 
-The tool is meant to outlive its first four AI coding tools and its first two languages ([D3](../06-decisions/product/d3-language-packs.md), [D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)). Adding Go, GitLab-like hosts or a fifth AI tool must be a package, and the engine written with the rules that its Python pack ships proves them ([REQ-T01-05](../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), [REQ-T02-01](../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T05-01](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)). AI tools change their command lines often, so contract suites and the doctor's version check make a break visible ([UC-F3-05](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)). SimpleERP will move onto the engine, so a regression costs two projects ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)).
+The tool is meant to outlive its first four AI coding tools and its first two languages ([D3](../06-decisions/product/d3-language-packs.md), [D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)). Adding Go, GitLab-like hosts or a fifth AI tool must be a package, and the engine written with the rules that its Python pack ships proves them ([REQ-T01-05](../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), [REQ-T02-01](../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T05-01](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)). AI tools change their command lines often, so contract suites and the doctor's version check make a break visible ([UC-F3-05](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)). The source project will move onto the engine, so a regression costs two projects ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)).
 
 ## ☑️ Acceptance criteria
 

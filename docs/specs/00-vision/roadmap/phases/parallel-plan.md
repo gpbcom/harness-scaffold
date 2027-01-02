@@ -48,7 +48,7 @@ gantt
 **Ready now**, every ticket they need merged:
 
 - T0.01: Repository layout, uv workspace and Apache-2.0 licence
-- T0.02: Coding rules of SimpleERP's AGENT.md and their convention tests
+- T0.02: Coding rules of the source project's AGENT.md and their convention tests
 - T0.03: CI on Windows, macOS and Linux
 - T0.04: Bootstrap harness to build Harness-Scaffold
 - T9.73: The queues of a run, measured

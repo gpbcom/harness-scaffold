@@ -22,7 +22,7 @@ The person types `hscaffold board create`, once the roadmap's phase pages exist 
 
 ## ⏰ Frequency
 
-Once per project, then again whenever the roadmap's pages, the ticket graph or the specifications they cite change on the development branch (as SimpleERP's `board.py refresh`).
+Once per project, then again whenever the roadmap's pages, the ticket graph or the specifications they cite change on the development branch (as the source project's `board.py refresh`).
 
 ## 🛫 Preconditions
 
@@ -80,8 +80,8 @@ Once per project, then again whenever the roadmap's pages, the ticket graph or t
 
 ## 📁 Files written
 
-- The tracked board file, which records what exists on the tool: the project, the item identifiers, the links and the milestones, and nothing that changes at each move (path `.hscaffold/board.json`, as SimpleERP's `.claude/github.json`).
-- The local cache of the columns, untracked, under the repository's own Git folder (path `.git/hscaffold/board-items.json`, as SimpleERP's `.git/erp/board-items.json`).
+- The tracked board file, which records what exists on the tool: the project, the item identifiers, the links and the milestones, and nothing that changes at each move (path `.hscaffold/board.json`, as the source project's `.claude/github.json`).
+- The local cache of the columns, untracked, under the repository's own Git folder (path `.git/hscaffold/board-items.json`, as the source project's `.git/erp/board-items.json`).
 - Nothing in the user's scope.
 
 ## 🪛 Adapters involved

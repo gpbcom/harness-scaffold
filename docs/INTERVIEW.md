@@ -2,20 +2,20 @@
 
 **Date:** 2026-12-03. **Status:** decided by the owner, the input of the specifications and roadmap to write next.
 
-Harness-Scaffold generalises the Claude Code harness of SimpleERP (`.claude/`, `erp_harness`, its rules, agents,
+Harness-Scaffold generalises the Claude Code harness of the source project (`.claude/`, `<project>_harness`, its rules, agents,
 skills, workflows and hooks) so that any team can use it, whatever its programming languages, Git host, project
-management tool and AI coding tool. Once it is finished, SimpleERP uses it.
+management tool and AI coding tool. Once it is finished, the project the engine was extracted from uses it.
 
 ## 🏗️ Shape of the tool
 
 | Topic | Decision |
 | --- | --- |
-| Relationship with SimpleERP | **An engine library plus generated configuration.** The generic Python of `erp_harness` (checks, tickets, plans, board, retro-specs...) becomes an installable engine. Each project holds only the thin files generated from templates: agents, skills, rules, hooks, CI. SimpleERP then deletes `erp_harness` and depends on the engine |
+| Relationship with the source project | **An engine library plus generated configuration.** The generic Python of `<project>_harness` (checks, tickets, plans, board, retro-specs...) becomes an installable engine. Each project holds only the thin files generated from templates: agents, skills, rules, hooks, CI. The source project then deletes `<project>_harness` and depends on the engine |
 | Language of the tool | **Python**, with **rich** for the terminal graphics and progress bars and **Typer** for the commands |
 | Repository | A new open-source repository, **`gpbcom/harness-scaffold`**, cloned at `/home/guillaume/Documents/Projects/Others/harness-scaffold`. Nothing is pushed to GitHub before the owner confirms it |
 | Name | Package **`harness-scaffold`**, command **`hscaffold`** (`hscaffold init`, `hscaffold adopt`, `hscaffold upgrade`) |
-| Licence | **Apache-2.0** (SimpleERP itself stays AGPL-3.0) |
-| Own coding rules | **SimpleERP's `AGENT.md`**: one class per file, five files per folder, Google docstrings, banners, sync before async, typing and logging rules, `SE` exceptions, all enforced by convention tests. They are also the rules its Python language pack ships |
+| Licence | **Apache-2.0** (the source project itself stays AGPL-3.0) |
+| Own coding rules | **The source project's `AGENT.md`**: one class per file, five files per folder, Google docstrings, banners, sync before async, typing and logging rules, `SE` exceptions, all enforced by convention tests. They are also the rules its Python language pack ships |
 
 ## 🧩 What it adapts to
 
@@ -56,19 +56,19 @@ management tool and AI coding tool. Once it is finished, SimpleERP uses it.
 1. **Tickets, plan and run:** roadmap tickets, `TICKET.md` and `PLAN.md`, the task graph in waves, worktrees and
    hand-offs, verifier, reviewer, one commit per ticket, the done check.
 2. **Specs and retro-specs:** the specification format of one page per item with its templates and IDs, the spec
-   checks, and the retro-specs mechanism (SimpleERP's TKT-34).
+   checks, and the retro-specs mechanism (the source project's TKT-34).
 3. **Board, GitFlow and release:** the board sync, GitFlow branches with automerge pull requests, and the release
    with its changelog and notes.
 4. **Rules and enforcement:** the rule index and pages, `enforcement.json`, the convention tests, the hooks (format
    and check on edit), the progress reports and the efficiency reports.
 5. **QA persona fleet:** a generic module (personas from the specifications, black-box runs, deterministic verdicts,
-   reports), designed from `qa/docs/SIMPLEERP-QA-FLEET.md`. SimpleERP's QA phases Q1 to Q11 are built on it rather
+   reports), designed from `qa/docs/<PROJECT>-QA-FLEET.md`. The source project's QA phases Q1 to Q11 are built on it rather
    than in `qa/`.
 
 ## 🖥️ Usage
 
 - **Empty project:** `hscaffold init` creates the harness **and the project's skeleton** for its languages: layout,
-  package manager, linters, test runner, CI pipeline, a README in the shape of SimpleERP's, and the specifications
+  package manager, linters, test runner, CI pipeline, a README in the shape of the source project's, and the specifications
   folder with its templates.
 - **Existing project:** `hscaffold adopt` extracts the rules already there, from four sources:
   - the AI-tool instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.claude/`, `.codex/`);
@@ -93,15 +93,15 @@ management tool and AI coding tool. Once it is finished, SimpleERP uses it.
 
 ## 📖 Open source and documentation
 
-- A professional `README.md` in the shape of SimpleERP's, with the custom logo **the owner provides** (a placeholder
+- A professional `README.md` in the shape of the source project's, with the custom logo **the owner provides** (a placeholder
   until then).
 - The technical documentation and the user manual, in Markdown in `docs/`, published as a **MkDocs Material** site on
   GitHub Pages at each release.
 
 ## ➡️ Next step
 
-Write Harness-Scaffold's **specifications and phased roadmap in SimpleERP's own format** (vision, features, use cases,
+Write Harness-Scaffold's **specifications and phased roadmap in the source project's own format** (vision, features, use cases,
 business rules, decisions, roadmap phases with their tickets) in this repository, for the owner to review before any
-code is written. The last phase moves SimpleERP onto the engine.
+code is written. The last phase moves the source project onto the engine.
 
 Done on 2026-12-03: [the specifications](specs/README.md) and [the roadmap](specs/00-vision/roadmap/README.md).

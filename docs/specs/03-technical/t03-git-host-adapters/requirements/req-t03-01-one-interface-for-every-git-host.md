@@ -10,7 +10,7 @@ The engine must reach a Git host only through one interface, [I-T03-01](../../..
 
 ## 💭 Why
 
-[D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md) chose four hosts for the first release and a documented interface for the others. The tickets, the board and the release call the host through the interface, so a new host changes no caller ([U07](../../../01-users/personas/u07-adapter-contributor.md)). SimpleERP's harness calls `gh` directly, which the engine generalises.
+[D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md) chose four hosts for the first release and a documented interface for the others. The tickets, the board and the release call the host through the interface, so a new host changes no caller ([U07](../../../01-users/personas/u07-adapter-contributor.md)). The source project's harness calls `gh` directly, which the engine generalises.
 
 ## ☑️ Acceptance criteria
 

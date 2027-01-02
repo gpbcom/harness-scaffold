@@ -192,7 +192,7 @@ step). The templates of the workflow and form files use the managed files of [P1
 | --- | --- |
 | P8 QA persona fleet | The board and the issue forms, where the fleet's bugs are filed, and the people and roles the fleet's findings are assigned to |
 | P9 Distribution, documentation and 1.0 | The release workflow that publishes every install channel and the 1.0 release |
-| P10 SimpleERP on Harness-Scaffold | The board, GitFlow and release that replace SimpleERP's own scripts |
+| P10 The source project on Harness-Scaffold | The board, GitFlow and release that replace the source project's own scripts |
 
 ## <a id="risks"></a>🎲 Risks
 

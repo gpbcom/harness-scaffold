@@ -58,7 +58,7 @@
 
 ## 🚫 Out of scope
 
-- The catalogue of questions and its coverage of SimpleERP, see [T2.10](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06).
+- The catalogue of questions and its coverage of the project the engine was extracted from, see [T2.10](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06).
 - The interview skill rendered for each AI coding tool and the writing of `INTERVIEW.md`, see [T2.11](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s06).
 - The wizard's own steps and their skipping of a key already set, see [T2.05](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07).
 - The specifications generated from the interview record, see [T5.13](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).

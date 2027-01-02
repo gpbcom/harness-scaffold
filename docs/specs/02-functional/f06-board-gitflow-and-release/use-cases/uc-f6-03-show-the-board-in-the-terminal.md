@@ -144,7 +144,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Without `--sync`, the screen prints within one second on a roadmap of 500 tickets, because it never waits for the tool (as SimpleERP's status line reads a local cache).
+- Without `--sync`, the screen prints within one second on a roadmap of 500 tickets, because it never waits for the tool (as the source project's status line reads a local cache).
 - Meaning is never carried by colour alone: each column has a name and a symbol ([S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)).
 
 ## 📝 Related use cases

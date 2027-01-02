@@ -15,4 +15,4 @@ bringing up nodes...
 ........................................................................ [ 91%]
 ..........................................................               [100%]
 706 passed in 5.15s
-warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/simple-erp/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/<project>/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

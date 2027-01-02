@@ -45,7 +45,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 2026-12-04 10:12 | Review 2 (confirm fixes) | reviewer | ✅ 0 blocking, 1 follow-ups |
 | 2026-12-04 10:12 | Waiting for the person's code review: nothing is committed or pushed until PLAN.md says **Push:** 🟢 Approved (TKT-18) | workflow | 👀 |
 | 2026-12-04 10:14 | The three redrawn graphs of src/hscaffold, commands and terminal tracked as T0.08's own files (track), so the push commit carries them with their READMEs | coordinator | 🟢 |
-| 2026-12-04 10:17 | Code review by the person: SimpleERP's boxed Internal Helpers Methods and Publicly Exposed Methods banners in every class of src, and no logger passed when a class is created (each class makes its own); package_version.py and version_flag.py tracked | 👤 person | 🟢 |
+| 2026-12-04 10:17 | Code review by the person: the source project's boxed Internal Helpers Methods and Publicly Exposed Methods banners in every class of src, and no logger passed when a class is created (each class makes its own); package_version.py and version_flag.py tracked | 👤 person | 🟢 |
 | 2026-12-04 10:22 | Push approved after the code review | 👤 person | 🟢 |
 | 2026-12-04 10:22 | Verify 1 | verifier | ✅ passed |
 

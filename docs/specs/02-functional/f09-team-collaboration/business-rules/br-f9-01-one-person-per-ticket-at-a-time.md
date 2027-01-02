@@ -10,7 +10,7 @@ A ticket has at most one claimant at a time, and only the claimant runs it.
 
 ## 💭 Why
 
-Two people on one ticket would build the same plan twice and meet in a merge conflict. SimpleERP has one person and one checkout, so it never needed a claim. With several people on several machines, the claim must be seen by everyone, so it is held on the board item, which every clone reads through the project-management adapter ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md), [REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+Two people on one ticket would build the same plan twice and meet in a merge conflict. The project the engine was extracted from has one person and one checkout, so it never needed a claim. With several people on several machines, the claim must be seen by everyone, so it is held on the board item, which every clone reads through the project-management adapter ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md), [REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 
 ## 🔎 Examples
 

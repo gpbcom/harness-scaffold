@@ -129,7 +129,7 @@ the older folders hold fewer outputs.
 ## 📋 The pages that are not a ticket
 
 - **[`LESSONS.md`](LESSONS.md).** One lesson per problem, with an ID `L-<nn>` that never changes and is never reused (the
-  lessons copied from SimpleERP keep their IDs, so there are gaps). Each lesson has `Status`, `Seen`, `What happened`,
+  lessons copied from the source project keep their IDs, so there are gaps). Each lesson has `Status`, `Seen`, `What happened`,
   `Cause`, `Fix`, then `Test` and `Rule` once fixed. Statuses: 🔴 Open, 🟡 Worked around, 🟢 Closed (fix, test and rule all
   exist), ⚪ By design. Its summary table counts them by status. `python3 .claude/scripts/reports/lessons.py` writes it (`add`, `update`, `list`, `format`) and `lessons.py
   check`, run by CI, refuses a page in another shape or a lesson the harness cites that is not here. Nothing else edits it.

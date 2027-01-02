@@ -4,7 +4,7 @@
 
 ## 🔭 What it does
 
-- The root page of the repository now has the shape of SimpleERP's, with an Architecture diagram, an install command for each channel, the first run and a link to the documentation site.
+- The root page of the repository now has the shape of the source project's, with an Architecture diagram, an install command for each channel, the first run and a link to the documentation site.
 - The logo kept by the owner is described as the owner's, no longer as a placeholder.
 - A developer can ask a README check for every gap: a missing or misordered section, a broken relative link and a Mermaid block that does not parse.
 - Tests compare the Quick start with the sources of each install channel, and check measurable properties of the logo files.

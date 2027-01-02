@@ -1,13 +1,14 @@
 # Harness-Scaffold
 
-Below this section is SimpleERP's `AGENT.md`, verbatim (D21, REQ-T01-06); where they differ, this section wins.
+Below this section is the source project's `AGENT.md`, verbatim but for its name (D21, D70, REQ-T01-06); where
+they differ, this section wins.
 
 **Not applying here:** the FastAPI layers, services, `erp_models` and the models library, "Mono-repo" (services,
-images, front ends, CI/CD, `@simpleerp`), the FastAPI application of "Lifecycle and factories", "Harness code" and the
+images, front ends, CI/CD, `@<project>`), the FastAPI application of "Lifecycle and factories", "Harness code" and the
 graphify graphs of "READMEs".
 The engine is one package, `src/hscaffold/`, laid out as in `docs/specs/03-technical/repository-layout.md`.
 
-**Reversed:** SimpleERP has no command line, but the engine IS one:
+**Reversed:** it has no command line, but the engine IS one:
 
 - Typer is imported only in `src/hscaffold/command/`, and `argparse`, `optparse` and `getopt` never.
 - A command class holds no logic (no branch, loop, `try`, `with`, comprehension): it calls a module.
@@ -125,7 +126,7 @@ branches on enums, and classes sharing a public method name share a base class.
 
 # AGENT.md
 
-How code is written in SimpleERP. See `README.md` for what it does and how to use it.
+How code is written. See `README.md` for what it does and how to use it.
 
 When you edit a file, follow these rules even where a neighbouring file does not.
 
@@ -237,7 +238,7 @@ A new kind comes with a decision (D576, [D388](docs/specs/06-decisions/vision/d3
 
 ## Mono-repo
 
-SimpleERP is a mono-repo with the back end and the front end apart
+The product is a mono-repo with the back end and the front end apart
 ([D438](docs/specs/06-decisions/technical/d438-repository-layout.md)): Python back-end micro-services and Vue front
 ends, each with its own Docker image. The first tickets of phase P0 create this layout, and the tests of
 `tests/conventions/` that enforce it.
@@ -257,7 +258,7 @@ ends, each with its own Docker image. The first tickets of phase P0 create this 
 | `sdk/` | The plugin SDK ([D425](docs/specs/06-decisions/technical/d425-plugin-sdk-and-cli.md)), built on `backend/models/` |
 | `infra/compose/`, `infra/helm/`, `infra/terraform/` | The laptop and one-server Compose profiles, the Helm charts, the Terraform modules and cloud deployments |
 | `packs/countries/`, `packs/sectors/` | The country and sector packs, as data |
-| `qa/` | QA persona fleet: black-box agents testing SimpleERP; own uv project, no monorepo import |
+| `qa/` | QA persona fleet: black-box agents testing the product; own uv project, no monorepo import |
 | `tests/` | The repository-level tests: `tests/harness/`, `tests/ci/`, and `tests/conventions/`, the [rules a test enforces](#rules-a-test-enforces), run against every Python package |
 | `compose.e2e.yaml` | Starts the real images for Playwright |
 | `.github/workflows/` | The CI/CD pipeline |
@@ -274,7 +275,7 @@ The Python rules in this file apply to `backend/`, `plugins/` and `sdk/`. They d
   and the contracts they share go in `backend/models/`.
 - Services call each other through their HTTP API for reads and commands, and publish what happened as events through
   their outbox.
-- `plugins/` and `sdk/` import `erp_models`, never a service: a plugin reaches SimpleERP only through the public API.
+- `plugins/` and `sdk/` import `erp_models`, never a service: a plugin reaches the product only through the public API.
 - Adding a service must not need a change to `tests/conventions/`, so that its rules cover new code automatically.
 
 **Docker images**
@@ -288,9 +289,8 @@ The Python rules in this file apply to `backend/`, `plugins/` and `sdk/`. They d
 
 - Vue 3 with TypeScript and Vite, Pinia for state, and the components of `frontend/packages/` built on the design
   system's tokens ([D407](docs/specs/06-decisions/technical/d407-front-end.md)).
-- **Every npm package uses the `@simpleerp` scope**, apps and shared packages alike: `@simpleerp/backoffice`,
-  `@simpleerp/config`, `@simpleerp/tokens`, `@simpleerp/ui`, `@simpleerp/api-client`. Never `@simple-erp` or another
-  scope.
+- **Every npm package uses the `@<project>` scope**, apps and shared packages alike: `@<project>/backoffice`,
+  `@<project>/config`, `@<project>/tokens`, `@<project>/ui`, `@<project>/api-client`. Never another spelling or scope.
 - Each screen follows its screen page and its HTML mock-ups in `docs/specs/`.
 - Front-end tests use Playwright, and live in the app's `e2e/` folder: `frontend/backoffice/e2e/`,
   `frontend/portals/<portal>/e2e/`, `frontend/mobile/e2e/`.
@@ -358,7 +358,7 @@ module-level applications. The only exceptions are `__all__`, a type variable na
 become `ClassVar` attributes in `UPPER_CASE`, above the constructor.
 
 Inside a class, the order is: constants and fields, `__init__`, validators, then these two banners. Leave out a banner
-whose section would be empty. Each banner is SimpleERP's box: its name between two lines of 28 `#`.
+whose section would be empty. Each banner is a box: its name between two lines of 28 `#`.
 
 `@property` and `@classmethod` constructors such as `load` are public, so they go under the second banner.
 
@@ -434,7 +434,8 @@ from models.customers.exceptions import SECustomerCatalogUnreadable
 - Use `JsonValue` for raw input in validators.
 - **Never write `Any` or `object` in a type annotation** (D577), in any Python file of the repository, the harness's
   included. Use `JsonValue`, a precise model, a generic, a `Protocol` or a `Union` instead. In the harness, use
-  `JsonTypes.Value` and `JsonTypes.Object` of `erp_harness.models.json_types` and `erp_ci.models.json_types`.
+  `JsonTypes.Value` and `JsonTypes.Object` of `<project>_harness.models.json_types` and
+  `<project>_ci.models.json_types`.
 - The signatures a Python or third-party base class forces are listed by name in `FORCED_ANNOTATIONS` of
   `tests/conventions/helpers.py`, and nowhere else.
 
@@ -535,7 +536,7 @@ def __init__(self, config: DatabaseConfig, logger: Optional[Logger] = None) -> N
   - data holders: dataclasses, `NamedTuple`, `TypedDict`, `Protocol`, enums and exceptions;
   - code that runs for every event, marked by a `Notes:` bullet `- Runs for every event: <where its outcome is
     logged>.`
-- The harness logs to stderr at `ERP_HARNESS_LOG_LEVEL`, so that its stdout never changes.
+- The harness logs to stderr at `<PROJECT>_HARNESS_LOG_LEVEL`, so that its stdout never changes.
 - The log file holds colour codes. Read it with `tail -f` or `less -R`.
 - `DEBUG` lines are written by default, because the root level in `conf/logger.yaml` is `DEBUG`. Keep them short.
 - **Never log a secret or a typed value.** If an error might quote one, log `type(error).__name__`.
@@ -602,8 +603,8 @@ is replaced by `> No code graph: <why>`. `python3 .claude/scripts/docs/readmes.p
 The harness's Python (`.claude/scripts/`, `.claude/hooks/`, `.claude/skills/*/scripts/`, `.github/scripts/`)
 follows every rule of this file, written like the code of `backend/shared/`, with these differences (TKT-33):
 
-- **Its classes live in packages**: `erp_harness` in `.claude/scripts/erp_harness/` and `erp_ci` in
-  `.github/scripts/erp_ci/`, one sub-package per concern (`specs`, `tickets`, `plans`, `github`...), with its command
+- **Its classes live in packages**: `<project>_harness` in `.claude/scripts/<project>_harness/` and `<project>_ci` in
+  `.github/scripts/<project>_ci/`, one sub-package per concern (`specs`, `tickets`, `plans`, `github`...), with its command
   classes in `commands/`, its data holders in `models/` and its exceptions in `models/exceptions/`.
 - **No module docstring, and a Google docstring on every class, function and method**, in every harness file, as in
   the code of P0: private and nested ones included, and the files of the backlog too. The same rules as
@@ -619,13 +620,13 @@ follows every rule of this file, written like the code of `backend/shared/`, wit
   ```python
   if __name__ == "__main__":
       sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-      from erp_harness.specs.commands.spec_ids_command import SpecIdsCommand
+      from <project>_harness.specs.commands.spec_ids_command import SpecIdsCommand
 
       sys.exit(SpecIdsCommand().main(sys.argv[1:]))
   ```
 
-- Every command subclasses `HarnessCommand` (`erp_harness/commands/harness_command.py`) and writes its work in
-  `handle(argv)`. `main(argv)` sends the logs to stderr at the level of `ERP_HARNESS_LOG_LEVEL` (`WARNING` by
+- Every command subclasses `HarnessCommand` (`<project>_harness/commands/harness_command.py`) and writes its work in
+  `handle(argv)`. `main(argv)` sends the logs to stderr at the level of `<PROJECT>_HARNESS_LOG_LEVEL` (`WARNING` by
   default), so stdout, which tests, hooks and workflows parse, never changes. A refusal the command prints itself
   (its usage, a hook's message) is logged at `INFO`. Commands print, may use `argparse`, and read `sys.argv` only
   through `main`; other classes return values.

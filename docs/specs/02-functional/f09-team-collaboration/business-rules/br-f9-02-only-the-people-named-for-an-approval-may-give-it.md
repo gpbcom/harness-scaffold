@@ -10,7 +10,7 @@ An approval is given only by a person who holds a role named for it in `team.app
 
 ## 💭 Why
 
-SimpleERP's person approves everything, because there is one. In a team, the one who builds is not always the one who decides. An agent never approves ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)), and a developer who is not named for releases must not release. The named people are in the shared configuration, so every machine reads the same answer ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
+The source project's person approves everything, because there is one. In a team, the one who builds is not always the one who decides. An agent never approves ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)), and a developer who is not named for releases must not release. The named people are in the shared configuration, so every machine reads the same answer ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
 ## 🔎 Examples
 

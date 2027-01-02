@@ -12,7 +12,7 @@ The main branch and the development branch change only through pull requests, me
 
 ## 💭 Why
 
-Pull requests give every merge its CI run, its review trail and its issue, and GitFlow keeps releases apart from the work in progress. Where a host's plan has no branch protection (a private repository on a free account, for example), the generated hooks and the automerge workflow hold the rule instead of the host. It generalises SimpleERP's TKT-15 and TKT-28.
+Pull requests give every merge its CI run, its review trail and its issue, and GitFlow keeps releases apart from the work in progress. Where a host's plan has no branch protection (a private repository on a free account, for example), the generated hooks and the automerge workflow hold the rule instead of the host. It generalises the source project's TKT-15 and TKT-28.
 
 ## 🔎 Examples
 
@@ -35,7 +35,7 @@ Pull requests give every merge its CI run, its review trail and its issue, and G
 
 ## 🚧 Exceptions
 
-- **The person's own bypass.** For one command typed in their own terminal: the first push of the long-lived branches to a new host, or a release tag pushed by hand. An agent never sets it ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)). The name of the variable is `HSCAFFOLD_GITFLOW_BYPASS`, as SimpleERP's is `ERP_GITFLOW_BYPASS`.
+- **The person's own bypass.** For one command typed in their own terminal: the first push of the long-lived branches to a new host, or a release tag pushed by hand. An agent never sets it ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)). The name of the variable is `HSCAFFOLD_GITFLOW_BYPASS`, as the source project's is `ERP_GITFLOW_BYPASS`.
 - **Plain Git.** There is no pull request: the hooks still refuse the direct commit and push, and a person merges the branch into the development branch by a local merge commit of their own. The tool reports that the host cannot enforce the rule ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)).
 - **CI files.** A pull request that changes the host's pipeline files may be merged only by a person where the host's automation token cannot touch them. It is labelled and left to a person.
 - **Draft pull requests** are never merged by the automation.

@@ -61,7 +61,7 @@
 
 ## 🧐 Assumptions
 
-- The budget values are not settled by the specifications. The only figures stated are SimpleERP's, 48,500 bytes for everything loaded and 12,000 for the index (UC-F7-07, BR-F7-02). They are taken as the default of the configuration, as the most conservative option, for the owner to confirm (phase P3, risk "The byte budget has no agreed value").
+- The budget values are not settled by the specifications. The only figures stated are the source project's, 48,500 bytes for everything loaded and 12,000 for the index (UC-F7-07, BR-F7-02). They are taken as the default of the configuration, as the most conservative option, for the owner to confirm (phase P3, risk "The byte budget has no agreed value").
 - The keys `rules.budget.session-bytes`, `rules.budget.index-bytes` and `rules.budget.reason`, and the command `hscaffold rule budget`, are Proposed in UC-F7-07, taken as written.
 - A budget kept per tool (alternative flow 3b of UC-F7-07) is Proposed and not built here: one total and one index limit.
 - Which files each tool loads at every session comes from the adapters of P1 (UC-F7-07); this ticket reads their answer and does not decide it.

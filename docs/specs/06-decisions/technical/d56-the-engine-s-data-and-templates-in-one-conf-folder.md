@@ -25,7 +25,7 @@ among the code.
 **One `app.yaml` and one `logger.yaml`, under `src/hscaffold/conf/`.**
 
 - **`app.yaml`** holds every catalogue the engine reads, one top-level section per catalogue (for example
-  `interview-coverage.simpleerp`). The engine merges it at start, so no YAML file is read from a Python module.
+  `interview-coverage.<project>`). The engine merges it at start, so no YAML file is read from a Python module.
 - **`logger.yaml`** holds the logging: the console on stderr and the file in the user's log folder
   ([REQ-T01-04](../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 - **`templates/<owner>/`** holds every shipped template. `<owner>` is the id of the pack or adapter that renders it, and
@@ -53,18 +53,18 @@ folder, and the exception for third-party packs and adapters.
   and the requirements [REQ-T01-04](../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)
   and [REQ-T07-01](../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
   say where the data and the templates are.
-- The coverage of SimpleERP's technical topics is the section `interview-coverage.simpleerp` of `app.yaml`, and no
+- The coverage of the source project's technical topics is the section `interview-coverage.<project>` of `app.yaml`, and no
   longer a file beside the interview module ([E-F11-05](../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md)).
 - A template's metadata of a first-party pack or adapter is a section of `app.yaml`. A third party's is a file beside its
   module.
 - The next free number was taken, as the coverage page already names the number before this one for a topic of
-  SimpleERP ("How users get an account"), so this decision takes the one after it.
+  the source project ("How users get an account"), so this decision takes the one after it.
 - It rules out a YAML or a Markdown file in the source tree that is not in `conf/`, and a template folder beside a
   first-party pack or adapter.
 
 ## 🔗 Related
 
-[D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md),
+[D34 A bootstrap harness copied from the source project's](d34-bootstrap-harness-copied-from-simpleerp.md),
 [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md),
 [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md),
 [the repository layout](../../03-technical/repository-layout.md)

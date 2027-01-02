@@ -9,7 +9,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 
 - [📌 REQ-T01-10](../../specs/03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)
 - [📜 D59: One path for every one-off agent call](../../specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)
-- [📜 D36: SimpleERP's runnables, generic base classes and boxed banners in the engine](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
+- [📜 D36: The source project's runnables, generic base classes and boxed banners in the engine](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
 - [📌 REQ-T01-08: Telemetry, opt-in and off by default](../../specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
 - [📌 REQ-T06-03: Fixed commands run by the engine, their exit code deciding](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)

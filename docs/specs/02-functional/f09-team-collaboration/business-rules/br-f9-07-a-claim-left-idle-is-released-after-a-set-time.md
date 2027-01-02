@@ -12,7 +12,7 @@ A claim on a ticket that shows no activity for a set time is released, so that a
 
 ## 💭 Why
 
-A person falls ill, changes project or forgets a ticket, and the claim holds it for ever, with a start rule that keeps everyone else off its areas. SimpleERP needs no such rule with one person. The default time is an assumption: nobody has set it ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
+A person falls ill, changes project or forgets a ticket, and the claim holds it for ever, with a start rule that keeps everyone else off its areas. The project the engine was extracted from needs no such rule with one person. The default time is an assumption: nobody has set it ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
 ## 🔎 Examples
 

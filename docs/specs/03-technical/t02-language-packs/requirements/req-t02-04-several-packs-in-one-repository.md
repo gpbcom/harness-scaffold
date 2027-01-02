@@ -10,7 +10,7 @@ The engine should allow one repository to list several packs in `languages`, eac
 
 ## 💭 Why
 
-SimpleERP, which moves onto the tool ([D26](../../../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)), mixes Python and TypeScript in one repository. The owner chose single packs in [D3](../../../06-decisions/product/d3-language-packs.md), so this is proposed and asked in [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md). It is built behind the pack interface so that single-pack projects work whatever the answer.
+The project the engine was extracted from, which moves onto the tool ([D26](../../../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)), mixes Python and TypeScript in one repository. The owner chose single packs in [D3](../../../06-decisions/product/d3-language-packs.md), so this is proposed and asked in [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md). It is built behind the pack interface so that single-pack projects work whatever the answer.
 
 ## ☑️ Acceptance criteria
 

@@ -43,4 +43,4 @@ None: no choice of this page is waiting for an answer, apart from its "(Proposed
 
 ---
 
-⬆️ [Up](README.md) · ➡️ [BR-F11-02 The technical catalogue covers every technical topic SimpleERP covers](br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)
+⬆️ [Up](README.md) · ➡️ [BR-F11-02 The technical catalogue covers every technical topic the source project covers](br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)

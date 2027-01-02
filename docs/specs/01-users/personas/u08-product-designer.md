@@ -10,7 +10,7 @@ Designs the screens of a product with a graphical interface: web, mobile or desk
 
 ## 👥 Team examples
 
-The designer of a start-up's web application; the UX lead of a mobile app team; the designer of SimpleERP's back office.
+The designer of a start-up's web application; the UX lead of a mobile app team; the designer of the source project's back office.
 
 ## 🎯 Goals
 

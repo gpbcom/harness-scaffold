@@ -12,9 +12,9 @@ One file per decision.
 |---|---|---|---|
 | 📜 | D13 | [The engine orchestrates the agents](d13-engine-orchestrator.md) | ✅ |
 | 📜 | D19 | [Credentials in the OS keyring, overridden by environment variables](d19-os-keyring-and-environment-variables.md) | ✅ |
-| 📜 | D34 | [A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md) | ✅ |
+| 📜 | D34 | [A bootstrap harness copied from the source project's](d34-bootstrap-harness-copied-from-simpleerp.md) | ✅ |
 | 📜 | D35 | [AI tool settings and hooks are managed files, specified as T13](d35-ai-tool-settings-and-hooks-are-managed-files.md) | ✅ |
-| 📜 | D36 | [SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) | ✅ |
+| 📜 | D36 | [The source project's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md) | ✅ |
 | 📜 | D37 | [Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md) | ✅ |
 | 📜 | D38 | [Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md) | ✅ |
 | 📜 | D41 | [One credit check shared by every session](d41-one-credit-check-shared-by-every-session.md) | ✅ |

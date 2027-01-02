@@ -27,4 +27,4 @@ The owner answered on 2026-12-08, in `IDEAS.md`: "Cross sessions credit check to
 
 ---
 
-⬅️ [Q10 Hooks on Windows](q10-hooks-on-windows.md) · ⬆️ [Up](README.md) · ➡️ [Q12 Relicensing SimpleERP's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md)
+⬅️ [Q10 Hooks on Windows](q10-hooks-on-windows.md) · ⬆️ [Up](README.md) · ➡️ [Q12 Relicensing the source project's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md)

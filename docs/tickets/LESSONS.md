@@ -230,8 +230,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-22"></a>L-22: A ticket's checks fail on the half-built work of the other tickets in the shared checkout
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: `/issue-run P0`, verification of T0.10 at 14:40, with T0.12,
-  T0.13 and T0.14 running beside it.
+- **Seen:** In the harness the source project's was copied from: `/issue-run P0`, verification of T0.10 at 14:40, with
+  T0.12, T0.13 and T0.14 running beside it.
 - **What happened:** T0.10's 18 tasks were integrated, then its checks failed 7 times, and 5 fix rounds could not help.
   None of the failures was in T0.10's files: `services/simulator` (T0.13) and `services/fleet` (T0.12) held only their
   tests, written first, and no `pyproject.toml` yet. The uv workspace glob `services/*` then broke every `uv run`: ruff,
@@ -254,8 +254,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-28"></a>L-28: A wrong import of the project's own code was taken for a missing tool, so no fixer was sent
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: `/issue-run P0`, checks of T0.12 at 15:23, once [L-22](#l-22)
-  and [L-27](#l-27) were out of the way.
+- **Seen:** In the harness the source project's was copied from: `/issue-run P0`, checks of T0.12 at 15:23, once
+  [L-22](#l-22) and [L-27](#l-27) were out of the way.
 - **What happened:** pytest could not collect 7 test files: the `swarm-rest` tests import `tests.api.…`, which does not
   resolve from the repository root, and `tests/postgres/test_postgres_fixture.py` imports `POSTGRES_APP_ROLE` from a
   `conftest` that resolves to the one of `swarm-nats`. Those are mistakes in the ticket's code. The run stopped as an
@@ -274,8 +274,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-30"></a>L-30: `gh pr edit` fails on the deprecated Projects (classic), so `finish` could not update the pull request
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: `/issue-run P0`, the finish of T0.14 at 15:39, on pull request
-  #388 that T0.10 had opened.
+- **Seen:** In the harness the source project's was copied from: `/issue-run P0`, the finish of T0.14 at 15:39, on pull
+  request #388 that T0.10 had opened.
 - **What happened:** the commit of T0.14 was made and pushed, but `ticket_tree.py finish` stopped: `gh pr edit` failed
   with the GraphQL error "Projects (classic) is being deprecated" on `repository.pullRequest.projectCards`. The pull
   request kept T0.10's title and had no `Closes` line for T0.14, so merging it would not have closed issue #89.
@@ -294,7 +294,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-31"></a>L-31: The start rule is read by a model, which reported the ticket's test errors as a refusal
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: `/issue-run P0`, relaunch of T0.13 at 15:41.
+- **Seen:** In the harness the source project's was copied from: `/issue-run P0`, relaunch of T0.13 at 15:41.
 - **What happened:** the run stopped at its gate with "The start rule refuses this ticket for now (TKT-16)". The problem
   it listed was a pytest collection error of T0.13's own tests, which the start rule never looks at. `python3
   .claude/scripts/tickets/tickets.py check --ticket T0.13` printed nothing and exited 0: the rule passed. The run was
@@ -319,7 +319,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-32"></a>L-32: A failing check was sent to the owner of the first file it was given, not of the file it failed on
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: `/issue-run P0`, the last check rounds of T0.12, at 15:37.
+- **Seen:** In the harness the source project's was copied from: `/issue-run P0`, the last check rounds of T0.12, at
+  15:37.
 - **What happened:** ruff found three `PLW1510` errors (`subprocess.run` without `check=`), in
   `services/missions/tests/api/cli/test_missions_console_scripts.py`, its migrate-command test and
   `packages/python/swarm-storage/tests/storage/postgres/migrations/test_alembic_migrator.py`. The failure named
@@ -338,8 +339,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-34"></a>L-34: A fix round of one ticket changed another running ticket's files, and took them as its own
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.12, run `wf_86814e91-ecb`, 2026-11-23 at 13:23, with T0.13
-  running beside it.
+- **Seen:** In the harness the source project's was copied from: T0.12, run `wf_86814e91-ecb`, 2026-11-23 at 13:23, with
+  T0.13 running beside it.
 - **What happened:** the import-groups rule (#395) failed T0.12's checks on the root `tests/` folder. The fix brief said
   "Files you may change: tests", so the fix agent also regrouped the imports of five test files of T0.13
   (`tests/simulator/test_command_isolation.py`, `tests/deploy/images/test_simulator_image.py`, ...). The integrator
@@ -374,7 +375,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-35"></a>L-35: The runner `cd`-ed into the JSON that `ticket_tree.py home` prints
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.12, run `wf_bf707eb0-e5b`, 2026-11-23 at 14:31.
+- **Seen:** In the harness the source project's was copied from: T0.12, run `wf_bf707eb0-e5b`, 2026-11-23 at 14:31.
 - **What happened:** the plan check stopped the run with `cd: {"home": "/home/.../swarm"}: No such file or directory`.
   `check_plan.py T0.12` itself prints nothing and exits 0.
 - **Cause:** `runExactly` in [`ticket-run.js`](../../.claude/workflows/ticket-run.js) puts the `WHERE` prefix ("run
@@ -392,8 +393,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-36"></a>L-36: `finish` pushed the commit, then failed on `gh pr edit` and left the ticket open
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.12, run `wf_87d5bcc7-3a2`, 2026-11-23 at 15:19; most likely
-  T0.14 on 2026-11-20 too, whose `.git/swarm/T0.14/` was still there three days after its commit.
+- **Seen:** In the harness the source project's was copied from: T0.12, run `wf_87d5bcc7-3a2`, 2026-11-23 at 15:19; most
+  likely T0.14 on 2026-11-20 too, whose `.git/swarm/T0.14/` was still there three days after its commit.
 - **What happened:** the commit `T0.12: Service skeletons with row-level security` was pushed, then `gh pr edit` failed
   with "GraphQL: Projects (classic) is being deprecated (repository.pullRequest.projectCards)". Pull request #388 kept
   the title "Tickets T0.10, T0.14" and no `Closes` line for T0.12, and `finish` stopped before removing the ticket's
@@ -414,7 +415,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-37"></a>L-37: A task blocked only by files a later wave writes stopped the ticket
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.15, run `wf_160ff812-f00`, 2026-11-23 at 18:46.
+- **Seen:** In the harness the source project's was copied from: T0.15, run `wf_160ff812-f00`, 2026-11-23 at 18:46.
 - **What happened:** K09 (wave 2) finished its work and handed it off, but reported `blocked` twice: first by the schema
   bundle `swarm_models.schema.json`, which K14 regenerates in wave 3; then also by the `swarm-i18n` package, which K13
   scaffolds in wave 3. The workflow sends only earlier-wave files to their owners (TKT-19). It retried K09 once, and
@@ -434,7 +435,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-38"></a>L-38: Continuing a ticket hit the area lock of a ticket admitted with it
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.18, run `wf_1c999bba-f76`, 2026-11-23 at 19:01.
+- **Seen:** In the harness the source project's was copied from: T0.18, run `wf_1c999bba-f76`, 2026-11-23 at 19:01.
 - **What happened:** T0.11 and T0.18 were started together at 18:40, when `tickets.py next P0` let both start. When
   T0.18 ran again to continue from wave 4 (TKT-11), `tickets.py check` refused it: T0.11, open and stopped at its
   checks, changes `services/gateway`. The person had to allow `--force` for T0.18, and for T0.11's next run.
@@ -453,7 +454,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-40"></a>L-40: The runner read a warning as a refusal: it guessed the exit code
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.18, run `wf_272b02d1-0b0`, 2026-11-26.
+- **Seen:** In the harness the source project's was copied from: T0.18, run `wf_272b02d1-0b0`, 2026-11-26.
 - **What happened:** the gate ran `tickets.py check --ticket T0.18 --force`. With `--force`, the script prints the
   area-lock problem as a warning and exits 0. The `runner` agent reported exit code 1, and the run stopped as if the
   start rule had refused the ticket.
@@ -472,7 +473,7 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-41"></a>L-41: A review finding in the ticket's own TICKET.md went to code tasks, which could not change it
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.15, run `wf_700b1ad6-598`, 2026-11-26 at 16:45.
+- **Seen:** In the harness the source project's was copied from: T0.15, run `wf_700b1ad6-598`, 2026-11-26 at 16:45.
 - **What happened:** the reviewer's only blocking finding was the `➖ No screen` reason in
   `docs/tickets/T0.15/TICKET.md`, which had become false once K18 and K20 changed the shells and the frames. `ownersOf`
   sent it to K18 and K20, the tasks the finding names, and both reported `blocked`: neither owns `TICKET.md`.
@@ -489,7 +490,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-42"></a>L-42: Finishing one ticket made the next one's changes table stale, and its finish refused
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: T0.11, T0.15 and T0.18, pushed together in #396, 2026-11-26.
+- **Seen:** In the harness the source project's was copied from: T0.11, T0.15 and T0.18, pushed together in #396,
+  2026-11-26.
 - **What happened:** after `finish --ticket T0.11` committed the shared files (`uv.lock` among them), `finish --ticket
   T0.15` refused: its `EXPLAIN.md` changes table was out of date. The same happened to T0.18 after T0.15's commit.
 - **Cause:** the changes table is the ticket's diff against `HEAD`, so a commit of another ticket that takes a shared
@@ -506,8 +508,8 @@ happened, so that each problem is closed once and never met twice
 ### <a id="l-43"></a>L-43: The ticket checks run pytest on one worker, CI on two: a test only CI refuses passed every check
 
 - **Status:** 🟢 Closed
-- **Seen:** In the harness SimpleERP's was copied from: #396 (T0.11, T0.15, T0.18), 2026-11-26, job `python / services
-  (gateway)`.
+- **Seen:** In the harness the source project's was copied from: #396 (T0.11, T0.15, T0.18), 2026-11-26, job `python /
+  services (gateway)`.
 - **What happened:** `test_caller.py` of T0.11 parametrised tests with `uuid4()` values computed at collection time.
   With `pytest -n 2`, as CI runs it, the two xdist workers collected different test ids and pytest refused the run.
   Every check of the ticket had passed, because `checks.py` runs `uv run pytest -q`, on one worker.
@@ -668,10 +670,11 @@ happened, so that each problem is closed once and never met twice
 
 - **Status:** 🟢 Closed
 - **Seen:** The runner agent and `ticket-run.js`, `ticket-plan.js`, `enforcement.json`, three rule pages and several
-  harness classes, while bringing a lessons page to SimpleERP.
+  harness classes, while bringing a lessons page to the project the engine was extracted from.
 - **What happened:** The harness explained sixteen of its checks by a lesson ID (`L-22` to `L-45`) of a
   `docs/tickets/LESSONS.md` that did not exist here. Fourteen were the lessons of the harness this one was copied from.
-  Two, L-44 and L-45, were coined in SimpleERP commits and recorded nowhere, with IDs that name other lessons there.
+  Two, L-44 and L-45, were coined in commits of the source project and recorded nowhere, with IDs that name other
+  lessons there.
 - **Cause:** The lessons page was written by hand in the harness this one was copied from and not brought along, and
   nothing checked that a cited lesson exists.
 - **Fix:** `lessons.py` writes `docs/tickets/LESSONS.md` and `lessons.py check` fails on a lesson the harness cites that
@@ -702,10 +705,10 @@ happened, so that each problem is closed once and never met twice
   holds and no test reads.
 - **Cause:** ChangeSelector selected a folder for any path under it, and knew nothing of the code graphs, which the
   graphs job of ci.yml redraws and compares on every run anyway.
-- **Fix:** In SimpleERP, ChangeSelector leaves every path under a .graphify/ folder to the graphs job: a graph-only
-  change selects nothing, and a graph changed beside code selects what the code does. Harness-Scaffold has no change
-  detector and no code graphs: its CI runs every job on every change, so the lesson has nothing to act on here, and its
-  test stayed in SimpleERP.
+- **Fix:** In the source project, ChangeSelector leaves every path under a .graphify/ folder to the graphs job: a
+  graph-only change selects nothing, and a graph changed beside code selects what the code does. Harness-Scaffold has no
+  change detector and no code graphs: its CI runs every job on every change, so the lesson has nothing to act on here,
+  and its test stayed in the source project.
 - **Test:** `tests/ci/detect_changes/e2e/test_e2e_changes.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
 
@@ -741,8 +744,8 @@ happened, so that each problem is closed once and never met twice
 - **Status:** 🟢 Closed
 - **Seen:** T0.08
 - **What happened:** The owner's review of T0.08 found method banners written as dashed lines in seven classes of T0.05
-  and T0.08, and four places that created a class with the caller's logger, where SimpleERP boxes its banners and lets
-  each class make its own logger.
+  and T0.08, and four places that created a class with the caller's logger, where the source project boxes its banners
+  and lets each class make its own logger.
 - **Cause:** No convention test checked the shape of a banner or the arguments of a constructor call: the scanners only
   found a banner by its name, and logger-argument checked how a class takes its logger, not how code creates it.
 - **Fix:** Two convention rules, banner-shape and logger-not-passed, with their broken fixtures; AGENT.md states both
@@ -756,9 +759,9 @@ happened, so that each problem is closed once and never met twice
 - **Seen:** T0.06 and T0.07 verify, 2026-12-04
 - **What happened:** pytest refused tests/registry/test_enums.py: import file mismatch with
   tests/exceptions/test_enums.py, and T0.06's tests/config/test_enums.py would clash too
-- **Cause:** HS's pytest addopts lacked SimpleERP's --import-mode=importlib, while AGENT.md asks for a test_enums.py
-  beside every enums.py and tests have no __init__.py
-- **Fix:** addopts gains --import-mode=importlib, as in SimpleERP's packages
+- **Cause:** HS's pytest addopts lacked the source project's --import-mode=importlib, while AGENT.md asks for a
+  test_enums.py beside every enums.py and tests have no __init__.py
+- **Fix:** addopts gains --import-mode=importlib, as in the source project's packages
 - **Test:** `tests/layout/test_pytest_settings.py`
 - **Rule:** [TKT-22](../../.claude/rules/tickets.md#tkt-22)
 
@@ -1101,9 +1104,9 @@ happened, so that each problem is closed once and never met twice
 - **Cause:** StalePlanPaths skips fixture paths only for harness tasks (HARNESS_AREAS); a product test task that builds
   a tree under tmp_path is read as citing the real tree.
 - **Fix:** Worked around twice by person-approved plan changes: T2.04 (K06's tmp_path fixture paths given relative to
-  tmp_path) and T2.10 (a SimpleERP path quoted as coverage data replaced by a placeholder). A lasting fix: the gate
-  leaves unread a path the brief places under tmp_path or quotes as data of another repository (a YAML value such as
-  source:).
+  tmp_path) and T2.10 (a path of the source project quoted as coverage data replaced by a placeholder). A lasting fix:
+  the gate leaves unread a path the brief places under tmp_path or quotes as data of another repository (a YAML value
+  such as source:).
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
 
 ### <a id="l-87"></a>L-87: The TypeScript pack's generated projects do not install with pnpm 11 and later
@@ -1841,8 +1844,8 @@ happened, so that each problem is closed once and never met twice
 - **What happened:** The plan of T7.02 stopped on its TICKET.md: its link to S-F2-02,
   docs/specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md, was refused as no screen page, although
   the page exists.
-- **Cause:** TicketScreens.SCREEN_PAGE, copied from SimpleERP, wanted the page's name to repeat its capability folder's
-  number with its leading zero (s-f02-02), while this repository names its screen pages s-f2-02.
+- **Cause:** TicketScreens.SCREEN_PAGE, copied from the source project, wanted the page's name to repeat its capability
+  folder's number with its leading zero (s-f02-02), while this repository names its screen pages s-f2-02.
 - **Fix:** The pattern takes the capability's number with or without its leading zeros, so s-f2-02 and s-f02-02 are both
   screen pages of f02.
 - **Test:** `tests/harness/check_ticket/test_check_ticket_front_end.py`

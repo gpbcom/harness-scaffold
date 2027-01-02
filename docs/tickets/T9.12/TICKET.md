@@ -60,7 +60,7 @@
 - The binaries, packages, manifests, install scripts, checksums and the release pipeline, built by [T9.01 to T9.07](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s24).
 - The user manual, the documentation site and the README, see [T9.08, T9.10 and T9.11](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s25).
 - The head-to-head scripts and their scoring, see [T9.15](../../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s24).
-- SimpleERP's migration to the published 1.0, see [P10](../../specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md).
+- The source project's migration to the published 1.0, see [P10](../../specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md).
 
 ## 🧐 Assumptions
 

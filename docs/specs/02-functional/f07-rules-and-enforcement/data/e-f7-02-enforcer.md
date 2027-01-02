@@ -29,7 +29,7 @@ Created by [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases
 
 ## 📍 Where it is stored
 
-In the registry, `rules.registry-path` (a JSON file beside the index): `{"rules": {"<id>": [{"kind": ..., "path": ..., "what": ...}]}}`, as SimpleERP's `enforcement.json`.
+In the registry, `rules.registry-path` (a JSON file beside the index): `{"rules": {"<id>": [{"kind": ..., "path": ..., "what": ...}]}}`, as the source project's `enforcement.json`.
 
 ## 🛂 Format and validation
 

@@ -12,7 +12,7 @@ A release reaches the main branch by itself: the person starts it once, every su
 
 ## 💭 Why
 
-When a release needs a person to branch, write the notes, merge, tag and merge back by hand, the main branch stays far behind the development branch, and the notes and reports are whatever someone remembers to write. It generalises SimpleERP's TKT-26.
+When a release needs a person to branch, write the notes, merge, tag and merge back by hand, the main branch stays far behind the development branch, and the notes and reports are whatever someone remembers to write. It generalises the source project's TKT-26.
 
 ## 🔎 Examples
 

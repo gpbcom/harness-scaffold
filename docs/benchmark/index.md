@@ -48,7 +48,7 @@ of them. For each one, a near contender and its source are named, so that the co
 
 ### The evidence behind it
 
-The design is the harness that SimpleERP is built with, and this repository's own bootstrap harness runs it today. The
+The design is the harness that the project the engine was extracted from is built with, and this repository's own bootstrap harness runs it today. The
 figures below are those harnesses' and not the engine's: the engine is the generic form of that harness, and it does not
 yet run its own tickets. The saving the engine brings is not measured.
 
@@ -56,9 +56,9 @@ yet run its own tickets. The saving the engine brings is not measured.
 
 | Figure | Value | Basis |
 | --- | --- | --- |
-| Tokens used by SimpleERP's harness in its phase P0 | 1.24 billion | The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
-| Tickets delivered in SimpleERP's phase P0 | 25 | The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
-| Tokens of the coordinating agent, which the engine replaces with code | 754 million | The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
+| Tokens used by the source project's harness in its phase P0 | 1.24 billion | The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
+| Tickets delivered in the source project's phase P0 | 25 | The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
+| Tokens of the coordinating agent, which the engine replaces with code | 754 million | The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured. |
 | Lessons of the bootstrap harness closed with a fix, a test and a rule | 112 of 138 | The lesson log of this repository's bootstrap harness, read on 2026-12-23. Eleven lessons were worked around by hand, fourteen are open and one is closed by design. [https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/LESSONS.md](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/LESSONS.md), read 2026-12-23 (vendor) |
 | Tokens counted in the phase P0 report of the bootstrap harness | 113.14 million | The phase report of P0 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured. [https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P0.md](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P0.md), read 2026-12-23 (vendor) |
 | Tokens counted in the phase P1 report of the bootstrap harness | 244.70 million | The phase report of P1 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured. [https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P1.md](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P1.md), read 2026-12-23 (vendor) |
@@ -562,8 +562,8 @@ What the roadmap still holds, after the first release, is listed below.
 
 | Capability | Roadmap ticket |
 | --- | --- |
-| The engine runs a real ticket of SimpleERP end to end, timed against the bootstrap harness | T10.05 |
-| SimpleERP's harness replaced by the engine, with its redundant code removed | T10.03 |
+| The engine runs a real ticket of the source project end to end, timed against the bootstrap harness | T10.05 |
+| The source project's harness replaced by the engine, with its redundant code removed | T10.03 |
 
 <!-- /benchmark:coming-next -->
 

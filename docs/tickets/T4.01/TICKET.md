@@ -31,7 +31,7 @@
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): `src/hscaffold/credentials/` holds the keyring and environment variables (T8).
 - [📌 REQ-T01-02 `harness.yaml` validated with clear errors](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md): the model of `harness.yaml` refuses a field that holds a token, naming the field.
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md): a second `credentials remove` does nothing.
-- [📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md): one class per file, models in `src/hscaffold/models/`, the command class holds no logic.
+- [📌 REQ-T01-06 The engine's code follows the source project's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md): one class per file, models in `src/hscaffold/models/`, the command class holds no logic.
 
 ## 🖥️ Screens touched
 

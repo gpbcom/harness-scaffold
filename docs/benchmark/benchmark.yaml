@@ -10290,9 +10290,9 @@ cells:
     read: 2026-12-30
     vendor: true
 coming-next:
-- title: The engine runs a real ticket of SimpleERP end to end, timed against the bootstrap harness
+- title: The engine runs a real ticket of the source project end to end, timed against the bootstrap harness
   ticket: T10.05
-- title: SimpleERP's harness replaced by the engine, with its redundant code removed
+- title: The source project's harness replaced by the engine, with its redundant code removed
   ticket: T10.03
 profiles:
 - contender: bmad
@@ -11055,17 +11055,17 @@ better-fit:
   why: where testers of the running product, mock-ups or screenshot checks already exist
 evidence:
 - id: p0-tokens
-  label: Tokens used by SimpleERP's harness in its phase P0
+  label: Tokens used by the source project's harness in its phase P0
   value: 1.24 billion
-  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+  basis: The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
 - id: p0-tickets
-  label: Tickets delivered in SimpleERP's phase P0
+  label: Tickets delivered in the source project's phase P0
   value: '25'
-  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+  basis: The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
 - id: coordinator-tokens
   label: Tokens of the coordinating agent, which the engine replaces with code
   value: 754 million
-  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+  basis: The project's own measurement of the source project's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
 - id: bootstrap-lessons-closed
   label: Lessons of the bootstrap harness closed with a fix, a test and a rule
   value: 112 of 138

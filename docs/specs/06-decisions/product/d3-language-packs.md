@@ -27,7 +27,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 ## 🌱 Consequences
 
 - A new language never changes the engine.
-- Several packs in one repository (SimpleERP mixes Python and TypeScript) is proposed in [REQ-T02-04](../../03-technical/t02-language-packs/README.md) and asked in [Q7](../../07-questions/q7-several-language-packs-in-one-project.md).
+- Several packs in one repository (the source project mixes Python and TypeScript) is proposed in [REQ-T02-04](../../03-technical/t02-language-packs/README.md) and asked in [Q7](../../07-questions/q7-several-language-packs-in-one-project.md).
 
 ## 🔗 Related
 

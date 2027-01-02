@@ -6,16 +6,16 @@
 
 ## ❓ Question
 
-May the engine use Pydantic for its models, as SimpleERP's product code does, rather than the standard library only, as `erp_harness` does?
+May the engine use Pydantic for its models, as the source project's product code does, rather than the standard library only, as `<project>_harness` does?
 
 ## 💭 Why it matters
 
-`harness.yaml` and the adapters' data need validation with clear errors; `erp_harness` avoided dependencies, but the engine is an installed product.
+`harness.yaml` and the adapters' data need validation with clear errors; `<project>_harness` avoided dependencies, but the engine is an installed product.
 
 ## ⚖️ Options
 
 - **Pydantic (Proposed):** validation and clear errors for `harness.yaml`, the manifests and the contracts.
-- Standard library and `yaml` only, as `erp_harness`.
+- Standard library and `yaml` only, as `<project>_harness`.
 
 ## 🖋️ Owner
 

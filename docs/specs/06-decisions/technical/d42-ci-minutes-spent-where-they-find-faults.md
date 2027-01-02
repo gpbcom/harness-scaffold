@@ -48,7 +48,7 @@ The owner, on 2026-12-08, answering "Go ahead" to a study of the GitHub Actions 
 
 ## 🔗 Related
 
-[D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md), [D8 Apache-2.0 licence](../vision/d8-apache-2-licence.md)
+[D34 A bootstrap harness copied from the source project's](d34-bootstrap-harness-copied-from-simpleerp.md), [D8 Apache-2.0 licence](../vision/d8-apache-2-licence.md)
 
 ---
 

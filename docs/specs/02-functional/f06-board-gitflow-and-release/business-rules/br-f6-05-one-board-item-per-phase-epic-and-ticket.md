@@ -10,7 +10,7 @@ The board holds exactly one item per phase, epic and ticket of the roadmap, link
 
 ## 💭 Why
 
-The roadmap's pages are the source: the board only shows them. One item per element keeps counts exact and lets a card's column follow its ticket. Duplicates would make a ticket look planned and waiting at once. It generalises SimpleERP's TKT-17.
+The roadmap's pages are the source: the board only shows them. One item per element keeps counts exact and lets a card's column follow its ticket. Duplicates would make a ticket look planned and waiting at once. It generalises the source project's TKT-17.
 
 ## 🔎 Examples
 

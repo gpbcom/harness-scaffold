@@ -11,7 +11,7 @@
 
 ## 🔭 What it delivers
 
-- The root `README.md` in the shape of SimpleERP's, completed from the skeleton of P0, as [REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) states.
+- The root `README.md` in the shape of the source project's, completed from the skeleton of P0, as [REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) states.
 - The logo the owner provides, in `assets/`, in place of the placeholder and shown by the README and the site, as [D23](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md) decides.
 - A Mermaid diagram of the engine, the packs and the adapters in the Architecture section, as [REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) asks.
 - The install command of every channel and the first run, `hscaffold init`, in the Quick start, each command tested, as [REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) asks.
@@ -20,9 +20,9 @@
 
 ## 📚 Features, use cases and business rules
 
-- [📌 REQ-T11-01: README in the shape of SimpleERP's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md): "a `README.md` in the shape of SimpleERP's root README, with the logo that the owner provides".
+- [📌 REQ-T11-01: README in the shape of the source project's](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md): "a `README.md` in the shape of the source project's root README, with the logo that the owner provides".
 - [📜 D23: The logo is provided by the owner](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md): "The owner provides the logo; a placeholder stands until then."
-- [📜 D31: Repository description and topics, battle tested on SimpleERP](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md): one description "used for the repository and for the README header".
+- [📜 D31: Repository description and topics, battle tested on the source project](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md): one description "used for the repository and for the README header".
 - [📌 REQ-T11-02: Documentation site published at each release](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md): the site the README links.
 - [📌 REQ-T11-03: User manual](../../specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md): the requirement REQ-T11-01 cites for testing each command of the Quick start.
 - [📌 REQ-T10-01: Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md): a channel whose install command the Quick start shows.
@@ -34,7 +34,7 @@
 ## 🏗️ Technical pages it builds on
 
 - [🏗️ Repository layout](../../specs/03-technical/repository-layout.md#tree): `assets/` holds "the logo the owner provides, a placeholder until then (D23)".
-- [⚙️ T11 Documentation](../../specs/03-technical/t11-documentation/README.md): "A professional README in the shape of SimpleERP's with the logo the owner provides (D23)".
+- [⚙️ T11 Documentation](../../specs/03-technical/t11-documentation/README.md): "A professional README in the shape of the source project's with the logo the owner provides (D23)".
 
 ## 🖥️ Screens touched
 
@@ -54,7 +54,7 @@
 5. **Given** the Architecture section, **when** it is read, **then** it holds at least one Mermaid diagram of the engine, the packs and the adapters. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md))
 6. **Given** the Quick start, **when** it is read, **then** it shows the install command of every channel of REQ-T10-01 to REQ-T10-05 and the first run, `hscaffold init`, and each command is tested. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [📌 REQ-T11-03](../../specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md))
 7. **Given** the README, **when** it is read, **then** it links the documentation site. ([📌 REQ-T11-02](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md))
-8. **Given** the README header and Overview, **when** they are read, **then** the pitch is the description of D31 and the Overview links SimpleERP as the project the tool was proven on. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [📜 D31](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md))
+8. **Given** the README header and Overview, **when** they are read, **then** the pitch is the description of D31 and the Overview links the project the engine was extracted from as the project the tool was proven on. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md), [📜 D31](../../specs/06-decisions/distribution/d31-repository-description-and-topics.md))
 9. **Given** a count, a command or a version named by the README, **when** it is compared with the project, **then** it is the real one, and what does not exist yet is marked as coming with its phase. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md))
 10. **Given** the README, **when** the README check runs, **then** it prints nothing if every section is present and in order, every relative link resolves and every Mermaid block parses, and otherwise lists each gap. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md))
 11. **Given** the README, **when** it is read, **then** it uses plain British English, short sentences and no em dash. ([📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md))

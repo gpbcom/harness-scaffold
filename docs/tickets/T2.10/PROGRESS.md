@@ -1,4 +1,4 @@
-# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP, progress
+# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of the source project, progress
 
 **Status:** 📋 Planned
 
@@ -13,7 +13,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F11-02 Define the functional requirements](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
 - [📝 UC-F11-03 Define the technical requirements](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
 - [🗃️ E-F11-03 Topic](../../specs/02-functional/f11-requirements-interview/data/e-f11-03-topic.md)
-- [📏 BR-F11-02 The technical catalogue covers every technical topic SimpleERP covers](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)
+- [📏 BR-F11-02 The technical catalogue covers every technical topic the source project covers](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)
 - [📏 BR-F11-04 One question at a time, with its options and the recommended one first](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
 - [📏 BR-F11-05 Graphical-interface topics are asked only of a project that has one](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-05-graphical-interface-topics-are-asked-only-of-a-project-that-has-one.md)
 - [📜 D30 A requirements interview skill whose record generates the specifications](../../specs/06-decisions/product/d30-requirements-interview-skill.md)
@@ -27,7 +27,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | --- | --- | --- | --- |
 | 2026-12-08 09:31 | Plan written: 24 tasks, 7 waves | ticket-plan | ⏳ Awaiting approval |
 | 2026-12-08 09:52 | Plan approved by the person (group approval) | 👤 person | 🟢 Approved |
-| 2026-12-08 17:06 | Plan change: the example coverage row of K04, K09, K14, K18 and K21 gives `source` as `<the SimpleERP path of REQ-T01-01, copied as text from its row of technical-coverage.md>` instead of the SimpleERP path itself, which the run gate read as a missing path of this repository | 👤 person | 🟢 |
+| 2026-12-08 17:06 | Plan change: the example coverage row of K04, K09, K14, K18 and K21 gives `source` as `<the source project's path of REQ-T01-01, copied as text from its row of technical-coverage.md>` instead of the source project's path itself, which the run gate read as a missing path of this repository | 👤 person | 🟢 |
 | 2026-12-08 17:12 | No task owned tests/conventions/helpers.py: given to K11 | implementer | ➕ added |
 | 2026-12-08 17:45 | Integrate (Waves) | runner | ✅ 10 integrated, 0 blocked, not committed |
 | 2026-12-08 17:45 | Wave 1: 10 of 10 tasks done | workers | ✅ |

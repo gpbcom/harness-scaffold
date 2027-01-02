@@ -10,7 +10,7 @@ Every specification page, ticket document and rule page the engine writes must c
 
 ## 💭 Why
 
-[D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md): a reader finds a section or a state at a glance, and learns the icons once for every document. Icons chosen template by template drift apart, which is what happened in SimpleERP, where one icon marks use cases, events and assumptions.
+[D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md): a reader finds a section or a state at a glance, and learns the icons once for every document. Icons chosen template by template drift apart, which is what happened in the source project, where one icon marks use cases, events and assumptions.
 
 ## ☑️ Acceptance criteria
 

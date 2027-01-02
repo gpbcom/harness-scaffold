@@ -28,4 +28,4 @@ Open.
 
 ---
 
-⬅️ [Q12 Relicensing SimpleERP's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md) · ⬆️ [Up](README.md) · ➡️ [Q14 Gemini CLI and Cursor changed in 2026](q14-gemini-cli-and-cursor-changed-in-2026.md)
+⬅️ [Q12 Relicensing the source project's harness code under Apache-2.0](q12-relicensing-simpleerp-s-harness-code.md) · ⬆️ [Up](README.md) · ➡️ [Q14 Gemini CLI and Cursor changed in 2026](q14-gemini-cli-and-cursor-changed-in-2026.md)

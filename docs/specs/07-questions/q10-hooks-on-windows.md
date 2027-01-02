@@ -10,7 +10,7 @@ In which language do the hooks run, so that they work in PowerShell and cmd as w
 
 ## 💭 Why it matters
 
-SimpleERP's hooks are Python scripts called from Claude Code; shell scripts would not run on Windows.
+The source project's hooks are Python scripts called from Claude Code; shell scripts would not run on Windows.
 
 ## ⚖️ Options
 

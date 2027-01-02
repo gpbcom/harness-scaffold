@@ -68,7 +68,7 @@
 
 | Option | For | Against |
 | --- | --- | --- |
-| ✅ 12,000 bytes, existing renderer | It is SimpleERP's limit for the index in BR-F7-02, the smaller of two. The renderer already cuts and names | A number written in code |
+| ✅ 12,000 bytes, existing renderer | It is the source project's limit for the index in BR-F7-02, the smaller of two. The renderer already cuts and names | A number written in code |
 | Refuse the file | Nothing silently missing | The reviewer's note shows the renderer cuts and never refuses, so it would need new code |
 
 **Trade-off:** the limit is fixed here, as T3.04 has not set the limits of a new project. **Revisit when:** T3.04 makes them configurable.

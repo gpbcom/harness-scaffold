@@ -10,7 +10,7 @@ Every command must be able to run again on the same input and do nothing twice: 
 
 ## 💭 Why
 
-An interrupted `init`, a CI job started twice and a person who types a command again must be safe ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md), [BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)). SimpleERP's harness states it as TKT-23, and the engine keeps it.
+An interrupted `init`, a CI job started twice and a person who types a command again must be safe ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md), [BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)). The source project's harness states it as TKT-23, and the engine keeps it.
 
 ## ☑️ Acceptance criteria
 

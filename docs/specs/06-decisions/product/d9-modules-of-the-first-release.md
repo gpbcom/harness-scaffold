@@ -6,7 +6,7 @@
 
 ## 🗺️ Context
 
-SimpleERP's harness has many parts; the first release could hold some of them and leave the rest for later.
+The source project's harness has many parts; the first release could hold some of them and leave the rest for later.
 
 ## ⚖️ Options
 

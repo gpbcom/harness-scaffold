@@ -27,13 +27,13 @@ T3.04 adds the byte budget of what every session loads. It is built in layers, t
 
 ## 🧐 Assumptions
 
-- The budget values are not settled by the specifications. The only figures stated are SimpleERP's, 48,500 bytes for everything loaded and 12,000 for the index (UC-F7-07, BR-F7-02). They are taken as the default of the configuration, as the most conservative option, for the owner to confirm (phase P3, risk "The byte budget has no agreed value").
+- The budget values are not settled by the specifications. The only figures stated are the source project's, 48,500 bytes for everything loaded and 12,000 for the index (UC-F7-07, BR-F7-02). They are taken as the default of the configuration, as the most conservative option, for the owner to confirm (phase P3, risk "The byte budget has no agreed value").
 - The keys `rules.budget.session-bytes`, `rules.budget.index-bytes` and `rules.budget.reason`, and the command `hscaffold rule budget`, are Proposed in UC-F7-07, taken as written.
 - A budget kept per tool (alternative flow 3b of UC-F7-07) is Proposed and not built here: one total and one index limit.
 - Which files each tool loads at every session comes from the adapters of P1 (UC-F7-07); this ticket reads their answer and does not decide it.
 - The exit code for an unreadable registry (2) is Proposed in S-F7-01 and belongs to T3.01, not to this ticket.
 - File lock: TKT-29 makes the plan own src/hscaffold/module/rule/README.md (held by T5.28, open) and src/hscaffold/command/README.md (held by T5.07, committed and not merged), each with its graph. No split avoids the first one, so the run waits for T5.28 and T5.07 to merge. Leaving out the command `rule budget` would remove only the wait for T5.07.
-- The default limits are SimpleERP's, 48,500 bytes for everything loaded and 12,000 for the index, as TICKET.md records. The owner confirms them.
+- The default limits are the source project's, 48,500 bytes for everything loaded and 12,000 for the index, as TICKET.md records. The owner confirms them.
 - The files a tool loads at every session are read from what its adapter already answers: the files of kind `instructions` and `rule` of `files(config, project)`, and the path of `rule_layout()`. No adapter is changed. `instruction_files()` is not used, because it gives folders and only what exists, so it cannot show a deleted file.
 - Every file an adapter labels `rule` is counted, including Codex's .codex/rules/hscaffold.rules and Antigravity's .agents/rules.json, which may not enter a session's context. Counting them is the conservative side. A file a person adds, or imports from CLAUDE.md, that no adapter names is not counted.
 - Only tools at the project scope are measured. The files of a tool at the global scope are in the person's home folder, so counting them would give different results in CI and on a laptop.

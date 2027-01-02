@@ -10,7 +10,7 @@ While agents run, the orchestrator must print a progress report every two minute
 
 ## 💭 Why
 
-A run is in the background and the person must see it move without opening anything. SimpleERP relays one fixed report every two minutes (TKT-9 there). [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md) and [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) state what the person sees. The states of the agents and of the run that the report tells apart are those of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md).
+A run is in the background and the person must see it move without opening anything. The project the engine was extracted from relays one fixed report every two minutes (TKT-9 there). [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md) and [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) state what the person sees. The states of the agents and of the run that the report tells apart are those of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md).
 
 The person asked on 2026-12-30 that the report also show the free inodes and the free space of the volume that holds the run's temporary folder. On that day, between about 05:08 and 05:13, `/tmp`, a tmpfs of 1,048,576 inodes, ran out of inodes: one pytest run's base temporary folder held 407,750 files, no command could start and a worker agent failed. The report therefore shows that volume beside the machine's CPU and RAM, so the person sees the room left before a run fails.
 

@@ -11,14 +11,14 @@
 ## Layout
 
 Harness-Scaffold is one Python package, `src/hscaffold/`, with its tests in `tests/`, laid out as
-`docs/specs/03-technical/repository-layout.md` says. `AGENT.md` is SimpleERP's, verbatim, under a section of its own
-at the top that says what differs here (D21): read that section first.
+`docs/specs/03-technical/repository-layout.md` says. `AGENT.md` is the source project's, verbatim but for
+its name (D21, D70), under a top section saying what differs here: read it first.
 
 ## The harness
 
-Harness-Scaffold is the generic engine that SimpleERP's ticket harness becomes (`README.md`). Until the engine can run
-its own tickets, it is built with a **bootstrap harness**: SimpleERP's harness copied into this repository and adapted
-to it (D34, T0.04), in `.claude/` (the package `bootstrap_harness` in `.claude/scripts/`), its tests in
+Harness-Scaffold is the generic engine the source project's ticket harness becomes (`README.md`). Until the engine
+can run its own tickets, it is built with a **bootstrap harness**: that project's harness copied into this repository
+and adapted to it (D34, T0.04), in `.claude/` (the package `bootstrap_harness` in `.claude/scripts/`), its tests in
 `tests/harness/`, and the CI scripts it relies on in `.github/scripts/bootstrap_ci/` with their tests in `tests/ci/`.
 It is written for Python 3.13 and Linux, CI checks it in a job of its own, and it is removed once P5 is done, when the
 engine runs these tickets itself.
@@ -28,7 +28,7 @@ engine runs these tickets itself.
   read it before you act on the rule or change it.** Every rule names its enforcers in
   `.claude/rules/enforcement.json`. A gap found in the harness is closed with the fix, a test that fails without it,
   and the rule with its enforcers (TKT-22).
-- **Specifications:** `docs/specs/`, in SimpleERP's format: one page per item, each with its ID. Capabilities
+- **Specifications:** `docs/specs/`, in that project's format: one page per item, each with its ID. Capabilities
   `02-functional/fNN-*/` (use cases, screens, business rules, data, flows), technical capabilities `03-technical/tNN-*/`,
   non-functional `05-non-functional/`, decisions `06-decisions/`, open questions `07-questions/`. A ticket states
   nothing the specifications or the roadmap do not state (TKT-8).
@@ -48,7 +48,7 @@ engine runs these tickets itself.
   **Harness-Scaffold roadmap**; `develop` and `master` change only through pull requests, merged by `automerge.yml`
   once CI passes. No commit is made outside the harness unless the person asks; once committed, a branch is pushed
   with automerge without asking; a push to `develop` or `master` still asks.
-- **Not used here yet:** SimpleERP's front-end and Playwright checks (TKT-21), its release workflow (TKT-26) and its
+- **Not used here yet:** that project's front-end and Playwright checks (TKT-21), its release workflow (TKT-26) and its
   CI agent team (TKT-31, TKT-32) have nothing to act on in this repository: their rules stay, dormant, until the
   engine's own roadmap brings what they need.
 - **Agents:** `.claude/agents/` (planner and reviewer on opus, workers on sonnet, mechanical work on haiku, TKT-7);

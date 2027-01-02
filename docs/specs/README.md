@@ -4,14 +4,14 @@
 
 ## 🎯 Vision
 
-**Harness-Scaffold gives any software team the AI-agent harness SimpleERP is built with, whatever its languages, its
+**Harness-Scaffold gives any software team the AI-agent harness the project the engine was extracted from is built with, whatever its languages, its
 Git host, its project-management tool and its AI coding tool.**
 
 It is an open-source engine and a command line, `hscaffold`, that sets up a new project or adopts an existing one: the
 specifications, the rules and what enforces them, the agents, skills and hooks of each AI coding tool, the roadmap and
 its tickets planned and run by agents in parallel, the board, GitFlow, the release, a QA persona fleet, several people
 working together, mock-ups and screenshots of every screen for projects with a graphical interface, and a requirements
-interview that the specifications are generated from. It is **battle tested**: its harness is the one SimpleERP is built
+interview that the specifications are generated from. It is **battle tested**: its harness is the one the source project is built
 with ([D31](06-decisions/distribution/d31-repository-description-and-topics.md)). Read the
 whole vision in [🎯 Vision](00-vision/README.md), and the decisions of the founding interview in
 [📜 Decisions](06-decisions/README.md).
@@ -81,7 +81,7 @@ page is written; a page still to write would be ⬜.
 - **One file per item:** each use case, flow, business rule, entity, terminal screen, requirement, interface,
   decision and question has its own page, its own ID, and links to the items it relates to.
 - **Templates:** each kind of page has the shape of its template in [🧱 Templates](_templates/README.md), adapted from
-  SimpleERP's to a developer tool ([D25](06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)).
+  the source project's to a developer tool ([D25](06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)).
 - **Diagrams** are Mermaid blocks. They render on GitHub, and in VS Code with a Mermaid preview extension.
 - **Nothing is invented:** what the owner has not answered is a question in [❓ Questions](07-questions/README.md),
   and what Claude proposes is marked "(Proposed)" until the owner confirms it.

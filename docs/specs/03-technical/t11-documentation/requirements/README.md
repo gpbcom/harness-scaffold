@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 | REQ-T11-01 | [README in the shape of SimpleERP's](req-t11-01-readme-in-the-shape-of-simpleerp-s.md) | ✅ |
+| 📌 | REQ-T11-01 | [README in the shape of the source project's](req-t11-01-readme-in-the-shape-of-simpleerp-s.md) | ✅ |
 | 📌 | REQ-T11-02 | [Documentation site published at each release](req-t11-02-documentation-site-published-at-each-release.md) | ✅ |
 | 📌 | REQ-T11-03 | [User manual](req-t11-03-user-manual.md) | ✅ |
 | 📌 | REQ-T11-04 | [Technical documentation](req-t11-04-technical-documentation.md) | ✅ |

@@ -10,11 +10,11 @@ When does P0 start, how long is a sprint, and how many tickets run at once?
 
 ## 💭 Why it matters
 
-The phase pages hold sprints with dates, as SimpleERP's do; none can be set without a start date and a pace.
+The phase pages hold sprints with dates, as the source project's do; none can be set without a start date and a pace.
 
 ## ⚖️ Options
 
-- **Two-week sprints from the day the specifications are approved (Proposed),** at the pace SimpleERP's harness reached.
+- **Two-week sprints from the day the specifications are approved (Proposed),** at the pace the source project's harness reached.
 - Phases without dates, ordered only.
 
 ## 🖋️ Owner

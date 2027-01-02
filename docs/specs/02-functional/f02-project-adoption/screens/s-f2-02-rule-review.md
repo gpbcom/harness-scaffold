@@ -23,7 +23,7 @@ Let the maintainer see each proposed rule with its sources and enforcers and con
 ------------------------------------------------------------------------------------------
 42 rules: 18 confirmed, 0 edited, 0 rejected, 24 waiting.   Unenforced: 9.   Conflicts: 1
 
-Group: CLAUDE.md and AI tool files (14)
+Group: AI tool files (14)
  >[ ] AR-01  Every class has a docstring.                      CLAUDE.md:42           [unenforced]
   [x] AR-02  Lines are at most 120 characters.                 CLAUDE.md:51, pyproject.toml:38
                                                                enforced by ruff line-length

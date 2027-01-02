@@ -26,7 +26,7 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## 🛫 Preconditions
 
-- The registry holds the AI coding tool adapters: Claude Code, Codex, Gemini CLI and Cursor ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)).
+- The registry holds the AI coding tool adapters: Claude Code, Codex, Gemini CLI, Cursor with Grok Build, Antigravity CLI and OpenCode, and the common layer for any other tool ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md), [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 - Each adapter declares the scopes it supports ([D24](../../../06-decisions/product/d24-project-or-global-scope.md), [REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
 
 ## 🛬 Postconditions
@@ -45,7 +45,7 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## 🛤️ Alternative flows
 
-- **2a. The tool is detected on the machine.** The tool preselects the AI coding tools whose command (`claude`, `codex`, `gemini`) is found on the path.
+- **2a. The tool is detected on the machine.** The tool preselects the AI coding tools whose command (`claude`, `codex`, `gemini`, `grok`, `agy`, `opencode`) is found on the path.
 - **3a. The tool supports only the project scope.** The question is skipped and the scope is `project`.
 - **2b. No tool is selected.** Allowed after a confirmation: only `harness.yaml`, the skeleton and the project-level files are generated.
 
@@ -68,7 +68,7 @@ Once per project. The global scope may be chosen again on every new machine.
 
 ## 🎛️ Commands and configuration
 
-- `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global`.
+- `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor`, `antigravity`, `opencode`, `agents-md` and `scope` in `project`, `global`.
 - The interface [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 
 ## 📁 Files written

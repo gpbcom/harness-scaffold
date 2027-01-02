@@ -23,6 +23,7 @@ The tools differ: one has no hooks, one has one model only, one has no headless 
 7. Given a provider or a tool with no setting for a reasoning level, when a step asks for a level, then the level is ignored, the lack `reasoning-levels` is reported, and the tier's model alone is used ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
 8. Given a tool with no turn limit, when a step has `max_turns`, then the lack `turn-limit` is reported and the engine's time limit (`timeout_s` of [I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) stands in for the turns.
 9. Given a tool with no adapter, when it is chosen, then it gets the common layer and each capability the layer cannot give is listed as a lack ([REQ-T05-11](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md)).
+10. Given a lack for which [REQ-T05-16](req-t05-16-every-stage-works-with-every-supported-ai-tool.md) names a way to the same result, when a stage needs the capability, then the engine takes that way, and the report says the capability is replaced rather than lost ([D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 📊 Measure
 

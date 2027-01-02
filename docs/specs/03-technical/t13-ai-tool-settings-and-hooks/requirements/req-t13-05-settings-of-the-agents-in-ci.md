@@ -18,6 +18,7 @@ In CI nobody watches the agent, and the token it runs with can do more than its 
 2. Given an agent role and its list of tools, kept in `orchestrator.ci-roles` (the answer to [TT-16](../../../02-functional/f11-requirements-interview/question-catalogue.md#tt-16)), when the agent calls a tool outside the list, then `guard-role` refuses and names the role and the tool.
 3. Given any role, when an agent runs a command of the CI deny list, then it is refused.
 4. Given a tool with no settings file for CI, when the pipeline is generated, then the lack is reported ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)) and the role's limits are passed on the command line where the tool allows it.
+5. Given each supported tool that can run in CI, when an agent of a role calls a tool outside its list or runs a command of the deny list, then it is refused: by the role guard of the tool's own CI settings or hooks where it reads them, and otherwise by the engine, which checks the run's commands and changes against the role before anything of the run is kept ([REQ-T05-16](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md), [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 📊 Measure
 

@@ -2,11 +2,11 @@
 
 # 📝 UC-F2-02 Extract the rules of the AI coding tool instructions
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 ## 📑 Summary
 
-`hscaffold adopt` reads the instructions written for AI coding tools in the project and proposes one rule per instruction, each citing its file and line.
+`hscaffold adopt` reads the instructions, the settings and the hook files written for every supported AI coding tool in the project and proposes one rule per instruction, denied action or hook, each citing its file and line ([D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 👤 Personas
 
@@ -36,11 +36,11 @@ Once per adoption. Run again by `hscaffold adopt` whenever the maintainer wants 
 
 ## 👣 Main flow
 
-1. The engine takes, from the scan, the instruction files of each AI coding tool adapter: `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules/`, `.claude/` (rules, agents, skills, hooks, settings) and `.codex/`.
-2. For each file, the adapter of the tool that owns it reads it and splits it into instructions: one per bullet, numbered rule or heading-led paragraph that states what to do or never to do.
+1. The engine takes, from the scan, the files of each AI coding tool adapter, the six and the common layer: the instructions (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.claude/rules/`, `.cursor/rules/`, `.grok/rules/`, `.agents/rules/`, `.codex/rules/`), the agents and skills of each tool's folder, and its settings and hook files (`.claude/settings.json`, `.codex/config.toml`, `.codex/hooks.json`, `.gemini/settings.json`, `.cursor/hooks.json`, `.grok/hooks/`, `.agents/hooks.json`, `opencode.json`), as [REQ-T13-09](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) lists them.
+2. For each file, the adapter of the tool that owns it reads it. An instruction file is split into instructions: one per bullet, numbered rule or heading-led paragraph that states what to do or never to do. A settings or hook file, in JSON or TOML, gives one instruction per denied action and one per hook, the hook's command being its enforcer (Proposed).
 3. The adapter follows an include the tool understands (`@AGENT.md` in `CLAUDE.md`) and cites the included file, not the including one.
 4. For each instruction, the engine creates a rule with a statement taken from the text, the file and the line (or line range) as its source ([BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)), and the status `extracted`.
-5. The engine asks each adapter for the enforcers the file itself names (a hook command, a script path, a test folder, a CI job) and links them to the rule. An instruction with none is marked unenforced ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
+5. The engine asks each adapter for the enforcers the file itself names (a hook command, a hook file of any of the tools, a script path, a test folder, a CI job) and links them to the rule. An instruction with none is marked unenforced ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
 6. The engine adds the rules to the run's list. Rules found again in another source are merged later ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
 7. The engine continues with [UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md).
 
@@ -76,7 +76,7 @@ None: this step only reads.
 
 ## 🪛 Adapters involved
 
-The AI coding tool adapters of Claude Code, Codex, Gemini CLI and Cursor ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [REQ-T05-02](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md) to [REQ-T05-05](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md)). Each owns the reading of its own files.
+The AI coding tool adapters of Claude Code, Codex, Gemini CLI, Cursor with Grok Build, Antigravity CLI and OpenCode, and the common layer for `AGENTS.md` ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [REQ-T05-02](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md) to [REQ-T05-05](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md), [REQ-T05-08](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md), [REQ-T05-11](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md), [REQ-T05-12](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)). Each owns the reading of its own files ([REQ-T05-16](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md)).
 
 ## 🤖 AI involvement
 
@@ -144,6 +144,8 @@ sequenceDiagram
 4. Given an instruction with no hook, script, test or CI job behind it, when the step runs, then its rule is marked unenforced.
 5. Given a file with a password in an instruction, when the step runs, then no output, rule, report or log holds the password.
 6. Given a file the adapter cannot read, when the step runs, then the run continues and the file is listed as not read.
+7. Given one sample per supported AI tool, each with one instruction, one denied action in its settings where the tool has a settings file, and one hook where it has hooks, when the step runs, then each gives its rules, each citing its file and line, and the hook is named as the enforcer of its rule.
+8. Given a rule index with an enforcers file, such as an `enforcement.json` that names each rule's enforcers, when the step runs, then each entry is one rule and each enforcer it names is linked (Alternative flow 1).
 
 ## 🎚️ Non-functional notes
 

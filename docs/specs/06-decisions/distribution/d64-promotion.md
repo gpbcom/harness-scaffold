@@ -54,6 +54,9 @@ requirement.
 - The video shows only real output: every command it runs is a command of a `console` block of `docs/manual/`, run in
   the manual's sample project, so a change of a command or of its output fails a check until the video is rendered
   again (Proposed).
+- Since [D70](../product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md) (2027-01-02), the main cut shows
+  every command and group with its own menu and runs in colour, in chapters that follow the manual, while the text
+  record CI compares stays plain; the README's GIF stays a short teaser (T9.81).
 - The published benchmark scores the engine as the version it documents, never as its roadmap: a capability the
   release does not hold is not scored. Every fact about a contender carries its public source and the date it was read.
 - No published page names or links a file that is not tracked by the repository, and the claim check of

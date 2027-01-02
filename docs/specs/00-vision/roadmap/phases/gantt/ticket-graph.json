@@ -1,5 +1,5 @@
 {
-  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65), and T9.71 the same day (D66); the P9 epic E9.10, T9.72 to T9.76, on 2026-12-31 (D67); the P9 epic E9.11, T9.77 and T9.78, on 2027-01-01 (D68).",
+  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65), and T9.71 the same day (D66); the P9 epic E9.10, T9.72 to T9.76, on 2026-12-31 (D67); the P9 epic E9.11, T9.77 and T9.78, on 2027-01-01 (D68); the P9 epic E9.12, T9.79 and T9.80, the same day; and the P9 epic E9.13, T9.82 to T9.89, with T9.81 in E9.9, on 2027-01-02 (D70).",
   "hours": {
     "agent": {
       "S": 0.28,
@@ -2532,7 +2532,7 @@
         "T9.78"
       ],
       "external": [],
-      "area": "src/hscaffold/module/adoption/conversion/, src/hscaffold/model/module/adoption/conversion/, src/hscaffold/module/spec/tree/, src/hscaffold/module/spec/check/, src/hscaffold/model/module/spec/template/, src/hscaffold/model/core/config/spec/, src/hscaffold/command/adoption/, tests/module/adoption/conversion/, tests/model/module/adoption/conversion/, tests/module/spec/tree/, tests/module/spec/check/, tests/model/core/config/spec/, tests/command/adoption/",
+      "area": "src/hscaffold/module/adoption/conversion/, src/hscaffold/model/module/adoption/conversion/, src/hscaffold/module/spec/tree/, src/hscaffold/module/spec/check/, src/hscaffold/model/module/spec/template/, src/hscaffold/model/core/config/spec/, src/hscaffold/conf/app.yaml, src/hscaffold/command/adoption/, tests/module/adoption/conversion/, tests/model/module/adoption/conversion/, tests/module/spec/tree/, tests/module/spec/check/, tests/model/core/config/spec/, tests/command/adoption/",
       "size": "L",
       "sprint": "S35"
     },
@@ -2545,6 +2545,112 @@
       "area": "src/hscaffold/module/adoption/ticket/, src/hscaffold/model/module/adoption/ticket/, src/hscaffold/command/adoption/, tests/module/adoption/ticket/, tests/model/module/adoption/ticket/, tests/command/adoption/",
       "size": "L",
       "sprint": "S35"
+    },
+    "T9.81": {
+      "deps": [
+        "T9.68",
+        "T9.69"
+      ],
+      "external": [],
+      "area": "packaging/demo/, assets/demo/, docs/demo/, docs/manual/, .github/workflows/demo.yml, tests/layout/documentation/demo/, mkdocs.yml",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.82": {
+      "deps": [
+        "T9.72",
+        "T9.73",
+        "T9.74",
+        "T9.76",
+        "T9.78"
+      ],
+      "external": [],
+      "area": "src/hscaffold/model/core/config/ticket/, src/hscaffold/model/core/config/rule/, src/hscaffold/module/ticket/, src/hscaffold/module/board/, src/hscaffold/module/mcp/tool/progress/, src/hscaffold/module/rule/efficiency/fact/, tests/model/core/config/ticket/, tests/model/core/config/rule/, tests/module/ticket/, tests/module/board/, tests/module/mcp/tool/progress/, tests/module/rule/efficiency/fact/",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.83": {
+      "deps": [
+        "T9.38"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/instruction/, src/hscaffold/module/adoption/scan/tool/, src/hscaffold/core/instruction/, src/hscaffold/model/module/adoption/instruction/, src/hscaffold/model/module/lifecycle/approval/change/, src/hscaffold/extension/adapter/ai/claude/instruction/, src/hscaffold/extension/adapter/ai/codex/instruction/, src/hscaffold/extension/adapter/ai/cursor/instruction/, src/hscaffold/extension/adapter/ai/gemini/instruction/, tests/module/adoption/instruction/, tests/module/adoption/scan/tool/, tests/core/instruction/, tests/model/module/adoption/instruction/, tests/model/module/lifecycle/approval/change/, tests/extension/adapter/ai/instruction/",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.84": {
+      "deps": [
+        "T9.47",
+        "T9.62"
+      ],
+      "external": [],
+      "area": "src/hscaffold/extension/adapter/ai/hook.py, src/hscaffold/extension/adapter/ai/claude/hook/, src/hscaffold/extension/adapter/ai/codex/hook/, src/hscaffold/extension/adapter/ai/cursor/hook/, src/hscaffold/extension/adapter/ai/gemini/hook/, src/hscaffold/conf/templates/adapter/ai/, src/hscaffold/module/rule/hook/, src/hscaffold/module/rule/status/, src/hscaffold/model/module/rule/hook/, tests/extension/adapter/ai/hook/, tests/module/rule/hook/, tests/module/rule/status/, tests/model/module/rule/hook/",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.85": {
+      "deps": [
+        "T9.20",
+        "T9.30",
+        "T9.50"
+      ],
+      "external": [],
+      "area": "src/hscaffold/extension/adapter/ai/output.py, src/hscaffold/extension/adapter/ai/layout.py, src/hscaffold/extension/adapter/ai/tool.py, src/hscaffold/extension/adapter/ai/envelope.py, src/hscaffold/extension/adapter/ai/antigravity/, src/hscaffold/extension/adapter/ai/claude/claude.py, src/hscaffold/extension/adapter/ai/claude/output/, src/hscaffold/extension/adapter/ai/claude/rule/, src/hscaffold/extension/adapter/ai/claude/sandbox/, src/hscaffold/extension/adapter/ai/codex/codex.py, src/hscaffold/extension/adapter/ai/codex/output/, src/hscaffold/extension/adapter/ai/codex/rule/, src/hscaffold/extension/adapter/ai/common/, src/hscaffold/extension/adapter/ai/cursor/cursor.py, src/hscaffold/extension/adapter/ai/cursor/output/, src/hscaffold/extension/adapter/ai/cursor/rule/, src/hscaffold/extension/adapter/ai/gemini/gemini.py, src/hscaffold/extension/adapter/ai/gemini/output/, src/hscaffold/extension/adapter/ai/gemini/rule/, src/hscaffold/extension/adapter/ai/opencode/, tests/extension/adapter/ai/output/, tests/extension/adapter/ai/layout/, tests/extension/adapter/ai/tool/, tests/extension/adapter/ai/antigravity/, tests/extension/adapter/ai/claude/, tests/extension/adapter/ai/codex/, tests/extension/adapter/ai/cursor/, tests/extension/adapter/ai/gemini/",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.86": {
+      "deps": [
+        "T9.80"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/ticket/, src/hscaffold/model/module/adoption/ticket/, src/hscaffold/conf/app.yaml, src/hscaffold/command/adoption/, tests/module/adoption/ticket/, tests/model/module/adoption/ticket/, tests/command/adoption/",
+      "size": "L",
+      "sprint": "S36"
+    },
+    "T9.87": {
+      "deps": [
+        "T9.79"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/importer/, src/hscaffold/model/module/adoption/importer/, src/hscaffold/conf/app.yaml, src/hscaffold/command/adoption/, tests/module/adoption/importer/, tests/model/module/adoption/importer/, tests/command/adoption/",
+      "size": "M",
+      "sprint": "S36"
+    },
+    "T9.88": {
+      "deps": [
+        "T9.83",
+        "T9.86",
+        "T9.87"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/adoption/scan/, src/hscaffold/model/module/adoption/scan/, src/hscaffold/module/adoption/screen/, src/hscaffold/conf/templates/adoption/, src/hscaffold/command/adoption/, tests/module/adoption/scan/, tests/model/module/adoption/scan/, tests/module/adoption/screen/, tests/command/adoption/",
+      "size": "L",
+      "sprint": "S37"
+    },
+    "T9.89": {
+      "deps": [
+        "T9.72",
+        "T9.73",
+        "T9.74",
+        "T9.76",
+        "T9.77",
+        "T9.78",
+        "T9.79",
+        "T9.80",
+        "T9.81",
+        "T9.82",
+        "T9.83",
+        "T9.84",
+        "T9.85",
+        "T9.86",
+        "T9.87",
+        "T9.88"
+      ],
+      "external": [],
+      "area": "src/, packaging/, tests/, docs/, .claude/, .github/, AGENT.md, CLAUDE.md, README.md",
+      "size": "L",
+      "sprint": "S38"
     },
     "T9.70": {
       "deps": [
@@ -2611,12 +2717,21 @@
         "T9.77",
         "T9.78",
         "T9.79",
-        "T9.80"
+        "T9.80",
+        "T9.81",
+        "T9.82",
+        "T9.83",
+        "T9.84",
+        "T9.85",
+        "T9.86",
+        "T9.87",
+        "T9.88",
+        "T9.89"
       ],
       "external": [],
       "area": "CHANGELOG.md, docs/releases/, docs/head-to-head/",
       "size": "M",
-      "sprint": "S36"
+      "sprint": "S39"
     },
     "T9.71": {
       "deps": [
@@ -2648,7 +2763,7 @@
       "external": [],
       "area": ".claude/harness.json, .claude/github.json, .claude/roles.json, .claude/settings.json, harness.yaml, docs/migration/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.02": {
       "deps": [
@@ -2657,7 +2772,7 @@
       "external": [],
       "area": "docs/harness/rules/, .claude/rules/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.03": {
       "deps": [
@@ -2668,7 +2783,7 @@
       "external": [],
       "area": ".claude/scripts/, .claude/hooks/, .claude/workflows/, .claude/agents/, .claude/skills/, .github/scripts/, tests/harness/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.04": {
       "deps": [
@@ -2677,7 +2792,7 @@
       "external": [],
       "area": "qa/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.05": {
       "deps": [
@@ -2691,7 +2806,7 @@
       "external": [],
       "area": "docs/tickets/<ID>/, tests/e2e/simpleerp/ticket/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.06": {
       "deps": [
@@ -2700,7 +2815,7 @@
       "external": [],
       "area": "docs/specs/, harness.yaml",
       "size": "L",
-      "sprint": "S37"
+      "sprint": "S40"
     },
     "T10.07": {
       "deps": [
@@ -2710,7 +2825,7 @@
       "external": [],
       "area": "docs/migration/",
       "size": "M",
-      "sprint": "S37"
+      "sprint": "S40"
     }
   }
 }

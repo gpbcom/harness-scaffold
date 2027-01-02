@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-15 Writing Claude Code runs go through the tool's sandbox
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 ## 🗣️ Statement
 
@@ -21,6 +21,7 @@ Codex agents run in its sandbox: read-only for a run that writes nothing, `works
 5. Given a command blocked by the sandbox, when the agent's run ends, then the journal records it as a hook refusal is recorded ([REQ-T06-27](../../../03-technical/t06-orchestrator/requirements/req-t06-27-each-step-records-what-shaped-its-agent.md)).
 6. Given the person's own interactive sessions, when the harness is installed, then the project's settings file does not turn the sandbox on, since the tool reads sandbox settings from the user's and the local settings, which the engine never writes ([REQ-T13-04](req-t13-04-personal-settings-are-never-written-into-the-project.md)); `hscaffold doctor` says whether it is on and the user manual says how to turn it on.
 7. Given a project with none of the new keys, when tickets run on Linux or macOS with the sandbox available, then the same tests pass as before, with the sandbox on.
+8. Given another supported tool, when one of its agents that may write starts, then the tool's own sandbox is used where its documentation gives one to a headless run, as Codex's `workspace-write`, and otherwise the fallback of [REQ-T05-16](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-16-every-stage-works-with-every-supported-ai-tool.md) applies: the run in its worktree with only the environment it needs, and the hand-back failing on a file changed outside it (Proposed, [D70](../../../06-decisions/product/d70-every-stage-works-whatever-the-harness-and-the-ai-tool.md)).
 
 ## 📊 Measure
 

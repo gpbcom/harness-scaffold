@@ -2,7 +2,7 @@
 
 # 📌 Requirements
 
-**Status:** ✅ specified
+**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 One page per item.
 
@@ -25,6 +25,7 @@ One page per item.
 | 📌 | REQ-T05-13 | [The desktop capabilities of the adapters, each lack reported](req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md) | ✅ |
 | 📌 | REQ-T05-14 | [A conversation per ticket in the desktop apps](req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md) | ✅ |
 | 📌 | REQ-T05-15 | [The neutral agent pack is rendered into every adapter](req-t05-15-the-neutral-agent-pack-is-rendered-into-every-adapter.md) | ✅ |
+| 📌 | REQ-T05-16 | [Every stage works with every supported AI tool](req-t05-16-every-stage-works-with-every-supported-ai-tool.md) | 🔄 |
 
 ---
 

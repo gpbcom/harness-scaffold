@@ -1,15 +1,34 @@
 from __future__ import annotations
 
 import asyncio
+import sys
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Iterator, Optional
+
+import pytest
 
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.adoption.instruction.extraction.extraction import InstructionExtraction
 from hscaffold.model.module.adoption.instruction.gap.enums import InstructionGapReason
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.module.adoption.instruction.extraction.extraction import InstructionExtractor
 from hscaffold.module.adoption.scan.scan import ProjectScan
+from tests.extension.registry.throw_away_package import ThrowAwayPackage
+
+UNREADING_ADAPTER = (
+    "from typing import Optional\n"
+    "from hscaffold.core.instruction.reader import InstructionReader\n"
+    "from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter\n"
+    "\n"
+    "class UnreadingAdapter(ClaudeCodeAdapter):\n"
+    '    ID = "unreading"\n'
+    '    INSTRUCTION_PATHS = ("UNREADING.md",)\n'
+    "    INSTRUCTION_GLOBS = ()\n"
+    "\n"
+    "    def instruction_reader(self) -> Optional[InstructionReader]:\n"
+    "        return None\n"
+)
 
 
 def a_project(root: Path, files: Dict[str, str]) -> Path:
@@ -26,6 +45,19 @@ def scanned(root: Path) -> Optional[ScanResult]:
 
 def snapshot(root: Path) -> Dict[str, bytes]:
     return {str(path.relative_to(root)): path.read_bytes() for path in sorted(root.rglob("*")) if path.is_file()}
+
+
+@pytest.fixture
+def unreading(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[str]:
+    site = tmp_path / "site"
+    site.mkdir()
+    monkeypatch.syspath_prepend(str(site))
+    module = f"{tmp_path.name}_unreading"
+    package = ThrowAwayPackage(site, "third-party-unreading").module(module, UNREADING_ADAPTER)
+    package.declare(RegistryKind.AI_TOOL.group, "unreading", f"{module}:UnreadingAdapter")
+    package.install()
+    yield "unreading"
+    sys.modules.pop(module, None)
 
 
 class TestInstructionExtractor:
@@ -47,17 +79,30 @@ class TestInstructionExtractor:
         assert len(extraction.rules) == 1
         assert len(extraction.rules[0].sources) == 1
 
-    def test_an_adapter_without_a_reader_leaves_an_unclaimed_gap_with_its_id(self, tmp_path: Path) -> None:
-        root = a_project(tmp_path, {".agents/rules/x.md": "- Prefer small functions.\n"})
+    def test_an_adapter_without_a_reader_leaves_an_unclaimed_gap_with_its_id(
+        self, tmp_path: Path, unreading: str
+    ) -> None:
+        root = a_project(tmp_path / "project", {"UNREADING.md": "- Prefer small functions.\n"})
         scan = scanned(root)
         assert scan is not None
         extraction = InstructionExtractor(root, Registry()).extract(scan, [])
         unclaimed = [gap for gap in extraction.gaps if gap.reason == InstructionGapReason.UNCLAIMED]
-        assert [(gap.path, gap.read_by) for gap in unclaimed] == [(".agents/rules/x.md", "antigravity")]
+        assert [(gap.path, gap.read_by) for gap in unclaimed] == [("UNREADING.md", unreading)]
         assert extraction.rules == []
 
-    def test_unclaimed_gaps_come_after_the_gaps_of_the_documents(self, tmp_path: Path) -> None:
-        root = a_project(tmp_path, {".agents/rules/x.md": "- Prefer small functions.\n"})
+    @pytest.mark.parametrize(("path", "tool"), [(".agents/rules/x.md", "antigravity"), ("AGENTS.md", "opencode")])
+    def test_antigravity_and_opencode_read_their_files(self, tmp_path: Path, path: str, tool: str) -> None:
+        root = a_project(tmp_path, {path: "- Prefer small functions.\n"})
+        scan = scanned(root)
+        assert scan is not None
+        only = scan.model_copy(update={"ai_tools": [found for found in scan.ai_tools if found.id == tool]})
+        extraction = InstructionExtractor(root, Registry()).extract(only, [])
+        assert extraction.files_read == [path]
+        assert [(source.path, source.read_by) for rule in extraction.rules for source in rule.sources] == [(path, tool)]
+        assert extraction.gaps == []
+
+    def test_unclaimed_gaps_come_after_the_gaps_of_the_documents(self, tmp_path: Path, unreading: str) -> None:
+        root = a_project(tmp_path / "project", {"UNREADING.md": "- Prefer small functions.\n"})
         (root / "CLAUDE.md").write_bytes(b"- Use tabs.\n\xff\xfe\xfa\n")
         scan = scanned(root)
         extraction = InstructionExtractor(root, Registry()).extract(scan, [])
@@ -92,5 +137,5 @@ class TestInstructionExtractor:
         assert scan is not None
         extraction = InstructionExtractor(root, Registry()).extract(scan, [])
         assert "AGENTS.md" not in extraction.files_read
-        assert extraction.rules == []
+        assert [source.path for rule in extraction.rules for source in rule.sources] == [".agents/rules/x.md"]
         assert ("AGENTS.md", InstructionGapReason.UNREADABLE) in [(gap.path, gap.reason) for gap in extraction.gaps]

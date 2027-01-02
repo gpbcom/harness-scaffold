@@ -1,0 +1,4 @@
+$ uv run --no-project python packaging/site/link.py
+(cwd ., on the main checkout)
+
+The check of /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-104592-T9.83-pytest/site found 0 broken links.

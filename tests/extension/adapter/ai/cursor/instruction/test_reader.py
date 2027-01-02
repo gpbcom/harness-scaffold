@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.cursor.cursor import CursorAdapter
 from hscaffold.extension.adapter.ai.cursor.instruction.reader import CursorInstructionReader
+from hscaffold.extension.adapter.ai.cursor.instruction.setting import CursorSettingReader
 from hscaffold.model.extension.adapter.ai.instruction.enums import InstructionKind
 
 
@@ -52,3 +53,6 @@ class TestCursorInstructionReader:
 
     def test_an_at_include_gives_no_include(self) -> None:
         assert CursorInstructionReader().includes("@AGENT.md\n") == []
+
+    def test_the_reader_gives_its_setting_reader(self) -> None:
+        assert isinstance(CursorInstructionReader().setting_reader(), CursorSettingReader)

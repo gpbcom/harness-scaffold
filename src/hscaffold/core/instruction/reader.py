@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.core.instruction.setting.setting import SettingReader
 from hscaffold.model.extension.adapter.ai.instruction.enums import InstructionKind
 from hscaffold.model.extension.adapter.ai.instruction.include.include import InstructionInclude
 from hscaffold.model.extension.adapter.ai.instruction.instruction import ToolInstruction
@@ -29,6 +30,7 @@ class InstructionReader(ABC):
         COMMENT_END (ClassVar[str]): The closing of an HTML comment.
         TRAILING_PUNCTUATION (ClassVar[str]): The characters removed from the end of an include target.
         FENCE_MARKERS (ClassVar[Tuple[str, ...]]): The openings of a fenced code block.
+        ENFORCER_INDEX_NAMES (ClassVar[Tuple[str, ...]]): The names of the files that index the enforcers of the rules.
         logger (Logger): Logger of the reader.
 
     Notes:
@@ -71,6 +73,7 @@ class InstructionReader(ABC):
     COMMENT_END: ClassVar[str] = "-->"
     TRAILING_PUNCTUATION: ClassVar[str] = ".,;:)"
     FENCE_MARKERS: ClassVar[Tuple[str, ...]] = ("```", "~~~")
+    ENFORCER_INDEX_NAMES: ClassVar[Tuple[str, ...]] = ("enforcement.json",)
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the reader.
@@ -315,3 +318,11 @@ class InstructionReader(ABC):
                 found.append(content)
         self.logger.debug("Found %d enforcers.", len(found))
         return found
+
+    def setting_reader(self) -> Optional[SettingReader]:
+        """Give the reader of the tool's settings and hook files.
+
+        Returns:
+            Optional[SettingReader]: ``None``, for a tool whose settings are not read.
+        """
+        return None

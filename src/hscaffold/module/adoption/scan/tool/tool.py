@@ -18,7 +18,7 @@ from hscaffold.module.adoption.scan.tree.tree import ProjectTree
 
 
 class ToolFinder:
-    """The finder that asks every AI coding tool adapter which instruction files the project holds.
+    """The finder that asks every AI coding tool adapter which instruction and settings files the project holds.
 
     Attributes:
         tree (ProjectTree): The files of the project.
@@ -82,7 +82,7 @@ class ToolFinder:
         return grouped
 
     def _ask(self, name: str, adapter: AiToolAdapter) -> Optional[ToolFinding]:
-        """Ask one adapter which instruction files exist, and build the finding.
+        """Ask one adapter which instruction and settings files exist, and build the finding.
 
         Args:
             name (str): The registered name.
@@ -92,8 +92,13 @@ class ToolFinder:
             Optional[ToolFinding]: The finding, or ``None`` when the adapter has no readable file in the project.
         """
         display = adapter.DISPLAY_NAME if adapter.DISPLAY_NAME else name
+        paths = adapter.instruction_files(self.tree.root)
+        reader = adapter.instruction_reader()
+        setting_reader = reader.setting_reader() if reader is not None else None
+        if setting_reader is not None:
+            paths = list(dict.fromkeys([*paths, *setting_reader.setting_files(self.tree.root)]))
         files: List[FileFinding] = []
-        for path in self._grouped(adapter.instruction_files(self.tree.root)):
+        for path in self._grouped(paths):
             found = self.tree.finding(path, display)
             if found is not None:
                 files.append(found)
@@ -119,7 +124,7 @@ class ToolFinder:
         """Find the AI coding tools of the project.
 
         Returns:
-            List[ToolFinding]: One finding per adapter with an instruction file, in the registry's order.
+            List[ToolFinding]: One finding per adapter with an instruction or settings file, in the registry's order.
         """
         answers = self.roll.ask(self._ask)
         findings = [answer for _, answer in answers if answer is not None]

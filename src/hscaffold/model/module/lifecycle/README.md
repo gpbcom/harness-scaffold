@@ -88,7 +88,9 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
   ([UC-F9-08](../../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
 - **A change set is one previewed list.** A rule or a pack that needs files in the project gives them as one
   `RequiredChangeSet`: at least one `RequiredChange`, no path listed twice, and every file under a harness folder
-  (`.claude/`, `.github/`, `.githooks/`, `.husky/` or `.git/hooks/`). Each change names the rule or the pack that calls
+  (the folder of every supported AI tool, `.claude/`, `.codex/`, `.gemini/`, `.cursor/`, `.grok/`, `.agents/` and
+  `.opencode/`, as [REQ-T13-08](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md)
+  asks, or `.github/`, `.githooks/`, `.husky/` or `.git/hooks/`). Each change names the rule or the pack that calls
   for it, so the preview says why it is there ([REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)).
 - **Two scopes, two roots.** `ScopeRoots` keeps the project folder, where `harness.yaml` is, apart from the user's
   folder, the root of the global scope, so that a change to one never touches the other.

@@ -1,0 +1,7 @@
+$ uv run --locked mkdocs build --strict --site-dir /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-104592-T9.83-pytest/site
+(cwd ., on the main checkout)
+
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+INFO    -  Cleaning site directory
+INFO    -  Building documentation to directory: /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-104592-T9.83-pytest/site
+INFO    -  Documentation built in 1.04 seconds

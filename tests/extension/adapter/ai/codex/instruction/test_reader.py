@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.adapter.ai.codex.codex import CodexAdapter
 from hscaffold.extension.adapter.ai.codex.instruction.reader import CodexInstructionReader
+from hscaffold.extension.adapter.ai.codex.instruction.setting import CodexSettingReader
 from hscaffold.model.extension.adapter.ai.instruction.enums import InstructionKind
 
 
@@ -43,3 +44,6 @@ class TestCodexInstructionReader:
         self._write(tmp_path, ".codex/config.toml", "a = 1\n")
         files: List[Path] = CodexInstructionReader().files(tmp_path, [tmp_path / ".codex"])
         assert [path.relative_to(tmp_path).as_posix() for path in files] == [".codex/rules/style.md"]
+
+    def test_the_reader_gives_its_setting_reader(self) -> None:
+        assert isinstance(CodexInstructionReader().setting_reader(), CodexSettingReader)

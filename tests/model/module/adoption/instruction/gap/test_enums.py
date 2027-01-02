@@ -16,6 +16,7 @@ PINNED: List[str] = [
     "outside-project",
     "too-large",
     "unclaimed",
+    "unparsable",
     "unreadable",
 ]
 

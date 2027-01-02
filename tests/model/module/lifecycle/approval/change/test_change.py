@@ -119,7 +119,9 @@ class TestRequiredChange:
         with pytest.raises(exception):
             RequiredChange.model_validate(data)
 
-    @pytest.mark.parametrize("path", ["src/app.py", "harness.yaml", "docs/.claude/a.md", "claude/a.md", ".git/config"])
+    @pytest.mark.parametrize(
+        "path", ["src/app.py", "opencode.json", "harness.yaml", "docs/.claude/a.md", "claude/a.md", ".git/config"]
+    )
     def test_a_path_outside_the_harness_folders_is_refused(self, path: str) -> None:
         with pytest.raises(SERequiredChangeOutsideHarness):
             RequiredChange.model_validate(a_data(path))
@@ -130,8 +132,26 @@ class TestRequiredChange:
 
         assert change.file.path == f"{folder}a.json"
 
-    def test_the_harness_folders_are_the_five_the_requirement_names(self) -> None:
-        assert RequiredChange.HARNESS_FOLDERS == (".claude/", ".github/", ".githooks/", ".husky/", ".git/hooks/")
+    @pytest.mark.parametrize("folder", [".codex/", ".gemini/", ".cursor/", ".grok/", ".agents/", ".opencode/"])
+    def test_a_required_file_in_the_folder_of_each_ai_tool_is_accepted(self, folder: str) -> None:
+        change = RequiredChange.model_validate(a_data(f"{folder}a.json"))
+
+        assert change.file.path == f"{folder}a.json"
+
+    def test_the_harness_folders_are_those_of_every_ai_tool_and_of_the_git_hooks(self) -> None:
+        assert RequiredChange.HARNESS_FOLDERS == (
+            ".claude/",
+            ".codex/",
+            ".gemini/",
+            ".cursor/",
+            ".grok/",
+            ".agents/",
+            ".opencode/",
+            ".github/",
+            ".githooks/",
+            ".husky/",
+            ".git/hooks/",
+        )
 
     @pytest.mark.parametrize(
         "exception",

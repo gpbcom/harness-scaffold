@@ -1,0 +1,128 @@
+{
+ "ticket": "T9.83",
+ "passed": true,
+ "checks": [
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "site build",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "site links",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2027-01-02 15:41:13",
+   "failures": []
+  },
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.83/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest conventions",
+   "command": "$ uv run pytest tests/convention -q -n 2 -o verbosity_assertions=2 --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-849790-T9.83-pytest/tests-convention",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.83/tests-evidences/pytest-conventions.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T15:56:29+01:00",
+   "ended": "2027-01-02T15:58:24+01:00",
+   "duration_s": 114.3
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.83",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.83/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T15:58:24+01:00",
+   "ended": "2027-01-02T15:58:24+01:00",
+   "duration_s": 0.4
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.83",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.83/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": [],
+   "started": "2027-01-02T15:58:24+01:00",
+   "ended": "2027-01-02T15:58:24+01:00",
+   "duration_s": 0.1
+  }
+ ],
+ "reused": {
+  "tree": "1c2ff06c8810649ac3c2bd9d55280ff0d837671b",
+  "at": "2027-01-02 15:41:13"
+ },
+ "mode": "push",
+ "selection": {
+  "mode": "full",
+  "reason": "push: reused the full verdict of 2027-01-02 15:41:13",
+  "tests": [],
+  "files": [],
+  "mypy": [],
+  "wide": []
+ },
+ "slot_wait_s": 272.0
+}

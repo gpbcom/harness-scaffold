@@ -168,6 +168,20 @@ root is `~/.gemini/config`, and a path with no `.agents/` prefix is written stra
 | [`hooks.json`](../../../../conf/templates/adapter/ai/antigravity/hooks.json) | Hook | `.agents/hooks.json`, repository only | Not written | `BeforeTool` on every tool runs `hscaffold hook guard`; `AfterTool` on `write_file\|replace` runs `hscaffold hook format-edited` |
 | [`mcp-config.json`](../../../../conf/templates/adapter/ai/antigravity/mcp-config.json) | Skeleton | `.agents/mcp_config.json`, repository only | Not written | `{"mcpServers": {}}`: no MCP server yet. The template is named with a hyphen and the file with an underscore |
 
+### Reading the instruction files
+
+`AntigravityInstructionReader` reads the Markdown instruction files of the tool, `AGENTS.md` at both scopes, and follows no include. It overrides `instruction_reader()` of the adapter, which therefore gives a reader and no longer `None` ([UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
+
+```mermaid
+flowchart LR
+    A[AGENTS.md] --> D[AntigravityInstructionReader]
+    D --> E[rules of the project]
+    F[.agents/hooks.json] --> G[AntigravitySettingReader]
+    G --> H[hook commands]
+```
+
+The reader's `setting_reader()` gives an `AntigravitySettingReader`, which reads `.agents/hooks.json`: it has no list of denied actions, and the hook commands at `hooks.*[].hooks[].command`.
+
 ### Classes and methods
 
 | Class | File | Role |
@@ -175,6 +189,7 @@ root is `~/.gemini/config`, and a path with no `.agents/` prefix is written stra
 | `AntigravityAdapter` | [`antigravity.py`](antigravity.py) | The adapter. Subclasses `AiToolAdapter[AntigravityOutputReader]`. Capabilities: instructions, agents, skills, hooks, headless mode and tiers. It has no catalogue, so `TIER_MODELS` holds the models. It sets the five `LACKS` and the one `CI_LACKS`, and reads its version with a limit of 10 seconds. It declares `USER_SETTINGS_PATH` (`~/.gemini/antigravity-cli/settings.json`) only to say it is never a target |
 | `AntigravityOutputReader` | [`output/output.py`](output/output.py) | A `JsonEnvelopeReader` that only names its tool |
 | `AntigravityRuleCheck` | [`rule/check.py`](rule/check.py) | `unread_rules(root)` lists, sorted and as POSIX paths, the `*.md` files below `<root>/.agents/rules` whose front matter would be dropped, and logs each as a warning. A file with no front matter, or an empty one, is fine. A file that cannot be read is listed too |
+| `AntigravitySettingReader` | [`instruction/setting.py`](instruction/setting.py) | Reads `.agents/hooks.json`: no list of denied actions, and the hook commands at `hooks.*[].hooks[].command` |
 
 The adapter has no `rule_layout()`: the base class returns `None`, since the rules are a template file and an index, not
 a block placed in an existing file. The actions an agent never takes, in `FORBIDDEN_ACTIONS`, are `git commit`,
@@ -208,6 +223,10 @@ src/hscaffold/extension/adapter/ai/antigravity/
 ├── README.md             # This page
 ├── __init__.py           # Package marker, no code
 ├── antigravity.py        # AntigravityAdapter: scopes, files, headless command, lacks
+├── instruction/          # The reader of the instruction files of Antigravity CLI: AGENTS.md, with no include
+│   ├── __init__.py       # Package marker, no code
+│   ├── reader.py         # AntigravityInstructionReader: reads the Markdown files, follows no include
+│   └── setting.py        # AntigravitySettingReader: the hook commands of .agents/hooks.json
 ├── output/               # The reader of the JSON envelope of agy -p
 │   ├── __init__.py       # Package marker, no code
 │   └── output.py         # AntigravityOutputReader: the output into an AgentOutput

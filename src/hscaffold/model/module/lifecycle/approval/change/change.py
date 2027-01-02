@@ -23,7 +23,8 @@ class RequiredChange(BaseModel):
     """One file a project's requirements call for, to be previewed and approved.
 
     Attributes:
-        HARNESS_FOLDERS (Tuple[str, ...]): The folders a required file must be in.
+        HARNESS_FOLDERS (Tuple[str, ...]): The folders a required file must be in: every supported AI tool's folder
+            (REQ-T13-08), ``.github/`` and the Git hook folders.
         file (ManagedFile): The managed file to write, its path relative to the project root.
         content (str): The full text to write.
         summary (str): What the file adds or changes.
@@ -33,7 +34,19 @@ class RequiredChange(BaseModel):
 
     model_config = ConfigDict(extra="forbid", frozen=True, validate_default=True)
 
-    HARNESS_FOLDERS: ClassVar[Tuple[str, ...]] = (".claude/", ".github/", ".githooks/", ".husky/", ".git/hooks/")
+    HARNESS_FOLDERS: ClassVar[Tuple[str, ...]] = (
+        ".claude/",
+        ".codex/",
+        ".gemini/",
+        ".cursor/",
+        ".grok/",
+        ".agents/",
+        ".opencode/",
+        ".github/",
+        ".githooks/",
+        ".husky/",
+        ".git/hooks/",
+    )
 
     file: ManagedFile = Field(description="The managed file to write, its path relative to the project root.")
     content: str = Field(description="The full text to write.")

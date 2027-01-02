@@ -173,8 +173,8 @@ The reuse is decided by [`DoneCheck`](https://github.com/gpbcom/harness-scaffold
 [`pipeline.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/module/ticket/push/pipeline/pipeline.py).
 
 The queues of a run are measured, built by T9.73
-([REQ-T06-33](../specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md),
-beside `TKT-10` and `TKT-35`, under [D67](../specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
+([REQ-T06-33](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-33-the-queues-of-a-run-are-measured.md),
+beside `TKT-10` and `TKT-35`, under [D67](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md)).
 Each check's times and slot wait are recorded in the verdict file, a hand-back check's give-up is an event of the run,
 each agent's throttle wait is in the run's journal, each distinct start-rule refusal is in `PROGRESS.md`, and the time
 from approval to the first build run is in a phase's facts.

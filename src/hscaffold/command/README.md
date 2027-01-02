@@ -216,6 +216,14 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   and the exit code is `1`.
   Without `--from`, `adopt` does what it did (T7.11, [UC-F2-08](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md),
   [BR-F2-01](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
+- **Carrying the open tickets over is opt-in with `--tickets`, and runs alone.** `adopt --tickets` moves the open
+  tickets of another harness onto the engine, at the step each one reached. It skips the scan, the question and the
+  adoption steps, whatever else was given, and a live run refuses it unless `--dry-run` is also given, which writes
+  nothing. Without a confirmation the run writes nothing, and it backs up each file it changes first
+  ([UC-F2-10](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md),
+  [BR-F2-09](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-09-moving-onto-the-engine-never-restarts-a-ticket.md),
+  [D69](../../../docs/specs/06-decisions/product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md)). The steps are in
+  [`module/adoption/`](../module/adoption/README.md#carrying-the-open-tickets-of-another-harness-over-t980).
 - **Typer for the command line** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)), and
   the name `hscaffold` ([D16](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)).
 
@@ -275,6 +283,7 @@ flowchart LR
     adopt --> adoptflow[AdoptFlow.adopt in module/adoption/flow]
     adoptflow --> adoptscan[Scan, then stop with --scan-only]
     adoptflow --> adoptimport[Import with --from, last, T7.11]
+    adoptflow --> adoptcarry[Carry the open tickets with --tickets, T9.80]
     app --> status[StatusLineCommand.status_line]
     status --> statusdraw[StatusLine.draw in module/rule/status/line]
     statusdraw --> leave
@@ -1001,7 +1010,7 @@ src/hscaffold/command/
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
-│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, --from, --yes and --dry-run, calling AdoptFlow
+│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, --from, --tickets, --yes and --dry-run, calling AdoptFlow
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -1064,6 +1073,7 @@ uv run hscaffold --version
 uv run hscaffold --help
 uv run hscaffold adopt --scan-only
 uv run hscaffold adopt --from bmad
+uv run hscaffold adopt --tickets --dry-run
 uv run hscaffold adopt --yes --dry-run
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides

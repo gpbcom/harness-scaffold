@@ -23,6 +23,7 @@ from hscaffold.model.module.adoption.step.option.option import AdoptOptions
 from hscaffold.module.adoption.step.factory.factory import AdoptStepFactory
 from hscaffold.module.adoption.step.registry.registry import AdoptStepRegistry
 from hscaffold.module.adoption.step.step import AdoptStep
+from hscaffold.module.adoption.ticket.carry.factory.factory import TicketCarryFactory
 
 
 class AdoptFlow:
@@ -43,12 +44,14 @@ class AdoptFlow:
         console (TerminalConsole): The console to write and read through.
         import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
         options (AdoptOptions): The values of ``--yes`` and ``--dry-run``, given to every step.
+        tickets (bool): Whether ``--tickets`` was given.
         logger (Logger): The logger of the flow.
 
     Notes:
         - It is no ``Runnable``: its public method is ``adopt``, awaited by the one ``asyncio.run`` of the command.
         - It holds every branch, so that the command class holds none.
-        - Nothing is written by the flow: the steps after the scan are the ones that would write.
+        - Nothing is written by the flow: the steps after the scan, or the carry-over, are the ones that would write.
+        - With ``--tickets``, only the carry-over of the open tickets runs, whatever else was given.
         - **Ctrl+C raises ``KeyboardInterrupt`` where the flow stands**, as ``asyncio.run`` would only cancel the
           main task, which a question waiting for its answer never notices.
     """
@@ -73,6 +76,7 @@ class AdoptFlow:
         import_from: Optional[ImportSource] = None,
         assume_yes: bool = False,
         dry_run: bool = False,
+        tickets: bool = False,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -86,6 +90,7 @@ class AdoptFlow:
             import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
             assume_yes (bool): Whether ``--yes`` was given.
             dry_run (bool): Whether ``--dry-run`` was given.
+            tickets (bool): Whether ``--tickets`` was given.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.folder = (folder if folder is not None else Path.cwd()).resolve()
@@ -95,6 +100,7 @@ class AdoptFlow:
         self.console = console if console else TerminalConsole()
         self.import_from = import_from
         self.options = AdoptOptions(assume_yes=assume_yes, dry_run=dry_run)
+        self.tickets = tickets
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -150,6 +156,17 @@ class AdoptFlow:
         self.logger.debug("The step %s ended with %s.", step_class.__name__, step.exit_code)
         return step.exit_code
 
+    async def _carry_tickets(self) -> ExitCode:
+        """Carry the open tickets of another harness over, with no step of the adoption.
+
+        Returns:
+            ExitCode: The exit code of the carry-over.
+        """
+        carry = TicketCarryFactory(self.folder, self.options, self.console).create()
+        await carry.execute()
+        self.logger.debug("The carry-over of the tickets ended with %s.", carry.exit_code)
+        return carry.exit_code
+
     async def _import_managed(self) -> ExitCode:
         """Run only the importer step on a managed project, or write the managed line when there is none.
 
@@ -196,16 +213,19 @@ class AdoptFlow:
     ############################
 
     async def adopt(self) -> ExitCode:
-        """Adopt the project: the managed check, the scan, the question, then the steps that follow.
+        """Adopt the project, or only carry its open tickets over when ``--tickets`` was given.
 
         Returns:
-            ExitCode: ``SUCCESS``, the exit code of a step that failed, or ``CANCELLED``.
+            ExitCode: ``SUCCESS``, the exit code of a step or of the carry-over that failed, or ``CANCELLED``.
 
         Notes:
-            - The exceptions of the steps pass unchanged.
+            - Without ``--tickets``: the managed check, the scan, the question, then the steps that follow.
+            - The exceptions of the steps and of the carry-over pass unchanged.
         """
         self._keep_interrupt()
         try:
+            if self.tickets:
+                return await self._carry_tickets()
             if self._is_managed():
                 if self.import_from is None:
                     self.console.line(LineKind.INFORMATION, self.UNCHANGED_LINE)

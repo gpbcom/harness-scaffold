@@ -792,6 +792,105 @@ and `clashes` fields of [`AdoptionReport`](../../model/module/adoption/report/re
   command of a CI file is masked before it is kept, and the pipeline shows only masked commands. The text a person
   types for a rule is never logged, only the counts. A statement that looks like a credential is refused.
 
+### Carrying the open tickets of another harness over (T9.80)
+
+`hscaffold adopt --tickets` moves the open tickets of another harness onto the engine, at the step each one reached
+([UC-F2-10](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md),
+[D69](../../../../docs/specs/06-decisions/product/d69-a-seamless-move-of-simpleerp-onto-the-engine.md)). It runs alone:
+`AdoptFlow` ([`flow/flow.py`](flow/flow.py)) reads its `tickets` flag, set by `--tickets`, and runs `_carry_tickets` and skips the scan, the question and
+every adoption step, whatever else was given. The runnable is `TicketCarry`
+([`ticket/carry/carry.py`](ticket/carry/carry.py)), built by `TicketCarryFactory`
+([`ticket/carry/factory/factory.py`](ticket/carry/factory/factory.py)), which reads the adapters of `harness.yaml`.
+
+The package `ticket/` holds one folder per concern:
+
+| Folder | Holds |
+| --- | --- |
+| [`ticket/source/`](ticket/source/source.py) | `TicketSourceReader`: reads the ticket folders and the run state of the other harness, read only |
+| [`ticket/live/`](ticket/live/live.py) | `LiveRunProbe`: tells the live runs of the other harness and of the engine, from their files only |
+| [`ticket/plan/`](ticket/plan/plan.py) | `CarriedPlan`: writes the plan in the engine's format, and proves it means the same |
+| [`ticket/journal/`](ticket/journal/journal.py) | `CarriedJournal`: writes the engine's run journal of a carried ticket, its integrated tasks recorded as integrated |
+| [`ticket/lookup/`](ticket/lookup/lookup.py) | `CarryLookup`: finds each ticket's card, open pull request and doneness, and only reads |
+| [`ticket/view/`](ticket/view/view.py) | `CarryView`: prints the preview, the refusals and the report, in the shape of S-F3-01 |
+| [`ticket/carry/`](ticket/carry/carry.py) | `TicketCarry`: the sequence of the run, and its factory in `carry/factory/` |
+| [`ticket/exception/`](ticket/exception/carry_errors.py) | `carry_errors.py`: `SECarryError` and its subclasses |
+
+The models are in [`model/module/adoption/ticket/`](../../../model/module/adoption/ticket/).
+
+```mermaid
+flowchart TD
+    A["hscaffold adopt --tickets"] --> B{"A run is live?"}
+    B -->|"yes, not a dry run"| R1["Refused, nothing written"]
+    B -->|no| C["Read each open ticket and its run state"]
+    C --> D{"Every ticket read, every plan unchanged?"}
+    D -->|no| R2["Ticket named, nothing written"]
+    D -->|yes| E["Find the cards, pull requests and doneness, read only"]
+    E --> F["Leave out the done tickets, show the preview"]
+    F --> G{"Dry run, or nothing left to carry?"}
+    G -->|yes| S1["Stop, nothing written"]
+    G -->|no| H{"Confirmed by the person?"}
+    H -->|no| S2["Stop, nothing written"]
+    H -->|yes| I["Back up, write the plan, journal and event of each ticket"]
+    I -->|"a write fails"| J["Restore the backups, remove the journals"]
+    I -->|"every write done"| K["Print the report"]
+```
+
+**The run, in order.** The run is refused at the first failing check, before any write:
+
+1. **Read.** `TicketSourceReader` finds the other harness (`CarrySource.BOOTSTRAP` or `CarrySource.ERP`). With no other
+   harness, it says so and exits with failure. It reads each open ticket, and its plan, with its run state.
+2. **Check.** A live run stops the carry-over, unless the run is a dry run (BR-F2-09). Every plan is converted into
+   the engine's tasks, and `CarriedPlan` proves each material field keeps its value. An unreadable ticket or a changed
+   plan is named and nothing is written.
+3. **Preview.** `CarryLookup` only reads. It sets each ticket's `done` from the board (its issue closed or its card in
+   the Done column) and from `git ls-tree origin/develop -- docs/tickets/<ID>` (the folder has reached develop). A
+   ticket that is done is left out: it is neither shown, written nor carried. It finds the card of each other ticket on
+   the board (`CardCheck`: found, missing, several or not checked), and its open pull request, matched by the head
+   branch `feature/<ID>`, or else by a commit subject holding the ticket id. A ticket neither the board nor Git settled
+   is listed with `NOT_CHECKED_LINE` and carried by nothing. The preview lists one line per ticket not done, with its
+   stage.
+4. **Confirm.** A dry run stops here, with exit code `0`. An agent never gives `--yes` to this step
+   (`SECarryAgentConfirmationError`). Otherwise `WriteApproval` asks once, with the question of the carry-over.
+5. **Back up.** Each file that will change is copied to `.hscaffold/adoption/backups/<run id>/`, where the run id is
+   the UTC time of the run. A failed copy stops the run before anything is written.
+6. **Write.** For each ticket, `CarriedPlan` writes the plan, `CarriedJournal` writes the run journal of
+   [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), and one event is added to the
+   ticket's progress file.
+7. **Report.** `CarryReport` names the carried tickets, the skipped ones and the backup folder.
+
+**The restore.** When a write fails with an `OSError` or an engine error, `_restore` puts the backed up files back,
+removes the journals this run started to write, and raises `SECarryWriteError`. The copies stay in the backup folder,
+and the message names it.
+
+**The state table.** The stage of each ticket decides what the engine does with it
+([UC-F2-10](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-10-carry-the-open-tickets-of-another-harness-over.md)):
+
+| Stage with the other harness | What the engine does |
+| --- | --- |
+| Not planned (`CarryStage.NOT_PLANNED`) | Nothing to carry: the ticket and its card stay as they are |
+| Awaiting approval (`CarryStage.AWAITING_APPROVAL`) | The plan is kept, still awaiting the approval |
+| Approved (`CarryStage.APPROVED`) | The plan and its approval are kept, and the ticket may start |
+| Stopped (`CarryStage.STOPPED`) | The integrated tasks are recorded as integrated, and the run resumes at the first wave with work left |
+| Code review (`CarryStage.CODE_REVIEW`) or push approved (`CarryStage.PUSH_APPROVED`) | The uncommitted code is not touched, and the engine finishes the ticket |
+| Pull request open (`CarryStage.PULL_REQUEST`) | Nothing changes: it merges as it is |
+
+The engine then works each ticket from the state the table gives it. `adopt --tickets` writes nothing beyond that.
+
+**Why an approval is kept only on a plan proven unchanged.** A person's approval of a plan in the other harness
+(UC-F5-03) is a decision about the text that was approved. `CarriedPlan` compares the material fields of the plan
+before anything is written, and again on the file it wrote. If they differ, the run is refused and the ticket is named, with nothing
+written (BR-F2-09). No agent gives the approval (REQ-T08-04).
+
+**Why a live run refuses the carry-over, and a dry run may run alongside.** A ticket still running in the other harness,
+or in the engine, would have its files written under it. `LiveRunProbe` reads only files, and a run whose state has
+not changed for a while counts as stopped. A live run refuses a write, but a dry run writes nothing, so it may run at
+the same time.
+
+**The backup folder and a second run.** Every write is preceded by a copy in `.hscaffold/adoption/backups/<run id>/`,
+and nothing is ever deleted there. A second run reads the tickets again. A ticket already carried is not left to carry
+over (`CarriedTicket.carried`), so it is listed as skipped and its files are not written again. When none is left, the
+run prints that nothing is to carry over, and it changes nothing.
+
 ### How a later ticket adds its step
 
 A later ticket adds one step, and changes no other part of the flow:
@@ -941,7 +1040,16 @@ adoption/
 │   │   └── source/       # DrawingSource: reads the configuration, the inventory and the manifest
 │   ├── step/             # ScreenStep: the screen step of the flow, at AdoptStage.SCREEN
 │   └── view/             # ScreenView: prints the screens found, and what failed
-└── step/                 # The steps: AdoptStep, its registry and its factory
+├── step/             # The steps: AdoptStep, its registry and its factory
+└── ticket/            # The carry-over of the open tickets of another harness (T9.80), with --tickets
+    ├── carry/         # TicketCarry: the run of the carry-over, and TicketCarryFactory in factory/
+    ├── exception/     # carry_errors.py: SECarryError and its subclasses
+    ├── journal/       # CarriedJournal: the engine's run journal of a carried ticket
+    ├── live/          # LiveRunProbe: tells the live runs of both harnesses, from their files
+    ├── lookup/        # CarryLookup: finds each card and open pull request, read only
+    ├── plan/          # CarriedPlan: the plan in the engine's format, proven to mean the same
+    ├── source/        # TicketSourceReader: reads the open tickets and their run state
+    └── view/          # CarryView: prints the preview, the refusals and the report
     ├── step.py           # AdoptStep: the base of the steps, one runnable per run
     ├── factory/          # AdoptStepFactory: builds a step
     └── registry/         # AdoptStepRegistry: finds the step of each stage in its folder

@@ -22,10 +22,12 @@ from tests.module.setup.init.summary.stand_in_pack_set import StandInPackSet
 
 
 class TestAutomergeJobRender:
-    def _config(self, host: str = "github", label: Optional[str] = None) -> HarnessConfig:
+    def _config(self, host: str = "github", label: Optional[str] = None, shards: Optional[int] = None) -> HarnessConfig:
         git: Dict[str, JsonValue] = {"host": host, "main-branch": "trunk", "development-branch": "integration"}
         if label is not None:
             git["automerge-label"] = label
+        if shards is not None:
+            git["test-shards"] = shards
         return HarnessConfigFile().validate(
             {
                 "project": {"name": "generated-project"},
@@ -118,6 +120,25 @@ class TestAutomergeJobRender:
         )
         jobs = AutomergeJobRender().jobs(self._config(label="ship-it"), tmp_path, ["a", "b"])
         assert jobs == ["trunk integration", 'ship-it needs-person ["a", "b"]']
+
+    def test_the_shard_gate_is_empty_when_no_check_is_given(self, tmp_path: Path) -> None:
+        (tmp_path / "automerge.yml").write_text("[{{ shard-gate }}]\n", encoding="utf-8")
+        assert AutomergeJobRender().jobs(self._config(), tmp_path, ["a"]) == ["[]"]
+
+    @pytest.mark.parametrize(
+        ("checks", "gate"),
+        [
+            (["python-shards"], " && python-shards"),
+            (["python-shards", "python-2-shards"], " && python-shards && python-2-shards"),
+        ],
+        ids=["one-check", "two-checks"],
+    )
+    def test_the_shard_gate_is_filled_once_per_check(self, checks: List[str], gate: str, tmp_path: Path) -> None:
+        (tmp_path / "automerge.yml").write_text("[{{ shard-gate }}]\n", encoding="utf-8")
+        (tmp_path / "shard").mkdir()
+        (tmp_path / "shard" / "gate.txt").write_text(" && {{ check }}\n", encoding="utf-8")
+        jobs = AutomergeJobRender().jobs(self._config(shards=3), tmp_path, ["a"], checks=checks)
+        assert jobs == [f"[{gate}]"]
 
     @pytest.mark.parametrize("part", ["pull.yml", "automerge.yml"])
     def test_a_parts_folder_with_one_part_gives_that_job_only(self, part: str, tmp_path: Path) -> None:

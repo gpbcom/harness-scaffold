@@ -20,6 +20,7 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidRebaseAfterMerge,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
+    SEGitConfigInvalidTestShards,
     SEGitConfigSameBranches,
     SEInvalidGitConfigException,
 )
@@ -41,23 +42,33 @@ class TestGitConfig:
         assert config.repository is None
         assert config.automerge_label is None
         assert config.rebase_after_merge is False
+        assert config.test_shards == 1
+        assert GitConfig.TEST_SHARDS_MIN == 1
         assert GitConfig.SECTION == "git"
 
     def test_full_valid_construction(self) -> None:
         config = GitConfig.model_validate(
-            {"host": GitHost.GITLAB, "main-branch": " master ", "development-branch": "dev/next"}
+            {"host": GitHost.GITLAB, "main-branch": " master ", "development-branch": "dev/next", "test-shards": 5}
         )
         assert config.host is GitHost.GITLAB
         assert config.main_branch == "master"
         assert config.development_branch == "dev/next"
+        assert config.test_shards == 5
 
     def test_none_becomes_the_default(self) -> None:
         config = GitConfig.model_validate(
-            {"host": "plain", "main-branch": None, "development-branch": None, "rebase-after-merge": None}
+            {
+                "host": "plain",
+                "main-branch": None,
+                "development-branch": None,
+                "rebase-after-merge": None,
+                "test-shards": None,
+            }
         )
         assert config.main_branch == "main"
         assert config.development_branch == "develop"
         assert config.rebase_after_merge is False
+        assert config.test_shards == 1
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket", "plain", GitHost.BITBUCKET])
     def test_a_good_host_is_accepted(self, host: str) -> None:
@@ -153,7 +164,9 @@ class TestGitConfig:
             GitConfig.model_validate("github")
 
     def test_round_trip(self) -> None:
-        config = GitConfig.model_validate({"host": "bitbucket", "main-branch": "master", "development-branch": "dev"})
+        config = GitConfig.model_validate(
+            {"host": "bitbucket", "main-branch": "master", "development-branch": "dev", "test-shards": 3}
+        )
         assert GitConfig.model_validate(config.model_dump()) == config
 
     def test_a_snake_case_key_is_refused_as_unknown(self) -> None:
@@ -279,3 +292,33 @@ class TestGitConfig:
         data = config.model_dump()
         assert data["rebase-after-merge"] is True
         assert GitConfig.model_validate(data) == config
+
+    @pytest.mark.parametrize("value", [1, 5, 1000])
+    def test_a_whole_number_of_test_shards_is_accepted(self, value: int) -> None:
+        assert GitConfig.model_validate({"host": "github", "test-shards": value}).test_shards == value
+
+    @pytest.mark.parametrize("value", [0, -1, True, False, 2.5, "3", ""])
+    def test_rejects_bad_test_shards(self, value: JsonValue) -> None:
+        with pytest.raises(SEGitConfigInvalidTestShards) as raised:
+            GitConfig.model_validate({"host": "github", "test-shards": value})
+        assert "git.test-shards" in raised.value.cause
+        assert repr(value) in raised.value.cause
+        assert "at least 1" in raised.value.action
+
+    def test_a_refused_test_shards_is_an_invalid_git_config_exception(self) -> None:
+        assert issubclass(SEGitConfigInvalidTestShards, SEInvalidGitConfigException)
+
+    def test_a_dump_with_one_test_shard_holds_no_test_shards_key(self) -> None:
+        config = GitConfig.model_validate({"host": "github", "test-shards": 1})
+        assert "test-shards" not in config.model_dump(mode="json", by_alias=True)
+        assert "test_shards" not in config.model_dump(mode="json")
+
+    def test_a_dump_with_several_test_shards_holds_the_test_shards_key(self) -> None:
+        config = GitConfig.model_validate({"host": "github", "test-shards": 3})
+        assert config.model_dump(mode="json", by_alias=True)["test-shards"] == 3
+
+    def test_a_section_without_test_shards_is_dumped_back_unchanged(self) -> None:
+        data: Dict[str, JsonValue] = {"host": "github", "main-branch": "trunk", "development-branch": "next"}
+        config = GitConfig.model_validate(data)
+        assert config.test_shards == 1
+        assert config.model_dump(mode="json", by_alias=True, exclude_none=True) == data

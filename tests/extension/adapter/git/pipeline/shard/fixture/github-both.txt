@@ -1,0 +1,202 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, edited, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release
+        required: true
+        type: string
+  push:
+    branches: ["main", "develop"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    needs: ["python", "typescript"]
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the engine
+        run: pip install harness-scaffold
+      - name: Write the release files
+        run: hscaffold release "$VERSION" --local
+      - name: Open the release pull request
+        run: |
+          set -e
+          git config user.name "release"
+          git config user.email "release@users.noreply.github.com"
+          git checkout -b "release/$VERSION"
+          git add -A
+          git commit -m "Release $VERSION"
+          git push origin "release/$VERSION"
+          gh pr create --base "main" --head "release/$VERSION" --title "Release $VERSION" --body "Release notes: docs/releases/v$VERSION" --label automerge
+      - name: Wait for the merge, tag and publish
+        run: |
+          set -e
+          for attempt in $(seq 1 120); do
+            state=$(gh pr view "release/$VERSION" --json state --jq .state)
+            if [ "$state" = "MERGED" ]; then break; fi
+            sleep 30
+          done
+          test "$state" = "MERGED"
+          git fetch origin "main"
+          git tag "v$VERSION" "origin/main"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --title "v$VERSION" --notes-file "docs/releases/v$VERSION/RELEASE_NOTES.md"
+      - name: Bring the release back to the development branch
+        run: |
+          set -e
+          gh pr create --base "develop" --head "main" --title "Release $VERSION back" --body "Back-merge of v$VERSION." --label automerge
+          git push origin --delete "release/$VERSION"
+  python:
+    name: "Python"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.12.x"
+      - name: "install"
+        run: "(cd python && uv sync)"
+      - name: "lint"
+        run: "(cd python && uv run ruff check)"
+      - name: "typecheck"
+        run: "(cd python && uv run mypy)"
+      - name: "test"
+        run: "(cd python && uv run pytest)"
+  typescript:
+    name: "TypeScript"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10"
+      - name: "install"
+        run: "(cd typescript && pnpm install)"
+      - name: "lint"
+        run: "(cd typescript && pnpm run lint)"
+      - name: "typecheck"
+        run: "(cd typescript && pnpm run typecheck)"
+      - name: "test"
+        run: "(cd typescript && pnpm run test)"
+      - name: "build"
+        run: "(cd typescript && pnpm run build)"
+      - name: "playwright-browsers"
+        run: "(cd typescript && pnpm exec playwright install --with-deps chromium)"
+      - name: "e2e"
+        run: "(cd typescript && pnpm exec playwright test)"
+  pull-request:
+    name: Pull request check
+    if: "github.event_name == 'pull_request'"
+    runs-on: ubuntu-latest
+    env:
+      HEAD: ${{ github.head_ref }}
+      BASE: ${{ github.base_ref }}
+      TITLE: ${{ github.event.pull_request.title }}
+      MAIN: |-
+        main
+    steps:
+      - name: Check the branch and the title
+        run: |
+          case "$HEAD" in
+            feature/*|bugfix/*) ;;
+            *) exit 0 ;;
+          esac
+          if [ "$BASE" = "$MAIN" ]; then
+            echo "::error::Only release/ and hotfix/ branches go to $MAIN."
+            exit 1
+          fi
+          ticket=$(printf '%s\n' "${HEAD#*/}" | sed -nE 's/^(T[0-9]+\.[0-9]+).*/\1/p')
+          if [ -n "$ticket" ] && ! printf '%s\n' "$TITLE" | grep -qwF -- "$ticket"; then
+            echo "::error::The title must hold the ticket ID $ticket of the branch."
+            exit 1
+          fi
+  automerge:
+    name: Automerge
+    needs: ["python", "typescript", "pull-request"]
+    if: "!cancelled() && !failure() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.draft"
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "automerge-${{ github.event.pull_request.number }}"
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.AUTOMERGE_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      HEAD: ${{ github.event.pull_request.head.ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      MAIN: |-
+        main
+      DEVELOPMENT: |-
+        develop
+      LABEL: |-
+        automerge
+      PERSON_LABEL: |-
+        needs-person
+    steps:
+      - name: Merge the pull request that asks for it
+        run: |
+          set -e
+          ready=$(gh pr view "$NUMBER" --repo "$GH_REPO" --json state,isDraft,headRefOid,labels --jq 'select(.state == "OPEN" and (.isDraft | not) and .headRefOid == env.HEAD_SHA and any(.labels[]; .name == env.LABEL)) | "yes"')
+          if [ "$ready" != "yes" ]; then
+            echo "Pull request $NUMBER is closed, a draft, moved since this run, or not labelled $LABEL."
+            exit 0
+          fi
+          files=$(gh api --paginate "repos/$GH_REPO/pulls/$NUMBER/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
+          if printf '%s\n' "$files" | grep -q '^\.github/workflows/'; then
+            labels=$(gh api "repos/$GH_REPO/issues/$NUMBER/labels" --jq '.[].name')
+            if ! printf '%s\n' "$labels" | grep -qxF -- "$PERSON_LABEL"; then
+              gh api -X POST "repos/$GH_REPO/issues/$NUMBER/labels" -f "labels[]=$PERSON_LABEL" --silent
+              gh api -X POST "repos/$GH_REPO/issues/$NUMBER/comments" --silent -f body="This pull request changes .github/workflows/, which the token of the pipeline cannot touch. A person merges it."
+            fi
+            echo "Pull request $NUMBER is left to a person."
+            exit 0
+          fi
+          delete=--delete-branch
+          case "$HEAD" in
+            "$MAIN"|"$DEVELOPMENT"|release/*) delete= ;;
+          esac
+          gh pr merge "$NUMBER" --repo "$GH_REPO" --squash --match-head-commit "$HEAD_SHA" $delete \
+            || [ "$(gh pr view "$NUMBER" --repo "$GH_REPO" --json state --jq .state)" = "MERGED" ]

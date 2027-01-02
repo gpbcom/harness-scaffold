@@ -79,6 +79,14 @@ Its values are:
   branch.
 - `site`, `repository` and `automerge-label`: the address of a self-hosted instance, the repository on the host and the
   label that asks the host to merge a pull request once its checks pass. Each defaults to none.
+- `test-shards` (Proposed key, [REQ-T03-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-10-the-test-job-of-a-generated-pipeline-split-into-shards.md),
+  [D67](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d67-faster-tickets-with-the-same-gates.md),
+  [D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)):
+  a whole number of at least 1, refused with `SEGitConfigInvalidTestShards` otherwise. The default is 1. Leaving it out
+  or setting 1 gives today's pipeline byte for byte, and a written `harness.yaml` leaves the key out while it is 1. Above
+  1, the test step of each language pack runs in that number of parallel jobs, a check compares what the shards ran with
+  the whole suite, and the automerge gate waits for every shard and the check. The key waits for the owner's
+  confirmation before it is final.
 
 ### `project-management`
 

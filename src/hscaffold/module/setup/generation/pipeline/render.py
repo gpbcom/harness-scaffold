@@ -28,6 +28,7 @@ from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.automerge.automerge import AutomergeJobRender
 from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
 from hscaffold.module.setup.generation.pipeline.release.release import ReleaseJobRender
+from hscaffold.module.setup.generation.pipeline.shard.shard import ShardJobRender
 
 
 class PipelineRender:
@@ -101,6 +102,19 @@ class PipelineRender:
             self.logger.debug("The host %s gives no pipeline.", adapter.ID)
             return [], folder, adapter.ID
         return files, folder, adapter.ID
+
+    def _host_name(self, config: HarnessConfig) -> str:
+        """Give the name a degradation gives the Git host.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            str: The display name of the host, its id when it has none.
+        """
+        adapter = self.lookup.git_host(config)
+        self.logger.debug("Naming the host %s.", adapter.ID)
+        return adapter.DISPLAY_NAME or adapter.ID
 
     def _quoted(self, value: str) -> str:
         """Write a value as a YAML double-quoted scalar.
@@ -210,6 +224,36 @@ class PipelineRender:
                 self.logger.warning("The tool %s has no template for this host.", tool)
         return filled
 
+    def _lines(
+        self, parts: Path, folder: str, tool_steps: List[CiStep], run_steps: List[CiStep]
+    ) -> Tuple[str, List[str]]:
+        """Fill the lines of a job: the set-ups of its tools, then its steps.
+
+        Args:
+            parts (Path): The folder of the pipeline template's parts.
+            folder (str): The folder of the pack.
+            tool_steps (List[CiStep]): The steps whose tools the job sets up.
+            run_steps (List[CiStep]): The steps the job runs.
+
+        Returns:
+            Tuple[str, List[str]]: The image of the job and its filled lines.
+        """
+        tools = self._tools(tool_steps)
+        image, chosen = self._image(parts, tools)
+        lines = self._setups(parts, tools, chosen)
+        for step in run_steps:
+            where = self._folder_of(folder, step)
+            command = shlex.join(step.arguments)
+            values = {
+                "name": self._quoted(step.name),
+                "folder": self._quoted(where),
+                "command": self._quoted(command),
+                "script": self._quoted(self._script(where, step)),
+            }
+            lines.append(self._fill(parts / "step.yml", values))
+        self.logger.debug("Filled the lines of %d steps.", len(run_steps))
+        return image, lines
+
     def _job(self, parts: Path, job_id: str, pack: LanguagePack, folder: str, steps: List[CiStep]) -> str:
         """Fill one job.
 
@@ -223,19 +267,7 @@ class PipelineRender:
         Returns:
             str: The filled job.
         """
-        tools = self._tools(steps)
-        image, chosen = self._image(parts, tools)
-        lines = self._setups(parts, tools, chosen)
-        for step in steps:
-            where = self._folder_of(folder, step)
-            command = shlex.join(step.arguments)
-            values = {
-                "name": self._quoted(step.name),
-                "folder": self._quoted(where),
-                "command": self._quoted(command),
-                "script": self._quoted(self._script(where, step)),
-            }
-            lines.append(self._fill(parts / "step.yml", values))
+        image, lines = self._lines(parts, folder, steps, steps)
         values = {
             "id": job_id,
             "name": self._quoted(pack.describe().name),
@@ -245,7 +277,43 @@ class PipelineRender:
         self.logger.debug("Filled the job %s of %d steps.", job_id, len(steps))
         return self._fill(parts / "job.yml", values)
 
-    def _jobs(self, config: HarnessConfig, parts: Path) -> List[str]:
+    def _split_jobs(
+        self,
+        config: HarnessConfig,
+        parts: Path,
+        job_id: str,
+        pack: LanguagePack,
+        folder: str,
+        steps: List[CiStep],
+        test: CiStep,
+        runner: str,
+    ) -> List[str]:
+        """Fill the job of a pack without its test step, its shard jobs and their check.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+            job_id (str): The id of the pack's job.
+            pack (LanguagePack): The pack the jobs belong to.
+            folder (str): The folder of the pack.
+            steps (List[CiStep]): The steps of the pack.
+            test (CiStep): The test step.
+            runner (str): The runner of the test step.
+
+        Returns:
+            List[str]: The pack's job, then the shard jobs, then the check.
+        """
+        shard = ShardJobRender()
+        own = self._job(parts, job_id, pack, folder, shard.once(steps))
+        image, lines = self._lines(parts, folder, steps, shard.repeated(steps))
+        name = pack.describe().name
+        where = self._folder_of(folder, test)
+        shards = shard.jobs(config, parts, job_id, name, image, lines, where, test, runner)
+        check = shard.check(config, parts, job_id, name, image, lines, where, test, runner)
+        self.logger.debug("Split the tests of the job %s.", job_id)
+        return [own, *shards, check]
+
+    def _jobs(self, config: HarnessConfig, parts: Path) -> Tuple[List[str], List[str]]:
         """Fill the jobs of every pack that gives CI steps.
 
         Args:
@@ -253,19 +321,30 @@ class PipelineRender:
             parts (Path): The folder of the pipeline template's parts.
 
         Returns:
-            List[str]: The filled jobs, in pack order.
+            Tuple[List[str], List[str]]: The filled jobs, in pack order, and the ids of the shard checks.
         """
         jobs: List[str] = []
+        checks: List[str] = []
+        shard = ShardJobRender()
+        split = shard.enabled(config)
         for pack in self.packs.packs(config):
             steps = pack.ci_steps(config)
             if not steps:
                 continue
             pack_id = pack.describe().id
+            test = shard.test_step(steps) if split else None
+            runner = shard.runner(parts, steps) if test else None
+            if test and runner is None:
+                self.logger.warning("The pack %s cannot split its tests, so they run in one job.", pack_id)
             for position, folder in enumerate(self.packs.folders(config, pack), start=1):
                 job_id = pack_id if position == 1 else f"{pack_id}-{position}"
-                jobs.append(self._job(parts, job_id, pack, folder, steps))
+                if test and runner:
+                    jobs.extend(self._split_jobs(config, parts, job_id, pack, folder, steps, test, runner))
+                    checks.append(shard.check_id(job_id))
+                else:
+                    jobs.append(self._job(parts, job_id, pack, folder, steps))
         self.logger.info("Rendered %d jobs.", len(jobs))
-        return jobs
+        return jobs, checks
 
     def _project_jobs(self, config: HarnessConfig, parts: Path) -> List[str]:
         """Fill the jobs of the project safeguards, with the CI tools of every pack.
@@ -328,13 +407,14 @@ class PipelineRender:
         self.logger.debug("The automerge job can wait for %d jobs.", len(ids))
         return ids
 
-    def _pull_jobs(self, config: HarnessConfig, parts: Path, jobs: List[str]) -> List[str]:
+    def _pull_jobs(self, config: HarnessConfig, parts: Path, jobs: List[str], checks: List[str]) -> List[str]:
         """Fill the pull request check of the host and its automerge job, which waits for the check too.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
             parts (Path): The folder of the pipeline template's parts.
             jobs (List[str]): The filled jobs that run before them.
+            checks (List[str]): The ids of the shard checks.
 
         Returns:
             List[str]: The filled jobs, empty when the host has neither part.
@@ -343,7 +423,7 @@ class PipelineRender:
         needs = self._awaited_ids(jobs)
         if (parts / automerge.PULL_PART).is_file():
             needs.append(automerge.PULL_JOB)
-        filled = automerge.jobs(config, parts, needs)
+        filled = automerge.jobs(config, parts, needs, checks=checks)
         self.logger.debug("Filled %d pull request jobs.", len(filled))
         return filled
 
@@ -448,13 +528,13 @@ class PipelineRender:
         files, folder, host = self._files(config)
         for file in files:
             parts = (folder / file.template).parent
-            jobs = self._jobs(config, parts)
+            jobs, checks = self._jobs(config, parts)
             if not jobs:
                 self.logger.debug("No pack gives a CI step, so there is no pipeline.")
                 return []
             jobs.extend(self._project_jobs(config, parts))
             release = self._release(config, parts, self._job_ids(jobs))
-            jobs.extend(self._pull_jobs(config, parts, jobs))
+            jobs.extend(self._pull_jobs(config, parts, jobs, checks))
             rebase = self._rebase(config, parts)
             if rebase:
                 jobs.append(rebase)
@@ -493,11 +573,39 @@ class PipelineRender:
         if files and all(((folder / file.template).parent / self.REBASE_PART).is_file() for file in files):
             self.logger.debug("The pipeline of the host holds the rebase job.")
             return None
-        adapter = self.lookup.git_host(config)
-        name = adapter.DISPLAY_NAME or adapter.ID
+        name = self._host_name(config)
         self.logger.warning("The host %s cannot rebase the open pull requests after a merge.", name)
         return Degradation(
             operation=self.REBASE_OPERATION,
             reason=f"The Git host {name} cannot rebase the open pull requests after a merge.",
             instead=f"A person rebases the open pull requests onto {config.git.development_branch} after each merge.",
         )
+
+    def shard_lacks(self, config: HarnessConfig) -> List[Degradation]:
+        """Say which language packs cannot split their tests on the host (REQ-T03-10).
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            List[Degradation]: One per pack whose test step has no runner on the host, in pack order. Empty when the
+            tests are not split or the host gives no pipeline.
+        """
+        shard = ShardJobRender()
+        if not shard.enabled(config):
+            self.logger.debug("The tests are not split, so nothing is lacking.")
+            return []
+        files, folder, _ = self._files(config)
+        if not files:
+            self.logger.debug("The host gives no pipeline, so nothing is lacking.")
+            return []
+        name = self._host_name(config)
+        lacks: List[Degradation] = []
+        for pack in self.packs.packs(config):
+            steps = pack.ci_steps(config)
+            if shard.test_step(steps) and any(
+                shard.runner((folder / file.template).parent, steps) is None for file in files
+            ):
+                lacks.append(shard.lack(name, pack.describe().name))
+        self.logger.debug("Found %d packs that cannot split their tests.", len(lacks))
+        return lacks

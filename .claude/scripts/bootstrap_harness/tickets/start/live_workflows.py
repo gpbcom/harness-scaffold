@@ -22,7 +22,8 @@ class LiveWorkflows:
     Attributes:
         PLAN_WORKFLOW (str): The workflow that writes a ticket's plan.
         RUN_WORKFLOW (str): The workflow that runs a ticket's plan.
-        JOURNAL_TYPES (FrozenSet[str]): The events of a journal while its run goes on.
+        JOURNAL_TYPES (FrozenSet[str]): The events of a journal while its run goes on, an agent's ``failed`` one
+            included: the run retries or reports it, and a run that ends on it goes quiet like any other.
         JOURNAL_QUIET_S (int): The longest gap between two agents of a run.
         RUN_STALLED_S (int): How long a run may leave its files untouched before it counts as killed.
         TICKET_IN_LABEL (re.Pattern[str]): A ticket ID in the label of an agent.
@@ -60,7 +61,7 @@ class LiveWorkflows:
 
     PLAN_WORKFLOW: ClassVar[str] = "ticket-plan"
     RUN_WORKFLOW: ClassVar[str] = "ticket-run"
-    JOURNAL_TYPES: ClassVar[FrozenSet[str]] = frozenset({"launched", "started", "result"})
+    JOURNAL_TYPES: ClassVar[FrozenSet[str]] = frozenset({"launched", "started", "result", "failed"})
     JOURNAL_QUIET_S: ClassVar[int] = 90
     RUN_STALLED_S: ClassVar[int] = 20 * 60
     TICKET_IN_LABEL: ClassVar[re.Pattern[str]] = re.compile(r"T\d+\.\d{2}")
@@ -105,7 +106,7 @@ class LiveWorkflows:
         Notes:
             - The deadline is ``AgentState.call_deadline``'s, the one ``RunReader`` gives the 👥 Live runs section.
         """
-        returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
+        returned = {str(event.get("key")) for event in events if event.get("type") in ("result", "failed")}
         waiting = [
             str(event.get("agentId") or event.get("key"))
             for event in events
@@ -131,6 +132,9 @@ class LiveWorkflows:
               ``running_runs``: it has no end event, it has not ``stalled`` (a file of it changed in the last 20
               minutes, or an agent of it is still inside a tool call within its deadline, at most one hour), and an
               agent has not returned or its journal changed in the last 90 seconds (the gap between two agents).
+            - **An agent that failed has returned, and never ends its run** (L-227): the run goes on, retries the
+              agent or reports the failure, so a ``failed`` event is no end event. A run that ends on it is dead once
+              its journal stays quiet for 90 seconds.
             - **A run whose session's process exited is dead at once**, whatever its journal says: a session restart
               writes no end event, and its runs held their tickets and areas for 20 minutes (L-66).
             - The times are read before the journal, so that the many runs that ended long ago cost one ``stat``.
@@ -157,7 +161,7 @@ class LiveWorkflows:
             self.logger.debug("Run %s has an end event.", run.name)
             return None
         started = {str(event.get("key")) for event in events if event.get("type") == "started"}
-        returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
+        returned = {str(event.get("key")) for event in events if event.get("type") in ("result", "failed")}
         if started <= returned and quiet_s > self.JOURNAL_QUIET_S:
             self.logger.debug("Run %s is between two agents for too long.", run.name)
             return None
@@ -270,7 +274,7 @@ class LiveWorkflows:
             bool: True when it is.
         """
         started = [event for event in events if event.get("type") == "started"]
-        returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
+        returned = {str(event.get("key")) for event in events if event.get("type") in ("result", "failed")}
         self.logger.debug("A run started %d agents.", len(started))
         if not started:
             return False

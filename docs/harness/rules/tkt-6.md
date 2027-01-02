@@ -46,6 +46,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
    **A changed Markdown page gets `ruff format --check` too, wherever it is**, and `integrate` formats it: ruff
    formats the Python blocks of Markdown pages, and CI's `ruff format --check .` failed T9.31's pull request on an
    interface page whose checks had passed (L-200).
+   **A ticket that changes a file the documentation site is built from gets CI's `docs-site.yml`**: a change under
+   `docs/`, `assets/` or `packaging/site/`, or to `mkdocs.yml` or the workflow (its `pull_request` paths) runs
+   `uv run --locked mkdocs build --strict`, then `uv run --no-project python packaging/site/link.py` on the site it
+   built (checks `site build` and `site links`), in a `site` folder of the checks' temporary folder, removed when they
+   end (TKT-27); a failure goes to the changed files its output names, else to the first changed file the workflow
+   watches, and a tool `uv` cannot spawn, such as a missing `mkdocs`, is flagged `environment`. T9.73 put links to
+   `docs/specs/` pages, which the site does not publish, in `docs/technical/parity.md`: its checks and its review
+   passed, and its pull request failed CI's "Documentation site" on two broken links (L-225).
    **For a change to shared back-end paths, the local checks select the same front-end packages CI would**: a change
    outside `frontend/` and the pnpm workspace files runs lint, type check and tests on each front-end project that
    CI's `detect_changes.py` selects for it (`CiSelection`), so `backend/models/` and `backend/shared/` check every
@@ -275,4 +283,8 @@ full one; `tests/harness/workflows/selection/test_selected_rounds.py` when the f
 round or the verify after a review fix is not selected, or a selected round on a wide module, or of unknown
 selection, does not get one more full run before the code review, whose failure holds the push;
 `tests/harness/checks/guards/test_checks_guards.py` when `checks.py --guard` judges a guard test anywhere but the
-ticket's own clean tree, which another ticket's uncommitted files never reach (L-221).
+ticket's own clean tree, which another ticket's uncommitted files never reach (L-221);
+`tests/harness/checks/site/test_checks_site.py` when a change to a file `docs-site.yml` watches does not build the
+site and check its links with the workflow's own commands in a folder removed afterwards, a change elsewhere does,
+a broken link does not fail on the changed page, a missing `mkdocs` is not flagged `environment`, or `SiteChecks`'s
+paths and commands are not the workflow's (L-225).

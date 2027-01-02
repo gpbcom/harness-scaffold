@@ -29,6 +29,8 @@ class EnvironmentFailures:
           fixes (L-28).
         - The clean tree holds only the ticket's files, so a module of the project that exists in the main checkout is
           a wrong import or a missing file of the ticket, never the environment (L-34 c).
+        - ``uv run`` prints ``Failed to spawn`` and exits with 2 for a tool missing from the project's environment,
+          such as ``mkdocs`` for the site checks: it is a missing tool, as exit code 127 is (L-225).
     """
 
     NOT_FOUND_CODE: ClassVar[int] = 127
@@ -36,6 +38,7 @@ class EnvironmentFailures:
         "command not found",
         "Cannot connect to the Docker daemon",
         "failed to download vulnerability DB",
+        "Failed to spawn: `",
     )
     MISSING_MODULE: ClassVar[re.Pattern[str]] = re.compile(r"No module named '([^']+)'")
 

@@ -606,6 +606,11 @@
     "kind": "test",
     "path": "tests/harness/checks/guards/test_checks_guards.py",
     "what": "a guard test that stops a wave is judged on the ticket's own clean tree, as the code checks are, never on the main checkout (L-221)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/site/test_checks_site.py",
+    "what": "a change to a file docs-site.yml watches (docs/, mkdocs.yml, assets/, packaging/site/, the workflow) runs its mkdocs build --strict and packaging/site/link.py in a site folder removed afterwards, a change elsewhere runs neither, a broken link fails on the changed page, a missing mkdocs is flagged environment, and the paths and commands are the workflow's (L-225)"
    }
   ],
   "TKT-7": [
